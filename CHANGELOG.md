@@ -9,6 +9,10 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+### Changed
+
+- Document verified GitHub downloads, offline installation and updates, client registration and release checks. Link archived release notes from the changelog.
+
 ## [0.2.1] - 2026-12-12
 
 ### Changed
@@ -167,7 +171,7 @@ The first versioned release. Earlier builds (0.1.0 to 0.1.2) were internal; thei
 
 [Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.2.1...HEAD
 [0.2.1]: https://github.com/mrbusysky/ecu/releases/tag/v0.2.1
-[0.2.0-beta.3]: https://github.com/mrbusysky/ecu/releases/tag/v0.2.0-beta.3
-[0.2.0-beta.2]: https://github.com/mrbusysky/ecu/releases/tag/v0.2.0-beta.2
-[0.2.0-beta.1]: https://github.com/mrbusysky/ecu/releases/tag/v0.2.0-beta.1
+[0.2.0-beta.3]: docs/releases/0.2.0-beta.3.md
+[0.2.0-beta.2]: docs/releases/0.2.0-beta.2.md
+[0.2.0-beta.1]: docs/releases/0.2.0-beta.1.md
 [0.1.3]: https://github.com/mrbusysky/ecu/tree/81d2cb3
