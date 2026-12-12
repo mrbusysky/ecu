@@ -51,11 +51,11 @@ function parseLog(raw) {
   return commits;
 }
 
-export function history(current, git, since) {
+export function history(current, git, since, revision) {
   version(current);
   if (git('rev-parse', '--is-shallow-repository').trim() !== 'false')
     throw new Error('Fetch full history and tags before planning in a shallow checkout');
-  const head = git('rev-parse', '--verify', 'HEAD').trim();
+  const head = revision ?? git('rev-parse', '--verify', 'HEAD').trim();
   if (!fullSha.test(head)) throw new Error('Invalid HEAD');
   const { base, source } = baseline(current, git, head, since);
   if (!fullSha.test(base) || git('merge-base', base, head).trim() !== base)

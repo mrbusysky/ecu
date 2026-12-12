@@ -22,7 +22,13 @@ jobs:
       - run: pnpm run release:check
       - run: pnpm run release:pack
       - run: pnpm run release:test
-      - name: Compare published GitHub and npm releases
+      - name: Check stable release assets and optional npm distribution
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node release/github.mjs monitor
+          GITHUB_ONLY: ${{ vars.ECU_AUTO_RELEASE_ENABLED == 'true' && (vars.ECU_AUTO_NPM_ENABLED != 'true' || vars.ECU_PUBLISH_ENABLED != 'true') }}
+        run: |
+          if [[ "$GITHUB_ONLY" == true ]]; then
+            node release/github.mjs monitor-github
+          else
+            node release/github.mjs monitor
+          fi

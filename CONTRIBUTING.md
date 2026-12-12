@@ -90,7 +90,7 @@ Hooks must work in all three tools. Read the input with `readEvent()`, and answe
 
 ## Distribution
 
-Use [the release guide](docs/releases.md) for version preparation, packaging and handoff to the maintainer. Run `pnpm run release:check`, `pnpm run release:pack` and `pnpm run release:test` for installer changes. The root package stays private to npm. A publishing run needs an existing signed tag and separate approval. Preserve the Git checkout installation path and test migrations with temporary client homes.
+Use [the release guide](docs/releases.md) for version preparation, packaging and handoff to the maintainer. Run `pnpm run release:check`, `pnpm run release:pack` and `pnpm run release:test` for installer changes. The root package stays private to npm. Review the [release automation settings](docs/releases.md#automatic-github-releases) before merging a bot release PR. Automatic releases sign their own tag after main CI. Manual publication requires an existing verified tag. Preserve the Git checkout installation path and test migrations with temporary client homes.
 
 ## Pull requests
 

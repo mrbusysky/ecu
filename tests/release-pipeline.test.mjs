@@ -22,7 +22,7 @@ function temp(t) {
 const sha = 'a'.repeat(40);
 const v = '1.0.0',
   tag = 'v' + v;
-const archive = 'mrbusysky-ecu-' + v + '.tgz';
+const archive = 'ecu-' + v + '.tgz';
 const metadata = {
   name: PACKAGE,
   'dist-tags': { latest: v },
@@ -136,6 +136,9 @@ test('actual npm pack is repeatable and its verified archive installs all client
   const first = pack(root, dir);
   const second = pack(root, dir);
   assert.equal(first.hash, second.hash);
+  assert.equal(first.file, 'ecu-' + first.version + '.tgz');
+  assert.deepEqual(fs.readdirSync(dir).sort(), ['SHA256SUMS', first.file]);
+  assert.equal(fs.readFileSync(path.join(dir, 'SHA256SUMS'), 'utf8'), first.hash + '  ' + first.file + '\n');
   const bytes = fs.readFileSync(path.join(dir, first.file));
   const integrity = 'sha512-' + createHash('sha512').update(bytes).digest('base64');
   const data = fromArchive(bytes, integrity, first.version, ['codex', 'claude', 'antigravity']);

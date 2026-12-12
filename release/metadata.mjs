@@ -8,6 +8,22 @@ import { newer, REPO, version } from '../cli/version.mjs';
 
 const read = (root, name) => fs.readFileSync(path.join(root, name), 'utf8');
 const badge = (v) => 'badge/version-' + v.replaceAll('-', '--') + '-informational" alt="Version ' + v + '"';
+export function archiveName(v) {
+  return 'ecu-' + version(v) + '.tgz';
+}
+
+export function releasePaths(v) {
+  return new Set([
+    'package.json',
+    '.claude-plugin/plugin.json',
+    '.codex-plugin/plugin.json',
+    '.agents/plugins/marketplace.json',
+    'README.md',
+    'CHANGELOG.md',
+    'docs/releases/' + v + '.md',
+  ]);
+}
+
 export function check(root) {
   const v = sourceVersion(root);
   const marketplace = readJson(path.join(root, '.claude-plugin/marketplace.json'));

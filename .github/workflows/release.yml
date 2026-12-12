@@ -1,5 +1,9 @@
 name: ECU release
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       mode:
@@ -22,14 +26,48 @@ permissions:
   actions: read
 
 concurrency:
-  group: ecu-release
+  group: ${{ github.event_name == 'workflow_dispatch' && 'ecu-manual-release' || format('ecu-auto-{0}', github.event.workflow_run.head_sha) }}
   cancel-in-progress: false
 
 jobs:
+  candidate:
+    if: >-
+      github.event_name == 'workflow_run' && github.repository == 'mrbusysky/ecu' &&
+      github.ref == 'refs/heads/main' && vars.ECU_AUTO_RELEASE_ENABLED == 'true' &&
+      github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml' &&
+      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == github.sha
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      tag: ${{ steps.identify.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - id: identify
+        name: Identify the merged release PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ECU_AUTO_RELEASE_ENABLED: ${{ vars.ECU_AUTO_RELEASE_ENABLED }}
+        run: node release/automatic.mjs detect
   quality:
+    needs: candidate
+    if: >-
+      !cancelled() && (github.event_name == 'workflow_dispatch' ||
+      (needs.candidate.result == 'success' && needs.candidate.outputs.tag != ''))
     uses: ./.github/workflows/quality.yml
   verify:
     needs: quality
+    if: "!cancelled() && needs.quality.result == 'success'"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,10 +90,87 @@ jobs:
           node release/gates.mjs
   package:
     needs: verify
+    if: "!cancelled() && needs.verify.result == 'success'"
     uses: ./.github/workflows/package.yml
+  automatic:
+    needs: [candidate, package]
+    if: >-
+      github.event_name == 'workflow_run' && vars.ECU_AUTO_RELEASE_ENABLED == 'true' &&
+      needs.candidate.outputs.tag != ''
+    runs-on: ubuntu-latest
+    environment: release-github
+    concurrency: ecu-release-writer
+    permissions:
+      contents: write
+      actions: read
+      pull-requests: read
+    env:
+      RELEASE_TAG: ${{ needs.candidate.outputs.tag }}
+      ARCHIVE_SHA: ${{ needs.package.outputs.sha }}
+      ECU_AUTO_RELEASE_ENABLED: ${{ vars.ECU_AUTO_RELEASE_ENABLED }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ecu-package
+          path: dist
+      - name: Recheck merged PR, main, tested archive and existing tag
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node release/automatic.mjs guard
+      - name: Sign a new annotated tag for the tested commit
+        if: steps.gate.outputs.state == 'create'
+        env:
+          SIGNING_KEY: ${{ secrets.ECU_TAG_SIGNING_KEY }}
+          SIGNER: ${{ vars.ECU_TAG_SIGNER_FINGERPRINT }}
+          TAG_EMAIL: ${{ vars.ECU_TAG_SIGNER_EMAIL }}
+        run: |
+          set -euo pipefail
+          test -n "$SIGNING_KEY" && test -n "$TAG_EMAIL" || exit 1
+          [[ "$SIGNER" =~ ^[A-F0-9]{40}$ ]] || exit 1
+          GNUPGHOME=$(mktemp -d)
+          export GNUPGHOME
+          trap 'gpgconf --kill gpg-agent; rm -rf -- "$GNUPGHOME"' EXIT
+          printf '%s\n' "$SIGNING_KEY" | gpg --batch --import
+          unset SIGNING_KEY
+          git config --local user.name "ECU release"
+          git config --local user.email "$TAG_EMAIL"
+          git config --local user.signingkey "$SIGNER"
+          git tag -s "$RELEASE_TAG" "$GITHUB_SHA" -m "ECU $RELEASE_TAG"
+          git verify-tag "$RELEASE_TAG"
+      - name: Create only the verified tag without replacing an existing ref
+        if: steps.gate.outputs.state == 'create'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          git config --local credential.helper '!gh auth git-credential'
+          git push origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
+      - name: Require GitHub signature verification and publish matching assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node release/gates.mjs
+          node release/github.mjs
+          echo "GitHub release $RELEASE_TAG verified. Check the separate npm job for registry status." >> "$GITHUB_STEP_SUMMARY"
   publish:
-    needs: package
-    if: inputs.mode == 'publish' && github.ref == 'refs/heads/main' && vars.ECU_PUBLISH_ENABLED == 'true'
+    needs: [candidate, package, automatic]
+    if: >-
+      !cancelled() && needs.package.result == 'success' &&
+      github.ref == 'refs/heads/main' && vars.ECU_PUBLISH_ENABLED == 'true' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') ||
+      (github.event_name == 'workflow_run' && needs.automatic.result == 'success' &&
+      vars.ECU_AUTO_NPM_ENABLED == 'true'))
+    concurrency: ecu-release-writer
     runs-on: ubuntu-latest
     environment: release
     permissions:
@@ -63,7 +178,7 @@ jobs:
       actions: read
       id-token: write
     env:
-      RELEASE_TAG: ${{ inputs.tag }}
+      RELEASE_TAG: ${{ github.event_name == 'workflow_run' && needs.candidate.outputs.tag || inputs.tag }}
       ARCHIVE_SHA: ${{ needs.package.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -86,7 +201,7 @@ jobs:
       - name: Verify or publish the exact archive, then promote
         run: |
           version="${RELEASE_TAG#v}"
-          file="dist/mrbusysky-ecu-$version.tgz"
+          file="dist/ecu-$version.tgz"
           state=$(node release/gates.mjs registry)
           if [[ "$state" == publish ]]; then
             npm publish "./$file" --ignore-scripts --access public --provenance --tag staged
@@ -103,7 +218,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node release/github.mjs
       - name: Announce release when explicitly selected
-        if: inputs.announce
+        if: github.event_name == 'workflow_dispatch' && inputs.announce
         env:
           ECU_DISCORD_WEBHOOK: ${{ secrets.ECU_DISCORD_WEBHOOK }}
         run: node release/github.mjs announce
