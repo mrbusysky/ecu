@@ -9,6 +9,12 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+### Changed
+
+- Combine dev promotion and release approval in one PR. Reuse the archive tested on main for signing and publication, then fast-forward dev when safe.
+- Preview the version impact of PR titles and count each merged PR once. The next qualifying change moves ECU to a regular 0.x version. Features and breaking changes advance the minor version before 1.0.
+- Use the version tag as the GitHub release title and signed tag message. Show the release notes without a duplicate title.
+
 ## [0.2.0-beta.3] - 2026-12-12
 
 ### Added

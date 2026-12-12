@@ -100,17 +100,20 @@ async function monitor() {
 
 export async function publish(v, send = request, root = process.cwd()) {
   const tag = 'v' + version(v);
-  const body = fs.readFileSync(path.join(root, 'docs/releases', v + '.md'), 'utf8');
+  const notes = fs.readFileSync(path.join(root, 'docs/releases', v + '.md'), 'utf8').replaceAll('\r\n', '\n');
+  const heading = '# ECU ' + v + '\n\n';
+  const body = notes.startsWith(heading) ? notes.slice(heading.length) : notes;
   const published = await send(api + '/tags/' + tag, 'GET', undefined, true);
   const candidate = published ?? (await send(api + '?per_page=100')).find((r) => r.tag_name === tag);
-  if (
-    candidate &&
-    (candidate.body?.replaceAll('\r\n', '\n').trim() !== body.trim() || candidate.prerelease !== v.includes('-'))
-  )
-    throw new Error('Existing release differs from reviewed notes');
+  if (candidate) {
+    // Older releases included the standalone Markdown heading in the published body.
+    const existing = candidate.body?.replaceAll('\r\n', '\n').trim();
+    if (![body.trim(), notes.trim()].includes(existing) || candidate.prerelease !== v.includes('-'))
+      throw new Error('Existing release differs from reviewed notes');
+  }
   const release =
     candidate ??
-    (await send(api, 'POST', { tag_name: tag, name: 'ECU ' + v, body, draft: true, prerelease: v.includes('-') }));
+    (await send(api, 'POST', { tag_name: tag, name: tag, body, draft: true, prerelease: v.includes('-') }));
   const url = api + '/' + release.id;
   for (const file of [archiveName(v), 'SHA256SUMS']) {
     const bytes = fs.readFileSync(path.join(root, 'dist', file));
