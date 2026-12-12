@@ -101,6 +101,9 @@ test('migration copies matching source and a newer install rolls back to the pre
   for (const [name, data] of Object.entries(snapshot(root, ['codex']).files)) {
     atomic(path.join(folder, name.slice('current/'.length)), Buffer.from(data, 'base64'));
   }
+  // Existing installs predate the repository Antigravity metadata.
+  for (const file of ['.antigravity-plugin/plugin.json', '.antigravity-plugin/hooks.json', 'hooks.json', 'assets/icon.png'])
+    fs.unlinkSync(path.join(folder, file));
   for (const f of [
     'package.json',
     '.claude-plugin/plugin.json',

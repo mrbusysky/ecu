@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { recommend } from '../release/bump.mjs';
 import { history } from '../release/history.mjs';
+import { releasePaths } from '../release/metadata.mjs';
 import { planRelease, reportCI } from '../release/plan.mjs';
 
 const head = 'a'.repeat(40);
@@ -121,6 +122,10 @@ test('only the opt-in main job can prepare a draft, separate from manual publica
   assert.match(ci, /peter-evans\/create-pull-request@[a-f0-9]{40}/);
   assert.match(ci, /draft: true/);
   assert.match(ci, /branch: automation\/ecu-release/);
+  const draftPaths = ci.split('add-paths: |')[1].split('body: |')[0].trim().split(/\r?\n/);
+  const version = '1.2.3';
+  const paths = draftPaths.map((file) => file.trim().replace('${{ needs.release-plan.outputs.next }}', version));
+  assert.deepEqual(new Set(paths), releasePaths(version));
   assert.match(ci, /node release\/plan\.mjs --ci --write/);
   assert.match(ci, /EXPECTED_VERSION: /);
   assert.match(ci, /steps\.tip\.outputs\.current/);
@@ -138,6 +143,9 @@ function fixture(t) {
     'hooks',
     'cli',
     '.claude-plugin',
+    '.antigravity-plugin',
+    'hooks.json',
+    'assets',
     '.codex-plugin',
     '.codex-build',
     '.agents',
@@ -168,6 +176,7 @@ test('applying a plan fills an empty changelog and syncs only release files', (t
   for (const file of ['package.json', '.claude-plugin/plugin.json', '.codex-plugin/plugin.json'])
     assert.equal(JSON.parse(read(file)).version, plan.next);
   assert.equal(JSON.parse(read('.agents/plugins/marketplace.json')).plugins[0].version, plan.next);
+  assert.equal(JSON.parse(read('.antigravity-plugin/plugin.json')).version, plan.next);
   assert.equal(read('pnpm-lock.yaml'), lock);
   assert.match(read(plan.note), /\n## Release notes\n\n### Changes\n/);
   assert.match(read(plan.note), /feat: preview setup/);
@@ -201,6 +210,7 @@ test('a reviewed changelog wins and CI exports only validated fields', (t) => {
       'diff-tree': [
         'package.json',
         '.claude-plugin/plugin.json',
+        '.antigravity-plugin/plugin.json',
         '.codex-plugin/plugin.json',
         '.agents/plugins/marketplace.json',
         'README.md',

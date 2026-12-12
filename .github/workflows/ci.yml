@@ -33,12 +33,13 @@ jobs:
         run: node release/metadata.mjs
       - name: Run the tests
         run: node --test
-      - name: Check the Codex files are up to date
+      - name: Check generated Codex and Antigravity files
         if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         run: |
           node scripts/build-targets.mjs
-          git diff --exit-code -- .codex-plugin .agents .codex-build hooks/codex-hooks.json
-          test -z "$(git ls-files --others --exclude-standard -- .codex-plugin .agents .codex-build hooks/codex-hooks.json)"
+          targets=(.antigravity-plugin hooks.json assets/icon.png .codex-plugin .agents .codex-build hooks/codex-hooks.json)
+          git diff --exit-code -- "${targets[@]}"
+          test -z "$(git ls-files --others --exclude-standard -- "${targets[@]}")"
 
   release-plan:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -114,6 +115,7 @@ jobs:
           add-paths: |
             package.json
             .claude-plugin/plugin.json
+            .antigravity-plugin/plugin.json
             .codex-plugin/plugin.json
             .agents/plugins/marketplace.json
             README.md

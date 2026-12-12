@@ -146,9 +146,23 @@ test('actual npm pack is repeatable and its verified archive installs all client
   assert.equal(pkg.name, PACKAGE);
   assert.ok(data.files['current/cli/ecu.mjs']);
   assert.ok(data.files['current/.codex-plugin/plugin.json']);
+  assert.ok(data.files['current/.antigravity-plugin/plugin.json']);
+  assert.equal(data.files['current/assets/icon.png'], data.files['agy/assets/icon.png']);
+  assert.equal(data.files['current/hooks.json'], data.files['agy/hooks.json']);
+  assert.equal(data.files['current/.antigravity-plugin/hooks.json'], data.files['agy/hooks.json']);
   assert.ok(data.files['agy/plugin.json']);
   assert.ok(!Object.keys(data.files).some((k) => /ECU-(scope|handoff)|\/tests\/|\/\.github\//.test(k)));
   assert.equal(readJson(path.join(root, 'package.json')).private, true);
+});
+
+test('the PR template prompts for both sections and accepts a completed submission', () => {
+  const template = fs.readFileSync(path.join(root, '.github/PULL_REQUEST_TEMPLATE.md'), 'utf8');
+  const missing = (body) => submission({ pull_request: { body } });
+  assert.deepEqual(missing(template), ['What this changes', 'Tested with']);
+  const filled = template
+    .replace('## What this changes', '## What this changes\nClarifies the install steps.')
+    .replace('## Tested with', '## Tested with\nChecked the links on Windows.');
+  assert.deepEqual(missing(filled), []);
 });
 
 test('submission checks require a useful description and evidence without acting on messages', () => {

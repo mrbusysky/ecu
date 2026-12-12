@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { codexFiles } from '../scripts/lib/targets/codex.mjs';
-import { antigravityFiles } from '../scripts/lib/targets/antigravity.mjs';
+import { antigravityFiles, antigravityMetadata } from '../scripts/lib/targets/antigravity.mjs';
 import { atomic, json, readJson, sourceVersion, safe } from '../cli/files.mjs';
 import { newer, REPO, version } from '../cli/version.mjs';
 
@@ -16,6 +16,7 @@ export function releasePaths(v) {
   return new Set([
     'package.json',
     '.claude-plugin/plugin.json',
+    '.antigravity-plugin/plugin.json',
     '.codex-plugin/plugin.json',
     '.agents/plugins/marketplace.json',
     'README.md',
@@ -40,8 +41,9 @@ export function check(root) {
     throw new Error('Keep the repository private to npm and dependency-free');
   if (!read(root, 'README.md').includes(badge(v))) throw new Error('README version badge drift');
   if (!read(root, 'CHANGELOG.md').includes('## [' + v + '] - ')) throw new Error('Missing changelog version');
-  for (const file of codexFiles(root)) {
-    if (read(root, file.path) !== file.content) throw new Error('Generated file drift ' + file.path);
+  for (const file of [...codexFiles(root), ...antigravityMetadata(root)]) {
+    if (!fs.readFileSync(safe(root, file.path)).equals(Buffer.from(file.content)))
+      throw new Error('Generated file drift ' + file.path);
   }
   const agy = antigravityFiles(root).find((f) => f.path === 'plugin.json');
   if (JSON.parse(agy.content).version !== v) throw new Error('Antigravity version drift');
@@ -80,7 +82,7 @@ export function prepare(root, v, dryRun, fallback = '') {
   function write(name, text) {
     const file = safe(root, name);
     const before = fs.existsSync(file) ? fs.readFileSync(file) : null;
-    if (before?.toString('utf8') === text) return;
+    if (before?.equals(Buffer.from(text))) return;
     saved.set(file, before);
     atomic(file, text);
   }
@@ -91,7 +93,7 @@ export function prepare(root, v, dryRun, fallback = '') {
     write('README.md', read(root, 'README.md').replace(badge(old), badge(v)));
     write('CHANGELOG.md', changelog);
     write(note, notes);
-    for (const file of codexFiles(root)) write(file.path, file.content);
+    for (const file of [...codexFiles(root), ...antigravityMetadata(root)]) write(file.path, file.content);
     return { from: old, to: check(root), note, dryRun };
   } catch (error) {
     for (const [file, bytes] of [...saved].reverse()) {

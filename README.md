@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.2.0--beta.1-informational" alt="Version 0.2.0-beta.1" />
+  <img src="https://img.shields.io/badge/version-0.2.0--beta.2-informational" alt="Version 0.2.0-beta.2" />
   <img src="https://img.shields.io/badge/Unreal%20Engine-5.9-313131" alt="Unreal Engine 5.9" />
   <img src="https://img.shields.io/badge/C%2B%2B-gameplay-00599C?logo=cplusplus&logoColor=white" alt="C++ gameplay" />
   <img src="https://img.shields.io/badge/works%20in-Claude%20Code%20%7C%20Codex%20%7C%20Antigravity-6E56CF" alt="Works in Claude Code, Codex and Antigravity" />
@@ -122,6 +122,8 @@ codex plugin add ecu@ecu-local
 Commands look like `$ecu:plan`. For the local folder above, update the files first. To refresh an existing cached install, remove `ecu@ecu-local` with `codex plugin remove ecu@ecu-local`, then run `codex plugin add ecu@ecu-local`. Verify with `codex plugin list -m ecu-local`. Refresh the agents and review changed hooks. The marketplace upgrade command applies to Git marketplace sources.
 
 ### Antigravity
+
+The [Antigravity manifest](.antigravity-plugin/plugin.json) and [hook definitions](.antigravity-plugin/hooks.json) live alongside the Claude Code and Codex metadata. For the converted `/ecu-*` skills, subagents and Unreal rule, run the installer from the checkout.
 
 ```text
 node C:\ecu\scripts\install-antigravity.mjs
@@ -378,7 +380,7 @@ The commands call these, and you can run them yourself. Each one prints JSON, an
 | `reflected-symbols.mjs` | Lists reflected symbols, and why each may be used outside C++ |
 | `core-redirect.mjs` | Prints the CoreRedirect line for a renamed class, struct, enum, property or function |
 | `install-rules.mjs`, `install-codex-agents.mjs`, `install-antigravity.mjs` | The installers |
-| `build-targets.mjs` | Regenerates the Codex files after changes to ECU |
+| `build-targets.mjs` | Regenerates the Codex files and Antigravity metadata, hooks and icon |
 
 ```text
 node C:\ecu\scripts\ue-env.mjs --project "C:\Users\me\Documents\Unreal Projects\MyGame"
@@ -456,7 +458,7 @@ Switch the panel's permission mode to "Accept edits" or "Auto", start a new chat
 
 - **Bugs and ideas:** [open an issue](https://github.com/mrbusysky/ecu/issues/new/choose). For bugs, include the `doctor` output.
 - **Security problems:** report them privately; see [SECURITY.md](SECURITY.md).
-- **Contributing:** see [CONTRIBUTING.md](CONTRIBUTING.md). It covers the folder layout, tests (`pnpm test`), and regenerating the Codex files (`pnpm run build:targets`).
+- **Contributing:** [Open your first pull request](CONTRIBUTING.md#your-first-pull-request) against `dev`. The guide covers forks, branch names, checks for each type of change and PR titles.
 - **What changed:** see [CHANGELOG.md](CHANGELOG.md).
 - **Support ECU:** if it saves you time, you can back it on [Patreon](https://www.patreon.com/mrbusysky). [SPONSORING.md](SPONSORING.md) says what support pays for.
 

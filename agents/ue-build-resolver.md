@@ -1,7 +1,7 @@
 ---
 name: ue-build-resolver
 description: Fixes Unreal Engine build failures (UnrealBuildTool, UnrealHeaderTool, compiler and linker errors) with the smallest correct change. Use when Build.bat, Build.sh or RunUAT BuildPlugin fails.
-tools: Read, Edit, Write, Grep, Glob, Bash
+tools: ["Read", "Edit", "Write", "Grep", "Glob", "Bash"]
 model: inherit
 ---
 

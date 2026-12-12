@@ -1,7 +1,7 @@
 ---
 name: ue-planner
 description: Plans Unreal Engine editor plugins and C++ features before any code is written - module layout, classes with one job each, entry points, dependencies, tests and in-editor checks. Use for new plugins, new tools and changes that span several files.
-tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
+tools: ["Read", "Grep", "Glob", "Bash", "WebSearch", "WebFetch"]
 model: inherit
 ---
 

@@ -1,0 +1,24 @@
+{
+  "name": "ecu",
+  "displayName": "ECU",
+  "description": "Unreal Engine 5.9 C++ and editor plugins: plan, scaffold, build, test and review, following Epic's coding standard, with the editor's Unreal MCP.",
+  "version": "0.2.0-beta.2",
+  "logo": "assets/icon.png",
+  "author": {
+    "name": "mrbusysky"
+  },
+  "license": "MIT",
+  "keywords": [
+    "unreal-engine",
+    "ue5",
+    "editor-plugins",
+    "cpp",
+    "slate",
+    "mcp"
+  ],
+  "suggestedPrompts": [
+    "/ecu-doctor check this Unreal project is ready",
+    "/ecu-plan a new editor tool",
+    "/ecu-review my Unreal C++ changes"
+  ]
+}
