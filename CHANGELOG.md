@@ -11,6 +11,7 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ### Changed
 
+- Explain how to update the CLI used by Unreal Assistant and where to use GPT-6.3 Astra if it is missing from the model picker.
 - Check the source of PRs into main and open a reviewed sync PR back into dev after a successful promotion.
 - Document verified GitHub downloads, offline installation and updates, client registration and release checks. Link archived release notes from the changelog.
 

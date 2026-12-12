@@ -76,6 +76,11 @@ Use **Node.js 22 or later with npm** for the managed installer. Choose one insta
 
 ### Requirements
 
+> [!WARNING]
+> **Keep the CLI that Unreal Assistant launches up to date.** In UE 5.9, an outdated command-line client can prevent new models from appearing in the model picker. Check which client is selected under **Edit > Editor Preferences > Unreal Assistant**, update that installation of Claude Code, Codex or Antigravity, then start a new Assistant session.
+>
+> **GPT-6.3 Astra:** Until it appears in Unreal Assistant's model picker, open the ChatGPT desktop app and select **GPT-6.3 Astra** in ChatGPT Work or Codex if it's available on your account.
+
 - **Client** — [Claude Code](https://docs.claude.com/en/docs/claude-code/overview), [Codex](https://developers.openai.com/codex) or [Antigravity](https://antigravity.google).
 - **Node.js** — The checkout declares 18.17 as the minimum for its hooks and scripts. CI tests Node 22 and 24. Use Node 24 for development.
 - **Project** — ECU targets Unreal Engine 5.9. For C++ builds, install the matching toolchain for Windows, macOS or Linux. You can preview installation without opening Unreal.
