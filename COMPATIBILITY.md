@@ -1,6 +1,20 @@
 # ECU compatibility and validation
 
-**11 December 2026 · ECU 0.1.3 with Unreleased changes · Windows x64 · Unreal Engine 5.9.0, changelist 61469031**
+## Release validation
+
+[ECU v0.2.1](https://github.com/mrbusysky/ecu/releases/tag/v0.2.1) is a regular GitHub release. The [main CI run](https://github.com/mrbusysky/ecu/actions/runs/48948924775) passed the following checks at commit `48d8fb9`.
+
+- Node.js 22 and 24 tests on Windows, macOS and Linux.
+- Installation and lifecycle checks of the same archive on all three systems. Linux also compared `npx` and `pnpm dlx` previews.
+- Quality checks, including type checking, linting, formatting, repository validation and coverage.
+
+The [release workflow](https://github.com/mrbusysky/ecu/actions/runs/48949001013) published the GitHub archive and checksums and synchronized dev. npm publication was skipped. These checks exercise the tools and installer. Live client and Unreal behavior need separate evidence.
+
+## Unreal validation
+
+**11 December 2026 · Windows x64 · Unreal Engine 5.9.0, changelist 61469031**
+
+The following project and client evidence comes from the development checkout based on ECU 0.1.3. The release checks above did not repeat the Unreal build.
 
 Two generated module tests passed in a disposable UE project. This verifies the scaffolder, an Editor build and the headless test runner together. The Runtime module was loaded by the editor. A packaged game, a dedicated server and live model-driven skill execution remain unverified.
 
@@ -8,7 +22,7 @@ Two generated module tests passed in a disposable UE project. This verifies the 
 
 - **Yes** means the client package contains the skill. **—** means it is intentionally absent. These columns measure distribution. They do not certify a model's response.
 - **Helper** means an underlying ECU script ran on the disposable project. **Fixture** means an isolated test exercised an example or installer. **Build** means the generated code compiled for the Win64 Development Editor target. **Headless** means UnrealEditor-Cmd ran the automation tests successfully. **Preview** means the editor Python commandlet completed a read-only metadata query.
-- **Pending** means this pass has no direct execution evidence. **N/A** means the installer needs no running engine. The OS and engine columns record the strongest check for that row. They do not imply that every substep or client was exercised.
+- **Pending** means this pass has no direct execution evidence. **N/A** means the installer needs no running engine. The OS and engine columns record skill-specific checks. A passing package install alone does not change those columns. They do not imply that every substep or client was exercised.
 
 ## Skill inventory
 
@@ -44,7 +58,7 @@ Two generated module tests passed in a disposable UE project. This verifies the 
 | [unreal-standards](skills/unreal-standards/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [upgrade-engine](skills/upgrade-engine/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 
-The inventory includes two supporting skills and the distinct installation commands. The 25 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 26 commands. Antigravity exposes the 25 shared commands. [Inventory tests](tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
+The inventory includes two supporting skills and the distinct installation commands. The 25 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 26 commands. Antigravity exposes the 25 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
 
 ## Client evidence
 
@@ -54,7 +68,7 @@ The inventory includes two supporting skills and the distinct installation comma
 | Codex CLI 0.177.1 | Local marketplace installation, listing, removal and reinstall in a temporary Codex home. | Verify actual skill invocation and the Assistant panel separately. |
 | Antigravity 1.5.29 | Converted into a temporary folder. Strict validation found 27 skills, four agents, one rule and one hook configuration. | Verify the global install and a live agent session separately. |
 
-The [recovery tests](tests/recovery.test.mjs) simulate each client's session-start input. They check two pending handoffs, a restart in a different mode and the disappearance of archived notes. This checks hook output without closing a user's editor.
+The [recovery tests](https://github.com/mrbusysky/ecu/blob/main/tests/recovery.test.mjs) simulate each client's session-start input. They check two pending handoffs, a restart in a different mode and the disappearance of archived notes. This checks hook output without closing a user's editor.
 
 ## Repeat the Unreal check
 
@@ -86,11 +100,11 @@ The disposable project already loaded PythonScriptPlugin. A temporary script use
 
 The source CLI and the locally built npm archive ran in temporary Windows profiles. Codex registered and refreshed the `ecu-managed` marketplace and removed it cleanly. Antigravity validated the generated plugin. Claude Code loaded the managed folder with `--plugin-dir`. The [installer guide](docs/installation.md) explains the difference between copying files and registering clients.
 
-The [archive test](release/lifecycle.mjs) runs the packaged executable offline. Hosted jobs, persistent Claude marketplace registration, public registry downloads, actual publication and live agent sessions remain separate checks.
+The [archive test](https://github.com/mrbusysky/ecu/blob/main/release/lifecycle.mjs) runs the packaged executable offline in isolated homes. It does not establish persistent client registration, a public npm download or a successful live agent session.
 
 ## Next acceptance checks
 
 1. Run the same plan-only task in a clean client session and in the Unreal Assistant panel. Record the command discovered, selected skill, requested file scope and observed output. Keep provider setup and write operations out of this test.
 2. Use disposable project assets to check a rename conflict, an approved write and a second preview. Confirm unrelated assets remain unchanged.
-3. Capture Windows, macOS and Linux CI results for the exact revision. The [workflow](.github/workflows/ci.yml) defines Node 22 and 24 jobs. Matrix configuration alone is not evidence of a successful run.
+3. For each new release, record the [main CI](https://github.com/mrbusysky/ecu/actions/workflows/ci.yml) and publication runs for the exact revision. Keep earlier engine and client results labeled with the versions tested.
 4. For a new engine version, add a separate evidence column and extend the inventory test. Retain prior results with the date, target and client versions.

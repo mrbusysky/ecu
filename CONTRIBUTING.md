@@ -1,6 +1,6 @@
 # Contributing to ECU
 
-**Branch from `dev`, push your own branch, then open a pull request (PR) into `mrbusysky/ecu:dev`.** Maintainers handle [promotion to main and releases](docs/releases.md#promote-dev-and-approve-a-release). You can contribute without an Unreal Engine installation, a signing key or a publishing token.
+**Branch from `dev`, push your own branch, then open a pull request (PR) into `mrbusysky/ecu:dev`.** If you only want to use ECU, follow the [installation guide](docs/installation.md) instead. Maintainers handle [promotion to main and releases](docs/releases.md#promote-dev-and-approve-a-release). You can contribute without an Unreal Engine installation, a signing key or a publishing token.
 
 ## Your first pull request
 
@@ -46,7 +46,7 @@ Choose the row that matches your work. Use Node.js 24 with npm for the commands 
 
 | Change | What to run from the repository root |
 | --- | --- |
-| README or contributor docs | Preview the Markdown and check links. With development dependencies installed, run `pnpm run lint:markdown`. |
+| README or documentation | Preview the Markdown, check links and try changed commands in a disposable folder. With development dependencies installed, run `pnpm run lint:markdown`. |
 | Skills, agents or Unreal rules | Edit the [source files](#how-ecu-is-laid-out), run `node scripts/build-targets.mjs`, then `node --test tests/targets.test.mjs`. Include the regenerated files in your commit. |
 | JavaScript, hooks or CLI behavior | Add a regression test and run `node --test`. The JavaScript suite runs without installing development dependencies. |
 | Installer, packaging, development tools or workflows | [Run the full checks](#run-the-full-checks). This includes building and testing the local archive. |
@@ -109,7 +109,7 @@ It runs type checks, lint, formatting checks, repository validation, the full su
 
 ### Individual checks and tool updates
 
-- Keep one development lockfile, `pnpm-lock.yaml`. Use `pnpm add -D -E <name>@<version>` for a reviewed tool and inspect both lockfile documents. [Workspace settings](pnpm-workspace.yaml) disable dependency install scripts and keep release-age checks strict. The two exact ESLint exceptions match the prior npm lock by SHA-512. Remove them on the next ESLint update. The installer supports both `npx` and `pnpm dlx`.
+- Keep one development lockfile, `pnpm-lock.yaml`. Use `pnpm add -D -E <name>@<version>` for a reviewed tool and inspect both lockfile documents. [Workspace settings](pnpm-workspace.yaml) disable dependency install scripts and keep release-age checks strict. The two exact ESLint exceptions match the prior npm lock by SHA-512. Remove them on the next ESLint update. The [GitHub archive](docs/installation.md#install-from-a-github-release) works with both `npx` and `pnpm dlx` without an npm publication.
 - `pnpm run type-check` runs strict TypeScript without emitting files. [Compiler settings](tsconfig.json) include development TypeScript, title validation and the shared version helpers. Add checked modules incrementally. Keep shipped scripts runnable as JavaScript with no build step.
 - `pnpm test` adds the [TypeScript lockfile cases](quality/lockfile.cases.ts) to the JavaScript suite. Use Node 24 for direct execution of development TypeScript.
 - Setup downloads ShellCheck, shfmt, PSScriptAnalyzer and actionlint into ignored `.tools/`. Review [the version and SHA-256 pins](quality/tools.json) when updating them. Setup verifies each download before extraction.

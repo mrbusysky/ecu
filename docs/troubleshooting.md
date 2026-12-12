@@ -1,11 +1,13 @@
 # Troubleshoot a managed installation
 
-Start with `node cli/ecu.mjs doctor --offline --json` from an ECU checkout. Redact personal paths before sharing results. The installation doctor examines the local tool setup. The in-client ECU doctor also checks the current Unreal project.
+Run `node cli/ecu.mjs doctor --offline --json` from an ECU checkout. If you installed from a [GitHub archive](installation.md#preview-and-install), use the same local runner prefix followed by `doctor --offline --json`. Redact personal paths before sharing results. The installation doctor examines the local tool setup. The in-client ECU doctor also checks the current Unreal project.
 
 | Symptom | What to do |
 | --- | --- |
-| Registry returns 404 | The package or selected version may be unpublished. Use the checkout and inspect `versions` later. |
-| No alert after opting in | Confirm the channel, skipped version, reminder date and offline setting. A session reads cached results. Use `check --refresh` for an immediate terminal check. |
+| Registry returns 404 or `@latest` fails | GitHub and npm publish separately. Use the [downloaded archive](installation.md#install-from-a-github-release) or a checkout. For updates, run the new version's CLI with `update --offline --dry-run`. |
+| Checksum differs | Compare the archive and `SHA256SUMS` from the same GitHub release. Download both again. Stop if the mismatch persists. A local rebuild can differ in line endings or executable permissions. |
+| Setup finishes but the client cannot find ECU | Check `status --offline`, follow the registration commands printed by setup, restart the client and review any hook prompts. Check for duplicate manual and managed registrations. |
+| No alert after opting in | Confirm the channel, skipped version, reminder date and offline setting. A session reads cached results. Use `check --refresh` for a registry check. For GitHub downloads, visit [Releases](https://github.com/mrbusysky/ecu/releases/latest). |
 | Claude rejects the local path | Verify the updated Claude client. Try `claude --plugin-dir` with the absolute path to the managed current folder for one session. |
 | A client command fails | Verified local files remain in place. Review the reported command count and inspect the client's marketplace and plugin list. Complete the outstanding steps only. |
 | Codex shows an earlier version | Check `codex plugin list -m ecu-managed`. Refresh its local cache using the printed remove and add commands. Project agents with embedded paths need their own review. |

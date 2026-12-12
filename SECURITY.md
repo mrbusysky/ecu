@@ -1,12 +1,13 @@
 # Security policy
 
-ECU runs code on your machine: its hooks run on every file edit and when the agent finishes, its scripts start the Unreal build tools and the editor, and it talks to the editor's MCP server. Security reports are taken seriously.
+ECU's hooks run on supported client events, including edits made through the client's file tools. Its scripts can launch Unreal build tools and the editor. The managed CLI can install files, register clients and query npm. Review the source and the proposed actions before enabling integrations.
 
 ## Supported versions
 
 | Version | Supported |
 | --- | --- |
-| 0.1.x | ✅ |
+| 0.2.x | Current release series. See the [latest GitHub release](https://github.com/mrbusysky/ecu/releases/latest). |
+| 0.1.x | Supported. Include the exact version when reporting an issue. |
 | Older | ❌ Please update first |
 
 ## Reporting a problem
@@ -17,12 +18,15 @@ Please include:
 
 - what an attacker could do, and what they need first (for example, a downloaded project or a crafted asset);
 - the steps to reproduce it;
-- your ECU version, agent tool (Claude Code, Codex or Antigravity) and OS.
+- your ECU version, installation method, agent tool (Claude Code, Codex or Antigravity) and OS.
+
+Remove credentials, private project details and personal paths from logs or screenshots before sharing them.
 
 ECU is maintained by one person. You'll get a reply within 7 days. Fixes for confirmed problems ship as a new release, with credit in the changelog if you want it.
 
 ## What's in scope
 
+- The installer and update commands in `cli/`, installation wrappers and release archives.
 - The hooks (`hooks/scripts/`), and anything that lets them be bypassed or tricked into running something else.
 - The helper scripts (`scripts/`): running programs, writing files, paths.
 - How ECU contacts the Unreal MCP server.
