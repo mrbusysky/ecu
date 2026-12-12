@@ -149,6 +149,16 @@ export function resolveEngineDir({
   return { engineDir: null, reason: `${why} ${howToSetEngineDir(platform)}` };
 }
 
+/**
+ * 'installed' when the engine is an installed build (from the Epic Games Launcher, or made with
+ * BuildGraph): Engine/Build/InstalledBuild.txt exists. 'source' otherwise. Launcher builds can't
+ * build Server or Client targets, so dedicated servers need a source build.
+ */
+export function engineBuildKind(engineDir) {
+  if (!engineDir) return null;
+  return fs.existsSync(path.join(engineDir, 'Engine', 'Build', 'InstalledBuild.txt')) ? 'installed' : 'source';
+}
+
 /** Paths of Build, RunUAT, UnrealEditor-Cmd and UnrealEditor inside an engine folder. */
 export function engineTools(engineDir, platform) {
   // Paths use the target platform's separators, whatever system this runs on.

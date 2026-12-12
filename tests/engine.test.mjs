@@ -12,6 +12,7 @@ import {
   installIniPath,
   howToSetEngineDir,
   windowsRegQuery,
+  engineBuildKind,
 } from '../scripts/lib/engine.mjs';
 
 const LAUNCHER_OUTPUT = [
@@ -207,4 +208,14 @@ test('the fix for a missing engine uses the shell syntax of each system', () => 
   assert.match(howToSetEngineDir('linux'), /export UE_ENGINE_DIR=/);
   const linux = resolveEngineDir({ association: '5.9', uprojectDir: '/p', env: {}, platform: 'linux' });
   assert.match(linux.reason, /export UE_ENGINE_DIR/);
+});
+
+test('tells an installed engine build from a source build', (t) => {
+  const root = makeTempDir();
+  t.after(() => removeDir(root));
+  fs.mkdirSync(path.join(root, 'Engine', 'Build'), { recursive: true });
+  assert.equal(engineBuildKind(root), 'source');
+  fs.writeFileSync(path.join(root, 'Engine', 'Build', 'InstalledBuild.txt'), '');
+  assert.equal(engineBuildKind(root), 'installed');
+  assert.equal(engineBuildKind(null), null);
 });

@@ -306,7 +306,7 @@ Never build user text by gluing `FString`s together, because it can't be transla
 - Use `UCLASS`, `USTRUCT`, `UENUM` and `UFUNCTION` only where reflection is needed: details panels, saving, garbage collection, config, or MCP toolsets.
 - `GENERATED_BODY()` is the first line of the class body.
 - `UPROPERTY` specifiers say intent: `EditAnywhere` vs `VisibleAnywhere`, a `Category`, `meta=(ClampMin=...)`, `Transient` for data that isn't saved.
-- **No new Blueprint exposure.** ECU projects are C++ only, and Epic has announced that UE6 will not include Blueprints.
+- **No new Blueprint exposure.** Keep gameplay and shipped modules in C++. Editor-only automation can use Python under `python.md`.
   - Don't add `BlueprintCallable`, `BlueprintPure`, `BlueprintReadWrite`/`ReadOnly`, `BlueprintType`, `Blueprintable` or `BlueprintImplementableEvent` in new code.
   - Keep existing ones: UE5 Blueprints may use them.
   - The exception is a specifier an Epic system requires, such as an Unreal MCP toolset or an editor-scripting API. Add it, with a comment saying why.

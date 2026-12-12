@@ -24,8 +24,8 @@ test('installs path-scoped rules with working links and no plugin variables', (t
   const dir = path.join(root, '.claude', 'rules', 'ecu');
   const names = fs.readdirSync(dir).sort();
   assert.deepEqual(names, [
-    'README.md', 'SOURCE.txt', 'asset-naming.md', 'build-and-test.md', 'coding-standard.md', 'editor-extensions.md', 'engine-practices.md', 'git-workflow.md', 'modularity.md',
-    'platforms.md', 'plugin-structure.md', 'security.md', 'ue6-readiness.md',
+    'README.md', 'SOURCE.txt', 'asset-naming.md', 'backend-services.md', 'build-and-test.md', 'coding-standard.md', 'editor-extensions.md', 'engine-practices.md', 'git-workflow.md', 'modularity.md',
+    'networking.md', 'online-services.md', 'platforms.md', 'plugin-structure.md', 'python.md', 'security.md', 'ue6-readiness.md',
   ]);
   for (const name of names.filter((n) => n.endsWith('.md'))) {
     const text = fs.readFileSync(path.join(dir, name), 'utf8');
@@ -36,6 +36,8 @@ test('installs path-scoped rules with working links and no plugin variables', (t
       assert.ok(fs.existsSync(path.join(dir, link)), `${name} links to missing ${link}`);
     }
   }
+  assert.match(fs.readFileSync(path.join(dir, 'python.md'), 'utf8'), /Content\/Python\/\*\*\/\*\.py/);
+  assert.doesNotMatch(fs.readFileSync(path.join(dir, 'networking.md'), 'utf8'), /Content\/Python\/\*\*\/\*\.py/);
   assert.doesNotMatch(fs.readFileSync(path.join(dir, 'README.md'), 'utf8'), /^description:/m);
   assert.match(fs.readFileSync(path.join(dir, 'SOURCE.txt'), 'utf8'), /ECU \d+\.\d+\.\d+/);
 });
@@ -67,6 +69,6 @@ test('--dry-run lists the files without writing', (t) => {
   const root = project(t);
   const result = install(['--project', root, '--dry-run']);
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(JSON.parse(result.stdout).files.length, 13);
+  assert.equal(JSON.parse(result.stdout).files.length, 17);
   assert.equal(fs.existsSync(path.join(root, '.claude')), false);
 });

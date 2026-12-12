@@ -1,6 +1,6 @@
 # Asset naming
 
-ECU is C++ only, but editor tools still create, rename and find assets. This follows **Epic's recommended asset naming conventions**. A project's own conventions take precedence: check existing assets first, and match them.
+Apply these naming rules to assets created or renamed by C++ and editor Python tools. This follows **Epic's recommended asset naming conventions**. A project's own conventions take precedence: check existing assets first, and match them.
 
 ## The pattern
 

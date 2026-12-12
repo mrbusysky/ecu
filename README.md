@@ -12,7 +12,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/version-0.1.3-informational" alt="Version 0.1.3" />
   <img src="https://img.shields.io/badge/Unreal%20Engine-5.9-313131" alt="Unreal Engine 5.9" />
-  <img src="https://img.shields.io/badge/C%2B%2B-only-00599C?logo=cplusplus&logoColor=white" alt="C++ only" />
+  <img src="https://img.shields.io/badge/C%2B%2B-gameplay-00599C?logo=cplusplus&logoColor=white" alt="C++ gameplay" />
   <img src="https://img.shields.io/badge/works%20in-Claude%20Code%20%7C%20Codex%20%7C%20Antigravity-6E56CF" alt="Works in Claude Code, Codex and Antigravity" />
   <a href="https://github.com/mrbusysky/ecu/actions/workflows/ci.yml"><img src="https://github.com/mrbusysky/ecu/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license" /></a>
@@ -38,15 +38,15 @@ plan -> test first -> implement -> build -> check in the editor -> independent r
   - renames get CoreRedirects before anything breaks;
   - nothing is called done until it's been checked in the editor and reviewed.
 - **Its hooks enforce what matters,** whatever the prompt says. They block edits to engine and generated folders, and stop warnings being switched off to hide an error. They also check debug leftovers, file size and module dependencies when the agent finishes.
-- **It's C++ only, and ready for UE6.** Epic has announced UE6 drops Blueprints and the Actor framework, so logic lives in plain C++.
+- **Gameplay stays in C++.** Optional Python tools handle editor-only batches. ECU separates game logic from engine adapters and checks upgrade assumptions against the target version.
 
 The name is a pun: a car's ECU runs the engine; this one runs your Unreal Engine work.
 
 | What you get | |
 | --- | --- |
-| **18 commands** | Plan, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, build, test, review, fix bugs, refactor, clean up |
+| **26 commands** | Plan, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, add multiplayer features, online services and dedicated servers, build, test, review, fix bugs, refactor, clean up, plan backends, automate editor batches, investigate crashes, profile and assess upgrades |
 | **4 agents** | Planner, test writer, build-error fixer, and an independent C++ reviewer |
-| **11 rule files** | Epic's coding standard, engine practices, modularity, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, security, UE6 readiness |
+| **15 rule files** | Epic's coding standard, engine practices, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, security, UE6 readiness |
 | **Hooks** | Session context, path and clean-code guards, an editor-closed check, clang-format, and end-of-turn checks |
 | **12 helper scripts** | Node only, no npm packages: engine discovery, scaffolding, headless tests, module checks, CoreRedirects, installers |
 
@@ -72,7 +72,7 @@ The name is a pun: a car's ECU runs the engine; this one runs your Unreal Engine
 ### Requirements
 
 - **An agent tool:** [Claude Code](https://docs.claude.com/en/docs/claude-code/overview), [Codex](https://developers.openai.com/codex) or [Antigravity](https://antigravity.google).
-- **Node.js 18 or later**, for the hooks and scripts.
+- **Node.js 18.17 or later**, for the hooks and scripts.
 - **Unreal Engine 5.9.** Most rules hold from UE 5.2 on.
 - **A C++ toolchain:** Visual Studio 2022 or later with "Game development with C++" on Windows, Xcode on macOS, or Epic's clang toolchain on Linux. Check Epic's requirements page for the exact version.
 - **In the editor:** the **Unreal MCP** and **All Toolsets** plugins (**Edit > Plugins**). Both ship with UE 5.9.
@@ -209,7 +209,7 @@ Commands are skills, so you can type them or ask in plain words. `build` and `in
 | **Setup** | |
 | `/ecu:doctor [folder]` | Checks Node, project, engine, toolchain, Unreal MCP, clang-format and `.gitignore`, with fixes |
 | `/ecu:install-rules` | Claude Code only: installs the standard as project rules that load whenever C++ files are touched |
-| **Plan and build** | |
+| **Plan and scaffold** | |
 | `/ecu:plan <what>` | Restates the request, checks the project, plans the module layout and steps, saves the plan, and **waits for your OK** |
 | `/ecu:new-editor-plugin <Name> [what]` | The whole flow: plan, scaffold, tests, feature, build, editor check, review |
 | `/ecu:add-module <plugin> <Name> [Type]` | An Editor or Runtime module, only when a new module is really needed |
@@ -220,6 +220,18 @@ Commands are skills, so you can type them or ask in plain words. `build` and `in
 | `/ecu:add-asset-type <Name>` | A custom asset: class, asset definition, factory and naming prefix |
 | `/ecu:add-commandlet <Name>` | A headless batch job (`-run=<Name>`), as a dry run by default |
 | `/ecu:add-mcp-toolset <what>` | Makes your plugin's features callable by agents through the Unreal MCP |
+| **Multiplayer** | |
+| `/ecu:add-replicated-feature <what>` | Replicated properties, server RPCs or a replicated component, with every client request checked on the server, and tests with several players |
+| `/ecu:add-online-service <feature> [service]` | Sign-in, sessions, friends, achievements, leaderboards or cloud saves for Steam, EOS, Xbox, PlayStation, Nintendo or mobile, through Unreal's Online Subsystem. Asks before adding any service |
+| `/ecu:add-dedicated-server [platform]` | Verify server build support, plan a `Server` target and isolate server code for Windows and Linux |
+| **Backend services and automation** | |
+| `/ecu:add-backend-service <feature> [provider]` | Choose the owner of persistent data, compare service options, isolate the provider and plan offline tests |
+| `/ecu:editor-script <task> [folder]` | Preview an editor-only Python batch, check conflicts and verify approved changes |
+| **Diagnostics** | |
+| `/ecu:fix-crash <symptom or report>` | Match crash evidence to the build, reproduce the cause and check a focused fix |
+| `/ecu:profile <scenario and metric>` | Compare repeatable measurements and flag inconclusive results |
+| `/ecu:upgrade-engine <current> to <target>` | Assess compatibility, target builds and recovery in a read-only first pass |
+| **Build** | |
 | `/ecu:build [--package]` | Live Coding for function-body changes, otherwise a full build (or a handoff in the panel), with error fixing and an optional packaging check |
 | **Test, review and improve** | |
 | `/ecu:test [filter]` | Runs automation tests in the open editor or headless, and reports each result |
@@ -227,6 +239,12 @@ Commands are skills, so you can type them or ask in plain words. `build` and `in
 | `/ecu:fix-bug <what goes wrong>` | Reproduces the bug as a failing test, makes the smallest fix, and proves it |
 | `/ecu:refactor <what>` | The same behavior in a better shape, in small tested steps, with CoreRedirects for renames |
 | `/ecu:refactor-clean [scope]` | Finds dead code and leftovers, and removes only what you approve, with evidence |
+
+### Choosing a workflow
+
+- For a match score, use `add-replicated-feature`. For a platform session, use `add-online-service`. For persistent inventory, try `/ecu:add-backend-service plan persistent inventory with an offline fake`. ECU compares options including SpacetimeDB, Nakama, PlayFab, AWS and existing APIs. Verify SDK compatibility per project.
+- For asset work, try `/ecu:editor-script preview Static Mesh names under /Game/Props`. Check the preview before approving any writes. Editor Python requires the Python Editor Script Plugin. See [Epic’s guide](https://dev.epicgames.com/documentation/en-us/unreal-engine/scripting-the-unreal-editor-using-python).
+- For a crash, start with a local report and a reproduction. For a slowdown, supply a comparable baseline. For an upgrade, specify both engine versions and target platforms. Assessments leave the original project unchanged.
 
 ## Agents
 
@@ -248,6 +266,10 @@ General C++ advice (`std::` containers, RAII everywhere, GoogleTest, CMake) is o
 | `coding-standard.md` | Epic's standard in 20 sections: naming, comments, `const`, modern C++, formatting, includes, API design, platform and third-party code, size limits |
 | `engine-practices.md` | Threads and safe shutdown, performance, asset loading, profiling, console variables, deprecation, save-data versions |
 | `modularity.md` | One job per class, folders by feature, one-way dependencies, no module or plugin cycles |
+| `backend-services.md` | Service ownership, SDK checks, adapters, duplicate writes and offline tests |
+| `python.md` | Editor-only batches, previews, recovery and optional Python toolsets |
+| `networking.md` | Multiplayer: authority and net modes, replicated properties, push model, RPCs, checking client requests, Iris, testing with several players |
+| `online-services.md` | Steam, Epic Online Services, Xbox, PlayStation, Nintendo and mobile through the Online Subsystem: what ships with 5.9, setup, secrets, testing |
 | `platforms.md` | Windows, macOS and Linux: commands, shells, paths and letter case, toolchains, Live Coding, portable C++ |
 | `plugin-structure.md` | `.uplugin`, module types, loading phases, `Build.cs` |
 | `editor-extensions.md` | Code for menus, tabs, Details panels, settings, subsystems, asset types, commandlets and MCP toolsets |
@@ -255,7 +277,7 @@ General C++ advice (`std::` containers, RAII everywhere, GoogleTest, CMake) is o
 | `git-workflow.md` | When to commit, commit messages, what never goes in git |
 | `build-and-test.md` | Live Coding or a full build, packaging checks, automation tests |
 | `security.md` | The MCP server, files, processes and secrets in editor tools |
-| `ue6-readiness.md` | What Epic has said about UE6, and how to structure C++ for it |
+| `ue6-readiness.md` | Engine version checks, compatibility evidence and thin adapters |
 
 <details>
 <summary><strong>The rules that matter most</strong></summary>
@@ -271,7 +293,7 @@ General C++ advice (`std::` containers, RAII everywhere, GoogleTest, CMake) is o
 9. **Epic's naming:** `U`, `A`, `S`, `F`, `E`, `I`, `T` prefixes, `b` for bools, PascalCase.
 10. **Small and focused:** functions of 50 code lines or fewer, files under 800, nesting of 4 or fewer.
 11. **Tests first,** in `Private/Tests/`.
-12. **C++ only:** no new Blueprint exposure, and logic in plain C++, with Actors and widgets as thin adapters.
+12. **C++ gameplay and shipped modules** — no new Blueprint exposure, and logic in plain C++, with Actors and widgets as thin adapters.
 13. **Current APIs:** `FAppStyle`, `UAssetDefinitionDefault`, `UToolMenus`, `TObjectPtr`.
 14. **Epic's style details:** `const` where it fits, explicit lambda captures, `enum class`, always-braced blocks, your own namespace.
 15. **Threads and assets:** UObjects and Slate only on the game thread, and async loading for assets that aren't always needed.
@@ -279,13 +301,12 @@ General C++ advice (`std::` containers, RAII everywhere, GoogleTest, CMake) is o
 17. **Inside the editor, never close it.**
 18. **Windows, macOS and Linux:** say which shell a command is for, and match letter case in includes.
 19. **Assets and git:** Epic's asset prefixes, and commits only when you ask.
+20. **Multiplayer:** the server has the final say and checks every client request, each piece of state has one owner, and online services are added only with your OK.
+21. **Backend services** — keep one owner for each durable value and a fake for offline tests.
+22. **Editor Python** — preview the batch and keep the game independent of the editor interpreter.
 </details>
 
-**Why C++ only?** Epic has announced that UE6 won't include Blueprints or the Actor gameplay framework; UE5 keeps both. So ECU:
-
-- doesn't create Blueprint assets or add new Blueprint exposure;
-- keeps the Blueprint specifiers your project already uses;
-- keeps logic in plain C++, so a move to UE6 replaces thin adapters and keeps the logic and its tests.
+**What stays in C++?** Gameplay and shipped modules. ECU allows Python for editor tooling. It preserves existing Blueprint specifiers and avoids adding new Blueprint assets or exposure. Plain C++ logic can be tested independently of engine adapters.
 
 ## Hooks
 
@@ -308,14 +329,14 @@ The hooks watch each tool's file-editing tools, not shell commands.
 | --- | --- | --- | --- |
 | Install | From the folder | From the folder | `install-antigravity.mjs` |
 | Run a command | `/ecu:plan` | `$ecu:plan` | `/ecu-plan` |
-| Commands | 18 | 17, plus `install-agents` | 17 |
+| Commands | 26 | 25, plus `install-agents` | 25 |
 | Agents | Included | `$ecu:install-agents` | Included, as subagents |
-| Always-on standard | Optional, with `/ecu:install-rules` | Loads as a skill when relevant | Included, as a rule for C++, `Build.cs` and descriptor files |
+| Always-on standard | Optional, with `/ecu:install-rules` | Loads as a skill when relevant | Includes C++, `Build.cs`, descriptors and scripts under `Content/Python/` |
 | Hooks | Automatic | After you trust them in `/hooks` | Automatic |
 | Unreal MCP from a terminal | `.mcp.json` | `.codex/config.toml` | Antigravity's MCP config |
 | Plans and handoffs | `.claude/plans/` | `.agents/plans/` | `.agents/plans/` |
 
-The Codex and Antigravity versions are generated from the Claude Code source, so all three always match.
+The Codex and Antigravity versions are generated from the Claude Code source. The test suite checks the converted commands and references.
 
 ## Settings
 

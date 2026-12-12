@@ -9,10 +9,10 @@ Usage: `$ecu:doctor [project folder]`
 
 Check each item, then report a table: **Check · Result · Fix**. Use ✅, ⚠️ or ❌ for the result. Don't change anything; this only reports.
 
-1. **Node**: run `node --version`. Version 18 or later is needed for ECU's scripts and hooks.
+1. **Node**: run `node --version`. Version 18.17 or later is needed for ECU's scripts and hooks.
 2. **Project and engine**: run `node "<ecu>/scripts/ue-env.mjs"`, adding `--project "<folder>"` if a folder was given.
    - No `.uproject`: say Codex must be started in, or pointed at, the Unreal project folder.
-   - `engineDir` is null: show `problem`, and how to set `UE_ENGINE_DIR` in PowerShell: `$env:UE_ENGINE_DIR = "C:\Program Files\Epic Games\UE_5.9"` for this session, or `setx UE_ENGINE_DIR "..."` permanently.
+   - `engineDir` is null: show `problem`. It already says how to set `UE_ENGINE_DIR` in the shells of the user's system.
 3. **Engine tools exist**: check that `tools.build`, `tools.runUat`, `tools.editorCmd` and `tools.editor` are files. A launcher install without "Engine Source" can still build plugins. A missing `Build.bat` means the engine path is wrong.
 4. **C++ toolchain**, by `platform` (see `<ecu>/.codex-build/skills/unreal-standards/references/platforms.md`):
    - **Windows:** Visual Studio 2022 or later with "Game development with C++". Use `vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64` if `vswhere` is on PATH; otherwise look under `C:\Program Files (x86)\Microsoft Visual Studio\Installer\`.
@@ -22,6 +22,7 @@ Check each item, then report a table: **Check · Result · Fix**. Use ✅, ⚠�
    Check Epic's requirements page for the exact versions the engine expects. If nothing is found, warn that the build will tell you for certain.
    - **Live Coding:** say it's available on Windows; on Linux every change needs a full build; on macOS check Editor Preferences.
    - **Shell:** when giving commands, say which shell they're for.
+4b. **Engine build**: `engineBuild` from `ue-env` is `installed` (the Epic Games Launcher, or a team installed build) or `source`. Both build editor plugins and games. Only a source build, or an installed build made with server support, can build dedicated `Server` and `Client` targets. Report it as information, not a problem.
 5. **Project type**: does `Source/<ProjectName>Editor.Target.cs` exist? If not, the project has no C++ of its own yet. Say that code plugins still work (the build uses the `UnrealEditor` target), and the editor may ask to rebuild them on first launch.
 6. **Where ECU runs**: from `ue-env`, `inEditor` true means inside the Unreal Editor (the Assistant panel). There, the editor connects the session to its MCP itself: skip the config checks in the next step, and check only that the `list_toolsets` tool answers.
 7. **Unreal MCP** (terminal sessions):
@@ -31,6 +32,8 @@ Check each item, then report a table: **Check · Result · Fix**. Use ✅, ⚠�
 8. **clang-format** (optional): `clang-format --version`, and whether the project has a `.clang-format`. ECU formats C++ only when both are present.
 9. **Modules**: run `node "<ecu>/scripts/module-graph.mjs" --path <projectDir>`. Report the module count and any CRITICAL or HIGH problems (a Runtime module depending on an Editor module, cycles, missing `Plugins` entries). Don't fix them here.
 10. **Git**: whether the project is a git repo, and whether `Binaries/`, `Intermediate/`, `Saved/` and `DerivedDataCache/` are ignored in `.gitignore`. Warn if not.
+11. **Optional services** — inspect declared online plugins, provider modules and SDK version evidence, without connecting or showing credentials. Report configured, absent or unknown per requested target. Only require a provider for a feature that uses it. See `<ecu>/.codex-build/skills/unreal-standards/references/backend-services.md`.
+12. **Editor Python** — check `PythonScriptPlugin` separately for installed, enabled and available in this editor. Discover applicable tools if connected. Report unknown when the session cannot verify loading. System Python alone does not qualify. See `<ecu>/.codex-build/skills/unreal-standards/references/python.md`.
 
 End with one line: **ready**, **ready with warnings** or **not ready**, and the first thing to fix.
 
