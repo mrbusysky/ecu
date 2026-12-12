@@ -15,6 +15,10 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 - Use `ecu-<version>.tgz` for downloads and checksums while preserving the npm package name.
 - Preview the next ECU version from commit history and optionally maintain a single draft release PR after main passes CI.
 
+### Changed
+
+- Added a first-PR walkthrough and shortened the checklist. Full verification and CI now run the focused tests once through coverage.
+
 ## [0.2.0-beta.1] - 2026-12-12
 
 ### Added

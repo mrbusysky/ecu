@@ -29,8 +29,9 @@
     "lint": "pnpm run lint:js && pnpm run lint:markdown && pnpm run lint:shell && pnpm run lint:powershell && pnpm run lint:workflows",
     "format:check": "prettier --check \"quality/**/*.{mjs,ts}\" tsconfig.json \"*.config.mjs\" tests/quality.test.mjs cli/ecu.mjs release/github.mjs release/metadata.mjs release/bump.mjs release/history.mjs release/plan.mjs release/automatic.mjs release/gates.mjs tests/recommend.test.mjs tests/automation.test.mjs",
     "format": "prettier --write \"quality/**/*.{mjs,ts}\" tsconfig.json \"*.config.mjs\" tests/quality.test.mjs cli/ecu.mjs release/github.mjs release/metadata.mjs release/bump.mjs release/history.mjs release/plan.mjs release/automatic.mjs release/gates.mjs tests/recommend.test.mjs tests/automation.test.mjs",
-    "validate": "node quality/validate.mjs && pnpm run release:check && node --test tests/structure.test.mjs tests/targets.test.mjs tests/compatibility.test.mjs tests/workflows.test.mjs",
-    "verify": "pnpm run type-check && pnpm run lint && pnpm run format:check && pnpm run validate && pnpm run coverage && pnpm run release:pack && pnpm run release:test",
+    "validate:repo": "node quality/validate.mjs && pnpm run release:check",
+    "validate": "pnpm run validate:repo && node --test tests/structure.test.mjs tests/targets.test.mjs tests/compatibility.test.mjs tests/workflows.test.mjs",
+    "verify": "pnpm run type-check && pnpm run lint && pnpm run format:check && pnpm run validate:repo && pnpm run coverage && pnpm run release:pack && pnpm run release:test",
     "type-check": "tsc --noEmit"
   },
   "license": "MIT",

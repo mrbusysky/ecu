@@ -74,8 +74,21 @@ test('release and CI reuse the same quality checks and archive validation', () =
   const workflow = (name) => read('.github/workflows/' + name + '.yml');
   for (const name of ['release', 'ci'])
     assert.match(workflow(name), /uses: \.\/\.github\/workflows\/quality\.yml/);
-  for (const task of ['type-check', 'lint', 'format:check', 'validate', 'coverage'])
-    assert.ok(workflow('quality').includes('pnpm run ' + task));
+  const manifest = JSON.parse(read('package.json'));
+  const ci = workflow('quality')
+    .split(/\r?\n/)
+    .map((line) => line.trim());
+  const local = manifest.scripts.verify.split(' && ');
+  for (const task of ['type-check', 'lint', 'format:check', 'validate:repo', 'coverage']) {
+    assert.ok(ci.includes('- run: pnpm run ' + task), task);
+    assert.ok(local.includes('pnpm run ' + task), task);
+  }
+  // Coverage runs the focused tests already. Keep them available through standalone validate.
+  assert.ok(!ci.includes('- run: pnpm run validate'));
+  assert.ok(!local.includes('pnpm run validate'));
+  assert.match(manifest.scripts.validate, /pnpm run validate:repo && node --test/);
+  assert.doesNotMatch(manifest.scripts['validate:repo'], /--test/);
+  assert.ok(manifest.scripts.coverage.includes('tests/**/*.test.mjs'));
   for (const runner of ['npx --yes --offline', 'pnpm dlx']) assert.ok(workflow('package').includes(runner));
   assert.ok(workflow('release').includes('needs: quality'));
   assert.ok(workflow('submissions').includes('pnpm run lint:title'));
@@ -86,8 +99,6 @@ test('release and CI reuse the same quality checks and archive validation', () =
   }
   for (const name of ['quality', 'submissions'])
     assert.match(workflow(name), /pnpm install --frozen-lockfile --ignore-scripts/);
-  const manifest = JSON.parse(read('package.json'));
   assert.equal(manifest.private, true);
   assert.match(manifest.packageManager, /^pnpm@\d+\.\d+\.\d+$/);
-  assert.match(manifest.scripts.verify, /pnpm run type-check/);
 });
