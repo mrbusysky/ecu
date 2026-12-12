@@ -1,6 +1,6 @@
 # Contributing to ECU
 
-**Open pull requests against `dev`.** Maintainers handle promotion to `main`, version bumps, signing and publishing. You can contribute without an Unreal Engine installation, a signing key or a publishing token.
+**Open pull requests against `dev`.** Maintainers review one [promotion PR](docs/releases.md#promote-dev-and-approve-a-release) that brings the dev changes, version bump and release notes into `main` together. Signing and publication follow successful main CI when enabled. You can contribute without an Unreal Engine installation, a signing key or a publishing token.
 
 ## Your first pull request
 

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
 
 permissions:
@@ -10,10 +10,13 @@ permissions:
 
 jobs:
   quality:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     uses: ./.github/workflows/quality.yml
   distribution:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     uses: ./.github/workflows/package.yml
   test:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     name: Tests (${{ matrix.os }}, Node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -42,8 +45,7 @@ jobs:
           test -z "$(git ls-files --others --exclude-standard -- "${targets[@]}")"
 
   release-plan:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [quality, distribution, test]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     outputs:
       ready: ${{ steps.plan.outputs.ready }}
@@ -57,7 +59,7 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Recommend the next version from complete main history
+      - name: Recommend the next version from complete dev history
         id: plan
         env:
           ECU_RELEASE_PR_ENABLED: ${{ vars.ECU_RELEASE_PR_ENABLED }}
@@ -67,7 +69,7 @@ jobs:
   release-draft:
     needs: release-plan
     if: >-
-      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/dev' &&
       github.repository == 'mrbusysky/ecu' && vars.ECU_RELEASE_PR_ENABLED == 'true' &&
       needs.release-plan.outputs.ready == 'true'
     runs-on: ubuntu-latest
@@ -78,59 +80,26 @@ jobs:
       contents: write
       pull-requests: write
     steps:
+      # The writer runs main's code. Treat the dev checkout as data.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
+          path: trusted
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: source
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Skip a superseded main revision
-        id: tip
+      - name: Prepare one promotion from the latest dev revision
+        working-directory: trusted
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
-          if [[ "$tip" == "$GITHUB_SHA" ]]; then echo "current=true" >> "$GITHUB_OUTPUT"; fi
-      - name: Recompute and verify the proposed release
-        if: steps.tip.outputs.current == 'true'
-        env:
           ECU_RELEASE_PR_ENABLED: ${{ vars.ECU_RELEASE_PR_ENABLED }}
           EXPECTED_VERSION: ${{ needs.release-plan.outputs.next }}
-        run: |
-          node release/plan.mjs --ci --write
-          node release/metadata.mjs
-          node --test
-      - name: Maintain one draft release PR
-        if: steps.tip.outputs.current == 'true'
-        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
-        with:
-          base: main
-          branch: automation/ecu-release
-          draft: true
-          sign-commits: true
-          title: 'chore: release ECU ${{ needs.release-plan.outputs.next }}'
-          commit-message: 'chore: release ECU ${{ needs.release-plan.outputs.next }}'
-          add-paths: |
-            package.json
-            .claude-plugin/plugin.json
-            .antigravity-plugin/plugin.json
-            .codex-plugin/plugin.json
-            .agents/plugins/marketplace.json
-            README.md
-            CHANGELOG.md
-            docs/releases/${{ needs.release-plan.outputs.next }}.md
-          body: |
-            ## What this changes
-
-            Prepare ECU ${{ needs.release-plan.outputs.next }} from ${{ github.sha }}.
-            Review the changelog and release notes before merging.
-            Check the release settings before merging. With automation enabled,
-            a successful main build can sign the tag and publish the GitHub release.
-            npm publication requires separate authorization.
-
-            ## Tested with
-
-            Main CI, release metadata checks and the JavaScript suite.
-            Confirm the checks on this draft before marking it ready.
+        run: node release/promotion.mjs ../source

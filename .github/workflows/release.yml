@@ -42,7 +42,9 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      actions: read
     outputs:
+      sha: ${{ steps.identify.outputs.sha }}
       tag: ${{ steps.identify.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,10 +62,7 @@ jobs:
           ECU_AUTO_RELEASE_ENABLED: ${{ vars.ECU_AUTO_RELEASE_ENABLED }}
         run: node release/automatic.mjs detect
   quality:
-    needs: candidate
-    if: >-
-      !cancelled() && (github.event_name == 'workflow_dispatch' ||
-      (needs.candidate.result == 'success' && needs.candidate.outputs.tag != ''))
+    if: github.event_name == 'workflow_dispatch'
     uses: ./.github/workflows/quality.yml
   verify:
     needs: quality
@@ -78,7 +77,6 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - run: node release/metadata.mjs
-      - run: node --test
       - name: Confirm signed tag, reviewed notes and exact main CI
         if: inputs.mode == 'publish'
         env:
@@ -93,7 +91,7 @@ jobs:
     if: "!cancelled() && needs.verify.result == 'success'"
     uses: ./.github/workflows/package.yml
   automatic:
-    needs: [candidate, package]
+    needs: candidate
     if: >-
       github.event_name == 'workflow_run' && vars.ECU_AUTO_RELEASE_ENABLED == 'true' &&
       needs.candidate.outputs.tag != ''
@@ -106,7 +104,7 @@ jobs:
       pull-requests: read
     env:
       RELEASE_TAG: ${{ needs.candidate.outputs.tag }}
-      ARCHIVE_SHA: ${{ needs.package.outputs.sha }}
+      ARCHIVE_SHA: ${{ needs.candidate.outputs.sha }}
       ECU_AUTO_RELEASE_ENABLED: ${{ vars.ECU_AUTO_RELEASE_ENABLED }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -119,7 +117,9 @@ jobs:
           package-manager-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ecu-package
+          name: ecu-package-${{ needs.candidate.outputs.sha }}
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
           path: dist
       - name: Recheck merged PR, main, tested archive and existing tag
         id: gate
@@ -162,12 +162,33 @@ jobs:
           node release/gates.mjs
           node release/github.mjs
           echo "GitHub release $RELEASE_TAG verified. Check the separate npm job for registry status." >> "$GITHUB_STEP_SUMMARY"
+  sync-dev:
+    needs: [candidate, automatic]
+    if: needs.automatic.result == 'success' && needs.candidate.outputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Fast-forward dev only if the release still contains its tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$repo/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          dev=$(gh api "$repo/commits/dev" --jq .sha)
+          state=$(gh api "$repo/compare/$dev...$GITHUB_SHA" --jq .status)
+          case "$state" in
+            identical|behind) echo "dev already contains the release." ;;
+            ahead) gh api -X PATCH "$repo/git/refs/heads/dev" -f sha="$GITHUB_SHA" -F force=false --silent ;;
+            *) echo "::warning::dev advanced independently. Merge main into dev before the next promotion." ;;
+          esac
   publish:
     needs: [candidate, package, automatic]
     if: >-
-      !cancelled() && needs.package.result == 'success' &&
+      !cancelled() &&
       github.ref == 'refs/heads/main' && vars.ECU_PUBLISH_ENABLED == 'true' &&
-      ((github.event_name == 'workflow_dispatch' && inputs.mode == 'publish') ||
+      ((github.event_name == 'workflow_dispatch' && inputs.mode == 'publish' && needs.package.result == 'success') ||
       (github.event_name == 'workflow_run' && needs.automatic.result == 'success' &&
       vars.ECU_AUTO_NPM_ENABLED == 'true'))
     concurrency: ecu-release-writer
@@ -179,7 +200,7 @@ jobs:
       id-token: write
     env:
       RELEASE_TAG: ${{ github.event_name == 'workflow_run' && needs.candidate.outputs.tag || inputs.tag }}
-      ARCHIVE_SHA: ${{ needs.package.outputs.sha }}
+      ARCHIVE_SHA: ${{ needs.candidate.outputs.sha || needs.package.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -190,7 +211,9 @@ jobs:
           package-manager-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ecu-package
+          name: ecu-package-${{ env.ARCHIVE_SHA }}
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id || github.run_id }}
           path: dist
       - name: Install the npm client with trusted publishing support
         run: npm install -g npm@12.2.3 --ignore-scripts

@@ -25,6 +25,7 @@ const paths = [
   'docs/releases/' + v + '.md',
 ];
 const run = {
+  id: 123,
   head_sha: sha,
   event: 'push',
   head_branch: 'main',
@@ -41,14 +42,16 @@ const env = {
   GITHUB_REF: 'refs/heads/main',
   ECU_AUTO_RELEASE_ENABLED: 'true',
 };
+const source = 'd'.repeat(40),
+  promotion = 'e'.repeat(40);
 const pr = {
   merged_at: '2026-12-11',
   merge_commit_sha: sha,
   base: { repo: { full_name: REPO }, ref: 'main' },
-  head: { repo: { full_name: REPO }, ref: 'automation/ecu-release' },
+  head: { sha: promotion, repo: { full_name: REPO }, ref: 'automation/ecu-release' },
   user: { login: 'github-actions[bot]' },
   title: 'chore: release ECU ' + v,
-  body: 'Prepare ECU ' + v + ' from ' + parent + '.',
+  body: 'Prepare ECU ' + v + ' from dev ' + source + ' onto main ' + parent + '.',
 };
 function dir(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ecu automation '));
@@ -66,17 +69,28 @@ function fixture(t) {
   fs.writeFileSync(path.join(root, 'dist/SHA256SUMS'), hash + '  ' + file + '\n');
   const git = (...args) => {
     if (args.includes('HEAD^1')) return parent;
+    if (args.includes('HEAD^2')) return promotion;
+    if (args[0] === 'rev-list') return promotion + ' ' + source;
+    if (args.includes('HEAD^{tree}') || args.includes('HEAD^2^{tree}')) return 'tree';
+    if (args[0] === 'merge-base' && args[1] === parent) return parent;
     if (args.includes('--is-shallow-repository')) return 'false';
     if (args.includes('HEAD')) return sha;
     if (args[0] === 'diff') return paths.join('\n');
     if (args[0] === 'show') return JSON.stringify({ version: '0.2.0-beta.1' });
     if (args[0] === 'tag') return '';
     if (args[0] === 'merge-base' || args.includes('--diff-filter=A')) return base;
-    if (args.includes('--no-merges') && args.includes(base + '..' + parent))
+    if (args.includes('--no-merges') && args.includes(base + '..' + source))
       return parent + '\0feat: release planning\n\0';
     assert.fail(args.join(' '));
   };
   const api = async (route) => {
+    if (route === 'actions/runs/123/artifacts?per_page=100')
+      return {
+        total_count: 1,
+        artifacts: [{ name: 'ecu-package-' + hash, workflow_run: { id: 123, head_sha: sha }, expired: false }],
+      };
+    if (route === 'commits/' + promotion) return { author: pr.user, commit: { verification: { verified: true } } };
+    if (route === 'branches/dev') return { commit: { sha: source } };
     if (route === 'branches/main') return { commit: { sha } };
     if (route === 'commits/' + sha + '/pulls') return [pr];
     if (route.startsWith('actions/workflows/ci.yml/runs?')) return { workflow_runs: [run] };
@@ -155,6 +169,64 @@ test('reject forged, stale or ambiguous release pull requests and unexpected fil
   fs.writeFileSync(path.join(f.root, paths.at(-1)), 'incomplete notes');
   await assert.rejects(inspect(f), /notes/);
 });
+test('only a single live artifact from the tested main run is eligible', async (t) => {
+  const { testedArchive } = await automation();
+  const f = fixture(t);
+  const good = (await f.api('actions/runs/123/artifacts?per_page=100')).artifacts[0];
+  assert.equal(await testedArchive(run, f.api), f.hash);
+  for (const artifacts of [
+    [],
+    [good, good],
+    [{ ...good, expired: true }],
+    [{ ...good, name: 'ecu-package-bad' }],
+    [{ ...good, workflow_run: { id: 123, head_sha: base } }],
+    [{ ...good, workflow_run: { id: 124, head_sha: sha } }],
+  ]) {
+    await assert.rejects(
+      testedArchive(run, async () => ({ artifacts, total_count: artifacts.length })),
+      /archive/,
+    );
+  }
+  await assert.rejects(testedArchive({ ...run, id: null }, f.api), /run ID/);
+});
+
+test('promotion must preserve the reviewed tree, dev revision and main ancestry', async (t) => {
+  const { inspect } = await automation();
+  const f = fixture(t);
+  const withDev = (tip) => ({
+    ...f,
+    api: async (r) => (r === 'branches/dev' ? { commit: { sha: tip } } : f.api(r)),
+  });
+  assert.equal(await inspect(withDev(sha)), tag);
+  await assert.rejects(
+    inspect({
+      ...f,
+      api: async (r) =>
+        r === 'commits/' + promotion
+          ? { author: pr.user, commit: { verification: { verified: false } } }
+          : f.api(r),
+    }),
+    /verified bot/,
+  );
+  await assert.rejects(inspect(withDev(base)), /Stale/);
+  for (const [arg, value] of [
+    ['HEAD^2', base],
+    ['HEAD^{tree}', 'altered'],
+    ['--parents', promotion + ' ' + source + ' ' + base],
+    ['merge-base', base],
+  ]) {
+    await assert.rejects(
+      inspect({ ...f, git: (...args) => (args.includes(arg) ? value : f.git(...args)) }),
+      /promotion/,
+    );
+  }
+  const diff = (...args) => {
+    if (args[0] === 'diff') assert.deepEqual(args.slice(-3), [source, sha, '--']);
+    return f.git(...args);
+  };
+  assert.equal(await inspect({ ...f, git: diff }), tag);
+});
+
 test('only a missing tag permits creation and only a matching verified tag permits resume', async (t) => {
   const { guard } = await automation();
   const f = fixture(t);
@@ -214,7 +286,7 @@ test('automation outputs a validated tag or an explicit skip and never writes a 
     ...input,
     api: async (route) => (route.endsWith('/pulls') ? [] : f.api(route)),
   });
-  assert.equal(fs.readFileSync(output, 'utf8'), 'tag=' + tag + '\nstate=create\ntag=\n');
+  assert.equal(fs.readFileSync(output, 'utf8'), 'sha=' + f.hash + '\ntag=' + tag + '\nstate=create\ntag=\n');
   assert.match(fs.readFileSync(summary, 'utf8'), /No merged ECU release PR/);
   await assert.rejects(runAutomation('publish', input), /detect or guard/);
 });
@@ -276,7 +348,11 @@ test('workflow limits automated release writes to checked pushes and keeps npm s
   assert.match(release, /vars.ECU_PUBLISH_ENABLED == 'true'/);
   const section = release.split('  automatic:')[1].split('\n  publish:')[0];
   assert.match(section, /environment: release-github/);
-  assert.match(section, /needs.package.outputs.sha/);
+  assert.match(section, /needs.candidate.outputs.sha/);
+  assert.match(section, /run-id: \$\{\{ github.event.workflow_run.id/);
+  assert.match(release, /needs: \[candidate, automatic\]/);
+  assert.match(release, /force=false/);
+  assert.match(release, /github.event_name == 'workflow_dispatch'\s*$/m);
   assert.doesNotMatch(section, /npm publish|id-token: write|--force/);
   const order = [
     'node release/automatic.mjs guard',

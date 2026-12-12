@@ -6,6 +6,7 @@ import { REPO } from '../cli/version.mjs';
 import { github, verify, reviewNotes, requireCI } from './gates.mjs';
 import { archiveName, check, releasePaths } from './metadata.mjs';
 import { history, reader } from './history.mjs';
+import { promotionDetails } from './promotion.mjs';
 import { recommend } from './bump.mjs';
 
 function requireRun(env, run, sha) {
@@ -27,7 +28,23 @@ function requireRun(env, run, sha) {
     throw new Error('Expected successful main CI with automation enabled');
 }
 
-function requirePull(candidates, sha, parent, v) {
+function promotionHistory(git, parent) {
+  const head = git('rev-parse', '--verify', 'HEAD^2').trim();
+  const [tip, dev, extra] = git('rev-list', '--parents', '-1', head).trim().split(' ');
+  if (
+    tip !== head ||
+    extra ||
+    !dev ||
+    git('merge-base', parent, dev).trim() !== parent ||
+    git('rev-parse', 'HEAD^{tree}').trim() !== git('rev-parse', 'HEAD^2^{tree}').trim()
+  )
+    throw new Error('Unexpected promotion history or merge tree');
+  return { head, dev };
+}
+
+function requirePull(candidates, sha, parent, v, git) {
+  const { head, dev } = promotionHistory(git, parent);
+  const { title, marker } = promotionDetails(v, dev, parent);
   const [pr] = candidates;
   if (
     candidates.length !== 1 ||
@@ -37,10 +54,12 @@ function requirePull(candidates, sha, parent, v) {
     pr.base.repo?.full_name !== REPO ||
     pr.head.repo?.full_name !== REPO ||
     pr.user?.login !== 'github-actions[bot]' ||
-    pr.title !== 'chore: release ECU ' + v ||
-    !pr.body?.includes('Prepare ECU ' + v + ' from ' + parent + '.')
+    pr.head.sha !== head ||
+    pr.title !== title ||
+    !pr.body?.includes(marker)
   )
     throw new Error('Expected the merged bot release PR for the previous main revision');
+  return dev;
 }
 
 // A workflow_run receives the default branch tip. Never check out upstream PR code.
@@ -53,13 +72,19 @@ export async function inspect({ env, run, v, root, git, api }) {
   const candidates = pulls.filter((pr) => pr.head?.ref === 'automation/ecu-release');
   if (!candidates.length) return null;
   const parent = git('rev-parse', '--verify', 'HEAD^1').trim();
-  requirePull(candidates, sha, parent, v);
-  const paths = git('diff', '--no-renames', '--name-only', parent, sha, '--').trim().split('\n');
+  const dev = requirePull(candidates, sha, parent, v, git);
+  const commit = await api('commits/' + candidates[0].head.sha);
+  if (commit.author?.login !== 'github-actions[bot]' || !commit.commit.verification.verified)
+    throw new Error('Expected verified bot metadata commit');
+  const current = (await api('branches/dev')).commit.sha;
+  if (current !== dev && current !== sha && git('merge-base', sha, current).trim() !== sha)
+    throw new Error('Stale promotion. Reconcile dev and main before publishing.');
+  const paths = git('diff', '--no-renames', '--name-only', dev, sha, '--').trim().split('\n');
   const allowed = releasePaths(v);
   if (paths.length !== allowed.size || paths.some((file) => !allowed.has(file)))
     throw new Error('Unexpected release paths');
   const previous = JSON.parse(git('show', parent + ':package.json')).version;
-  const { commits } = history(previous, git, undefined, parent);
+  const { commits } = history(previous, git, undefined, dev);
   const plan = recommend(previous, commits);
   if (!plan.ready || plan.next !== v) throw new Error('Version differs from the reviewed recommendation');
   reviewNotes(root, v);
@@ -83,6 +108,25 @@ export async function guard(input) {
   return 'resume';
 }
 
+// Select the immutable artifact produced by the triggering main CI run only.
+export async function testedArchive(run, api) {
+  if (!Number.isSafeInteger(run.id) || run.id < 1) throw new Error('Missing CI run ID');
+  const result = await api('actions/runs/' + run.id + '/artifacts?per_page=100');
+  const matches = result.artifacts.filter((a) => a.name.startsWith('ecu-package-'));
+  const [artifact] = matches;
+  const hash = /^ecu-package-([a-f0-9]{64})$/.exec(artifact?.name)?.[1];
+  if (
+    result.total_count !== result.artifacts.length ||
+    matches.length !== 1 ||
+    !hash ||
+    artifact.expired ||
+    artifact.workflow_run?.head_sha !== run.head_sha ||
+    artifact.workflow_run?.id !== run.id
+  )
+    throw new Error('Missing, expired or ambiguous tested CI archive');
+  return hash;
+}
+
 export async function runAutomation(mode, input) {
   const { env } = input;
   if (mode === 'guard') {
@@ -90,6 +134,10 @@ export async function runAutomation(mode, input) {
     fs.appendFileSync(env.GITHUB_OUTPUT, 'state=' + state + '\n');
   } else if (mode === 'detect') {
     const tag = await inspect(input);
+    if (tag) {
+      const hash = await testedArchive(input.run, input.api);
+      fs.appendFileSync(env.GITHUB_OUTPUT, 'sha=' + hash + '\n');
+    }
     fs.appendFileSync(env.GITHUB_OUTPUT, 'tag=' + (tag ?? '') + '\n');
     fs.appendFileSync(
       env.GITHUB_STEP_SUMMARY,

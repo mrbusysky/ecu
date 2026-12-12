@@ -66,7 +66,7 @@ export function planRelease(root, args, git = reader(root), env = process.env) {
     if (write) {
       if (
         env.GITHUB_REPOSITORY !== 'mrbusysky/ecu' ||
-        env.GITHUB_REF !== 'refs/heads/main' ||
+        env.GITHUB_REF !== 'refs/heads/dev' ||
         env.GITHUB_EVENT_NAME !== 'push' ||
         env.ECU_RELEASE_PR_ENABLED !== 'true' ||
         env.EXPECTED_VERSION !== result.next
@@ -118,7 +118,7 @@ export function reportCI(report, env) {
   if (ready) {
     lines.push(
       env.ECU_RELEASE_PR_ENABLED === 'true'
-        ? 'Draft PR creation enabled. Check the release-draft job for its result.'
+        ? 'Promotion enabled. Check the release-draft job for the PR into main.'
         : 'Draft skipped. Set ECU_RELEASE_PR_ENABLED=true and allow Actions to create pull requests.',
     );
   }

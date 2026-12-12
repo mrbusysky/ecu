@@ -9,6 +9,10 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+### Changed
+
+- Combine dev promotion and release approval in one PR. Reuse the archive tested on main for signing and publication, then fast-forward dev when safe.
+
 ## [0.2.0-beta.3] - 2026-12-12
 
 ### Added

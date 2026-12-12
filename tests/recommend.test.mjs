@@ -5,7 +5,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { recommend } from '../release/bump.mjs';
 import { history } from '../release/history.mjs';
-import { releasePaths } from '../release/metadata.mjs';
 import { planRelease, reportCI } from '../release/plan.mjs';
 
 const head = 'a'.repeat(40);
@@ -112,24 +111,15 @@ test('a plan is read-only by default and requires unambiguous commits to apply',
   assert.throws(() => planRelease(process.cwd(), ['--push'], fake('')), /option/);
 });
 
-test('only the opt-in main job can prepare a draft, separate from manual publication', () => {
+test('dev prepares one promotion while main and PRs run full CI', () => {
   const ci = fs.readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
-  assert.match(ci, /needs: \[quality, distribution, test\]/);
-  assert.match(ci, /github\.event_name == 'push'/);
-  assert.match(ci, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(ci, /branches: \[main, dev\]/);
+  assert.match(ci, /github\.ref == 'refs\/heads\/dev'/);
   assert.match(ci, /vars\.ECU_RELEASE_PR_ENABLED == 'true'/);
   assert.match(ci, /fetch-depth: 0/);
-  assert.match(ci, /peter-evans\/create-pull-request@[a-f0-9]{40}/);
-  assert.match(ci, /draft: true/);
-  assert.match(ci, /branch: automation\/ecu-release/);
-  const draftPaths = ci.split('add-paths: |')[1].split('body: |')[0].trim().split(/\r?\n/);
-  const version = '1.2.3';
-  const paths = draftPaths.map((file) => file.trim().replace('${{ needs.release-plan.outputs.next }}', version));
-  assert.deepEqual(new Set(paths), releasePaths(version));
-  assert.match(ci, /node release\/plan\.mjs --ci --write/);
-  assert.match(ci, /EXPECTED_VERSION: /);
-  assert.match(ci, /steps\.tip\.outputs\.current/);
-  assert.doesNotMatch(ci, /npm publish|git push|git tag -s|gh pr merge/);
+  assert.match(ci, /ref: main/);
+  assert.match(ci, /node release\/promotion\.mjs/);
+  assert.doesNotMatch(ci, /npm publish|git push|git tag -s|gh pr merge|create-pull-request@/);
 });
 
 function fixture(t) {
@@ -198,7 +188,7 @@ test('a reviewed changelog wins and CI exports only validated fields', (t) => {
     GITHUB_OUTPUT: path.join(root, 'output'),
     EXPECTED_VERSION: plan.next,
     ECU_RELEASE_PR_ENABLED: 'true',
-    GITHUB_REF: 'refs/heads/main',
+    GITHUB_REF: 'refs/heads/dev',
     GITHUB_EVENT_NAME: 'push',
     GITHUB_REPOSITORY: 'mrbusysky/ecu',
   };
@@ -249,7 +239,7 @@ test('dirty, stale, unapproved and manually edited draft branches fail before wr
     GITHUB_OUTPUT: 'output',
     EXPECTED_VERSION: planRelease(root, [], fake).next,
     ECU_RELEASE_PR_ENABLED: 'true',
-    GITHUB_REF: 'refs/heads/main',
+    GITHUB_REF: 'refs/heads/dev',
     GITHUB_EVENT_NAME: 'push',
     GITHUB_REPOSITORY: 'mrbusysky/ecu',
   };
@@ -257,7 +247,7 @@ test('dirty, stale, unapproved and manually edited draft branches fail before wr
     { GITHUB_SHA: base },
     { EXPECTED_VERSION: '0.0.1' },
     { ECU_RELEASE_PR_ENABLED: 'false' },
-    { GITHUB_REF: 'refs/heads/dev' },
+    { GITHUB_REF: 'refs/heads/main' },
     { GITHUB_EVENT_NAME: 'pull_request' },
   ])
     assert.throws(() => planRelease(root, ['--ci', '--write'], fake, { ...env, ...override }), /CI/);
