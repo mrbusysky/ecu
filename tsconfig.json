@@ -15,5 +15,11 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["quality/**/*.ts", "quality/title.mjs", "hooks/scripts/lib/update-version.mjs", "cli/version.mjs"]
+  "include": [
+    "quality/**/*.ts",
+    "quality/title.mjs",
+    "hooks/scripts/lib/update-version.mjs",
+    "cli/version.mjs",
+    "release/bump.mjs"
+  ]
 }
