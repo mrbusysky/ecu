@@ -58,6 +58,9 @@ jobs:
           package-manager-cache: false
       - name: Recommend the next version from complete main history
         id: plan
+        env:
+          ECU_RELEASE_PR_ENABLED: ${{ vars.ECU_RELEASE_PR_ENABLED }}
+          ECU_AUTO_RELEASE_ENABLED: ${{ vars.ECU_AUTO_RELEASE_ENABLED }}
         run: node release/plan.mjs --ci
 
   release-draft:
@@ -121,7 +124,9 @@ jobs:
 
             Prepare ECU ${{ needs.release-plan.outputs.next }} from ${{ github.sha }}.
             Review the changelog and release notes before merging.
-            Merging updates the version only. Tagging and publishing remain manual.
+            Check the release settings before merging. With automation enabled,
+            a successful main build can sign the tag and publish the GitHub release.
+            npm publication requires separate authorization.
 
             ## Tested with
 

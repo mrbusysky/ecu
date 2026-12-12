@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { archiveName } from './metadata.mjs';
 import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -9,7 +10,7 @@ import { PACKAGE } from '../cli/version.mjs';
 
 const v = readJson('package.json').version;
 const dir = path.resolve(process.argv[2] ?? 'dist');
-const archive = path.join(dir, 'mrbusysky-ecu-' + v + '.tgz');
+const archive = path.join(dir, archiveName(v));
 const hash = digest(fs.readFileSync(archive));
 assert.equal(fs.readFileSync(path.join(dir, 'SHA256SUMS'), 'utf8'), hash + '  ' + path.basename(archive) + '\n');
 if (process.env.ARCHIVE_SHA) assert.equal(hash, process.env.ARCHIVE_SHA);

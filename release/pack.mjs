@@ -3,10 +3,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { digest, json, payload, readJson } from '../cli/files.mjs';
+import { atomic, digest, json, payload, readJson } from '../cli/files.mjs';
 import { PACKAGE, REPO } from '../cli/version.mjs';
 import { npmCommand } from '../cli/registry.mjs';
-import { check } from './metadata.mjs';
+import { archiveName, check } from './metadata.mjs';
 
 export function releaseManifest(root) {
   const { version, license } = readJson(path.join(root, 'package.json'));
@@ -42,7 +42,8 @@ function packFiles(dir, dest, expected) {
 
 export function pack(root, out) {
   const v = check(root);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ecu pack '));
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'ecu pack '));
+  const dir = path.join(temp, 'package');
   const dest = path.resolve(out);
   try {
     const files = payload(root, true);
@@ -55,14 +56,18 @@ export function pack(root, out) {
     fs.writeFileSync(path.join(dir, 'package.json'), json(releaseManifest(root)));
     for (const name of ['cli/ecu.mjs', 'install.sh']) fs.chmodSync(path.join(dir, name), 0o755);
     if (!files.includes('install.ps1')) throw new Error('Missing PowerShell installer');
-    fs.mkdirSync(dest, { recursive: true });
-    const file = packFiles(dir, dest, files);
-    if (file !== 'mrbusysky-ecu-' + v + '.tgz') throw new Error('Unexpected package name');
-    const hash = digest(fs.readFileSync(path.join(dest, file)));
-    fs.writeFileSync(path.join(dest, 'SHA256SUMS'), hash + '  ' + file + '\n');
+    // npm derives its filename from the package scope. Only expose the ECU name in dist.
+    const packed = packFiles(dir, temp, files);
+    const expected = PACKAGE.slice(1).replace('/', '-') + '-' + v + '.tgz';
+    if (packed !== expected) throw new Error('Unexpected package name');
+    const bytes = fs.readFileSync(path.join(temp, packed));
+    const file = archiveName(v);
+    const hash = digest(bytes);
+    atomic(path.join(dest, file), bytes);
+    atomic(path.join(dest, 'SHA256SUMS'), hash + '  ' + file + '\n');
     return { version: v, file, hash, files: files.length };
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+    fs.rmSync(temp, { recursive: true, force: true, maxRetries: 3 });
   }
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
