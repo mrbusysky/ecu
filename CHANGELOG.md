@@ -9,6 +9,10 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+### Added
+
+- Added Antigravity plugin metadata alongside Claude Code and Codex. The same build regenerates hooks and the icon, and release preparation updates all three plugin versions.
+
 ## [0.2.0-beta.2] - 2026-12-12
 
 ### Added

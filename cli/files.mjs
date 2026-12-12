@@ -60,9 +60,14 @@ export function location(paths, key) {
   return safe(paths[group], parts.join('/'));
 }
 
+// Old archives and migrated checkouts have none of these files. Never copy an entire assets directory.
+const agyManifest = '.antigravity-plugin/plugin.json';
+const agyFiles = [agyManifest, '.antigravity-plugin/hooks.json', 'hooks.json', 'assets/icon.png'];
+
 // Both the release packer and installer use the same explicit distribution boundary.
 export function payload(root, includeCli = false) {
   const names = ['LICENSE', 'README.md', 'package.json'];
+  if (fs.existsSync(safe(root, agyManifest))) names.push(...agyFiles);
   for (const name of ['install.sh', 'install.ps1', 'COMPATIBILITY.md', 'docs/installation.md', 'docs/troubleshooting.md']) {
     if (fs.existsSync(safe(root, name))) names.push(name);
   }
@@ -92,7 +97,9 @@ export function payload(root, includeCli = false) {
 }
 export function sourceVersion(root) {
   const v = version(readJson(safe(root, 'package.json')).version);
-  for (const f of ['.claude-plugin/plugin.json', '.codex-plugin/plugin.json']) {
+  const manifests = ['.claude-plugin/plugin.json', '.codex-plugin/plugin.json'];
+  if (fs.existsSync(safe(root, agyManifest))) manifests.push(agyManifest);
+  for (const f of manifests) {
     const item = readJson(safe(root, f));
     if (item.name !== 'ecu' || item.version !== v) throw new Error('Inconsistent ECU manifest ' + f);
   }

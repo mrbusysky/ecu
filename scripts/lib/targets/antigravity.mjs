@@ -51,6 +51,19 @@ function manifest(source) {
   };
 }
 
+/** agy reads the manifest in the provider folder but discovers hooks and assets at the root. */
+export function antigravityMetadata(root) {
+  const source = readJson(root, '.claude-plugin/plugin.json');
+  const json = (value) => JSON.stringify(value, null, 2) + '\n';
+  const hooks = json(antigravityHooks());
+  return [
+    { path: '.antigravity-plugin/plugin.json', content: json(manifest(source)) },
+    { path: '.antigravity-plugin/hooks.json', content: hooks },
+    { path: 'hooks.json', content: hooks },
+    { path: 'assets/icon.png', content: fs.readFileSync(path.join(root, '.claude-plugin/icon.png')) },
+  ];
+}
+
 function agentFile(root, name, ctx) {
   const { data, body } = convertAgent(root, name, HARNESS, ctx);
   const noShell = !/\bBash\b/.test(String(data.tools ?? ''));

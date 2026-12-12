@@ -123,6 +123,8 @@ Commands look like `$ecu:plan`. For the local folder above, update the files fir
 
 ### Antigravity
 
+The [Antigravity manifest](.antigravity-plugin/plugin.json) and [hook definitions](.antigravity-plugin/hooks.json) live alongside the Claude Code and Codex metadata. For the converted `/ecu-*` skills, subagents and Unreal rule, run the installer from the checkout.
+
 ```text
 node C:\ecu\scripts\install-antigravity.mjs
 ```
@@ -378,7 +380,7 @@ The commands call these, and you can run them yourself. Each one prints JSON, an
 | `reflected-symbols.mjs` | Lists reflected symbols, and why each may be used outside C++ |
 | `core-redirect.mjs` | Prints the CoreRedirect line for a renamed class, struct, enum, property or function |
 | `install-rules.mjs`, `install-codex-agents.mjs`, `install-antigravity.mjs` | The installers |
-| `build-targets.mjs` | Regenerates the Codex files after changes to ECU |
+| `build-targets.mjs` | Regenerates the Codex files and Antigravity metadata, hooks and icon |
 
 ```text
 node C:\ecu\scripts\ue-env.mjs --project "C:\Users\me\Documents\Unreal Projects\MyGame"
