@@ -16,6 +16,7 @@
   <img src="https://img.shields.io/badge/works%20in-Claude%20Code%20%7C%20Codex%20%7C%20Antigravity-6E56CF" alt="Works in Claude Code, Codex and Antigravity" />
   <a href="https://github.com/mrbusysky/ecu/actions/workflows/ci.yml"><img src="https://github.com/mrbusysky/ecu/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license" /></a>
+  <a href="https://discord.gg/p5sjzMGJkx"><img src="https://img.shields.io/badge/Discord-Join%20ECU-5865F2?logo=discord&amp;logoColor=white" alt="Join ECU on Discord" /></a>
   <a href="https://www.patreon.com/mrbusysky"><img src="https://img.shields.io/badge/Patreon-support-F96854?logo=patreon&logoColor=white" alt="Support on Patreon" /></a>
 </p>
 
@@ -472,6 +473,7 @@ Review the requested action in the panel. Approve only the specific action you i
 
 ## Contributing and support
 
+- [Join the ECU Discord](https://discord.gg/p5sjzMGJkx) for setup help, project showcases and release alerts. Read `#rules`, then click ✅ in `#claim-roles` to unlock the member channels.
 - **Bugs and ideas:** [open an issue](https://github.com/mrbusysky/ecu/issues/new/choose). For bugs, redact private paths and project details from the `doctor` output before sharing it.
 - **Security problems:** report them privately; see [SECURITY.md](https://github.com/mrbusysky/ecu/blob/main/SECURITY.md).
 - **Contributing:** [Open your first pull request](https://github.com/mrbusysky/ecu/blob/dev/CONTRIBUTING.md#your-first-pull-request) against `dev`. The guide covers forks, branch names, checks for each type of change and PR titles.
