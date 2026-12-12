@@ -61,7 +61,7 @@ async function signedCommit(temp, dev, title, files, request) {
   return head;
 }
 
-async function request(route, data, method = 'POST') {
+export async function request(route, data, method = 'POST') {
   const url = 'https://api.github.com/' + (route === 'graphql' ? route : 'repos/' + REPO + '/' + route);
   const response = await fetch(url, {
     method,

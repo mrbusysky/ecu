@@ -11,6 +11,7 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ### Changed
 
+- Check the source of PRs into main and open a reviewed sync PR back into dev after a successful promotion.
 - Document verified GitHub downloads, offline installation and updates, client registration and release checks. Link archived release notes from the changelog.
 
 ## [0.2.1] - 2026-12-12

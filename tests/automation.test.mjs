@@ -353,7 +353,12 @@ test('workflow limits automated release writes to checked pushes and keeps npm s
   assert.match(section, /needs.candidate.outputs.sha/);
   assert.match(section, /run-id: \$\{\{ github.event.workflow_run.id/);
   assert.match(release, /needs: \[candidate, automatic\]/);
-  assert.match(release, /force=false/);
+  const sync = section.split('  sync-dev:')[1];
+  assert.match(sync, /needs\.candidate\.result == 'success'/);
+  assert.match(sync, /needs\.automatic\.result == 'success' \|\| needs\.candidate\.outputs\.tag == ''/);
+  assert.match(sync, /pull-requests: write/);
+  assert.match(sync, /node release\/branches\.mjs sync/);
+  assert.doesNotMatch(sync, /contents: write|git push|git\/refs/);
   assert.match(release, /github.event_name == 'workflow_dispatch'\s*$/m);
   assert.doesNotMatch(section, /npm publish|id-token: write|--force/);
   const order = [
