@@ -9,6 +9,8 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+## [0.2.0-beta.1] - 2026-12-12
+
 ### Added
 
 - Contributor installs now use a pinned pnpm version and a frozen lockfile. Strict TypeScript checks cover the lockfile validator and selected JavaScript helpers. The packaged CLI keeps its existing entry points.
@@ -132,5 +134,6 @@ The first versioned release. Earlier builds (0.1.0 to 0.1.2) were internal; thei
 - The Antigravity plugin follows Antigravity's documentation, but hasn't been checked with `agy plugin validate` yet.
 - UE 5.9's Unreal MCP and Toolset Registry are experimental, so their names may change.
 
-[Unreleased]: https://github.com/mrbusysky/ecu/compare/81d2cb3...HEAD
+[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.2.0-beta.1...HEAD
+[0.2.0-beta.1]: https://github.com/mrbusysky/ecu/releases/tag/v0.2.0-beta.1
 [0.1.3]: https://github.com/mrbusysky/ecu/tree/81d2cb3

@@ -1,6 +1,6 @@
 {
   "name": "ecu",
-  "version": "0.1.3",
+  "version": "0.2.0-beta.1",
   "private": true,
   "packageManager": "pnpm@12.23.0",
   "description": "Helper scripts and tests for the ECU Claude Code plugin. No runtime dependencies.",
