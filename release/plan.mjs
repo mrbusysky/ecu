@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { check, prepare } from './metadata.mjs';
+import { check, prepare, releasePaths } from './metadata.mjs';
 import { history, reader } from './history.mjs';
 import { recommend } from './bump.mjs';
 
@@ -44,15 +44,7 @@ function checkDraft(git, head) {
     git('log', '-1', '--format=%s', old).trim(),
   );
   if (!match) fail();
-  const allowed = new Set([
-    'package.json',
-    '.claude-plugin/plugin.json',
-    '.codex-plugin/plugin.json',
-    '.agents/plugins/marketplace.json',
-    'README.md',
-    'CHANGELOG.md',
-    'docs/releases/' + match[1] + '.md',
-  ]);
+  const allowed = releasePaths(match[1]);
   const paths = git('diff-tree', '--no-commit-id', '--no-renames', '--name-only', '-r', old).trim().split('\n');
   if (paths.length !== allowed.size || paths.some((file) => !allowed.has(file))) fail();
 }
@@ -123,6 +115,18 @@ export function reportCI(report, env) {
     'Qualifying commits: ' + qualifying.length + '.',
   ];
   if (review.length) lines.push('Check unclassified commits: ' + review.map((sha) => '`' + sha + '`').join(', '));
+  if (ready) {
+    lines.push(
+      env.ECU_RELEASE_PR_ENABLED === 'true'
+        ? 'Draft PR creation enabled. Check the release-draft job for its result.'
+        : 'Draft skipped. Set ECU_RELEASE_PR_ENABLED=true and allow Actions to create pull requests.',
+    );
+  }
+  lines.push(
+    env.ECU_AUTO_RELEASE_ENABLED === 'true'
+      ? 'A verified release PR merge can trigger a signed tag and GitHub release after main CI.'
+      : 'Automatic tagging is off. Configure signing before setting ECU_AUTO_RELEASE_ENABLED=true.',
+  );
   fs.appendFileSync(env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
   fs.appendFileSync(env.GITHUB_OUTPUT, 'ready=' + ready + '\nnext=' + (next ?? '') + '\n');
 }

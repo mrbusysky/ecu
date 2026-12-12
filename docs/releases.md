@@ -1,6 +1,6 @@
 # ECU maintainer release guide
 
-The checkout stays private to npm. Only the allowlisted archive built by [the packer](../release/pack.mjs) is intended for distribution. No local release command commits, tags, pushes, publishes or merges. The [release workflow](../.github/workflows/release.yml) runs only by manual dispatch and defaults to rehearsal.
+The checkout stays private to npm. Only the allowlisted archive built by [the packer](../release/pack.mjs) is intended for distribution. No local release command commits, tags, pushes, publishes or merges. The [release workflow](../.github/workflows/release.yml) defaults to rehearsal for manual runs and supports opt-in automation after successful main CI.
 
 Follow the [contributor setup](../CONTRIBUTING.md#run-the-full-checks) and run `pnpm run verify` before release preparation. CI and release rehearsal share the [quality checks](../.github/workflows/quality.yml). The [archive job](../.github/workflows/package.yml) compares offline ECU setup previews from `npx` and `pnpm dlx` using the downloaded tarball. CI reads the pinned pnpm version from the private checkout. npm still packs and publishes the verified archive. A public ECU package is unnecessary for this check.
 
@@ -36,14 +36,47 @@ After successful main push checks, [CI](../.github/workflows/ci.yml) reports the
 
 On a qualifying push, CI recomputes the proposal at the checked main revision, verifies metadata, runs the JavaScript tests and opens or updates one draft from `automation/ecu-release` into `main`. Reserve this branch for automation. Additional commits or unexpected files stop the update. Edit the source changelog through a normal PR so a refresh preserves your edits. If a plan requires review or has no bump, inspect any outstanding draft manually. Confirm its source revision and all required checks before merging. GitHub may require approval to run checks on a bot PR.
 
-Merging the draft updates the tracked version and release notes. Follow the manual tag and publish steps below when ready. The draft job cannot select a different release channel, create a release tag or dispatch publication through its configured steps.
+Merging the draft updates the tracked version and release notes. Check the automation settings below before merging. If automatic signing is disabled, follow the manual tag and publication steps. A draft alone never creates a release.
+
+## Automatic GitHub releases
+
+The release PR merge is the approval point for automatic GitHub distribution. All write switches default to off. Review the [release workflow](../.github/workflows/release.yml) and [eligibility checks](../release/automatic.mjs) before enabling them. Use repository Actions variables for the switches so workflow conditions can read them before a job starts.
+
+| Repository variable | Effect when set to `true` |
+| --- | --- |
+| `ECU_RELEASE_PR_ENABLED` | Main CI can create or refresh the draft release PR. Requires permission for Actions to create pull requests. |
+| `ECU_AUTO_RELEASE_ENABLED` | Successful main CI for the merged bot release PR can sign a tag and publish the archive and checksums on GitHub. |
+| `ECU_PUBLISH_ENABLED` | Allows the manual npm publication path after the npm setup below. |
+| `ECU_AUTO_NPM_ENABLED` | Also allow npm publication after the automatic GitHub release, only with `ECU_PUBLISH_ENABLED` enabled and the `release` environment checks satisfied. |
+
+### Configure signing before enabling automatic releases
+
+1. Protect main, restrict tag creation for `v*` and permit the release workflow to create new tags under those rules. Create the `release-github` environment with deployment limited to main. Add a reviewer if you want a second approval. Keep the separate `release` environment for npm.
+2. Register a dedicated GPG public key on the release identity's GitHub account with a matching [verified email](https://docs.github.com/en/authentication/managing-commit-signature-verification/associating-an-email-with-your-gpg-key). Use an automation-only signing key suitable for noninteractive signing. A passphrase prompt cannot be answered on the runner.
+3. In `release-github`, set `ECU_TAG_SIGNING_KEY` as an environment secret containing the ASCII-armored private signing key. Set environment variables `ECU_TAG_SIGNER_FINGERPRINT` to the uppercase 40-character primary fingerprint without spaces and `ECU_TAG_SIGNER_EMAIL` to the matching email. Keep the key out of the checkout, logs and repository variables. The signing step uses a temporary GPG directory.
+4. Rehearse first. Manual `rehearse` validates the build and archive without exercising the signing key, GitHub writes or npm publication. Verify signing separately before opting in. Enable automatic GitHub releases only when ready for the next eligible merge. Keep both npm switches off for GitHub-only delivery.
+
+### From change to release
+
+1. Merge changes through dev into main. Inspect the **ECU release plan** summary. It reports the proposed version or review reason and explains disabled draft creation. Enabling a variable alone starts no jobs. If a proposal was skipped, re-run all jobs on the current main push after configuring the switch.
+2. Review the draft, seven release paths and required checks. Keep the bot branch, generated PR title and the line identifying the source commit intact. Refresh the draft if main moves. Reviewers can then mark the PR ready and merge it.
+3. After main CI passes, **ECU release** checks the [completed workflow](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run), current main SHA and [associated PR](https://docs.github.com/en/rest/commits/commits#list-pull-requests-associated-with-a-commit). It requires `github-actions[bot]` as author, the same repository, `automation/ecu-release` into `main`, the recorded first parent and exactly the expected release files. It recomputes the previous revision's recommendation. Ordinary merges and manual version choices do not qualify.
+4. The release workflow rebuilds and tests a single archive across the supported platforms. After environment checks it compares the tested SHA-256 and manifest, rechecks main and CI, and creates a [signed annotated tag](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-tags) only if absent. It requires GitHub to verify the signature and commit before publishing reviewed notes, the tarball and `SHA256SUMS`. Beta and RC releases stay outside Latest.
+5. Check the GitHub release and the separate npm job. GitHub-only distribution supports downloading the archive. Registry installation and update discovery require a matching npm publication. Sync the released main version back into dev before preparing the next cycle.
+
+### Recovery and stopping automation
+
+- If the candidate job skips, inspect the main push, release switches and PR metadata. If signing or environment access fails, resolve the cause and retry the release workflow only while the same revision is still main.
+- A verified existing tag at that commit can resume. Conflicting targets, unverified signatures, unexpected bytes or changed notes stop the run. Never force-update a tag. A failed upload can leave a draft. A tag can exist before GitHub finishes verifying its signature. Check it before retrying.
+- If npm fails after GitHub succeeds, the GitHub release remains public. Use manual publication below with the same reviewed tag and matching archive. Automatic runs never announce to Discord.
+- Disable future writes by removing the relevant switches. Cancel pending runs separately. Removing a switch does not undo an existing release. Keep manual procedures available for channel promotions and releases prepared outside the bot PR.
 
 ## Prepare a version
 
 1. Start with a clean feature branch based on current main. Update [Unreleased](../CHANGELOG.md) as work lands. Keep a single numeric version with optional prerelease identifiers, such as `0.2.0-beta.1` or `0.2.0-rc.1`. Build metadata is unsupported.
 2. Run the commands below. Preview preparation reports the next version. The explicit write synchronizes package and Claude versions, the README badge, changelog, draft notes and generated Codex files. Antigravity reads the source version during conversion. The [lockfile check](../quality/lockfile.ts) validates the pnpm pin and development dependencies. Version-only preparation leaves `pnpm-lock.yaml` unchanged.
 3. Review `docs/releases/<version>.md` and edit it for readers. Include compatibility changes, migrations, known limits and rollback guidance. Remove stale statements from earlier previews.
-4. Submit the reviewed diff through the normal PR process. Wait for CI on the exact merged main commit. The owner creates a signed annotated tag for that commit, verifies the signature on GitHub and pushes the tag manually. A tag alone does not publish anything.
+4. Submit the reviewed diff through the normal PR process. Wait for CI on the exact merged main commit. For this manual path, the owner creates a signed annotated tag for that commit, pushes only that tag and verifies its signature on GitHub. A tag alone does not publish anything.
 
 ```sh
 pnpm run release:check
@@ -56,7 +89,7 @@ pnpm run release:pack
 pnpm run release:test
 ```
 
-The packer produces a scoped npm tarball and `dist/SHA256SUMS`. The lifecycle test uses isolated client homes. Use the workflow's rehearsal mode for a three-platform check. A single Ubuntu build produces the artifact used by Windows, macOS and Linux. Compare its SHA-256 digest with the one in the workflow summary before approval.
+The packer writes `dist/ecu-<version>.tgz` and `dist/SHA256SUMS`. GitHub uses the same archive name, for example `ecu-0.2.0-beta.1.tgz`. The package inside retains its npm identity `@mrbusysky/ecu`. The lifecycle test uses isolated client homes. Use the workflow's rehearsal mode for a three-platform check. A single Ubuntu build produces the artifact used by Windows, macOS and Linux. Compare its SHA-256 digest with the one in the workflow summary before approval.
 
 ## One-time publishing setup
 
@@ -75,4 +108,4 @@ If a run stops, inspect the failure first. Retry the same reviewed revision and 
 
 ## Repository maintenance
 
-The weekly [health check](../.github/workflows/maintenance.yml) compares the stable GitHub release with the registry package and checks its archive digest. Before the first public release it reports that no stable version exists. Dependabot groups action updates weekly. Submission feedback is advisory and uses read-only workflow permissions. [Ownership](../.github/CODEOWNERS) covers distribution files. Review hosted results before claiming platform support.
+The weekly [health check](../.github/workflows/maintenance.yml) checks the latest stable release. In GitHub-only automation mode it compares the published checksum manifest with the GitHub asset digests. With both npm switches enabled, or in manual mode, it compares GitHub and npm archives. Before the first public release it reports that no stable version exists. Dependabot groups action updates weekly. Submission feedback is advisory and uses read-only workflow permissions. [Ownership](../.github/CODEOWNERS) covers distribution files. Review hosted results before claiming platform support.

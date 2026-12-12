@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { archiveName } from './metadata.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -15,6 +16,10 @@ export function validateGate({ tag, version: v, main, sha, verified, tagSha, ci 
   ) {
     throw new Error('Expected a verified annotated version tag on the current main commit');
   }
+  validateCI(sha, ci);
+  return true;
+}
+function validateCI(sha, ci) {
   if (
     ci?.head_sha !== sha ||
     ci.head_branch !== 'main' ||
@@ -24,7 +29,14 @@ export function validateGate({ tag, version: v, main, sha, verified, tagSha, ci 
   ) {
     throw new Error('Wait for main CI to pass for this exact commit');
   }
-  return true;
+}
+async function latestCI(sha, api) {
+  const runs = await api('actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=' + sha);
+  const ci = runs.workflow_runs.sort((a, b) => b.run_number - a.run_number)[0];
+  return ci;
+}
+export async function requireCI(sha, api) {
+  validateCI(sha, await latestCI(sha, api));
 }
 export function registryState(status, meta, integrity) {
   if (status === 404) return 'publish';
@@ -32,11 +44,13 @@ export function registryState(status, meta, integrity) {
   throw new Error('Cannot confirm registry state or package integrity');
 }
 
-async function github(route) {
+export async function github(route, optional = false) {
   const result = await fetch('https://api.github.com/repos/' + REPO + '/' + route, {
     headers: { Authorization: 'Bearer ' + process.env.GH_TOKEN },
     signal: AbortSignal.timeout(12000),
+    redirect: 'error',
   });
+  if (optional && result.status === 404) return null;
   if (!result.ok) throw new Error(route + ' failed with ' + result.status);
   return result.json();
 }
@@ -48,8 +62,7 @@ export async function verify(v, api = github, env = process.env, root = process.
   if (object.type !== 'tag') throw new Error('A signed annotated tag is required');
   const signed = await api('git/tags/' + object.sha);
   const main = (await api('branches/main')).commit.sha;
-  const runs = await api('actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=' + sha);
-  const ci = runs.workflow_runs.sort((a, b) => b.run_number - a.run_number)[0];
+  const ci = await latestCI(sha, api);
   validateGate({
     tag,
     version: v,
@@ -59,6 +72,9 @@ export async function verify(v, api = github, env = process.env, root = process.
     tagSha: signed.object.sha,
     ci,
   });
+  reviewNotes(root, v);
+}
+export function reviewNotes(root, v) {
   const notes = fs.readFileSync(path.join(root, 'docs/releases', v + '.md'), 'utf8');
   if (!notes.startsWith('# ECU ' + v + '\n') || !notes.includes('\n- '))
     throw new Error('Review release notes first');
@@ -81,7 +97,7 @@ export async function channel(v, tag, wait = false, fetcher = fetch) {
 }
 
 export async function registry(v, wait, dir = 'dist', expected = process.env.ARCHIVE_SHA, fetcher = fetch) {
-  const name = 'mrbusysky-ecu-' + v + '.tgz';
+  const name = archiveName(v);
   const bytes = fs.readFileSync(path.join(dir, name));
   const hash = digest(bytes);
   if (expected !== hash) throw new Error('Unexpected archive digest');

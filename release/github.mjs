@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { archiveName } from './metadata.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { digest, readJson } from '../cli/files.mjs';
@@ -29,7 +30,7 @@ function matchesRelease(release, v) {
     release?.tag_name === 'v' + v &&
     !release.draft &&
     !release.prerelease &&
-    release.assets?.some((a) => a.name === 'mrbusysky-ecu-' + v + '.tgz') &&
+    release.assets?.some((a) => a.name === archiveName(v)) &&
     release.assets.some((a) => a.name === 'SHA256SUMS')
   );
 }
@@ -50,6 +51,34 @@ export function consistent(release, meta) {
   return v;
 }
 
+export function githubHealth(release, sums) {
+  const v = version(release.tag_name.slice(1));
+  if (v.includes('-') || !matchesRelease(release, v)) throw new Error('Incomplete stable release');
+  const name = archiveName(v);
+  const hash = release.assets.find((a) => a.name === name).digest;
+  const manifest = release.assets.find((a) => a.name === 'SHA256SUMS');
+  if (
+    !/^sha256:[a-f0-9]{64}$/.test(hash) ||
+    manifest.digest !== 'sha256:' + digest(sums) ||
+    sums.toString('utf8') !== hash.slice(7) + '  ' + name + '\n'
+  )
+    throw new Error('Release asset digest mismatch');
+  return v;
+}
+
+async function monitorGitHub() {
+  const release = await request(api + '/latest', 'GET', undefined, true);
+  if (!release) return process.stdout.write('No public stable release yet\n');
+  const manifest = release.assets.find((a) => a.name === 'SHA256SUMS');
+  if (!manifest) throw new Error('Missing checksums');
+  const result = await fetch(
+    'https://github.com/' + REPO + '/releases/download/' + encodeURIComponent(release.tag_name) + '/SHA256SUMS',
+    { signal: AbortSignal.timeout(15000) },
+  );
+  if (!result.ok) throw new Error('Unable to fetch published checksums');
+  process.stdout.write(githubHealth(release, Buffer.from(await result.arrayBuffer())) + '\n');
+}
+
 async function monitor() {
   const release = await request(api + '/latest', 'GET', undefined, true);
   const res = await fetch(registry, { ...options, signal: AbortSignal.timeout(15000) });
@@ -57,9 +86,9 @@ async function monitor() {
   const meta = res.ok ? await res.json() : null;
   const result = consistent(release, meta);
   if (release) {
-    const file = 'mrbusysky-ecu-' + result + '.tgz';
+    const file = archiveName(result);
     const asset = release.assets.find((a) => a.name === file);
-    const pkg = await fetch('https://registry.npmjs.org/' + PACKAGE + '/-/ecu-' + result + '.tgz', {
+    const pkg = await fetch('https://registry.npmjs.org/' + PACKAGE + '/-/' + file, {
       ...options,
       signal: AbortSignal.timeout(30000),
     });
@@ -83,7 +112,7 @@ export async function publish(v, send = request, root = process.cwd()) {
     candidate ??
     (await send(api, 'POST', { tag_name: tag, name: 'ECU ' + v, body, draft: true, prerelease: v.includes('-') }));
   const url = api + '/' + release.id;
-  for (const file of ['mrbusysky-ecu-' + v + '.tgz', 'SHA256SUMS']) {
+  for (const file of [archiveName(v), 'SHA256SUMS']) {
     const bytes = fs.readFileSync(path.join(root, 'dist', file));
     const existing = release.assets.find((a) => a.name === file);
     const hash = 'sha256:' + digest(bytes);
@@ -128,6 +157,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const mode = process.argv[2];
   const v = version(readJson('package.json').version);
   if (mode === 'monitor') await monitor();
+  else if (mode === 'monitor-github') await monitorGitHub();
   else {
     if (
       process.env.GITHUB_ACTIONS !== 'true' ||

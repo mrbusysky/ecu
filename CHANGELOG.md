@@ -11,6 +11,8 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ### Added
 
+- Optionally sign a tag and publish a verified GitHub release after merging the reviewed release PR. npm automation has a separate switch.
+- Use `ecu-<version>.tgz` for downloads and checksums while preserving the npm package name.
 - Preview the next ECU version from commit history and optionally maintain a single draft release PR after main passes CI.
 
 ## [0.2.0-beta.1] - 2026-12-12
