@@ -95,6 +95,7 @@ Use [the release guide](docs/releases.md) for version preparation, packaging and
 ## Pull requests
 
 - Use Conventional Commits for messages and PR titles. Check a title with `pnpm run lint:title "feat: add editor checks"`. Pipe a message to `pnpm run lint:commit`. CI checks the PR title on submission and edits.
+- Preview the [release impact](docs/releases.md#preview-the-next-version) with `pnpm run release:plan`. A squash merge uses the final commit message. A regular merge keeps the individual commits. Mark breaking changes with `!` or a `BREAKING CHANGE:` footer.
 - Fill in the pull request checklist, and add a line to `CHANGELOG.md`.
 - Add changelog lines under **Unreleased** at the top of `CHANGELOG.md`, in the matching group (Added, Changed, Fixed or Removed). Keep the current version until the maintainer prepares a release.
 - CI runs the tests on Windows, Linux and macOS. It must pass before a merge.

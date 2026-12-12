@@ -4,6 +4,40 @@ The checkout stays private to npm. Only the allowlisted archive built by [the pa
 
 Follow the [contributor setup](../CONTRIBUTING.md#run-the-full-checks) and run `pnpm run verify` before release preparation. CI and release rehearsal share the [quality checks](../.github/workflows/quality.yml). The [archive job](../.github/workflows/package.yml) compares offline ECU setup previews from `npx` and `pnpm dlx` using the downloaded tarball. CI reads the pinned pnpm version from the private checkout. npm still packs and publishes the verified archive. A public ECU package is unnecessary for this check.
 
+## Preview the next version
+
+Run `pnpm run release:plan` in a full Git checkout. It checks the current version and reports the baseline, qualifying commit IDs, any commits needing review and a proposed version. A preview leaves the checkout unchanged.
+
+The planner starts at `v<current>` or, before tagging, the commit that added `docs/releases/<current>.md`. With neither available, use `--since <full-commit-SHA>` locally after checking the history. The baseline must be an ancestor of HEAD with the same package version. Fetch all tags and history first. Shallow checkouts and version mismatches stop planning.
+
+The highest impact among non-merge commits wins. For a squash merge, check the final commit message. For a regular merge, check each constituent commit. A PR title alone has no effect.
+
+| Commit | Effect from a stable version |
+| --- | --- |
+| `fix:` or `perf:` | Patch |
+| `feat:` | Minor |
+| `!` before the colon or a `BREAKING CHANGE:` or `BREAKING-CHANGE:` footer | Major, including during 0.x |
+| `docs`, `test`, `ci`, `chore`, `refactor`, `build`, `style` without breaking changes | No bump |
+| Other or unrecognized messages | Review the listed commits manually before preparing a version |
+
+The default keeps the current channel. From `0.2.0-beta.1`, a fix or feature proposes `0.2.0-beta.2`. A breaking change proposes `1.0.0-beta.1`. If a change exceeds the prerelease target, the new target starts at sequence 1. With no qualifying changes the version stays put. A maintainer can explicitly promote a prerelease even without new commits.
+
+```sh
+pnpm run release:plan
+pnpm run release:plan --channel rc
+pnpm run release:plan --channel stable
+```
+
+From `0.2.0-beta.1` with no new changes, the last two previews propose `0.2.0-rc.1` and `0.2.0`. Add `--write` to one reviewed command on a clean branch to prepare the files locally. This uses the same synchronization and rollback as explicit preparation below. The planner prefers curated Unreleased entries and otherwise drafts notes from commit subjects and short IDs, or records a promotion. Review these notes for accuracy before merging. Use explicit preparation for other version formats or a manual decision.
+
+## Optional draft release PR
+
+After successful main push checks, [CI](../.github/workflows/ci.yml) reports the plan in the Actions summary. Automatic file updates are off by default. To opt in, allow GitHub Actions to create pull requests under Settings → Actions → General and set the Actions repository variable `ECU_RELEASE_PR_ENABLED` to `true`. Remove the variable to disable future writes. Leave publication settings separate.
+
+On a qualifying push, CI recomputes the proposal at the checked main revision, verifies metadata, runs the JavaScript tests and opens or updates one draft from `automation/ecu-release` into `main`. Reserve this branch for automation. Additional commits or unexpected files stop the update. Edit the source changelog through a normal PR so a refresh preserves your edits. If a plan requires review or has no bump, inspect any outstanding draft manually. Confirm its source revision and all required checks before merging. GitHub may require approval to run checks on a bot PR.
+
+Merging the draft updates the tracked version and release notes. Follow the manual tag and publish steps below when ready. The draft job cannot select a different release channel, create a release tag or dispatch publication through its configured steps.
+
 ## Prepare a version
 
 1. Start with a clean feature branch based on current main. Update [Unreleased](../CHANGELOG.md) as work lands. Keep a single numeric version with optional prerelease identifiers, such as `0.2.0-beta.1` or `0.2.0-rc.1`. Build metadata is unsupported.

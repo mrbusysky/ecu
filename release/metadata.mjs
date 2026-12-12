@@ -32,11 +32,11 @@ export function check(root) {
   return v;
 }
 
-function changes(text, old, v) {
+function changes(text, old, v, fallback) {
   const [prefix, sections] = text.split('## [Unreleased]\n');
   if (!sections) throw new Error('Missing Unreleased heading');
   const index = sections.search(/^## \[/m);
-  const body = sections.slice(0, index).trim();
+  const body = sections.slice(0, index).trim() || fallback;
   if (index < 0 || !/^- /m.test(body)) throw new Error('Add release notes under Unreleased first');
   const date = new Date().toISOString().slice(0, 10);
   const base = 'https://github.com/' + REPO;
@@ -45,13 +45,18 @@ function changes(text, old, v) {
   const log =
     prefix + '## [Unreleased]\n\n## [' + v + '] - ' + date + '\n\n' + body + '\n\n' + sections.slice(index);
   if (!log.includes('[' + old + ']')) throw new Error('Missing prior version');
-  return { changelog: log.replace(/^\[Unreleased\]: .*$/m, links), notes: '# ECU ' + v + '\n\n' + body + '\n' };
+  // Changelog sections sit beneath a version heading. Standalone notes need that level too.
+  const notesBody = /^### /m.test(body) ? '## Release notes\n\n' + body : body;
+  return {
+    changelog: log.replace(/^\[Unreleased\]: .*$/m, links),
+    notes: '# ECU ' + v + '\n\n' + notesBody + '\n',
+  };
 }
 
-export function prepare(root, v, dryRun) {
+export function prepare(root, v, dryRun, fallback = '') {
   const old = check(root);
   if (!newer(version(v), old)) throw new Error('Choose a newer release version');
-  const { changelog, notes } = changes(read(root, 'CHANGELOG.md'), old, v);
+  const { changelog, notes } = changes(read(root, 'CHANGELOG.md'), old, v, fallback);
   const note = 'docs/releases/' + v + '.md';
   if (fs.existsSync(path.join(root, note))) throw new Error('Release notes already exist');
   if (dryRun) return { from: old, to: v, note, dryRun };
