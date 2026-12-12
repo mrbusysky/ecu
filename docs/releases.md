@@ -10,17 +10,27 @@ Run `pnpm run release:plan` in a full Git checkout. It checks the current versio
 
 The planner starts at `v<current>` or, before tagging, the commit that added `docs/releases/<current>.md`. With neither available, use `--since <full-commit-SHA>` locally after checking the history. The baseline must be an ancestor of HEAD with the same package version. Fetch all tags and history first. Shallow checkouts and version mismatches stop planning.
 
-The highest impact among non-merge commits wins. For a squash merge, check the final commit message. For a regular merge, check each constituent commit. A PR title alone has no effect.
+The version in [package.json](../package.json) is the source for the planner and the distribution archive. Release preparation updates it together with the Claude, Codex and Antigravity manifests, the local marketplace, README badge, changelog and release notes. A preview never changes the version.
 
-| Commit | Effect from a stable version |
-| --- | --- |
-| `fix:` or `perf:` | Patch |
-| `feat:` | Minor |
-| `!` before the colon or a `BREAKING CHANGE:` or `BREAKING-CHANGE:` footer | Major, including during 0.x |
-| `docs`, `test`, `ci`, `chore`, `refactor`, `build`, `style` without breaking changes | No bump |
-| Other or unrecognized messages | Review the listed commits manually before preparing a version |
+## Choose a PR title
 
-The default keeps the current channel. From `0.2.0-beta.1`, a fix or feature proposes `0.2.0-beta.2`. A breaking change proposes `1.0.0-beta.1`. If a change exceeds the prerelease target, the new target starts at sequence 1. With no qualifying changes the version stays put. A maintainer can explicitly promote a prerelease even without new commits.
+Use the Conventional Commit title on the PR **into dev**. The title check previews that title alone. After merge, the planner follows the first parent of dev and takes the largest impact since the baseline. With GitHub’s default merge message, it reads the PR title below the merge header. With a squash merge, it reads the final subject. Keep the title in that message. Direct or rebased commits count individually. The generated PR into main carries the reviewed version. Leave its title unchanged.
+
+| Merged title or footer | From `0.2.0-beta.3` | From `1.2.3` |
+| --- | --- | --- |
+| `fix:` or `perf:` | `0.2.1` | `1.2.4` |
+| `feat:` | `0.3.0` | `1.3.0` |
+| `feat!:`, `fix(cli)!:`, `BREAKING CHANGE:` or `BREAKING-CHANGE:` | `0.3.0` | `2.0.0` |
+| `docs`, `test`, `ci`, `chore`, `refactor`, `build` or `style` without breaking changes | No bump | No bump |
+| Unrecognized message | Manual review | Manual review |
+
+The first qualifying change during a 0.x prerelease advances the numeric version and drops the prerelease suffix. For example, a fix and a feature in one batch produce a single `0.3.0` proposal. After 1.0, a prerelease stays on its channel by default.
+
+To deliberately select a version such as `1.0.0`, put a single `Release-As: 1.0.0` footer after a blank line at the end of the final merge or squash message. A PR description alone may be discarded by GitHub. Check the resulting proposal before approval. The override must be a newer regular version. Malformed or multiple requests stop planning, and unclassified commits still require review.
+
+### Local channel previews
+
+Use `--channel beta` or `--channel rc` to preview an explicit prerelease. A maintainer can also promote a prerelease without new commits.
 
 ```sh
 pnpm run release:plan
@@ -45,6 +55,8 @@ Enable **Allow GitHub Actions to create and approve pull requests** in Settings 
 Land the automation itself as a maintenance change (`ci:`) through dev and a regular merge into main. Sync main into dev before the first feature. The writer runs code from main against the source checkout. If a change affects how the eight files are generated, land compatible generation support on main first. Rerun the latest dev push after any required reconciliation. No new repository token is needed.
 
 ## Automatic GitHub releases
+
+The GitHub release title and signed tag message match the tag, for example `v0.2.0-beta.3`. The publisher omits the standalone document title from the release body. Older releases keep their original titles and notes.
 
 The promotion PR merge is the approval point for automatic GitHub distribution. All write switches default to off. Review the [release workflow](../.github/workflows/release.yml) and [eligibility checks](../release/automatic.mjs) before enabling them. Use repository Actions variables for the switches so workflow conditions can read them before a job starts.
 

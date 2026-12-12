@@ -114,6 +114,7 @@ export function reportCI(report, env) {
     'Current version: `' + current + '`. Baseline: ' + source + ' `' + base + '`.',
     'Qualifying commits: ' + qualifying.length + '.',
   ];
+  if (report.bump === 'override') lines.push('A Release-As footer sets the proposed version.');
   if (review.length) lines.push('Check unclassified commits: ' + review.map((sha) => '`' + sha + '`').join(', '));
   if (ready) {
     lines.push(

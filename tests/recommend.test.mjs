@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { recommend } from '../release/bump.mjs';
 import { history } from '../release/history.mjs';
+import { releaseManifest } from '../release/pack.mjs';
 import { planRelease, reportCI } from '../release/plan.mjs';
 
 const head = 'a'.repeat(40);
@@ -19,7 +20,8 @@ test('the largest release impact wins, including breaking scopes and footers', (
     'chore: migrate\n\nBREAKING CHANGE: old files no longer work',
     'feat: new feature\n\nBREAKING-CHANGE: migration required',
   ]) {
-    assert.equal(next('0.2.1', message), '1.0.0');
+    assert.equal(next('0.2.1', message), '0.3.0');
+    assert.equal(next('1.2.3', message), '2.0.0');
   }
   const result = recommend('1.2.3', commits('fix: a', 'feat(cli): b', 'perf: c', 'docs: d'));
   assert.equal(result.next, '1.3.0');
@@ -33,17 +35,49 @@ test('maintenance alone stays put and ambiguous commits require review', () => {
   for (const type of ['docs', 'test', 'ci', 'chore', 'build', 'refactor', 'style'])
     assert.equal(next('1.2.3', type + ': maintenance'), null);
   assert.equal(recommend('1.0.0', []).next, null);
+  assert.equal(recommend('0.3.0', commits('wip!: unclear')).ready, false);
   const result = recommend('1.0.0', commits('update', 'feat: enable', 'fix:'));
   assert.equal(result.next, '1.1.0');
   assert.equal(result.review.length, 2);
   assert.equal(result.ready, false);
 });
 
-test('beta, rc and stable choices preserve numeric ordering and require explicit promotion', () => {
+test('automatic 0.x releases advance from the numeric package version only for qualifying titles', () => {
+  const current = '0.2.0-beta.3';
+  for (const title of ['feat: add', 'feat!: replace', 'fix(cli)!: remove']) {
+    const plan = recommend(current, commits('fix: first', title, 'ci: last'));
+    assert.equal(plan.next, '0.3.0');
+    assert.equal(plan.channel, 'stable');
+    assert.equal(plan.bump, 'minor');
+  }
+  assert.equal(next(current, 'fix: repair'), '0.2.1');
+  assert.equal(next(current, 'fix: repair', 'stable'), '0.2.1');
+  assert.equal(next(current, 'docs: clarify'), null);
+  assert.equal(next('0.2.1', 'feat: add'), '0.3.0');
+  assert.equal(next('0.3.0', 'fix: repair'), '0.3.1');
+});
+
+test('a deliberate Release-As footer can select a newer stable version, including 1.0.0', () => {
+  const current = '0.2.0-beta.3';
+  const request = 'chore: graduate\n\nRelease-As: 1.0.0';
+  const plan = recommend(current, commits(request));
+  assert.equal(plan.next, '1.0.0');
+  assert.equal(plan.ready, true);
+  assert.equal(plan.bump, 'override');
+  assert.equal(plan.changes[0].subject, 'chore: graduate');
+  assert.equal(next(current, 'feat: new\n\nRelease-As: 0.5.0'), '0.5.0');
+  assert.equal(recommend(current, commits(request, 'wip')).ready, false);
+  assert.throws(() => recommend(current, commits(request, request)), /Release-As/);
+  assert.throws(() => next(current, request, 'beta'), /Release-As/);
+  for (const value of ['0.1.0', '01.0.0', '0.5.0-beta.1', 'bad', '0.5.0\n\nmore'])
+    assert.throws(() => next(current, 'fix: one\n\nRelease-As: ' + value), /Release-As/);
+});
+
+test('explicit beta, rc and stable choices preserve numeric ordering', () => {
   assert.equal(next('0.1.3', 'feat: add', 'beta'), '0.2.0-beta.1');
-  assert.equal(next('0.2.0-beta.9', 'feat: add'), '0.2.0-beta.10');
-  assert.equal(next('0.2.0-beta.1', 'fix: repair'), '0.2.0-beta.2');
-  assert.equal(next('0.2.0-beta.1', 'feat!: incompatible'), '1.0.0-beta.1');
+  assert.equal(next('0.2.0-beta.9', 'feat: add', 'beta'), '0.2.0-beta.10');
+  assert.equal(next('0.2.0-beta.1', 'fix: repair', 'beta'), '0.2.0-beta.2');
+  assert.equal(next('0.2.0-beta.1', 'feat!: incompatible'), '0.3.0');
   assert.equal(next('1.2.1-rc.1', 'feat: additional'), '1.3.0-rc.1');
   assert.equal(next('1.0.0-beta.1', 'feat!: incompatible'), '1.0.0-beta.2');
   assert.equal(recommend('0.2.0-beta.1', [], 'rc').next, '0.2.0-rc.1');
@@ -59,7 +93,7 @@ function repository({
   shallow = false,
   notes = true,
   version = '1.0.0',
-  log = head + '\0feat: add\n\0',
+  log = head + '\0' + base + '\0feat: add\n\0',
 } = {}) {
   return (...args) => {
     if (args[0] === 'rev-parse')
@@ -70,7 +104,7 @@ function repository({
     if (args[0] === 'merge-base') return base;
     if (args[0] === 'log' && args.includes('--diff-filter=A')) return notes ? base : '';
     if (args[0] === 'log') {
-      assert.ok(args.includes('--no-merges'));
+      assert.ok(args.includes('--first-parent'));
       assert.ok(args.includes(base + '..' + head));
       return log;
     }
@@ -78,7 +112,7 @@ function repository({
   };
 }
 
-test('history uses a matching tag or the release notes commit and excludes merge commits', () => {
+test('history uses a matching tag or the release notes commit and follows the first parent', () => {
   for (const tag of [true, false]) {
     const data = history('1.0.0', repository({ tag }));
     assert.equal(data.base, base);
@@ -86,6 +120,22 @@ test('history uses a matching tag or the release notes commit and excludes merge
     assert.deepEqual(data.commits, [{ sha: head, message: 'feat: add' }]);
   }
   assert.equal(history('1.0.0', repository({ tag: false, notes: false }), base).source, 'explicit');
+});
+
+test('default GitHub merges use the PR title once, squash merges use the subject', () => {
+  const wrapper = 'Merge pull request #18 from owner/branch\n\n';
+  const run = (parents, message) => {
+    const log = [head, parents, message, ''].join('\0');
+    return recommend('1.0.0', history('1.0.0', repository({ log })).commits);
+  };
+  const parents = base + ' ' + 'c'.repeat(40);
+  const result = run(parents, wrapper + 'feat: add a plugin');
+  assert.equal(result.next, '1.1.0');
+  assert.deepEqual(result.changes, [{ sha: head, subject: 'feat: add a plugin' }]);
+  assert.equal(run(base, 'fix: repair (#19)').next, '1.0.1');
+  assert.equal(run(parents, 'feat!: change API (#20)').next, '2.0.0');
+  assert.equal(run(base, wrapper + 'feat: spoof').ready, false);
+  assert.equal(run(parents, wrapper + 'unclear').ready, false);
 });
 
 test('incomplete or conflicting history cannot trigger a version bump', () => {
@@ -103,11 +153,11 @@ test('a plan is read-only by default and requires unambiguous commits to apply',
   const current = JSON.parse(fs.readFileSync(new URL('package.json', root))).version;
   const fake = (log) => repository({ version: current, tag: false, log });
   const before = fs.readFileSync(new URL('package.json', root));
-  const plan = planRelease(process.cwd(), [], fake(head + '\0fix: one\n\0'));
+  const plan = planRelease(process.cwd(), [], fake(head + '\0' + base + '\0fix: one\n\0'));
   assert.equal(plan.ready, true);
   assert.equal(plan.written, false);
   assert.deepEqual(fs.readFileSync(new URL('package.json', root)), before);
-  assert.throws(() => planRelease(process.cwd(), ['--write'], fake(head + '\0update\0')), /review/);
+  assert.throws(() => planRelease(process.cwd(), ['--write'], fake(head + '\0' + base + '\0update\0')), /review/);
   assert.throws(() => planRelease(process.cwd(), ['--push'], fake('')), /option/);
 });
 
@@ -150,7 +200,7 @@ function fixture(t) {
   const fake = repository({
     version: current,
     tag: false,
-    log: head + '\0feat: preview `setup`\n\nprivate body\0',
+    log: head + '\0' + base + '\0feat: preview `setup`\n\nprivate body\0',
   });
   return { root, current, fake, read: (name) => fs.readFileSync(path.join(root, name), 'utf8') };
 }
@@ -163,6 +213,7 @@ test('applying a plan fills an empty changelog and syncs only release files', (t
   const plan = planRelease(root, ['--write'], fake);
   assert.ok(plan.written);
   assert.equal(plan.current, current);
+  assert.equal(releaseManifest(root).version, plan.next);
   for (const file of ['package.json', '.claude-plugin/plugin.json', '.codex-plugin/plugin.json'])
     assert.equal(JSON.parse(read(file)).version, plan.next);
   assert.equal(JSON.parse(read('.agents/plugins/marketplace.json')).plugins[0].version, plan.next);
@@ -213,7 +264,7 @@ test('a reviewed changelog wins and CI exports only validated fields', (t) => {
     ['log', 'fix: manual edit'],
   ]) {
     const manual = (...args) =>
-      args[0] === key && !args.includes('--no-merges') && !args.includes('--diff-filter=A')
+      args[0] === key && !args.includes('--first-parent') && !args.includes('--diff-filter=A')
         ? value
         : draft(...args);
     assert.throws(() => planRelease(root, ['--ci', '--write'], manual, env), /draft branch/);

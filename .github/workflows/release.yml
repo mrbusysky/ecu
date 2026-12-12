@@ -144,7 +144,7 @@ jobs:
           git config --local user.name "ECU release"
           git config --local user.email "$TAG_EMAIL"
           git config --local user.signingkey "$SIGNER"
-          git tag -s "$RELEASE_TAG" "$GITHUB_SHA" -m "ECU $RELEASE_TAG"
+          git tag -s "$RELEASE_TAG" "$GITHUB_SHA" -m "$RELEASE_TAG"
           git verify-tag "$RELEASE_TAG"
       - name: Create only the verified tag without replacing an existing ref
         if: steps.gate.outputs.state == 'create'

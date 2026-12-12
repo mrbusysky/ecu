@@ -29,6 +29,7 @@ function baseline(current, git, head, since) {
     'log',
     '-1',
     '--format=%H',
+    '--first-parent',
     '--diff-filter=A',
     head,
     '--',
@@ -42,11 +43,16 @@ function baseline(current, git, head, since) {
 function parseLog(raw) {
   if (!raw) return [];
   const fields = raw.split('\0');
-  if (fields.pop() !== '' || fields.length % 2) throw new Error('Incomplete Git history');
+  if (fields.pop() !== '' || fields.length % 3) throw new Error('Incomplete Git history');
   const commits = [];
-  for (let i = 0; i < fields.length; i += 2) {
+  for (let i = 0; i < fields.length; i += 3) {
     if (!fullSha.test(fields[i])) throw new Error('Invalid commit in history');
-    commits.push({ sha: fields[i], message: fields[i + 1].trimEnd() });
+    const parents = fields[i + 1].split(' ');
+    if (!parents.every((sha) => fullSha.test(sha))) throw new Error('Invalid parent in history');
+    let message = fields[i + 2].trimEnd();
+    // GitHub's default merge message puts the PR title in the first body paragraph.
+    if (parents.length === 2) message = message.replace(/^Merge pull request #\d+ from \S+\r?\n\r?\n/, '');
+    commits.push({ sha: fields[i], message });
   }
   return commits;
 }
@@ -64,6 +70,13 @@ export function history(current, git, since, revision) {
     if (JSON.parse(git('show', sha + ':package.json')).version !== current)
       throw new Error('Release baseline or HEAD version differs from the checkout');
   }
-  const raw = git('log', '--no-merges', '--no-show-signature', '-z', '--format=%H%x00%B', base + '..' + head);
+  const raw = git(
+    'log',
+    '--first-parent',
+    '--no-show-signature',
+    '-z',
+    '--format=%H%x00%P%x00%B',
+    base + '..' + head,
+  );
   return { head, base, source, commits: parseLog(raw) };
 }

@@ -11,7 +11,7 @@ const automation = () => import('../release/automatic.mjs');
 const sha = 'a'.repeat(40),
   parent = 'b'.repeat(40),
   base = 'c'.repeat(40);
-const v = '0.2.0-beta.2',
+const v = '0.3.0',
   tag = 'v' + v,
   file = 'ecu-' + v + '.tgz';
 const paths = [
@@ -76,11 +76,11 @@ function fixture(t) {
     if (args.includes('--is-shallow-repository')) return 'false';
     if (args.includes('HEAD')) return sha;
     if (args[0] === 'diff') return paths.join('\n');
-    if (args[0] === 'show') return JSON.stringify({ version: '0.2.0-beta.1' });
+    if (args[0] === 'show') return JSON.stringify({ version: '0.2.0-beta.3' });
     if (args[0] === 'tag') return '';
     if (args[0] === 'merge-base' || args.includes('--diff-filter=A')) return base;
-    if (args.includes('--no-merges') && args.includes(base + '..' + source))
-      return parent + '\0feat: release planning\n\0';
+    if (args.includes('--first-parent') && args.includes(base + '..' + source))
+      return parent + '\0' + base + '\0feat: release planning\n\0';
     assert.fail(args.join(' '));
   };
   const api = async (route) => {
@@ -163,7 +163,7 @@ test('reject forged, stale or ambiguous release pull requests and unexpected fil
       /paths/,
     );
   await assert.rejects(
-    inspect({ ...f, git: (...args) => (args.includes('--no-merges') ? '' : f.git(...args)) }),
+    inspect({ ...f, git: (...args) => (args.includes('-z') ? '' : f.git(...args)) }),
     /recommendation/,
   );
   fs.writeFileSync(path.join(f.root, paths.at(-1)), 'incomplete notes');
@@ -301,11 +301,12 @@ test('CI explains disabled drafts, manual review and enabled release automation'
     review: [],
     qualifying: [parent],
     next: v,
-    current: '0.2.0-beta.1',
+    current: '0.2.0-beta.3',
     ready: true,
   };
   for (const [data, vars, re] of [
     [report, {}, /ECU_RELEASE_PR_ENABLED/],
+    [{ ...report, bump: 'override' }, {}, /Release-As/],
     [{ ...report, review: [sha], ready: false }, {}, /Manual review/],
     [report, { ECU_RELEASE_PR_ENABLED: 'true', ECU_AUTO_RELEASE_ENABLED: 'true' }, /signed tag/],
     [{ ...report, next: null, ready: false }, {}, /No version change/],
@@ -348,6 +349,7 @@ test('workflow limits automated release writes to checked pushes and keeps npm s
   assert.match(release, /vars.ECU_PUBLISH_ENABLED == 'true'/);
   const section = release.split('  automatic:')[1].split('\n  publish:')[0];
   assert.match(section, /environment: release-github/);
+  assert.ok(section.includes('git tag -s "$RELEASE_TAG" "$GITHUB_SHA" -m "$RELEASE_TAG"'));
   assert.match(section, /needs.candidate.outputs.sha/);
   assert.match(section, /run-id: \$\{\{ github.event.workflow_run.id/);
   assert.match(release, /needs: \[candidate, automatic\]/);

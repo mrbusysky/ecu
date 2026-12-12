@@ -10,10 +10,11 @@ function impact(message) {
   const match = /^([a-z]+)(?:\([^()\r\n]+\))?(!)?: \S.*$/.exec(subject);
   if (!match) return -1;
   const [, type = '', bang] = match;
+  if (!maintenance.has(type) && !['feat', 'fix', 'perf'].includes(type)) return -1;
   if (bang || body.some((line) => /^BREAKING[ -]CHANGE: \S/.test(line))) return 3;
   if (type === 'feat') return 2;
   if (type === 'fix' || type === 'perf') return 1;
-  return maintenance.has(type) ? 0 : -1;
+  return 0;
 }
 
 /** @param {string} current */
@@ -42,24 +43,47 @@ function candidate(current, rank, channel) {
     throw new Error('Invalid or backward release channel');
   const promotion = from.channel !== 'stable' && from.channel !== channel;
   if (rank === 0 && !promotion) return null;
-  const core = targetCore(from, rank).join('.');
+  const target = from.major === 0n && channel === 'stable' && rank > 0 ? { ...from, channel: 'stable' } : from;
+  const core = targetCore(target, rank).join('.');
   const repeat = from.channel === channel && current.startsWith(core + '-');
   const result = channel === 'stable' ? core : core + '-' + channel + '.' + (repeat ? from.number + 1n : 1n);
   if (!newer(result, current)) throw new Error('Expected a newer version');
   return result;
 }
 
+/** @param {string} message */
+function releaseAs(message) {
+  const lines = message.trimEnd().split(/\r?\n/);
+  const requests = lines.filter((line) => /^release-as\b/i.test(line));
+  if (!requests.length) return;
+  const footer = /^Release-As: ((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))$/i.exec(lines.at(-1) ?? '');
+  if (requests.length !== 1 || !footer || lines.at(-2) !== '' || lines.length < 3)
+    throw new Error('Use one Release-As: X.Y.Z footer after a blank line');
+  return footer[1];
+}
+
 /** @param {string} current @param {readonly Commit[]} commits @param {string} [channel] */
-export function recommend(current, commits, channel = parse(current).channel) {
+export function recommend(current, commits, channel) {
+  const from = parse(current);
   let rank = 0;
+  let requested;
   const review = [];
   const changes = [];
   for (const { sha, message } of commits) {
     const score = impact(message);
+    const override = releaseAs(message);
+    if (override) {
+      if (requested || (channel && channel !== 'stable') || !newer(override, current))
+        throw new Error('Release-As requires a single newer stable version');
+      requested = override;
+    }
     if (score < 0) review.push(sha);
-    if (score > 0) changes.push({ sha, subject: message.split(/\r?\n/)[0] ?? '' });
+    if (score > 0 || override) changes.push({ sha, subject: message.split(/\r?\n/)[0] ?? '' });
     rank = Math.max(rank, score);
   }
-  const next = candidate(current, rank, channel);
-  return { current, channel, bump: levels[rank], next, ready: next !== null && !review.length, review, changes };
+  if (from.major === 0n) rank = Math.min(rank, 2);
+  const output = channel ?? (requested || (from.major === 0n && rank > 0) ? 'stable' : from.channel);
+  const next = requested ?? candidate(current, rank, output);
+  const bump = requested ? 'override' : levels[rank];
+  return { current, channel: output, bump, next, ready: next !== null && !review.length, review, changes };
 }
