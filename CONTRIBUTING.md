@@ -1,22 +1,44 @@
 # Contributing to ECU
 
-**Open pull requests against `dev`.** Maintainers review one [promotion PR](docs/releases.md#promote-dev-and-approve-a-release) that brings the dev changes, version bump and release notes into `main` together. Signing and publication follow successful main CI when enabled. You can contribute without an Unreal Engine installation, a signing key or a publishing token.
+**Branch from `dev`, push your own branch, then open a pull request (PR) into `mrbusysky/ecu:dev`.** Maintainers handle [promotion to main and releases](docs/releases.md#promote-dev-and-approve-a-release). You can contribute without an Unreal Engine installation, a signing key or a publishing token.
 
 ## Your first pull request
 
 ### 1. Start from dev
 
-[Fork ECU](https://github.com/mrbusysky/ecu/fork) on GitHub. Replace `YOUR-USERNAME` with your GitHub name. Fetching `dev` from the original repository works even if your fork only contains `main`.
+#### Choose a branch name and title
+
+We recommend a lowercase branch prefix, a slash and a short description with hyphens. GitHub checks the **PR title**. Use the same format for commit summaries. The examples below pair each branch with a title.
+
+| Change | Suggested branch | Commit summary and PR title | Release impact before 1.0 |
+| --- | --- | --- | --- |
+| Documentation | `docs/clarify-checks` | `docs: clarify how to run checks` | None |
+| Bug fix | `fix/preserve-settings` | `fix: preserve existing settings` | Patch |
+| Performance | `perf/faster-startup` | `perf: reduce startup time` | Patch |
+| Feature | `feature/editor-checks` | `feat: add editor checks` | Minor |
+| Breaking change | `feature/replace-config` | `feat(cli)!: replace the config format` | Minor |
+| Tests | `test/cover-rollback` | `test: cover failed rollbacks` | None |
+| Automation | `ci/check-archives` | `ci: verify release archives` | None |
+
+Write `type: short description` in one line of at most 100 characters. Use a lowercase type, a space after the colon and no final period. An optional scope identifies the area, as in `fix(cli): preserve existing settings`. Add `!` before the colon for breaking changes and explain the migration in the PR. Other maintenance types include `build`, `chore`, `refactor` and `style`.
+
+#### Create your branch
+
+**Using a fork.** [Fork ECU](https://github.com/mrbusysky/ecu/fork) on GitHub. Replace `YOUR-USERNAME` with your GitHub name. Here `origin` is your fork and `upstream` is the original ECU repository. Fetching `dev` from upstream works even if your fork only contains `main`. If you already cloned your fork and added upstream, start at `git fetch` inside the checkout.
 
 ```sh
 git clone https://github.com/YOUR-USERNAME/ecu.git
 cd ecu
 git remote add upstream https://github.com/mrbusysky/ecu.git
 git fetch upstream dev
-git switch -c docs/clarify-checks upstream/dev
+git switch --no-track -c docs/clarify-checks upstream/dev
 ```
 
-Use a branch name that describes your change. For a larger change, [open an issue](https://github.com/mrbusysky/ecu/issues/new/choose) first to agree on the approach. Report security problems [privately](SECURITY.md).
+**With write access to ECU.** If `origin` points to `mrbusysky/ecu`, run `git fetch origin dev` followed by `git switch --no-track -c docs/clarify-checks origin/dev` instead.
+
+**In GitHub Desktop.** If your clone has an up-to-date `dev`, select it under **Current branch**, fetch and pull any changes, then choose **New branch**. Enter `docs/clarify-checks`, confirm the starting branch is `dev` and select **Create branch**. If your fork lacks `dev`, use the fork commands above and open that checkout in Desktop.
+
+Replace `docs/clarify-checks` with your own branch name. For a larger change, [open an issue](https://github.com/mrbusysky/ecu/issues/new/choose) first to agree on the approach. Report security problems [privately](SECURITY.md).
 
 ### 2. Make one change and check it
 
@@ -33,22 +55,36 @@ If you run the full checks, you can skip the individual checks above. Regenerate
 
 ### 3. Commit and push your branch
 
-Stage only the files you changed and review the staged diff. This example assumes you edited the README and changelog.
+Check that your topic branch is selected before committing. A commit saves the change locally. A push sends those commits to GitHub. Choose either method below.
+
+#### GitHub Desktop
+
+1. In **Changes**, select only the files for this PR and review the diff.
+2. In **Summary**, enter `docs: clarify how to run checks`. Use **Description** for the reason and the checks you ran. For example, “Clarify which checks apply to documentation edits. Previewed the README and checked its links.”
+3. Select **Commit … to docs/clarify-checks**. Verify the branch name on the button first.
+4. Select **Publish branch** the first time. For later commits on that branch, select **Push origin**. [GitHub’s push guide](https://docs.github.com/en/desktop/making-changes-in-a-branch/pushing-changes-to-github-from-github-desktop) shows the controls.
+
+#### Terminal
+
+Check the current branch and the push URL for `origin`. If you're contributing from a fork, the URL should point to your fork. This example assumes you edited the README and changelog.
 
 ```sh
-git status --short
+git status --short --branch
+git remote get-url --push origin
 git add README.md CHANGELOG.md
 git diff --cached
 git commit -m "docs: clarify how to run checks"
 git push -u origin HEAD
 ```
 
+`HEAD` means your current branch. The first push sets its tracking branch on `origin`. After review, commit any fixes on the same branch and run `git push` to update the existing PR. If GitHub denies write access, check that you are signed in and pushing to your fork.
+
 ### 4. Open the PR
 
-1. Select **Compare & pull request** on your fork. Check that the base is **`mrbusysky/ecu` → `dev`** and the head is your topic branch.
-2. Use a Conventional Commit title such as `docs: clarify how to run checks`, `fix: preserve existing settings` or `feat: add editor checks`. A branch name like `feature/editor-checks` fails the title check. You can check locally with `pnpm run lint:title "docs: clarify how to run checks"`.
+1. Select **Preview Pull Request** in Desktop or **Compare & pull request** on GitHub. Set **base** to `mrbusysky/ecu` → `dev` and **compare** to your fork or repository → `docs/clarify-checks`. If GitHub defaults to `main`, change it to `dev`.
+2. Replace any title generated from your branch name with a [Conventional Commit title](#choose-a-branch-name-and-title). For this example, enter `docs: clarify how to run checks`. Both `docs/clarify-checks` and `Docs/clarify checks` fail the title check. With development dependencies installed, preview the title using `pnpm run lint:title "docs: clarify how to run checks"`.
 3. Fill in **What this changes** and **Tested with** in the [PR template](.github/PULL_REQUEST_TEMPLATE.md). Explain the problem, what changed and what you actually tested. For example, “Previewed the README and checked both links on Windows. No runtime changes.” Mention any checks you could not run.
-4. Review **Files changed** and wait for CI. If a check fails, open its log. Edit a rejected title directly on GitHub. For code fixes, push to the same branch to update the PR. Seeing `release-plan` and `release-draft` skipped on a PR is expected.
+4. Review the diff and select **Create pull request**. Wait for CI. If the title check fails, edit the PR title directly on GitHub. The check runs again without a new commit. For code fixes, push to the same branch. Seeing `release-plan` and `release-draft` skipped on a PR is expected.
 
 The title check previews this PR’s impact on its own. Keep the title in the final GitHub merge message or use it as the squash subject. A rebase puts each commit on dev, so each needs a conventional subject. Before 1.0, `fix:` bumps the patch and both `feat:` and `feat!:` bump the minor. Mark breaking changes with `!` even during 0.x. See [how ECU chooses the next version](docs/releases.md#preview-the-next-version).
 
