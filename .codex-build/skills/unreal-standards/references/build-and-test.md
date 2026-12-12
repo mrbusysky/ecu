@@ -119,7 +119,7 @@ Rules:
 
 With the editor open, use the Unreal MCP's automation tools (see the MCP skill) and filter to the plugin's prefix.
 
-Headless, with the editor closed, use ECU's script. It builds the editor command line exactly, so it works the same from PowerShell and Git Bash, and it prints a JSON summary of each test (exit code 1 if any test failed or no report was written):
+With the editor closed, use the headless runner below. It reports per-test results as JSON. A pass requires a clean editor exit and a fresh, nonempty report in which every listed test succeeded. Use a new directory when passing `--report`. Check that the expected tests actually appear.
 
 ```text
 node "<ecu>/scripts/run-tests.mjs" --filter MyTool

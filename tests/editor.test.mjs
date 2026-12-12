@@ -5,6 +5,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { validateTestFilter, buildTestArgs, summarizeReport } from '../scripts/lib/editor.mjs';
+import { engineTools } from '../scripts/lib/engine.mjs';
 import { makeTempDir, makeUnrealProject, removeDir } from './helpers.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -66,28 +67,39 @@ test('treats a missing or odd report as nothing run', () => {
   assert.deepEqual(summarizeReport({ tests: 'nope' }), { passed: 0, failed: 0, notRun: 0, tests: [] });
 });
 
-/** A fake engine whose "editor" is a shell script, so the scripts run end to end on Linux. */
-function fakeEngine(t, editorScript) {
+/** Use the platform's editor layout. Keep the fake process and all reports in a disposable tree. */
+function fakeEngine(t) {
   const engine = makeTempDir('ue-engine-');
-  t.after(() => removeDir(engine));
+  t.after(() => fs.rmSync(engine, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 }));
   fs.mkdirSync(path.join(engine, 'Engine', 'Build'), { recursive: true });
   fs.writeFileSync(path.join(engine, 'Engine', 'Build', 'Build.version'), '{}');
-  const binDir = path.join(engine, 'Engine', 'Binaries', 'Linux');
-  fs.mkdirSync(binDir, { recursive: true });
-  for (const name of ['UnrealEditor-Cmd', 'UnrealEditor']) {
-    fs.writeFileSync(path.join(binDir, name), editorScript);
-    fs.chmodSync(path.join(binDir, name), 0o755);
-  }
   return engine;
 }
 
-const FAKE_TEST_RUN = `#!/bin/sh
-for arg in "$@"; do
-  case "$arg" in -ReportExportPath=*) dir="\${arg#-ReportExportPath=}";; esac
-done
-mkdir -p "$dir"
-printf '{"tests":[{"fullTestPath":"MyTool.A","state":"Success"},{"fullTestPath":"MyTool.B","state":"Fail","entries":[{"event":{"type":"Error","message":"boom"}}]}]}' > "$dir/index.json"
-`;
+// Node executes the test fixture before the descriptor, without a shell or an Unreal install.
+function fakeProgram(engine, tool, source) {
+  const exe = engineTools(engine, process.platform)[tool];
+  fs.mkdirSync(path.dirname(exe), { recursive: true });
+  if (process.platform === 'win32') fs.copyFileSync(process.execPath, exe);
+  else fs.symlinkSync(process.execPath, exe);
+  const fixture = path.join(engine, 'fake-editor.cjs');
+  fs.writeFileSync(fixture, [
+    "if (process.argv[1]?.endsWith('.uproject')) {",
+    "  const fs = require('node:fs');",
+    "  const path = require('node:path');",
+    "  const dir = process.argv.find((a) => a.startsWith('-ReportExportPath='))?.slice(18);",
+    "  if (dir) fs.mkdirSync(dir, { recursive: true });",
+    source,
+    '  process.exit(0);',
+    '}',
+  ].join('\n'));
+  return { UE_ENGINE_DIR: engine, NODE_OPTIONS: '--require="' + fixture.replaceAll('\\', '/') + '"' };
+}
+
+const FAKE_TEST_RUN = `fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify({ tests: [
+  { fullTestPath: 'MyTool.A', state: 'Success' },
+  { fullTestPath: 'MyTool.B', state: 'Fail', entries: [{ event: { type: 'Error', message: 'boom' } }] },
+] }));`;
 
 function runScript(script, args, env) {
   return spawnSync(process.execPath, [path.join(ROOT, script), ...args], {
@@ -97,15 +109,13 @@ function runScript(script, args, env) {
 }
 
 test('run-tests runs the editor headless and reports each test', (t) => {
-  if (process.platform === 'win32') {
-    t.skip('the fake editor is a shell script');
-    return;
-  }
-  const engine = fakeEngine(t, FAKE_TEST_RUN);
-  const project = makeTempDir();
+  const engine = fakeEngine(t);
+  const project = makeTempDir('ecu game ');
   t.after(() => removeDir(project));
   makeUnrealProject(project);
-  const result = runScript('scripts/run-tests.mjs', ['--project', project, '--filter', 'MyTool'], { UE_ENGINE_DIR: engine });
+  const result = runScript('scripts/run-tests.mjs',
+    ['--project', project, '--filter', 'MyTool', '--report', path.join(engine, 'test report')],
+    fakeProgram(engine, 'editorCmd', FAKE_TEST_RUN));
   assert.equal(result.status, 1, 'a failing test makes the script fail');
   const report = JSON.parse(result.stdout);
   assert.equal(report.passed, 1);
@@ -114,7 +124,7 @@ test('run-tests runs the editor headless and reports each test', (t) => {
 });
 
 test('run-tests --dry-run prints the command without running it', (t) => {
-  const engine = fakeEngine(t, '#!/bin/sh\nexit 3\n');
+  const engine = fakeEngine(t);
   const project = makeTempDir();
   t.after(() => removeDir(project));
   makeUnrealProject(project);
@@ -140,20 +150,16 @@ test('run-tests explains a missing engine and a bad filter', (t) => {
 });
 
 test('open-editor starts the editor in the background and returns at once', async (t) => {
-  if (process.platform === 'win32') {
-    t.skip('the fake editor is a shell script');
-    return;
-  }
-  const marker = path.join(makeTempDir(), 'opened.txt');
-  t.after(() => removeDir(path.dirname(marker)));
-  const engine = fakeEngine(t, `#!/bin/sh\necho "$1" > "${marker}"\n`);
-  const project = makeTempDir();
+  const engine = fakeEngine(t);
+  const marker = path.join(engine, 'opened.txt');
+  const project = makeTempDir('ecu game ');
   t.after(() => removeDir(project));
   makeUnrealProject(project);
-  const result = runScript('scripts/open-editor.mjs', ['--project', project], { UE_ENGINE_DIR: engine });
+  const env = fakeProgram(engine, 'editor', "fs.writeFileSync(path.join(__dirname, 'opened.txt'), process.argv[1]);");
+  const result = runScript('scripts/open-editor.mjs', ['--project', project], env);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(JSON.parse(result.stdout).started, true);
-  for (let i = 0; i < 50 && !fs.existsSync(marker); i += 1) await new Promise((r) => setTimeout(r, 20));
+  for (let i = 0; i < 150 && !fs.existsSync(marker); i += 1) await new Promise((r) => setTimeout(r, 20));
   assert.equal(fs.readFileSync(marker, 'utf8').trim(), path.join(project, 'Demo.uproject'));
 });
 
@@ -192,7 +198,7 @@ test('Linux spawn plan needs no argv0 or verbatim mode', async () => {
 });
 
 test('run-tests rejects a timeout that is not a positive whole number', (t) => {
-  const engine = fakeEngine(t, '#!/bin/sh\nexit 0\n');
+  const engine = fakeEngine(t);
   const project = makeTempDir();
   t.after(() => removeDir(project));
   makeUnrealProject(project);
@@ -206,16 +212,50 @@ test('run-tests rejects a timeout that is not a positive whole number', (t) => {
 });
 
 test('open-editor reports a launch that fails instead of claiming it started', (t) => {
-  if (process.platform === 'win32') {
-    t.skip('uses Unix file permissions');
-    return;
-  }
-  const engine = fakeEngine(t, '#!/bin/sh\nexit 0\n');
-  fs.chmodSync(path.join(engine, 'Engine', 'Binaries', 'Linux', 'UnrealEditor'), 0o644);
+  const engine = fakeEngine(t);
+  // Existing directory instead of a program fails to spawn on every platform.
+  fs.mkdirSync(engineTools(engine, process.platform).editor, { recursive: true });
   const project = makeTempDir();
   t.after(() => removeDir(project));
   makeUnrealProject(project);
   const result = runScript('scripts/open-editor.mjs', ['--project', project], { UE_ENGINE_DIR: engine });
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /could not start/i);
+});
+
+test('stale results never make a new run pass and dry runs leave them alone', (t) => {
+  const engine = fakeEngine(t);
+  makeUnrealProject(engine);
+  const report = path.join(engine, 'index.json');
+  const previous = JSON.stringify({ tests: [{ state: 'Success' }] });
+  fs.writeFileSync(report, previous);
+  const args = ['--project', engine, '--filter', 'Demo', '--report', engine];
+  const env = { UE_ENGINE_DIR: engine };
+  assert.equal(runScript('scripts/run-tests.mjs', [...args, '--dry-run'], env).status, 0);
+  const result = runScript('scripts/run-tests.mjs', args, env);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /index.json.*fresh/i);
+  assert.equal(fs.readFileSync(report, 'utf8'), previous);
+});
+
+test('automation requires a successful process and a complete non-empty result', async () => {
+  const { automationResult } = await import('../scripts/lib/editor.mjs');
+  const passed = { tests: [{ state: 'Success' }] };
+  const ok = { status: 0 };
+  assert.equal(automationResult(ok, passed).problem, undefined);
+  assert.ok(automationResult(ok, { ...passed, failed: 1 }).problem);
+  assert.ok(automationResult(ok, { ...passed, inProcess: 1 }).problem);
+  assert.ok(automationResult(ok, { ...passed, notRun: 1 }).problem);
+  assert.ok(automationResult(ok, { ...passed, succeeded: 2 }).problem);
+  assert.equal(automationResult(ok, { ...passed, succeeded: 0, succeededWithWarnings: 1 }).problem, undefined);
+  for (const input of [null, {}, { tests: [] }, { tests: [null] },
+    { tests: [{ state: 'Fail' }] }, { tests: [{ state: 'Success' }, { state: 'NotRun' }] }]) {
+    assert.ok(automationResult(ok, input).problem);
+  }
+  assert.match(automationResult({ status: 1 }, passed).problem, /exit/i);
+  assert.match(automationResult({ status: null, signal: 'SIGKILL' }, passed).problem, /SIGKILL/);
+  const timed = automationResult({ status: null, error: { code: 'ETIMEDOUT' } }, passed);
+  assert.equal(timed.timedOut, true);
+  assert.match(timed.problem, /timed out/i);
+  assert.match(automationResult({ status: null, error: { code: 'ENOENT' } }, null).problem, /ENOENT/);
 });

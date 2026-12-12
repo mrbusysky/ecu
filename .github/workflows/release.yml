@@ -1,0 +1,109 @@
+name: ECU release
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Rehearse locally on runners or publish a signed main release
+        type: choice
+        options: [rehearse, publish]
+        default: rehearse
+        required: true
+      tag:
+        description: Existing signed tag required for publishing
+        type: string
+        required: false
+      announce:
+        description: Send the published release link to the configured Discord channel
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ecu-release
+  cancel-in-progress: false
+
+jobs:
+  quality:
+    uses: ./.github/workflows/quality.yml
+  verify:
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: node release/metadata.mjs
+      - run: node --test
+      - name: Confirm signed tag, reviewed notes and exact main CI
+        if: inputs.mode == 'publish'
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          ENABLED: ${{ vars.ECU_PUBLISH_ENABLED }}
+        run: |
+          test "$ENABLED" = true
+          node release/gates.mjs
+  package:
+    needs: verify
+    uses: ./.github/workflows/package.yml
+  publish:
+    needs: package
+    if: inputs.mode == 'publish' && github.ref == 'refs/heads/main' && vars.ECU_PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+      actions: read
+      id-token: write
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+      ARCHIVE_SHA: ${{ needs.package.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ecu-package
+          path: dist
+      - name: Install the npm client with trusted publishing support
+        run: npm install -g npm@12.2.3 --ignore-scripts
+      - name: Recheck main and the signed tag after approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node release/gates.mjs
+      - name: Verify or publish the exact archive, then promote
+        run: |
+          version="${RELEASE_TAG#v}"
+          file="dist/mrbusysky-ecu-$version.tgz"
+          state=$(node release/gates.mjs registry)
+          if [[ "$state" == publish ]]; then
+            npm publish "./$file" --ignore-scripts --access public --provenance --tag staged
+          else
+            test "$state" = resume
+          fi
+          node release/gates.mjs registry wait
+          channel=latest
+          if [[ "$version" == *-* ]]; then channel=next; fi
+          npm dist-tag add "@mrbusysky/ecu@$version" "$channel"
+          node release/gates.mjs channel "$channel"
+      - name: Attach archive and checksums to the existing tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node release/github.mjs
+      - name: Announce release when explicitly selected
+        if: inputs.announce
+        env:
+          ECU_DISCORD_WEBHOOK: ${{ secrets.ECU_DISCORD_WEBHOOK }}
+        run: node release/github.mjs announce

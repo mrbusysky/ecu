@@ -33,9 +33,9 @@ export function findUProject(startDir) {
 export function readJsonFile(file) {
   const text = fs.readFileSync(file, 'utf8');
   try {
-    return JSON.parse(text.replace(/^﻿/, ''));
+    return JSON.parse(text.replace(/^\uFEFF/, ''));
   } catch (error) {
-    throw new Error(`${file} is not valid JSON: ${error.message}`);
+    throw new Error(`${file} is not valid JSON: ${error.message}`, { cause: error });
   }
 }
 

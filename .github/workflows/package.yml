@@ -1,0 +1,78 @@
+name: Test release archive
+on:
+  workflow_call:
+    outputs:
+      sha:
+        description: SHA-256 of the tested archive
+        value: ${{ jobs.pack.outputs.sha }}
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.archive.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Build the allowlisted archive
+        id: archive
+        run: |
+          npm install -g npm@12.2.3 --ignore-scripts
+          node release/pack.mjs
+          (cd dist && sha256sum --check SHA256SUMS)
+          cat dist/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+          echo "sha=$(cut -d ' ' -f1 dist/SHA256SUMS)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ecu-package
+          path: dist/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
+  lifecycle:
+    needs: pack
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ecu-package
+          path: dist
+      - name: Exercise installed CLI with isolated client homes
+        env:
+          ARCHIVE_SHA: ${{ needs.pack.outputs.sha }}
+        run: node release/lifecycle.mjs
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        if: runner.os == 'Linux'
+      - name: Exercise npx and pnpm dlx against the tested archive
+        if: runner.os == 'Linux'
+        run: |
+          archive=("$GITHUB_WORKSPACE"/dist/*.tgz)
+          test "${#archive[@]}" -eq 1
+          export HOME="$RUNNER_TEMP/package preview"
+          mkdir -p "$HOME"
+          cd "$HOME"
+          flags=(setup --target all --dry-run --offline --json)
+          npx --yes --offline --ignore-scripts --package "${archive[0]}" -- ecu "${flags[@]}" > npx.json
+          pnpm dlx "${archive[0]}" "${flags[@]}" > pnpm.json
+          cmp npx.json pnpm.json
+          jq -e '.dryRun and (.targets | length == 3) and (.changes | length > 0)' npx.json
+          test ! -e "$HOME/.ecu"

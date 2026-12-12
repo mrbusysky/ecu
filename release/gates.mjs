@@ -1,0 +1,107 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import { readJson, digest } from '../cli/files.mjs';
+import { newer, version, REPO, PACKAGE } from '../cli/version.mjs';
+
+export function validateGate({ tag, version: v, main, sha, verified, tagSha, ci }) {
+  if (
+    tag !== 'v' + version(v) ||
+    !/^[a-f0-9]{40}$/.test(sha) ||
+    main !== sha ||
+    verified !== true ||
+    tagSha !== sha
+  ) {
+    throw new Error('Expected a verified annotated version tag on the current main commit');
+  }
+  if (
+    ci?.head_sha !== sha ||
+    ci.head_branch !== 'main' ||
+    ci.event !== 'push' ||
+    ci.path !== '.github/workflows/ci.yml' ||
+    ci.conclusion !== 'success'
+  ) {
+    throw new Error('Wait for main CI to pass for this exact commit');
+  }
+  return true;
+}
+export function registryState(status, meta, integrity) {
+  if (status === 404) return 'publish';
+  if (status === 200 && meta?.dist?.integrity === integrity) return 'resume';
+  throw new Error('Cannot confirm registry state or package integrity');
+}
+
+async function github(route) {
+  const result = await fetch('https://api.github.com/repos/' + REPO + '/' + route, {
+    headers: { Authorization: 'Bearer ' + process.env.GH_TOKEN },
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!result.ok) throw new Error(route + ' failed with ' + result.status);
+  return result.json();
+}
+export async function verify(v, api = github, env = process.env, root = process.cwd()) {
+  const { RELEASE_TAG: tag, GITHUB_SHA: sha, GITHUB_REF: ref, GITHUB_REPOSITORY: repo } = env;
+  if (ref !== 'refs/heads/main' || repo !== REPO || tag !== 'v' + v)
+    throw new Error('Dispatch from main with its exact version tag');
+  const { object } = await api('git/ref/tags/' + tag);
+  if (object.type !== 'tag') throw new Error('A signed annotated tag is required');
+  const signed = await api('git/tags/' + object.sha);
+  const main = (await api('branches/main')).commit.sha;
+  const runs = await api('actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=' + sha);
+  const ci = runs.workflow_runs.sort((a, b) => b.run_number - a.run_number)[0];
+  validateGate({
+    tag,
+    version: v,
+    main,
+    sha,
+    verified: signed.verification.verified && signed.tag === tag && signed.object.type === 'commit',
+    tagSha: signed.object.sha,
+    ci,
+  });
+  const notes = fs.readFileSync(path.join(root, 'docs/releases', v + '.md'), 'utf8');
+  if (!notes.startsWith('# ECU ' + v + '\n') || !notes.includes('\n- '))
+    throw new Error('Review release notes first');
+}
+
+export async function channel(v, tag, wait = false, fetcher = fetch) {
+  if (tag !== (v.includes('-') ? 'next' : 'latest')) throw new Error('Unexpected release channel');
+  for (let i = 0; i < (wait ? 30 : 1); i++) {
+    const res = await fetcher('https://registry.npmjs.org/' + PACKAGE.replace('/', '%2f'), {
+      signal: AbortSignal.timeout(10000),
+      cache: 'no-store',
+    });
+    if (!res.ok && !(res.status === 404 && !wait)) throw new Error('npm channel lookup failed');
+    const current = res.ok ? (await res.json())['dist-tags']?.[tag] : null;
+    if (current && newer(current, v)) throw new Error('Refusing to overwrite newer release');
+    if (!wait || current === v) return;
+    await new Promise((resolve) => setTimeout(resolve, 10000));
+  }
+  throw new Error('Verify npm channel before retrying');
+}
+
+export async function registry(v, wait, dir = 'dist', expected = process.env.ARCHIVE_SHA, fetcher = fetch) {
+  const name = 'mrbusysky-ecu-' + v + '.tgz';
+  const bytes = fs.readFileSync(path.join(dir, name));
+  const hash = digest(bytes);
+  if (expected !== hash) throw new Error('Unexpected archive digest');
+  const integrity = 'sha512-' + createHash('sha512').update(bytes).digest('base64');
+  for (let i = 0; i < (wait ? 30 : 1); i++) {
+    const res = await fetcher('https://registry.npmjs.org/' + PACKAGE.replace('/', '%2f') + '/' + v, {
+      signal: AbortSignal.timeout(10000),
+      cache: 'no-store',
+    });
+    const action = registryState(res.status, res.ok ? await res.json() : null, integrity);
+    if (!wait || action === 'resume') return action;
+    await new Promise((resolve) => setTimeout(resolve, 10000));
+  }
+  throw new Error('Timed out waiting for npm. Re-run with the same reviewed tag.');
+}
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const v = version(readJson('package.json').version);
+  if (process.argv[2] === 'channel') await channel(v, process.argv[3], true);
+  else if (process.argv[2] === 'registry') {
+    if (process.argv[3] !== 'wait') await channel(v, v.includes('-') ? 'next' : 'latest');
+    process.stdout.write(await registry(v, process.argv[3] === 'wait'));
+  } else await verify(v);
+}

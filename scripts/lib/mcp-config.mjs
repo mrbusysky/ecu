@@ -11,7 +11,7 @@ const UNREAL_MCP_SERVER = 'unreal-mcp';
 
 function readText(file) {
   try {
-    return fs.readFileSync(file, 'utf8').replace(/^﻿/, '');
+    return fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
   } catch {
     return null;
   }

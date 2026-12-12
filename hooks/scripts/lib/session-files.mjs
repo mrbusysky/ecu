@@ -27,7 +27,7 @@ function sessionDir(dataDir, sessionId) {
 function readText(file) {
   try {
     if (fs.statSync(file).size > MAX_SNAPSHOT_BYTES) return null;
-    return fs.readFileSync(file, 'utf8').replace(/^﻿/, '');
+    return fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
   } catch {
     return null;
   }

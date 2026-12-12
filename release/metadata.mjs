@@ -1,0 +1,90 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { codexFiles } from '../scripts/lib/targets/codex.mjs';
+import { antigravityFiles } from '../scripts/lib/targets/antigravity.mjs';
+import { atomic, json, readJson, sourceVersion, safe } from '../cli/files.mjs';
+import { newer, REPO, version } from '../cli/version.mjs';
+
+const read = (root, name) => fs.readFileSync(path.join(root, name), 'utf8');
+const badge = (v) => 'badge/version-' + v.replaceAll('-', '--') + '-informational" alt="Version ' + v + '"';
+export function check(root) {
+  const v = sourceVersion(root);
+  const marketplace = readJson(path.join(root, '.claude-plugin/marketplace.json'));
+  if (!marketplace.plugins.some((p) => p.name === 'ecu' && p.source === './' && (!p.version || p.version === v)))
+    throw new Error('Claude marketplace drift');
+  const pkg = readJson(path.join(root, 'package.json'));
+  if (
+    !/^pnpm@\d+\.\d+\.\d+$/.test(pkg.packageManager) ||
+    fs.existsSync(path.join(root, 'package-lock.json')) ||
+    !read(root, 'pnpm-lock.yaml').trim()
+  )
+    throw new Error('Expected a single pinned pnpm lockfile');
+  if (pkg.private !== true || Object.keys(pkg.dependencies ?? {}).length)
+    throw new Error('Keep the repository private to npm and dependency-free');
+  if (!read(root, 'README.md').includes(badge(v))) throw new Error('README version badge drift');
+  if (!read(root, 'CHANGELOG.md').includes('## [' + v + '] - ')) throw new Error('Missing changelog version');
+  for (const file of codexFiles(root)) {
+    if (read(root, file.path) !== file.content) throw new Error('Generated file drift ' + file.path);
+  }
+  const agy = antigravityFiles(root).find((f) => f.path === 'plugin.json');
+  if (JSON.parse(agy.content).version !== v) throw new Error('Antigravity version drift');
+  return v;
+}
+
+function changes(text, old, v) {
+  const [prefix, sections] = text.split('## [Unreleased]\n');
+  if (!sections) throw new Error('Missing Unreleased heading');
+  const index = sections.search(/^## \[/m);
+  const body = sections.slice(0, index).trim();
+  if (index < 0 || !/^- /m.test(body)) throw new Error('Add release notes under Unreleased first');
+  const date = new Date().toISOString().slice(0, 10);
+  const base = 'https://github.com/' + REPO;
+  const links =
+    '[Unreleased]: ' + base + '/compare/v' + v + '...HEAD\n[' + v + ']: ' + base + '/releases/tag/v' + v;
+  const log =
+    prefix + '## [Unreleased]\n\n## [' + v + '] - ' + date + '\n\n' + body + '\n\n' + sections.slice(index);
+  if (!log.includes('[' + old + ']')) throw new Error('Missing prior version');
+  return { changelog: log.replace(/^\[Unreleased\]: .*$/m, links), notes: '# ECU ' + v + '\n\n' + body + '\n' };
+}
+
+export function prepare(root, v, dryRun) {
+  const old = check(root);
+  if (!newer(version(v), old)) throw new Error('Choose a newer release version');
+  const { changelog, notes } = changes(read(root, 'CHANGELOG.md'), old, v);
+  const note = 'docs/releases/' + v + '.md';
+  if (fs.existsSync(path.join(root, note))) throw new Error('Release notes already exist');
+  if (dryRun) return { from: old, to: v, note, dryRun };
+  const saved = new Map();
+  function write(name, text) {
+    const file = safe(root, name);
+    const before = fs.existsSync(file) ? fs.readFileSync(file) : null;
+    if (before?.toString('utf8') === text) return;
+    saved.set(file, before);
+    atomic(file, text);
+  }
+  try {
+    for (const name of ['package.json', '.claude-plugin/plugin.json']) {
+      write(name, json({ ...readJson(path.join(root, name)), version: v }));
+    }
+    write('README.md', read(root, 'README.md').replace(badge(old), badge(v)));
+    write('CHANGELOG.md', changelog);
+    write(note, notes);
+    for (const file of codexFiles(root)) write(file.path, file.content);
+    return { from: old, to: check(root), note, dryRun };
+  } catch (error) {
+    for (const [file, bytes] of [...saved].reverse()) {
+      if (bytes === null) fs.rmSync(file, { force: true });
+      else atomic(file, bytes);
+    }
+    throw error;
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const [v, ...flags] = process.argv.slice(2);
+  if (flags.some((f) => f !== '--write')) throw new Error('Use release:prepare -- X.Y.Z [--write]');
+  process.stdout.write(
+    json(v ? prepare(process.cwd(), v, !flags.includes('--write')) : { version: check(process.cwd()) }),
+  );
+}

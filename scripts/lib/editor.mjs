@@ -50,9 +50,9 @@ function firstError(entries) {
 export function summarizeReport(report) {
   const tests = Array.isArray(report?.tests) ? report.tests : [];
   const rows = tests.map((entry) => ({
-    name: entry.fullTestPath ?? entry.testDisplayName ?? '(unnamed)',
-    state: entry.state ?? 'Unknown',
-    firstError: firstError(entry.entries),
+    name: entry?.fullTestPath ?? entry?.testDisplayName ?? '(unnamed)',
+    state: entry?.state ?? 'Unknown',
+    firstError: firstError(entry?.entries),
   }));
   return {
     passed: rows.filter((row) => row.state === 'Success').length,
@@ -62,14 +62,32 @@ export function summarizeReport(report) {
   };
 }
 
+/** A report may be partial even when the editor exits normally, or outlive a crashed editor. */
+export function automationResult(run, report) {
+  const counts = summarizeReport(report);
+  const timedOut = run.error?.code === 'ETIMEDOUT';
+  let problem;
+  if (timedOut) problem = 'Editor timed out. Check the project log before retrying.';
+  else if (run.error) problem = `Editor launch failed: ${run.error.code ?? run.error.message}.`;
+  else if (run.signal) problem = `Editor terminated by ${run.signal}.`;
+  else if (run.status !== 0) problem = `Editor exited with status ${run.status}.`;
+  else if (!report) problem = 'Missing or unreadable automation report.';
+  else if (!counts.tests.length) problem = 'No tests reported. Check the filter and loaded modules.';
+  else if (counts.failed) problem = `${counts.failed} automation test(s) failed.`;
+  else if (counts.notRun) problem = `${counts.notRun} test(s) did not finish successfully.`;
+  else if (report.failed || report.notRun || report.inProcess ||
+    (report.succeeded !== undefined && report.succeeded + (report.succeededWithWarnings ?? 0) !== counts.passed)) {
+    problem = 'Automation report totals disagree with the completed tests.';
+  }
+  return { ...counts, editorExitCode: run.status, timedOut, problem };
+}
+
 /** Reads index.json, which Unreal may write as UTF-8 (with or without BOM) or UTF-16. Null if missing or unreadable. */
 export function readReportFile(file) {
-  if (!fs.existsSync(file)) return null;
-  const bytes = fs.readFileSync(file);
-  const isUtf16 = bytes[0] === 0xff && bytes[1] === 0xfe;
-  const text = (isUtf16 ? bytes.toString('utf16le') : bytes.toString('utf8')).replace(/^﻿/, '');
   try {
-    return JSON.parse(text);
+    const bytes = fs.readFileSync(file);
+    const isUtf16 = bytes[0] === 0xff && bytes[1] === 0xfe;
+    return JSON.parse(bytes.toString(isUtf16 ? 'utf16le' : 'utf8').replace(/^\uFEFF/, ''));
   } catch {
     return null;
   }

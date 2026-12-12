@@ -1,0 +1,14 @@
+changelog:
+  exclude:
+    labels: [skip-changelog]
+  categories:
+    - title: ECU skills and Unreal workflows
+      labels: [feature, enhancement]
+    - title: Installation and updates
+      labels: [distribution]
+    - title: Fixes
+      labels: [bug, fix]
+    - title: Documentation and maintenance
+      labels: [documentation, dependencies, ci]
+    - title: Other changes
+      labels: ['*']
