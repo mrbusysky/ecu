@@ -11,6 +11,7 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ### Added
 
+- Document installation, verification and updates with `npx @mrbusysky/ecu@latest` and link to the public npm package.
 - Link to the ECU Discord from the README and explain how to get member access.
 
 ### Changed

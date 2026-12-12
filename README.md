@@ -11,6 +11,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/version-0.2.1-informational" alt="Version 0.2.1" />
+  <a href="https://www.npmjs.com/package/@mrbusysky/ecu"><img src="https://img.shields.io/npm/v/@mrbusysky/ecu" alt="ECU version on npm" /></a>
   <img src="https://img.shields.io/badge/Unreal%20Engine-5.9-313131" alt="Unreal Engine 5.9" />
   <img src="https://img.shields.io/badge/C%2B%2B-gameplay-00599C?logo=cplusplus&logoColor=white" alt="C++ gameplay" />
   <img src="https://img.shields.io/badge/works%20in-Claude%20Code%20%7C%20Codex%20%7C%20Antigravity-6E56CF" alt="Works in Claude Code, Codex and Antigravity" />
@@ -20,7 +21,7 @@
   <a href="https://www.patreon.com/mrbusysky"><img src="https://img.shields.io/badge/Patreon-support-F96854?logo=patreon&logoColor=white" alt="Support on Patreon" /></a>
 </p>
 
-[Download the latest release](https://github.com/mrbusysky/ecu/releases/latest) · [Install ECU](#install) · [Try a command](#start-here) · [See what changed](https://github.com/mrbusysky/ecu/blob/main/CHANGELOG.md)
+[Install ECU](#install) · [npm package](https://www.npmjs.com/package/@mrbusysky/ecu) · [GitHub releases](https://github.com/mrbusysky/ecu/releases/latest) · [Try a command](#start-here) · [See what changed](https://github.com/mrbusysky/ecu/blob/main/CHANGELOG.md)
 
 ## What is ECU?
 
@@ -42,7 +43,7 @@ The name is a pun. A car’s ECU runs the engine, and this one helps you work in
 | **4 agents** | Planner, test writer, build-error fixer, and an independent C++ reviewer |
 | **15 rule files** | Epic's coding standard, engine practices, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, security, UE6 readiness |
 | **Hooks** | Session context, path and clean-code guards, an editor-closed check, clang-format, and end-of-turn checks |
-| **12 helper scripts** | Node only, no npm packages: engine discovery, scaffolding, headless tests, module checks, CoreRedirects, installers |
+| **12 helper scripts** | Engine discovery, scaffolding, headless tests, module checks, CoreRedirects and installers with no third-party runtime dependencies |
 
 ## Contents
 
@@ -64,13 +65,26 @@ The name is a pun. A car’s ECU runs the engine, and this one helps you work in
 
 ## Install
 
+### Install from npm
+
+With **Node.js 22 or later and npm**, run the [ECU installer](https://www.npmjs.com/package/@mrbusysky/ecu) from any terminal. No Git checkout is required.
+
+```sh
+npx @mrbusysky/ecu@latest setup
+```
+
+Choose Claude Code, Codex, Antigravity or `all`. Review the plan before applying it. If you skip automatic registration, run the client commands the installer prints. Restart your clients and [check the installation](#check-it).
+
+Already using a managed installation? [Preview an update](docs/installation.md#update-a-managed-installation) to keep your current client selection. See the [npm guide](docs/installation.md#install-from-npm) for a dry run or a specific version.
+
 ### Choose an installation
 
-Use **Node.js 22 or later with npm** for the managed installer. Choose one installation method per client. The managed installer and manual checkout use different marketplace names.
+Use one method per client. The managed installer and manual checkout use different marketplace names.
 
 | Goal | Start here |
 | --- | --- |
-| Install a released build without cloning the repository | [Download and verify the GitHub archive](docs/installation.md#install-from-a-github-release), then use `npx` or `pnpm dlx` with the local file. |
+| Run the guided installer | [Install from npm](#install-from-npm) |
+| Verify a release and install from a local file | [Download and verify the GitHub archive](docs/installation.md#install-from-a-github-release), then use `npx` or `pnpm dlx` with the local file. |
 | Keep an ECU checkout and let the installer manage copies | [Managed installation](#managed-installation) |
 | Register a checkout directly or convert it for Antigravity | [Manual checkout](#manual-checkout) |
 | Change ECU itself | [Contributor setup](https://github.com/mrbusysky/ecu/blob/dev/CONTRIBUTING.md#your-first-pull-request) |
@@ -157,7 +171,9 @@ Back up local edits because the installer replaces an existing ECU plugin folder
 
 ### Check it
 
-From a managed checkout, run `node cli/ecu.mjs status --offline` at the ECU repository root to check files. Then open your Unreal project in the client and run `/ecu:doctor`, `$ecu:doctor` or `/ecu-doctor`. It checks Node, the project, the engine, the toolchain, the Unreal MCP and `.gitignore`, and says how to fix whatever is missing.
+For npm, run `npx @mrbusysky/ecu@latest status --offline`. From a managed checkout, run `node cli/ecu.mjs status --offline` at the repository root. Check the version, selected clients and any reported problems.
+
+Then open your Unreal project in the client and run `/ecu:doctor`, `$ecu:doctor` or `/ecu-doctor`. It checks Node, the project, the engine, the toolchain, the Unreal MCP and `.gitignore`, and says how to fix whatever is missing.
 
 If the engine isn't found, point ECU at the folder that contains `Engine/`:
 
@@ -170,7 +186,7 @@ If the engine isn't found, point ECU at the folder that contains `Engine/`:
 <details>
 <summary><strong>Uninstall</strong></summary>
 
-For a managed installation, preview `node cli/ecu.mjs uninstall --offline --dry-run` from the checkout. Follow the [installer guide](docs/installation.md#manage-the-installation) to remove files and registrations. The steps below apply to manual installs only.
+Preview removal with `npx @mrbusysky/ecu@latest uninstall --offline --dry-run` for npm or `node cli/ecu.mjs uninstall --offline --dry-run` from a managed checkout. Follow the [installer guide](docs/installation.md#manage-the-installation) to remove files and registrations. The steps below apply to manual installs only.
 
 - **Claude Code:** `claude plugin uninstall ecu@ecu-local`, then `claude plugin marketplace remove ecu-local`.
 - **Codex:** remove ECU from `/plugins`, and review and remove only the agent files `$ecu:install-agents` added.
