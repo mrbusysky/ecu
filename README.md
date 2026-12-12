@@ -456,7 +456,7 @@ Switch the panel's permission mode to "Accept edits" or "Auto", start a new chat
 
 - **Bugs and ideas:** [open an issue](https://github.com/mrbusysky/ecu/issues/new/choose). For bugs, include the `doctor` output.
 - **Security problems:** report them privately; see [SECURITY.md](SECURITY.md).
-- **Contributing:** see [CONTRIBUTING.md](CONTRIBUTING.md). It covers the folder layout, tests (`pnpm test`), and regenerating the Codex files (`pnpm run build:targets`).
+- **Contributing:** [Open your first pull request](CONTRIBUTING.md#your-first-pull-request) against `dev`. The guide covers forks, branch names, checks for each type of change and PR titles.
 - **What changed:** see [CHANGELOG.md](CHANGELOG.md).
 - **Support ECU:** if it saves you time, you can back it on [Patreon](https://www.patreon.com/mrbusysky). [SPONSORING.md](SPONSORING.md) says what support pays for.
 

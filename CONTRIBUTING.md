@@ -1,33 +1,77 @@
 # Contributing to ECU
 
-Thanks for helping. ECU is a plugin that helps AI agents write Unreal Engine 5.9 C++ the way Epic does, in Claude Code, Codex and Antigravity.
+**Open pull requests against `dev`.** Maintainers handle promotion to `main`, version bumps, signing and publishing. You can contribute without an Unreal Engine installation, a signing key or a publishing token.
 
-## Before you start
+## Your first pull request
 
-- **Bugs and ideas:** open an issue with the forms provided. For bugs, include the `doctor` output.
-- **Security problems:** report them privately, as [SECURITY.md](SECURITY.md) says.
-- **Bigger changes:** open an issue first, so we can agree on the approach before you write it.
+### 1. Start from dev
 
-## Set up
-
-Use Node.js 24, its bundled npm and [pnpm](https://pnpm.io/installation) for development. Run `pnpm --version` from the checkout to confirm the exact version in `package.json`. The plugin and distributed CLI have no runtime package dependencies. Run `node --test` for the JavaScript suite without installing development tools.
-
-```powershell
-git clone https://github.com/mrbusysky/ecu.git
-cd ecu
-pnpm --version
-pnpm install --frozen-lockfile --ignore-scripts
-pnpm test
-```
-
-### Run the full checks
-
-Use PowerShell 7 (`pwsh`) and the system archive tools (`tar` and, on Unix, `unzip`). The setup supports Windows x64 and macOS and Linux on x64 or ARM64. After installing the development dependencies above, run these commands from the repository root.
+[Fork ECU](https://github.com/mrbusysky/ecu/fork) on GitHub. Replace `YOUR-USERNAME` with your GitHub name. Fetching `dev` from the original repository works even if your fork only contains `main`.
 
 ```sh
+git clone https://github.com/YOUR-USERNAME/ecu.git
+cd ecu
+git remote add upstream https://github.com/mrbusysky/ecu.git
+git fetch upstream dev
+git switch -c docs/clarify-checks upstream/dev
+```
+
+Use a branch name that describes your change. For a larger change, [open an issue](https://github.com/mrbusysky/ecu/issues/new/choose) first to agree on the approach. Report security problems [privately](SECURITY.md).
+
+### 2. Make one change and check it
+
+Choose the row that matches your work. Use Node.js 24 with npm for the commands below. ECU's JavaScript runs without a compile step.
+
+| Change | What to run from the repository root |
+| --- | --- |
+| README or contributor docs | Preview the Markdown and check links. With development dependencies installed, run `pnpm run lint:markdown`. |
+| Skills, agents or Unreal rules | Edit the [source files](#how-ecu-is-laid-out), run `node scripts/build-targets.mjs`, then `node --test tests/targets.test.mjs`. Include the regenerated files in your commit. |
+| JavaScript, hooks or CLI behavior | Add a regression test and run `node --test`. The JavaScript suite runs without installing development dependencies. |
+| Installer, packaging, development tools or workflows | [Run the full checks](#run-the-full-checks). This includes building and testing the local archive. |
+
+If you run the full checks, you can skip the individual checks above. Regenerate changed targets first. Include a line in [Unreleased](CHANGELOG.md#unreleased) under Added, Changed, Fixed or Removed. Leave the version numbers alone.
+
+### 3. Commit and push your branch
+
+Stage only the files you changed and review the staged diff. This example assumes you edited the README and changelog.
+
+```sh
+git status --short
+git add README.md CHANGELOG.md
+git diff --cached
+git commit -m "docs: clarify how to run checks"
+git push -u origin HEAD
+```
+
+### 4. Open the PR
+
+1. Select **Compare & pull request** on your fork. Check that the base is **`mrbusysky/ecu` → `dev`** and the head is your topic branch.
+2. Use a Conventional Commit title such as `docs: clarify how to run checks`, `fix: preserve existing settings` or `feat: add editor checks`. A branch name like `feature/editor-checks` fails the title check. You can check locally with `pnpm run lint:title "docs: clarify how to run checks"`.
+3. Fill in **What this changes** and **Tested with** in the [PR template](.github/PULL_REQUEST_TEMPLATE.md). Explain the problem, what changed and what you actually tested. For example, “Previewed the README and checked both links on Windows. No runtime changes.” Mention any checks you could not run.
+4. Review **Files changed** and wait for CI. If a check fails, open its log. Edit a rejected title directly on GitHub. For code fixes, push to the same branch to update the PR. Seeing `release-plan` and `release-draft` skipped on a PR is expected.
+
+Use Conventional Commits for individual commits too. A regular merge keeps them, while a squash merge uses the final message. Mark a breaking change with `!` or a `BREAKING CHANGE:` footer. See [how ECU chooses the next version](docs/releases.md#preview-the-next-version).
+
+## Run the full checks
+
+Use Node.js 24 with its bundled npm, [pnpm](https://pnpm.io/installation), PowerShell 7 (`pwsh`), `tar` and, on Unix, `unzip`. The setup supports Windows x64, plus macOS and Linux on x64 or ARM64. Check that `pnpm --version` matches `packageManager` in [package.json](package.json). The C++ formatting test skips if `clang-format` is missing from your PATH.
+
+Set up once per checkout. Repeat the relevant step when the lockfile or tool pins change.
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
 pnpm run tools:setup
+```
+
+Then run one command before submitting.
+
+```sh
 pnpm run verify
 ```
+
+It runs type checks, lint, formatting checks, repository validation, the full suite with an 80% line coverage gate, and an isolated package installation test. It writes local artifacts to `dist/` and never publishes. You can skip separate runs of `pnpm test`, `release:pack` and `release:test` after it passes.
+
+### Individual checks and tool updates
 
 - Keep one development lockfile, `pnpm-lock.yaml`. Use `pnpm add -D -E <name>@<version>` for a reviewed tool and inspect both lockfile documents. [Workspace settings](pnpm-workspace.yaml) disable dependency install scripts and keep release-age checks strict. The two exact ESLint exceptions match the prior npm lock by SHA-512. Remove them on the next ESLint update. The installer supports both `npx` and `pnpm dlx`.
 - `pnpm run type-check` runs strict TypeScript without emitting files. [Compiler settings](tsconfig.json) include development TypeScript, title validation and the shared version helpers. Add checked modules incrementally. Keep shipped scripts runnable as JavaScript with no build step.
@@ -36,21 +80,12 @@ pnpm run verify
 - `pnpm run lint` runs ESLint, Markdownlint, shell and PowerShell checks, YAML parsing and workflow checks. Run individual checks with `lint:js`, `lint:markdown`, `lint:shell`, `lint:powershell` or `lint:workflows`.
 - `pnpm run format:check` checks the Prettier file list in [package.json](package.json). `pnpm run format` writes only those files. Review the diff before adding files to this list.
 - `pnpm run validate` checks text, JSON, command inventories, hook mappings, generated files, release metadata and compatibility. Use portable paths in examples and escape invisible characters in test data.
-- `pnpm run verify` combines these checks with the full suite, the 80% line coverage gate and an isolated packaged installation test. It writes local artifacts to `dist/`. It never publishes.
 
 ## How ECU is laid out
 
 - `skills/`, `agents/`, `hooks/`, `scripts/`: the Claude Code plugin. **This is the source.** Edit here.
 - `.codex-plugin/`, `.agents/plugins/`, `.codex-build/`, `hooks/codex-hooks.json`: the Codex files, **generated** from the source. Never edit them by hand.
 - `scripts/install-antigravity.mjs`: converts the source into the Antigravity plugin when a user installs it.
-
-After changing a skill, agent or rule, run:
-
-```powershell
-pnpm run build:targets
-```
-
-Commit the regenerated Codex files with your change. A test fails if they're out of date.
 
 ## What a good change looks like
 
@@ -67,7 +102,7 @@ Commit the regenerated Codex files with your change. A test fails if they're out
 1. Add `skills/<name>/SKILL.md`, with a `description` saying when to use it.
 2. Refer to other files as `${CLAUDE_PLUGIN_ROOT}/...`, and to agents as `ecu:<agent>`. The Codex and Antigravity builds convert these.
 3. If the skill has a sentence that only makes sense in Claude Code, add a replacement for each tool in `scripts/lib/targets/overrides.mjs`.
-4. Run `pnpm run build:targets` and `pnpm test`.
+4. Regenerate and test the targets as described in [step 2](#2-make-one-change-and-check-it).
 
 ### Code that runs on Windows, macOS and Linux
 
@@ -90,14 +125,6 @@ Hooks must work in all three tools. Read the input with `readEvent()`, and answe
 
 ## Distribution
 
-Use [the release guide](docs/releases.md) for version preparation, packaging and handoff to the maintainer. Run `pnpm run release:check`, `pnpm run release:pack` and `pnpm run release:test` for installer changes. The root package stays private to npm. Review the [release automation settings](docs/releases.md#automatic-github-releases) before merging a bot release PR. Automatic releases sign their own tag after main CI. Manual publication requires an existing verified tag. Preserve the Git checkout installation path and test migrations with temporary client homes.
-
-## Pull requests
-
-- Use Conventional Commits for messages and PR titles. Check a title with `pnpm run lint:title "feat: add editor checks"`. Pipe a message to `pnpm run lint:commit`. CI checks the PR title on submission and edits.
-- Preview the [release impact](docs/releases.md#preview-the-next-version) with `pnpm run release:plan`. A squash merge uses the final commit message. A regular merge keeps the individual commits. Mark breaking changes with `!` or a `BREAKING CHANGE:` footer.
-- Fill in the pull request checklist, and add a line to `CHANGELOG.md`.
-- Add changelog lines under **Unreleased** at the top of `CHANGELOG.md`, in the matching group (Added, Changed, Fixed or Removed). Keep the current version until the maintainer prepares a release.
-- CI runs the tests on Windows, Linux and macOS. It must pass before a merge.
+Preserve Git checkout installs and test migrations with temporary client homes. Check that updates preserve user edits, project files and local ECU notes. The root package stays private to npm. Maintainers use the [release guide](docs/releases.md) for version preparation and publication.
 
 By contributing, you agree that your work is released under ECU's [MIT license](LICENSE).
