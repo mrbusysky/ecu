@@ -9,6 +9,8 @@ Usage: `$ecu:plan <what to build or change>`
 
 Request: the text given after the skill name
 
+Choose the workflow for each part of the request. Use `$ecu:add-backend-service` for durable shared state, `$ecu:editor-script` for a one-time editor batch, `$ecu:fix-crash` for crash evidence, `$ecu:profile` for measurements and `$ecu:upgrade-engine` for a version assessment. During planning only read their instructions. Keep the existing approval step.
+
 **Do not edit, create or delete any project file until the user approves the plan.** Reading files and running read-only commands is fine. The one exception is saving the plan itself to `.agents/plans/` (step 5).
 
 1. **Restate** the request in two or three sentences, in the user's terms. If something that changes the design is unclear, ask now. Ask a few short questions, not a list of twenty.

@@ -36,7 +36,7 @@ Commit the regenerated Codex files with your change. A test fails if they're out
 
 - **Tests first.** Add or update a test under `tests/` that fails without your change.
 - **Small and focused.** Functions stay under 50 code lines and files under 800, the same limits ECU checks in Unreal code.
-- **C++ only.** ECU doesn't add Blueprint workflows; see `skills/unreal-standards/references/ue6-readiness.md`.
+- **C++ gameplay and shipped modules.** Python is limited to editor tooling as described in [python.md](skills/unreal-standards/references/python.md). ECU doesn't add Blueprint workflows; see `skills/unreal-standards/references/ue6-readiness.md`.
 - **Follow Epic's standard.** Unreal rules go in `skills/unreal-standards/references/`. Mark rules that are ECU's own, rather than Epic's, with "(ECU)".
 - **Plain words.** Skills and docs use short sentences and US spelling.
 - **No new dependencies** without discussing them first.
@@ -51,7 +51,7 @@ Commit the regenerated Codex files with your change. A test fails if they're out
 
 ### Code that runs on Windows, macOS and Linux
 
-ECU's scripts and hooks run on all three systems, and CI tests all three.
+ECU's scripts and hooks run on all three systems, and CI currently tests Windows and Linux. Report macOS checks separately.
 
 - **Paths:** build them with `path.join` and `path.resolve`. When code produces paths for another system (for example, engine tool paths for macOS), use `path.win32` or `path.posix` explicitly. Compare paths without letter case on Windows.
 - **Programs:**

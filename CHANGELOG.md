@@ -11,6 +11,20 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ### Added
 
+- `add-backend-service` and `backend-services.md` cover ownership, provider choices, offline fakes and retry behavior.
+- `editor-script` and `python.md` cover editor-only automation, preview and recovery. `add-mcp-toolset` now includes a verified-API check for optional Python tools. Gameplay stays in C++.
+- `fix-crash`, `profile` and `upgrade-engine` guide crash diagnosis, repeatable measurements and read-only migration assessments.
+- Planning, doctor and review guidance connects the workflows. Rule installation covers editor scripts under `Content/Python/`. Tests check example outcomes and client conversion.
+
+- **Multiplayer:** 3 new commands and 2 rule files, checked against the UE 5.9 engine source.
+  - `add-replicated-feature`: replicated properties and RPCs, with the server checking every client request, and tests with several players.
+  - `add-online-service`: Steam, Epic Online Services, Xbox, PlayStation, Nintendo and mobile features through Unreal's Online Subsystem, behind the game's own subsystem. It asks before adding any service.
+  - `add-dedicated-server`: `Server` and `Client` targets, server-only code kept out of the client, and Windows and Linux server builds.
+  - `networking.md`: authority and net modes, push-based replicated properties, RPCs, Iris, and multiplayer testing.
+  - `online-services.md`: Online Subsystem or Online Services, the online plugins that ship with 5.9, configuration, secrets and testing.
+
+  The standard (new rule 20), the planner and the reviewer use these rules. A server RPC that trusts a client value, or a trusted-server credential in the client, is a CRITICAL finding.
+- **Engine build check:** `ue-env` reports `engineBuild` (`installed` or `source`), and `doctor` shows it. Dedicated servers need a source build.
 - **Windows, macOS and Linux rules** (`platforms.md`):
   - commands and engine paths for each system;
   - shells: PowerShell, Command Prompt and bash/zsh syntax;

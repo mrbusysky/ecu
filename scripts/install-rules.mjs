@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Copies ECU's Unreal standards into <project>/.claude/rules/ecu/ as path-scoped rules
- * (they load when Claude touches C++, C#, .uplugin or .uproject files). Links between rule files
+ * (Unreal source and descriptors, plus Content/Python scripts for the Python rule). Links between rule files
  * become relative; other plugin paths become `<ecu>/...`, which ECU's own skills fill in, so
  * committed rules hold no machine-specific path.
  * Usage: node install-rules.mjs [--project <folder>] [--force] [--dry-run]
@@ -16,18 +16,23 @@ const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const STANDARDS = path.join(PLUGIN_ROOT, 'skills', 'unreal-standards');
 const ROOT_VAR = '$' + '{CLAUDE_PLUGIN_ROOT}';
 const RULE_PATHS = ['"**/*.{h,hpp,cpp,inl,cs}"', '"**/*.{uplugin,uproject}"'];
-const FRONTMATTER = `---\npaths:\n${RULE_PATHS.map((p) => `  - ${p}`).join('\n')}\n---\n\n`;
+
+function frontmatter(name) {
+  const paths = name === 'python.md' ? [...RULE_PATHS, '"**/Content/Python/**/*.py"'] : RULE_PATHS;
+  return `---\npaths:\n${paths.map((p) => `  - ${p}`).join('\n')}\n---\n\n`;
+}
+
 const PLACEHOLDER_NOTE =
   '> `<ecu>` below means the ECU plugin folder. The `/ecu:*` skills run these scripts with the real path.\n\n';
 
-function toRule(text) {
+function toRule(text, name) {
   const body = text
     .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n+/, '')
     .replaceAll(`${ROOT_VAR}/skills/unreal-standards/references/`, './')
     .replaceAll(`${ROOT_VAR}/skills/unreal-standards/SKILL.md`, './README.md')
     .replaceAll(`\`${ROOT_VAR}/skills/unreal-mcp/SKILL.md\``, 'the `ecu:unreal-mcp` skill')
     .replaceAll(ROOT_VAR, '<ecu>');
-  return FRONTMATTER + PLACEHOLDER_NOTE + body;
+  return frontmatter(name) + PLACEHOLDER_NOTE + body;
 }
 
 function planRules() {
@@ -35,7 +40,7 @@ function planRules() {
   const references = fs.readdirSync(path.join(STANDARDS, 'references')).filter((name) => name.endsWith('.md'));
   const files = references.map((name) => ({
     relPath: name,
-    content: toRule(fs.readFileSync(path.join(STANDARDS, 'references', name), 'utf8')),
+    content: toRule(fs.readFileSync(path.join(STANDARDS, 'references', name), 'utf8'), name),
   }));
   files.push({ relPath: 'README.md', content: toRule(fs.readFileSync(path.join(STANDARDS, 'SKILL.md'), 'utf8')) });
   files.push({

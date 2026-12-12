@@ -1,6 +1,6 @@
 ---
 name: unreal-standards
-description: "Unreal Engine 5.9 C++ standards - Epic's full coding standard (naming, comments, const, lambdas, enums, namespaces, includes, API design, formatting) plus engine practices (UObject lifetime, threads, performance, asset loading, profiling), modularity (one job per class, feature folders, one-way dependencies, no module cycles), modules, Build.cs, .uplugin, Slate, tests, security, size limits, C++ only and UE6-friendly. Use whenever writing, changing or reviewing Unreal C++, Build.cs, .uplugin or Slate code."
+description: "Unreal Engine 5.9 C++ standards - Epic's full coding standard (naming, comments, const, lambdas, enums, namespaces, includes, API design, formatting) plus engine practices (UObject lifetime, threads, performance, asset loading, profiling), modularity (one job per class, feature folders, one-way dependencies, no module cycles), multiplayer and replication, online services (Steam, EOS, consoles), modules, Build.cs, .uplugin, Slate, tests, security, size limits, backend services, editor-only Python tooling and engine upgrades. Use whenever writing, changing or reviewing Unreal C++, Build.cs, .uplugin or Slate code."
 ---
 
 # Unreal standards
@@ -20,7 +20,7 @@ These rules apply to every Unreal change. They follow Epic's C++ Coding Standard
 9. **Naming**: `U` for UObjects, `A` for Actors, `S` for Slate widgets, `F` for structs and plain classes, `E` for enums, `I` for interfaces, `T` for templates, `b` for bools. PascalCase everywhere.
 10. **Small and focused**: functions of 50 code lines or fewer, files under 800 (aim for 200–400), nesting of 4 or fewer, about 4–5 parameters at most, one main type per header. Blank and comment-only lines don't count. A hook warns when Codex goes over.
 11. **Tests first**: write an automation test for each new behavior before the code, under `Private/Tests/`, inside `#if WITH_DEV_AUTOMATION_TESTS`.
-12. **C++ only, ready for UE6.** No new Blueprint exposure or Blueprint assets. Epic has announced that UE6 will not include Blueprints or the Actor gameplay framework, so logic lives in plain C++ (namespaces, `F` classes, subsystems), and Actors, Components and widgets stay thin adapters. See `ue6-readiness.md`.
+12. **C++ gameplay and shipped modules.** No new Blueprint exposure or Blueprint assets. Keep logic in plain C++ and engine adapters thin. Python is limited to editor automation. See `ue6-readiness.md`.
 13. **Use current APIs**: `FAppStyle` (not the deprecated `FEditorStyle`) and `UAssetDefinitionDefault` (not the deprecated `FAssetTypeActions_Base`). Prefer `UToolMenus` over `FExtender`, `TObjectPtr` over raw pointer members, and `std::atomic` over `TAtomic`.
 14. **Epic's style details**:
     - public section first;
@@ -50,6 +50,14 @@ These rules apply to every Unreal change. They follow Epic's C++ Coding Standard
 19. **Assets and git**:
     - tools that create assets follow Epic's naming pattern and prefixes (`asset-naming.md`);
     - commit only when the user asks, with conventional messages, and never commit generated folders or secrets (`git-workflow.md`).
+20. **Multiplayer and online services**:
+    - the server has the final say: server RPCs are requests, and the server checks every value a client sends;
+    - replicated properties change only through setters that check authority, and are push-based;
+    - each piece of state has one owner: Unreal replication, an online service or a backend;
+    - use the project's existing online framework behind the game's own subsystem. Default to Online Subsystem for a new project. Confirm new services with the user before adding them.
+    - trusted-server credentials never go in the client, in config or in git. See `networking.md` and `online-services.md`.
+21. **Backend services (ECU).** Define one writer per durable value. Keep provider dependencies in an adapter with an offline fake. Reconcile uncertain writes before retrying. See `backend-services.md`.
+22. **Editor Python (ECU).** Prefer a focused existing tool. Preview changes, get approval for the exact scope and verify results. Keep Python out of packaged runtime dependencies. See `python.md`.
 
 ## Reference files
 
@@ -59,13 +67,17 @@ Read the one that fits the task before writing code:
 - `<ecu>/.codex-build/skills/unreal-standards/references/engine-practices.md`: threads, performance, asset references and loading, profiling, console variables, deprecating your own APIs, and save-data versions.
 - `<ecu>/.codex-build/skills/unreal-standards/references/modularity.md`: one job per class, feature folders, layers, when to add a module or plugin, game code layout, and the module check.
 - `<ecu>/.codex-build/skills/unreal-standards/references/plugin-structure.md`: `.uplugin`, module types, loading phases, `Build.cs` dependencies.
+- `<ecu>/.codex-build/skills/unreal-standards/references/networking.md`: multiplayer, authority and net modes, replicated properties, push model, RPCs and checking client requests, Iris, and testing with several players.
+- `<ecu>/.codex-build/skills/unreal-standards/references/online-services.md`: Steam, Epic Online Services, Xbox, PlayStation, Nintendo and mobile services through the Online Subsystem, what ships with 5.9, configuration, secrets and testing.
+- `<ecu>/.codex-build/skills/unreal-standards/references/backend-services.md` covers durable state, provider choices, service interfaces and offline tests.
+- `<ecu>/.codex-build/skills/unreal-standards/references/python.md` covers editor-only Python, safe batch previews, recovery and optional toolsets.
 - `<ecu>/.codex-build/skills/unreal-standards/references/platforms.md`: commands, shells, paths, toolchains and Live Coding on Windows, macOS and Linux, and writing C++ that builds on all three.
 - `<ecu>/.codex-build/skills/unreal-standards/references/asset-naming.md`: Epic's asset naming pattern and prefixes, and rules for tools that create or rename assets.
 - `<ecu>/.codex-build/skills/unreal-standards/references/git-workflow.md`: when to commit, commit messages, and what never goes in git.
 - `<ecu>/.codex-build/skills/unreal-standards/references/editor-extensions.md`: menus, toolbar buttons, tabs, Slate, details panels, settings, subsystems, asset types, commandlets and MCP toolsets, with code.
 - `<ecu>/.codex-build/skills/unreal-standards/references/build-and-test.md`: building, Live Coding limits, packaging check, automation tests.
 - `<ecu>/.codex-build/skills/unreal-standards/references/security.md`: the MCP server, files, processes, secrets and network access in editor tools.
-- `<ecu>/.codex-build/skills/unreal-standards/references/ue6-readiness.md`: what Epic has said about UE6, and how to structure C++ so moving costs less.
+- `<ecu>/.codex-build/skills/unreal-standards/references/ue6-readiness.md`: version checks and how to isolate engine dependencies before a migration.
 
 For in-editor checks through the Unreal MCP, follow `<ecu>/.codex-build/skills/unreal-mcp/SKILL.md`.
 

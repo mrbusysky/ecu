@@ -1,7 +1,7 @@
 {
   "name": "ecu",
   "version": "0.1.3",
-  "description": "ECU (Engine Control Unit): build Unreal Engine 5.9 editor plugins and C++ in Codex. Epic's full C++ coding standard plus engine practices, C++ only and UE6-friendly: planning mode, scaffolding, build/test/review, bug-fix, refactor and clean-up workflows, clean-code and size hooks, and in-editor checks through the Unreal MCP.",
+  "description": "ECU (Engine Control Unit): build Unreal Engine 5.9 editor plugins and C++ in Codex. Plan and test C++ gameplay, multiplayer and backend integration. Preview editor-only Python batches, investigate crashes, profile workloads and assess engine upgrades. Includes build, review and refactor workflows, hooks and Unreal MCP checks.",
   "author": {
     "name": "mrbusysky"
   },
@@ -19,7 +19,7 @@
   "interface": {
     "displayName": "ECU",
     "shortDescription": "Unreal Engine 5.9 C++ and editor plugins: plan, scaffold, build, test, review.",
-    "longDescription": "ECU (Engine Control Unit): build Unreal Engine 5.9 editor plugins and C++ in Codex. Epic's full C++ coding standard plus engine practices, C++ only and UE6-friendly: planning mode, scaffolding, build/test/review, bug-fix, refactor and clean-up workflows, clean-code and size hooks, and in-editor checks through the Unreal MCP.",
+    "longDescription": "ECU (Engine Control Unit): build Unreal Engine 5.9 editor plugins and C++ in Codex. Plan and test C++ gameplay, multiplayer and backend integration. Preview editor-only Python batches, investigate crashes, profile workloads and assess engine upgrades. Includes build, review and refactor workflows, hooks and Unreal MCP checks.",
     "developerName": "mrbusysky",
     "category": "Coding",
     "capabilities": [
