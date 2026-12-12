@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { npmCommand } from '../cli/registry.mjs';
+import { digest, readJson } from '../cli/files.mjs';
+import { PACKAGE } from '../cli/version.mjs';
+
+const v = readJson('package.json').version;
+const dir = path.resolve(process.argv[2] ?? 'dist');
+const archive = path.join(dir, 'mrbusysky-ecu-' + v + '.tgz');
+const hash = digest(fs.readFileSync(archive));
+assert.equal(fs.readFileSync(path.join(dir, 'SHA256SUMS'), 'utf8'), hash + '  ' + path.basename(archive) + '\n');
+if (process.env.ARCHIVE_SHA) assert.equal(hash, process.env.ARCHIVE_SHA);
+const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ecu lifecycle '));
+const env = {
+  ...process.env,
+  HOME: home,
+  USERPROFILE: home,
+  CODEX_HOME: path.join(home, '.codex'),
+  CLAUDE_CONFIG_DIR: path.join(home, '.claude'),
+  npm_config_cache: path.join(home, '.npm'),
+};
+function run(cmd, args) {
+  const result = spawnSync(cmd, args, { env, cwd: home, encoding: 'utf8', windowsHide: true, timeout: 90000 });
+  assert.equal(result.status, 0, result.stderr + result.stdout);
+  return result.stdout;
+}
+try {
+  fs.writeFileSync(path.join(home, 'package.json'), '{"private":true}');
+  const [cmd, ...prefix] = npmCommand();
+  run(cmd, [
+    ...prefix,
+    'install',
+    archive,
+    '--offline',
+    '--ignore-scripts',
+    '--no-audit',
+    '--no-fund',
+    '--prefix',
+    home,
+  ]);
+  const installed = path.join(home, 'node_modules', PACKAGE);
+  const bin = path.join(home, 'node_modules/.bin', process.platform === 'win32' ? 'ecu.cmd' : 'ecu');
+  assert.ok(fs.existsSync(bin));
+  assert.equal(readJson(path.join(installed, 'package.json')).version, v);
+  // Exercise the actual npm bin mapping as well as the underlying JavaScript file.
+  const viaBin = run(cmd, [
+    ...prefix,
+    'exec',
+    '--offline',
+    '--yes=false',
+    '--',
+    'ecu',
+    'status',
+    '--offline',
+    '--json',
+  ]);
+  assert.equal(JSON.parse(viaBin).installed, null);
+  const cli = (...args) =>
+    JSON.parse(run(process.execPath, [path.join(installed, 'cli/ecu.mjs'), ...args, '--offline', '--json']));
+  assert.ok(cli('setup', '--target', 'all', '--dry-run').dryRun);
+  assert.ok(!fs.existsSync(path.join(home, '.ecu')));
+  assert.equal(cli('install', '--target', 'all').version, v);
+  assert.deepEqual(cli('update').changes, []);
+  assert.deepEqual(cli('doctor').problems, []);
+  const file = path.join(home, '.ecu/current/LICENSE');
+  const personal = path.join(home, '.ecu/current/local.txt');
+  fs.writeFileSync(personal, 'keep');
+  fs.unlinkSync(file);
+  assert.deepEqual(cli('repair').changes, ['current/LICENSE']);
+  const localHook = path.join(home, '.ecu/current/hooks/scripts/session-start.mjs');
+  fs.writeFileSync(localHook, 'modified');
+  assert.equal(cli('status').problems.length, 1);
+  assert.ok(cli('repair', '--replace-modified').changes.includes('current/hooks/scripts/session-start.mjs'));
+  cli('setup', '--target', 'codex');
+  assert.equal(cli('rollback').targets.length, 3);
+  cli('uninstall');
+  assert.equal(cli('status').installed, null);
+  assert.equal(fs.readFileSync(personal, 'utf8'), 'keep');
+  assert.ok(!fs.existsSync(file));
+  assert.equal(cli('migrate', '--from', installed, '--target', 'all').version, v);
+  assert.equal(cli('status').source, 'migration');
+  cli('uninstall');
+  process.stdout.write('Verified packaged ECU ' + v + ' on ' + process.platform + '\n');
+} finally {
+  fs.rmSync(home, { recursive: true, force: true, maxRetries: 4 });
+}

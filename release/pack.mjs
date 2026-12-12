@@ -1,0 +1,70 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { digest, json, payload, readJson } from '../cli/files.mjs';
+import { PACKAGE, REPO } from '../cli/version.mjs';
+import { npmCommand } from '../cli/registry.mjs';
+import { check } from './metadata.mjs';
+
+export function releaseManifest(root) {
+  const { version, license } = readJson(path.join(root, 'package.json'));
+  return {
+    name: PACKAGE,
+    version,
+    license,
+    type: 'module',
+    description: 'Install and maintain ECU Unreal Engine workflows for Claude Code, Codex and Antigravity.',
+    engines: { node: '>=22' },
+    repository: { type: 'git', url: 'git+https://github.com/' + REPO + '.git' },
+    bin: { ecu: 'cli/ecu.mjs' },
+    publishConfig: { access: 'public' },
+  };
+}
+
+function packFiles(dir, dest, expected) {
+  const [cmd, ...args] = npmCommand();
+  const r = spawnSync(cmd, [...args, 'pack', '--json', '--ignore-scripts', '--pack-destination', dest], {
+    cwd: dir,
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout: 60000,
+  });
+  if (r.status !== 0) throw new Error(r.stderr || 'npm pack failed');
+  const response = JSON.parse(r.stdout);
+  const item = Array.isArray(response) ? response[0] : response.filename ? response : Object.values(response)[0];
+  const names = item.files.map((f) => f.path).sort();
+  if (!names.includes('cli/ecu.mjs') || json(names) !== json(expected))
+    throw new Error('Unexpected packed inventory');
+  return item.filename;
+}
+
+export function pack(root, out) {
+  const v = check(root);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ecu pack '));
+  const dest = path.resolve(out);
+  try {
+    const files = payload(root, true);
+    if (files.some((f) => /(^|\/)(?:tests|quality|release|\.github|\.tools|node_modules|coverage)\//.test(f)))
+      throw new Error('Development files in archive');
+    for (const name of files) {
+      fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
+      fs.copyFileSync(path.join(root, name), path.join(dir, name));
+    }
+    fs.writeFileSync(path.join(dir, 'package.json'), json(releaseManifest(root)));
+    for (const name of ['cli/ecu.mjs', 'install.sh']) fs.chmodSync(path.join(dir, name), 0o755);
+    if (!files.includes('install.ps1')) throw new Error('Missing PowerShell installer');
+    fs.mkdirSync(dest, { recursive: true });
+    const file = packFiles(dir, dest, files);
+    if (file !== 'mrbusysky-ecu-' + v + '.tgz') throw new Error('Unexpected package name');
+    const hash = digest(fs.readFileSync(path.join(dest, file)));
+    fs.writeFileSync(path.join(dest, 'SHA256SUMS'), hash + '  ' + file + '\n');
+    return { version: v, file, hash, files: files.length };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+  }
+}
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  process.stdout.write(json(pack(process.cwd(), process.argv[2] ?? 'dist')));
+}

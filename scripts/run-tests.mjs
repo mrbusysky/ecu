@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 /**
  * Runs automation tests headless (editor closed) and prints a summary as JSON. Exit code 1 when any
- * test fails or no report was written. Shell-independent: no quoting to get right in PowerShell or Git Bash.
+ * test fails, the editor fails or the report is missing, empty or incomplete. Use a fresh report directory.
  * Usage: node run-tests.mjs --filter MyTool [--project <folder>] [--report <folder>] [--timeout-min 30] [--dry-run]
  */
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { runCli, requireArg, optionalArg } from './lib/cli.mjs';
 import { describeProject } from './lib/project.mjs';
-import { validateTestFilter, buildTestSpawn, summarizeReport, readReportFile } from './lib/editor.mjs';
+import { validateTestFilter, buildTestSpawn, automationResult, readReportFile } from './lib/editor.mjs';
 
 const DEFAULT_TIMEOUT_MIN = '30';
 
@@ -38,6 +39,8 @@ runCli((args) => {
     platform: process.platform,
   });
   if (args['dry-run']) return { ...plan, reportDir };
+  const index = path.join(reportDir, 'index.json');
+  if (fs.existsSync(index)) throw new Error(`${index} already exists. Use a fresh --report directory.`);
 
   const run = spawnSync(plan.command, plan.args, {
     ...plan.options,
@@ -46,9 +49,10 @@ runCli((args) => {
     timeout: timeoutMin * 60 * 1000,
     windowsHide: true,
   });
-  const report = readReportFile(path.join(reportDir, 'index.json'));
-  const summary = { ...summarizeReport(report), reportDir, editorExitCode: run.status, timedOut: run.error?.code === 'ETIMEDOUT' };
-  if (!report || summary.failed > 0) process.exitCode = 1;
-  if (!report) summary.problem = `No report at ${reportDir}. Check Saved/Logs/${project.projectName}.log.`;
+  const summary = { ...automationResult(run, readReportFile(index)), reportDir };
+  if (summary.problem) {
+    process.exitCode = 1;
+    summary.problem += ` See Saved/Logs/${project.projectName}.log.`;
+  }
   return summary;
 });

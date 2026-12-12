@@ -76,7 +76,7 @@ export function findEditorAncestor(processes, pid) {
 export function detectEditorHost({ env = process.env, platform = process.platform, pid = process.pid, list = listProcesses } = {}) {
   if (env.ECU_IN_EDITOR === '1') return { inEditor: true, source: 'ECU_IN_EDITOR' };
   if (env.ECU_IN_EDITOR === '0') return { inEditor: false, source: 'ECU_IN_EDITOR' };
-  let processes = null;
+  let processes;
   try {
     processes = list({ platform, env });
   } catch {

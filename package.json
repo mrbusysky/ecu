@@ -2,15 +2,48 @@
   "name": "ecu",
   "version": "0.1.3",
   "private": true,
+  "packageManager": "pnpm@12.23.0",
   "description": "Helper scripts and tests for the ECU Claude Code plugin. No runtime dependencies.",
   "type": "module",
   "engines": {
     "node": ">=18.17"
   },
   "scripts": {
-    "test": "node --test",
-    "coverage": "node --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-include=scripts/** --test-coverage-include=hooks/**",
-    "build:targets": "node scripts/build-targets.mjs"
+    "test": "node --test \"tests/**/*.test.mjs\" quality/lockfile.cases.ts",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-include=scripts/** --test-coverage-include=hooks/** --test-coverage-include=cli/** --test-coverage-include=release/** --test-coverage-include=quality/** --test-coverage-exclude=quality/*.cases.ts \"tests/**/*.test.mjs\" quality/lockfile.cases.ts",
+    "build:targets": "node scripts/build-targets.mjs",
+    "ecu": "node cli/ecu.mjs",
+    "release:check": "node quality/lockfile.ts && node release/metadata.mjs",
+    "release:prepare": "node quality/lockfile.ts && node release/metadata.mjs",
+    "release:pack": "node release/pack.mjs",
+    "release:test": "node release/lifecycle.mjs",
+    "tools:setup": "node quality/setup.mjs",
+    "lint:js": "eslint --max-warnings 0 \"cli/**/*.mjs\" \"hooks/**/*.mjs\" \"release/**/*.mjs\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\" \"quality/**/*.{mjs,ts}\" \"*.config.mjs\"",
+    "lint:markdown": "markdownlint \"*.md\" \"docs/**/*.md\" \".github/**/*.md\" \"skills/**/*.md\" \"agents/**/*.md\" --ignore ECU-handoff.md --ignore ECU-scope.md",
+    "lint:shell": "node quality/native.mjs shell",
+    "lint:powershell": "node quality/native.mjs powershell",
+    "lint:workflows": "node quality/native.mjs workflows",
+    "lint:commit": "commitlint",
+    "lint:title": "node quality/title.mjs",
+    "lint": "pnpm run lint:js && pnpm run lint:markdown && pnpm run lint:shell && pnpm run lint:powershell && pnpm run lint:workflows",
+    "format:check": "prettier --check \"quality/**/*.{mjs,ts}\" tsconfig.json \"*.config.mjs\" tests/quality.test.mjs cli/ecu.mjs release/github.mjs release/metadata.mjs",
+    "format": "prettier --write \"quality/**/*.{mjs,ts}\" tsconfig.json \"*.config.mjs\" tests/quality.test.mjs cli/ecu.mjs release/github.mjs release/metadata.mjs",
+    "validate": "node quality/validate.mjs && pnpm run release:check && node --test tests/structure.test.mjs tests/targets.test.mjs tests/compatibility.test.mjs tests/workflows.test.mjs",
+    "verify": "pnpm run type-check && pnpm run lint && pnpm run format:check && pnpm run validate && pnpm run coverage && pnpm run release:pack && pnpm run release:test",
+    "type-check": "tsc --noEmit"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.8",
+    "@typescript-eslint/parser": "8.75.0",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
+    "markdownlint-cli": "0.50.1",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "yaml": "2.9.1"
+  }
 }

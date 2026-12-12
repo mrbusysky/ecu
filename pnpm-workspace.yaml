@@ -1,0 +1,9 @@
+# Keep dependency lifecycle scripts disabled for contributor installs.
+ignoreScripts: true
+minimumReleaseAgeStrict: true
+
+# These exact artifacts were already pinned in the npm lock before migration.
+# Their SHA-512 values match. Drop the exceptions when updating ESLint.
+minimumReleaseAgeExclude:
+  - eslint@10.17.0
+  - eslint-scope@9.1.3
