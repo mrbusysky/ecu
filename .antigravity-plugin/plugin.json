@@ -2,7 +2,7 @@
   "name": "ecu",
   "displayName": "ECU",
   "description": "Unreal Engine 5.9 C++ and editor plugins: plan, scaffold, build, test and review, following Epic's coding standard, with the editor's Unreal MCP.",
-  "version": "0.2.0-beta.3",
+  "version": "0.2.1",
   "logo": "assets/icon.png",
   "author": {
     "name": "mrbusysky"
