@@ -164,25 +164,22 @@ jobs:
           echo "GitHub release $RELEASE_TAG verified. Check the separate npm job for registry status." >> "$GITHUB_STEP_SUMMARY"
   sync-dev:
     needs: [candidate, automatic]
-    if: needs.automatic.result == 'success' && needs.candidate.outputs.tag != ''
+    if: >-
+      !cancelled() && needs.candidate.result == 'success' &&
+      (needs.automatic.result == 'success' || needs.candidate.outputs.tag == '')
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
+      pull-requests: write
     steps:
-      - name: Fast-forward dev only if the release still contains its tip
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Open a reviewed sync from main back to dev
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          repo="repos/$GITHUB_REPOSITORY"
-          test "$(gh api "$repo/commits/main" --jq .sha)" = "$GITHUB_SHA"
-          dev=$(gh api "$repo/commits/dev" --jq .sha)
-          state=$(gh api "$repo/compare/$dev...$GITHUB_SHA" --jq .status)
-          case "$state" in
-            identical|behind) echo "dev already contains the release." ;;
-            ahead) gh api -X PATCH "$repo/git/refs/heads/dev" -f sha="$GITHUB_SHA" -F force=false --silent ;;
-            *) echo "::warning::dev advanced independently. Merge main into dev before the next promotion." ;;
-          esac
+        run: node release/branches.mjs sync
   publish:
     needs: [candidate, package, automatic]
     if: >-

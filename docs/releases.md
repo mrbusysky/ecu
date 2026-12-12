@@ -44,7 +44,7 @@ With a regular version and no qualifying changes, these previews propose no rele
 
 ## Promote dev and approve a release
 
-A normal release uses two PRs for the first feature and one more PR for each additional feature in the batch. Merge feature PRs into `dev`. The [CI planner](../.github/workflows/ci.yml) runs on each dev push. PRs and main pushes retain the full quality, platform and package checks.
+Merge each contributor PR into `dev`. Promote the batch to `main` in one PR, then review the sync PR back to `dev`. The [CI planner](../.github/workflows/ci.yml) runs on each dev push. PRs and main pushes retain the full quality, platform and package checks.
 
 - **Release recommended.** [The promotion writer](../release/promotion.mjs) prepares one ready PR from `automation/ecu-release` to `main`. It starts with the dev commit, then adds a GitHub-signed commit with the eight version and notes files. New eligible pushes update the same PR. Keep the generated title and source revisions intact.
 - **No bump.** Maintenance can wait for the next feature. To promote it independently, use a normal `dev` to `main` PR and bring main back into dev afterwards. This path never signs a release.
@@ -52,9 +52,13 @@ A normal release uses two PRs for the first feature and one more PR for each add
 
 Enable **Allow GitHub Actions to create and approve pull requests** in Settings → Actions → General, allow merge commits, and enable the repository variables below. GitHub may require approval to run a bot PR’s workflows. Wait for checks on the current revision. Reserve `automation/ecu-release` and the temporary `automation/prepare-<run>-<attempt>` refs for the bot. Refreshes use the previous ref as a lease, so concurrent edits stop the update.
 
+### Branch protections
+
+Both branches require a PR, resolved conversations and the required GitHub Actions checks. The separate review rule requires one approval and dismisses stale approvals. Repository admins can bypass that review rule on a PR. The other protections still apply. Review workflow changes carefully, including the [required title job](../.github/workflows/submissions.yml). It also checks the source of PRs into `main`. Only this repository’s `dev` branch and the verified bot promotion qualify. A branch named `dev` in a fork goes through the normal contributor process.
+
 ### Keep dev current
 
-Before approving a promotion, check that `dev` contains the latest `main` commit. After a maintenance-only PR into main, bring main back into dev with a normal merge that preserves history, even if the file contents match. The writer checks commit ancestry and runs code from main against the dev checkout. Land compatible generation support on main before relying on a change to how the eight release files are produced.
+Before approving a promotion, check that `dev` contains the latest `main` commit. After successful main CI for maintenance or GitHub publication for a release, [sync-dev](../release/branches.mjs) opens or reuses a `main` → `dev` PR when release automation is enabled and dev is missing commits. Approve workflows if prompted. Check both revisions and any conflicts, then use **Create a merge commit** to preserve ancestry, even when file contents match. If automation is off or no PR appears, open that comparison manually. Never push directly to either branch. The writer checks commit ancestry and runs code from main against the dev checkout. Land compatible generation support on main before relying on a change to how the eight release files are produced.
 
 ## Automatic GitHub releases
 
@@ -82,7 +86,7 @@ The promotion PR merge is the approval point for automatic GitHub distribution. 
 2. Review the feature diff and the final metadata commit separately. Only that final commit must match the eight [release paths](../release/metadata.mjs). If checks show **Action required**, verify the bot, source revisions and diff, then select **Approve workflows to run**. Wait for CI and submission feedback to pass. The release planning and draft jobs skip on PRs. Use **Create a merge commit** so the approved dev and promotion parents survive. Squash and rebase cannot identify those parents.
 3. Successful main CI triggers [the release gate](../release/automatic.mjs). It checks the exact run, main tip, merged bot PR, recorded branch revisions, bot signature, final tree, release paths, version recommendation and notes. Keep dev stable until publication. If it moves independently, reconcile main into dev and inspect the release before retrying.
 4. The signing job downloads the archive from that main run. The hash in its artifact name, the downloaded bytes and `SHA256SUMS` must agree. Missing, expired or ambiguous artifacts stop publication. The job verifies the signed tag with GitHub and publishes the reviewed notes, tarball and checksum file. Beta and RC releases stay outside Latest.
-5. After GitHub publication the workflow fast-forwards dev when safe. If dev has diverged or branch protection blocks the update, merge main back into dev through a reviewed PR. Never force-update dev. npm remains a separately gated job. Check its result independently.
+5. After GitHub publication, review the [sync PR](#keep-dev-current) before the next promotion. npm remains a separately gated job. Check its result independently.
 
 ### Recovery and stopping automation
 
