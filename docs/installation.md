@@ -1,6 +1,24 @@
 # Install and update ECU
 
-Use Node.js 22 or later with npm. Choose one source for the managed installer. The GitHub archive works without a clone or a public npm package. A checkout also gives you the shell wrappers and source files. The [manual setup](../README.md#manual-checkout) registers a checkout directly.
+Use Node.js 22 or later with npm. Choose one source for the managed installer per client. You can also [register a checkout directly](../README.md#manual-checkout).
+
+## Install from npm
+
+Run the [official ECU package](https://www.npmjs.com/package/@mrbusysky/ecu) from a terminal. The wizard asks which clients to manage, whether to check for updates and whether to run registration commands. Review the plan before confirming.
+
+```sh
+npx @mrbusysky/ecu@latest setup
+```
+
+To preview all three clients without changing your installation, run the following instead. For a specific release, replace `@latest` with a published version such as `@0.2.1`.
+
+```sh
+npx @mrbusysky/ecu@latest setup --target all --dry-run
+```
+
+**Setup replaces the managed client list.** To add Codex while keeping existing clients, use `npx @mrbusysky/ecu@latest install --target codex`. If you skipped registration, follow the printed commands. Restart the selected clients and check your files with `npx @mrbusysky/ecu@latest status --offline`.
+
+The `--offline` flag after an ECU command applies to ECU itself. `npx` may still contact npm to resolve or download the package. For an offline install, use a verified GitHub archive.
 
 ## Install from a GitHub release
 
@@ -59,8 +77,6 @@ bash install.sh --target all --offline --dry-run
 .\install.ps1 --target all --offline --dry-run
 ```
 
-Use the GitHub archive or checkout for ECU 0.2.1. A command that names `@mrbusysky/ecu@latest` requires a separate npm publication. The root package is private to npm.
-
 ## Choose the integration
 
 | Client | Managed behavior |
@@ -73,7 +89,7 @@ On Windows, `~` denotes the user profile. The CLI never edits a game project. Cl
 
 ## Manage the installation
 
-Use the checkout or archive prefix above. Run `status --offline` first if you are unsure which clients are managed.
+Prefix each command with `npx @mrbusysky/ecu@latest`, `node cli/ecu.mjs` from a checkout, or the [local archive command](#preview-and-install). Run `status --offline` first if you are unsure which clients are managed.
 
 | Command | Effect |
 | --- | --- |
@@ -95,6 +111,18 @@ Use the checkout or archive prefix above. Run `status --offline` first if you ar
 Every modifying CLI command supports `--dry-run`. The preview leaves the installation, persistent cache and client registrations untouched. Client commands shown in a plan may require an existing marketplace or an active client session. Review the commands before using them.
 
 ## Update a managed installation
+
+### Update from npm
+
+Preview changes to your existing clients first. Review the target version, files and registration commands before applying the update.
+
+```sh
+npx @mrbusysky/ecu@latest update --dry-run
+```
+
+If the plan looks right, run `npx @mrbusysky/ecu@latest update`. Follow the printed refresh commands, restart your clients and run `npx @mrbusysky/ecu@latest status --offline` to verify the result.
+
+### Update from a GitHub release or checkout
 
 Download and verify the new [GitHub release](#install-from-a-github-release). Use its filename in the runner prefix, then run `update --offline --dry-run`. Review the version, clients and changes. Repeat without `--dry-run` and follow the printed client refresh commands. Check `status --offline` and start a new client session. The offline update reads the version bundled with the CLI you invoked.
 
