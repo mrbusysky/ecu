@@ -7,10 +7,14 @@ Read first:
 
 - `<ecu>/.codex-build/skills/unreal-standards/SKILL.md`
 - `<ecu>/.codex-build/skills/unreal-standards/references/coding-standard.md`
+- `<ecu>/.codex-build/skills/unreal-standards/references/backend-services.md` for shared storage, vendor SDKs and persistence
+- `<ecu>/.codex-build/skills/unreal-standards/references/python.md` for editor automation and Python toolsets
 - `<ecu>/.codex-build/skills/unreal-standards/references/plugin-structure.md`
 - `<ecu>/.codex-build/skills/unreal-standards/references/modularity.md`
 - `<ecu>/.codex-build/skills/unreal-standards/references/ue6-readiness.md`
 - `<ecu>/.codex-build/skills/unreal-standards/references/engine-practices.md`
+- `<ecu>/.codex-build/skills/unreal-standards/references/networking.md` (when the change touches replication, RPCs or net mode)
+- `<ecu>/.codex-build/skills/unreal-standards/references/online-services.md` (when the change touches Steam, EOS or other platform services)
 - `<ecu>/.codex-build/skills/unreal-standards/references/security.md` (when asked for a security pass, or when the change touches files, processes, network, Python, secrets or the MCP)
 
 Then read every changed file in full, plus the plugin's `.uplugin` and each changed module's `Build.cs`.
@@ -26,6 +30,8 @@ This checklist is the one place that sets severities. The reference files point 
 - Something registered in `StartupModule` (menu, tab, customization, delegate, console command, ticker) is never unregistered in `ShutdownModule`. Background tasks still running after shutdown.
 - A side effect inside `check()`.
 - Path traversal, a shell command built from user text, secrets in source or `Default*.ini`, or the MCP server exposed beyond loopback.
+- Multiplayer: a server RPC that accepts a client value as an outcome (damage, position, price, result) or acts without checking it on the server; replicated state changed without an authority check; a trusted-server credential (EOS trusted server, PlayFab title secret, backend admin key) in client code, `Default*.ini` or git.
+- A packaged runtime dependency on editor Python, direct client access to a private database or applying an unapproved editor batch.
 - Data loss:
   - overwriting or deleting user assets or files without asking;
   - saving packages the user didn't ask to save;
@@ -48,6 +54,11 @@ This checklist is the one place that sets severities. The reference files point 
 - Removing *existing* Blueprint specifiers without showing that no UE5 Blueprint uses them.
 - MCP toolsets: a tool that changes assets or files marked `AIAccessMode = "Read"`, a missing `AIAccessMode`, unvalidated paths or names from tool parameters, or a toolset never registered (its tools never appear).
 - Skill or code steps that close, restart or exit the editor without checking in-editor mode.
+- Multiplayer (`networking.md`): a missing `Super::GetLifetimeReplicatedProps`; a `Reliable` RPC sent every frame or on tick; cosmetic code (sound, effects, UI) that runs on a dedicated server; a server RPC on an Actor the client can't own; code that assumes a dedicated server and breaks on a listen server.
+- Online services (`online-services.md`): waiting on the game thread for an online call; a delegate added and never removed; a failure path the player never hears about; game code calling `IOnlineSubsystem` or a platform SDK (`SteamUser()`, `EOS_*`) directly instead of the game's own subsystem; console-only code outside `Platforms/` folders.
+- Backend services — gameplay exposed to vendor types, duplicate grants after retry, stale callbacks after account changes or missing offline failure tests. Check the adapter boundary even if the module graph is clean.
+- Editor Python — missing preview, scope validation, cancellation or recovery for non-undoable edits. Check tool access modes and registration lifetime.
+- Diagnostics — an unverified crash cause stated as fact, unmatched performance comparisons or an in-place migration of the only project copy.
 - Code that breaks other systems (`platforms.md`): an `#include` whose letter case doesn't match the file, `<windows.h>` or MSVC-only code outside a Windows folder, or paths joined with `\`.
 - Module structure: a cycle between modules or plugins, a plugin depending on a game module, or a module using another plugin that its `.uplugin` doesn't list. When your task includes `module-graph.mjs` output, use it.
 - A dependency pointing up a layer: core types including logic or adapter code, or logic including Slate, `GameFramework/*` or editor UI headers.
@@ -75,6 +86,7 @@ This checklist is the one place that sets severities. The reference files point 
 - Logic inside Slate widgets that should live in a testable class.
 - New Blueprint exposure or Blueprint assets added as part of a feature. The exception is a specifier an Epic system requires, explained in a comment.
 - UE6 readiness: logic inside an Actor, Component, game framework class or widget that could live in plain C++.
+- Multiplayer: replicated properties set directly instead of through a setter that marks them dirty; multicast RPCs used for state a late joiner needs; `NetUpdateFrequency` accessed directly instead of through its setter.
 - `PLATFORM_*` checks outside platform folders, or platform APIs used where the engine's HAL (`FPlatformProcess`, `FPaths`...) would do.
 - Asset names created by tools that don't follow `asset-naming.md` (prefix, pattern, folder), or tools that overwrite existing assets without asking.
 - Modularity (`modularity.md`):

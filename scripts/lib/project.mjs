@@ -1,7 +1,7 @@
 /** One description of the Unreal project around a folder, shared by ue-env and the session hook. */
 import path from 'node:path';
 import { findUProject, readEngineAssociation, readUnrealMcpConfig } from './uproject.mjs';
-import { resolveEngineDir, engineTools } from './engine.mjs';
+import { resolveEngineDir, engineTools, engineBuildKind } from './engine.mjs';
 
 function associationOf(uproject) {
   try {
@@ -26,6 +26,7 @@ export function describeProject(startDir, { env = process.env, platform = proces
     engineAssociation: association,
     engineDir: engine.engineDir,
     engineSource: engine.source ?? null,
+    engineBuild: engineBuildKind(engine.engineDir),
     problem: uprojectProblem ?? engine.reason ?? null,
     tools: engine.engineDir ? engineTools(engine.engineDir, platform) : null,
     mcpUrl: mcp.url,

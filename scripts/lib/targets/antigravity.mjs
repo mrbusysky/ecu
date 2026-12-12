@@ -11,7 +11,7 @@ import path from 'node:path';
 
 const HARNESS = 'antigravity';
 const EDIT_TOOLS = 'write_file|edit_file';
-const RULE_GLOBS = '**/*.h, **/*.hpp, **/*.cpp, **/*.inl, **/*.cs, **/*.uplugin, **/*.uproject';
+const RULE_GLOBS = '**/*.h, **/*.hpp, **/*.cpp, **/*.inl, **/*.cs, **/*.uplugin, **/*.uproject, **/Content/Python/**/*.py';
 
 function hook(script, timeout = 10) {
   return { type: 'command', command: `node ./hooks/scripts/${script} --harness antigravity`, timeout };
@@ -69,7 +69,7 @@ function standardsRule(root, ctx) {
   const rel = 'skills/unreal-standards/SKILL.md';
   const { body } = parseFrontmatter(fs.readFileSync(path.join(root, rel), 'utf8'));
   const note = '`<ecu>` is the ECU plugin folder; the ECU session-start message gives its path.\n\n';
-  const frontmatter = { trigger: 'glob', globs: RULE_GLOBS, description: 'ECU Unreal C++ standards for Unreal source, Build.cs and descriptor files' };
+  const frontmatter = { trigger: 'glob', globs: RULE_GLOBS, description: 'ECU standards for Unreal source, Build.cs, descriptors and editor Python' };
   return withFrontmatter(frontmatter, note + convertText(body, { harness: HARNESS, file: rel, skills: ctx.skills }));
 }
 

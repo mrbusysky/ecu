@@ -55,7 +55,7 @@ Plugins/MyTool/
 
 The rules:
 
-- ECU is C++ only, so it doesn't make Blueprint graph nodes and doesn't use the `UncookedOnly` type.
+- Keep editor Python outside shipped modules. ECU does not generate Blueprint graph nodes. Check the actual module type before adding dependencies.
 - **A Runtime module must never depend on an Editor or UncookedOnly module.** The game will fail to package. Split shared types into a Runtime module that the Editor module depends on.
 - Prefer one Editor module for a pure editor tool. Add a Runtime module only when the game itself must load types, such as a custom asset class used at runtime. `modularity.md` says when other splits are worth it.
 - The asset class goes in the Runtime module. Its asset definition, factory and editor UI go in the Editor module.

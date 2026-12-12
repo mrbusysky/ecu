@@ -127,6 +127,8 @@ test('the Antigravity build has an allowed manifest, hooks, agents and a glob ru
   assert.equal(reviewer.mainAgent, false);
   const rule = parseFrontmatter(fs.readFileSync(path.join(antigravity, 'rules', 'ecu-unreal-standards.md'), 'utf8')).data;
   assert.equal(rule.trigger, 'glob');
+  assert.ok(rule.globs.includes('**/Content/Python/**/*.py'));
+  assert.ok(!rule.globs.split(', ').includes('**/*.py'));
   assert.match(rule.globs, /^\*\*\/\*\.h, /);
   assert.equal(parseFrontmatter(fs.readFileSync(path.join(antigravity, 'skills', 'ecu-build', 'SKILL.md'), 'utf8')).data['disable-model-invocation'], true);
   for (const script of ['install-codex-agents.mjs', 'install-antigravity.mjs', 'build-targets.mjs', 'install-rules.mjs']) {

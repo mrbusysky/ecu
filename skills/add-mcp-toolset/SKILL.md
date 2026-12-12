@@ -1,5 +1,5 @@
 ---
-description: Add an Unreal MCP toolset to a plugin so agents (in the Unreal Assistant panel or a terminal) can call its features as tools - a UToolsetDefinition class with static AICallable functions, registered with the Toolset Registry.
+description: Add an Unreal MCP toolset to a plugin so agents (in the Unreal Assistant panel or a terminal) can call its features as tools - use a C++ Toolset Registry class by default or a verified Python toolset for editor-only automation.
 argument-hint: "<what agents should be able to do with the plugin>"
 ---
 
@@ -16,6 +16,7 @@ Request: `$ARGUMENTS`
    - its access mode: `Read`, `Write` or `Execute`.
 
    Prefer a few small, focused tools to one tool with many modes. Tools that delete, overwrite or save are `Write`, and say so in their description.
+   For a one-off batch use `/ecu:editor-script`. For a reusable editor-only Python toolset, follow the registration, testing and cleanup steps in `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/python.md` and finish with step 10. Use steps 4–9 for the default C++ implementation.
 4. **Where it goes:** a separate Editor module, such as `<Plugin>Toolsets`, that depends on the plugin's logic module, added with `${CLAUDE_PLUGIN_ROOT}/skills/add-module/SKILL.md`. The tools call the plugin's existing logic classes. They don't duplicate logic.
 5. **Tests first** (`ecu:ue-test-writer`): call each static tool function directly, with good and bad inputs. Check that errors are clear.
 6. Write the code:

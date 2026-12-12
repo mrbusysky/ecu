@@ -2,7 +2,7 @@
 
 Each pattern lists its `Build.cs` dependencies. The snippets assume `#define LOCTEXT_NAMESPACE "MyTool"` at the top of the .cpp and `#undef LOCTEXT_NAMESPACE` at the end. Replace `MyTool` with the plugin's name.
 
-ECU is C++ only: no Blueprints, Editor Utility Widgets or Python scripts as part of a feature (Blueprints don't exist in UE6). If a one-off change needs no lasting tool, a few Unreal MCP calls may be enough. Say so, and ask before building a plugin for it.
+Keep reusable C++ extensions separate from editor-only Python batches and toolsets. Follow `python.md` for the Python route. Avoid new Blueprint assets and Editor Utility Widgets. If a one-off change needs no lasting tool, a few Unreal MCP calls may be enough. Say so, and ask before building a plugin for it.
 
 ## Menu entry (Tools menu)
 
