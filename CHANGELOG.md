@@ -12,7 +12,7 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 ### Added
 
 - Document installation, verification and updates with `npx @mrbusysky/ecu@latest` and link to the public npm package.
-- Lead the README with the Discord badge and a copyable npm setup command. Explain how to get member access in the support section.
+- Put Discord first in the README, remove the redundant client badge and show the npm setup command above the overview. Explain how to get member access in the support section.
 
 ### Changed
 
