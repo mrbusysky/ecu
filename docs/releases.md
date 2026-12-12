@@ -10,17 +10,27 @@ Run `pnpm run release:plan` in a full Git checkout. It checks the current versio
 
 The planner starts at `v<current>` or, before tagging, the commit that added `docs/releases/<current>.md`. With neither available, use `--since <full-commit-SHA>` locally after checking the history. The baseline must be an ancestor of HEAD with the same package version. Fetch all tags and history first. Shallow checkouts and version mismatches stop planning.
 
-The highest impact among non-merge commits wins. For a squash merge, check the final commit message. For a regular merge, check each constituent commit. A PR title alone has no effect.
+The version in [package.json](../package.json) is the source for the planner and the distribution archive. Release preparation updates it together with the Claude, Codex and Antigravity manifests, the local marketplace, README badge, changelog and release notes. A preview never changes the version.
 
-| Commit | Effect from a stable version |
-| --- | --- |
-| `fix:` or `perf:` | Patch |
-| `feat:` | Minor |
-| `!` before the colon or a `BREAKING CHANGE:` or `BREAKING-CHANGE:` footer | Major, including during 0.x |
-| `docs`, `test`, `ci`, `chore`, `refactor`, `build`, `style` without breaking changes | No bump |
-| Other or unrecognized messages | Review the listed commits manually before preparing a version |
+## Choose a PR title
 
-The default keeps the current channel. From `0.2.0-beta.1`, a fix or feature proposes `0.2.0-beta.2`. A breaking change proposes `1.0.0-beta.1`. If a change exceeds the prerelease target, the new target starts at sequence 1. With no qualifying changes the version stays put. A maintainer can explicitly promote a prerelease even without new commits.
+Use the Conventional Commit title on the PR **into dev**. The title check previews that title alone. After merge, the planner follows the first parent of dev and takes the largest impact since the baseline. With GitHub’s default merge message, it reads the PR title below the merge header. With a squash merge, it reads the final subject. Keep the title in that message. Direct or rebased commits count individually. The generated PR into main carries the reviewed version. Leave its title unchanged.
+
+| Merged title or footer | From `0.2.0-beta.3` | From `1.2.3` |
+| --- | --- | --- |
+| `fix:` or `perf:` | `0.2.1` | `1.2.4` |
+| `feat:` | `0.3.0` | `1.3.0` |
+| `feat!:`, `fix(cli)!:`, `BREAKING CHANGE:` or `BREAKING-CHANGE:` | `0.3.0` | `2.0.0` |
+| `docs`, `test`, `ci`, `chore`, `refactor`, `build` or `style` without breaking changes | No bump | No bump |
+| Unrecognized message | Manual review | Manual review |
+
+The first qualifying change during a 0.x prerelease advances the numeric version and drops the prerelease suffix. For example, a fix and a feature in one batch produce a single `0.3.0` proposal. After 1.0, a prerelease stays on its channel by default.
+
+To deliberately select a version such as `1.0.0`, put a single `Release-As: 1.0.0` footer after a blank line at the end of the final merge or squash message. A PR description alone may be discarded by GitHub. Check the resulting proposal before approval. The override must be a newer regular version. Malformed or multiple requests stop planning, and unclassified commits still require review.
+
+### Local channel previews
+
+Use `--channel beta` or `--channel rc` to preview an explicit prerelease. A maintainer can also promote a prerelease without new commits.
 
 ```sh
 pnpm run release:plan
@@ -30,22 +40,30 @@ pnpm run release:plan --channel stable
 
 From `0.2.0-beta.1` with no new changes, the last two previews propose `0.2.0-rc.1` and `0.2.0`. Add `--write` to one reviewed command on a clean branch to prepare the files locally. This uses the same synchronization and rollback as explicit preparation below. The planner prefers curated Unreleased entries and otherwise drafts notes from commit subjects and short IDs, or records a promotion. Review these notes for accuracy before merging. Use explicit preparation for other version formats or a manual decision.
 
-## Optional draft release PR
+## Promote dev and approve a release
 
-After successful main push checks, [CI](../.github/workflows/ci.yml) reports the plan in the Actions summary. Automatic file updates are off by default. To opt in, allow GitHub Actions to create pull requests under Settings → Actions → General and set the Actions repository variable `ECU_RELEASE_PR_ENABLED` to `true`. Remove the variable to disable future writes. Leave publication settings separate.
+A normal release uses two PRs for the first feature and one more PR for each additional feature in the batch. Merge feature PRs into `dev`. The [CI planner](../.github/workflows/ci.yml) runs on each dev push. PRs and main pushes retain the full quality, platform and package checks.
 
-On a qualifying push, CI recomputes the proposal at the checked main revision, verifies metadata, runs the JavaScript tests and opens or updates one draft from `automation/ecu-release` into `main`. Reserve this branch for automation. Additional commits or unexpected files stop the update. Edit the source changelog through a normal PR so a refresh preserves your edits. If a plan requires review or has no bump, inspect any outstanding draft manually. Confirm its source revision and all required checks before merging. GitHub may require approval to run checks on a bot PR.
+- **Release recommended.** [The promotion writer](../release/promotion.mjs) prepares one ready PR from `automation/ecu-release` to `main`. It starts with the dev commit, then adds a GitHub-signed commit with the eight version and notes files. New eligible pushes update the same PR. Keep the generated title and source revisions intact.
+- **No bump.** Maintenance can wait for the next feature. To promote it independently, use a normal `dev` to `main` PR and bring main back into dev afterwards. This path never signs a release.
+- **Manual review.** If a commit is unclassified, the planner reports its SHA and stops. Resolve the history or follow the manual release path. Never merge an old proposal when the source has advanced.
 
-Merging the draft updates the tracked version and release notes. Check the automation settings below before merging. If automatic signing is disabled, follow the manual tag and publication steps. A draft alone never creates a release.
+Enable **Allow GitHub Actions to create and approve pull requests** in Settings → Actions → General, allow merge commits, and enable the repository variables below. GitHub may require approval to run a bot PR’s workflows. Wait for checks on the current revision. Reserve `automation/ecu-release` and the temporary `automation/prepare-<run>-<attempt>` refs for the bot. Refreshes use the previous ref as a lease, so concurrent edits stop the update.
+
+### First rollout
+
+Land the automation itself as a maintenance change (`ci:`) through dev and a regular merge into main. Sync main into dev before the first feature. The writer runs code from main against the source checkout. If a change affects how the eight files are generated, land compatible generation support on main first. Rerun the latest dev push after any required reconciliation. No new repository token is needed.
 
 ## Automatic GitHub releases
 
-The release PR merge is the approval point for automatic GitHub distribution. All write switches default to off. Review the [release workflow](../.github/workflows/release.yml) and [eligibility checks](../release/automatic.mjs) before enabling them. Use repository Actions variables for the switches so workflow conditions can read them before a job starts.
+The GitHub release title and signed tag message match the tag, for example `v0.2.0-beta.3`. The publisher omits the standalone document title from the release body. Older releases keep their original titles and notes.
+
+The promotion PR merge is the approval point for automatic GitHub distribution. All write switches default to off. Review the [release workflow](../.github/workflows/release.yml) and [eligibility checks](../release/automatic.mjs) before enabling them. Use repository Actions variables for the switches so workflow conditions can read them before a job starts.
 
 | Repository variable | Effect when set to `true` |
 | --- | --- |
-| `ECU_RELEASE_PR_ENABLED` | Main CI can create or refresh the draft release PR. Requires permission for Actions to create pull requests. |
-| `ECU_AUTO_RELEASE_ENABLED` | Successful main CI for the merged bot release PR can sign a tag and publish the archive and checksums on GitHub. |
+| `ECU_RELEASE_PR_ENABLED` | Dev CI can create or refresh the promotion PR. Requires permission for Actions to create pull requests. |
+| `ECU_AUTO_RELEASE_ENABLED` | Successful main CI for the merged bot promotion can sign a tag and publish the archive and checksums on GitHub. |
 | `ECU_PUBLISH_ENABLED` | Allows the manual npm publication path after the npm setup below. |
 | `ECU_AUTO_NPM_ENABLED` | Also allow npm publication after the automatic GitHub release, only with `ECU_PUBLISH_ENABLED` enabled and the `release` environment checks satisfied. |
 
@@ -58,15 +76,15 @@ The release PR merge is the approval point for automatic GitHub distribution. Al
 
 ### From change to release
 
-1. Merge changes through dev into main. Inspect the **ECU release plan** summary. It reports the proposed version or review reason and explains disabled draft creation. Enabling a variable alone starts no jobs. If a proposal was skipped, re-run all jobs on the current main push after configuring the switch.
-2. Review the draft, the eight [allowed release paths](../release/metadata.mjs) and required checks. Keep the bot branch, generated PR title and the line identifying the source commit intact. Refresh the draft if main moves. Reviewers can then mark the PR ready and merge it.
-3. After main CI passes, **ECU release** checks the [completed workflow](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run), current main SHA and [associated PR](https://docs.github.com/en/rest/commits/commits#list-pull-requests-associated-with-a-commit). It requires `github-actions[bot]` as author, the same repository, `automation/ecu-release` into `main`, the recorded first parent and exactly the expected release files. It recomputes the previous revision's recommendation. Ordinary merges and manual version choices do not qualify.
-4. The release workflow rebuilds and tests a single archive across the supported platforms. After environment checks it compares the tested SHA-256 and manifest, rechecks main and CI, and creates a [signed annotated tag](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-tags) only if absent. It requires GitHub to verify the signature and commit before publishing reviewed notes, the tarball and `SHA256SUMS`. Beta and RC releases stay outside Latest.
-5. Check the GitHub release and the separate npm job. GitHub-only distribution supports downloading the archive. Registry installation and update discovery require a matching npm publication. Sync the released main version back into dev before preparing the next cycle.
+1. Check the **ECU release plan** on the dev push. Enabling a variable alone starts no jobs. Rerun the latest dev push to retry preparation.
+2. Review the feature diff and the final metadata commit separately. Only that final commit must match the eight [release paths](../release/metadata.mjs). Wait for the PR checks. Use **Create a merge commit** so the approved dev and promotion parents survive. Squash and rebase cannot identify those parents.
+3. Successful main CI triggers [the release gate](../release/automatic.mjs). It checks the exact run, main tip, merged bot PR, recorded branch revisions, bot signature, final tree, release paths, version recommendation and notes. Keep dev stable until publication. If it moves independently, reconcile main into dev and inspect the release before retrying.
+4. The signing job downloads the archive from that main run. The hash in its artifact name, the downloaded bytes and `SHA256SUMS` must agree. Missing, expired or ambiguous artifacts stop publication. The job verifies the signed tag with GitHub and publishes the reviewed notes, tarball and checksum file. Beta and RC releases stay outside Latest.
+5. After GitHub publication the workflow fast-forwards dev when safe. If dev has diverged or branch protection blocks the update, merge main back into dev through a reviewed PR. Never force-update dev. npm remains a separately gated job. Check its result independently.
 
 ### Recovery and stopping automation
 
-- If the candidate job skips, inspect the main push, release switches and PR metadata. If signing or environment access fails, resolve the cause and retry the release workflow only while the same revision is still main.
+- If the candidate job skips, inspect the main push, release switches and PR metadata. If a CI artifact expired, rerun main CI on the same tip to rebuild and retest it. If signing or environment access fails, resolve the cause and retry the release workflow only while the same revision is still main.
 - A verified existing tag at that commit can resume. Conflicting targets, unverified signatures, unexpected bytes or changed notes stop the run. Never force-update a tag. A failed upload can leave a draft. A tag can exist before GitHub finishes verifying its signature. Check it before retrying.
 - If npm fails after GitHub succeeds, the GitHub release remains public. Use manual publication below with the same reviewed tag and matching archive. Automatic runs never announce to Discord.
 - Disable future writes by removing the relevant switches. Cancel pending runs separately. Removing a switch does not undo an existing release. Keep manual procedures available for channel promotions and releases prepared outside the bot PR.

@@ -1,6 +1,6 @@
 # Contributing to ECU
 
-**Open pull requests against `dev`.** Maintainers handle promotion to `main`, version bumps, signing and publishing. You can contribute without an Unreal Engine installation, a signing key or a publishing token.
+**Open pull requests against `dev`.** Maintainers review one [promotion PR](docs/releases.md#promote-dev-and-approve-a-release) that brings the dev changes, version bump and release notes into `main` together. Signing and publication follow successful main CI when enabled. You can contribute without an Unreal Engine installation, a signing key or a publishing token.
 
 ## Your first pull request
 
@@ -50,7 +50,7 @@ git push -u origin HEAD
 3. Fill in **What this changes** and **Tested with** in the [PR template](.github/PULL_REQUEST_TEMPLATE.md). Explain the problem, what changed and what you actually tested. For example, “Previewed the README and checked both links on Windows. No runtime changes.” Mention any checks you could not run.
 4. Review **Files changed** and wait for CI. If a check fails, open its log. Edit a rejected title directly on GitHub. For code fixes, push to the same branch to update the PR. Seeing `release-plan` and `release-draft` skipped on a PR is expected.
 
-Use Conventional Commits for individual commits too. A regular merge keeps them, while a squash merge uses the final message. Mark a breaking change with `!` or a `BREAKING CHANGE:` footer. See [how ECU chooses the next version](docs/releases.md#preview-the-next-version).
+The title check previews this PR’s impact on its own. Keep the title in the final GitHub merge message or use it as the squash subject. A rebase puts each commit on dev, so each needs a conventional subject. Before 1.0, `fix:` bumps the patch and both `feat:` and `feat!:` bump the minor. Mark breaking changes with `!` even during 0.x. See [how ECU chooses the next version](docs/releases.md#preview-the-next-version).
 
 ## Run the full checks
 

@@ -122,13 +122,41 @@ test('a partial GitHub release resumes without re-uploading assets or duplicatin
   }
   await assert.rejects(publish(v, send, dir), /interrupted/);
   assert.equal(release.draft, true);
+  assert.equal(release.name, 'v1.0.0');
+  assert.equal(release.tag_name, release.name);
+  assert.equal(release.body, '- Ready.');
   fail = false;
   await publish(v, send, dir);
   await publish(v, send, dir);
   assert.equal(uploads, 2);
   assert.equal(published, 1);
+  release.name = 'ECU 1.0.0';
+  release.body = '# ECU 1.0.0\r\n\r\n- Ready.';
+  await publish(v, send, dir);
+  assert.equal(release.name, 'ECU 1.0.0');
+  assert.equal(published, 1);
   release.assets[0].digest = 'bad';
   await assert.rejects(publish(v, send, dir), /differs/);
+});
+
+test('a prerelease uses the signed tag as its only title and preserves the reviewed content', async (t) => {
+  const dir = temp(t);
+  const beta = '0.2.0-beta.4';
+  const body = '## Release notes\n\n### Added\n\n- ECU support.\n';
+  fs.mkdirSync(path.join(dir, 'docs/releases'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'docs/releases', beta + '.md'), '# ECU ' + beta + '\n\n' + body);
+  let draft;
+  const send = async (url, method, data) => {
+    if (url.includes('/tags/')) return draft;
+    if (url.includes('?per_page')) return [];
+    assert.equal(method, 'POST');
+    draft = data;
+    throw new Error('stop before upload');
+  };
+  await assert.rejects(publish(beta, send, dir), /stop before upload/);
+  assert.deepEqual(draft, { tag_name: 'v' + beta, name: 'v' + beta, body, draft: true, prerelease: true });
+  draft.body = '- Different notes.';
+  await assert.rejects(publish(beta, send, dir), /differs from reviewed notes/);
 });
 
 test('actual npm pack is repeatable and its verified archive installs all clients offline', (t) => {
