@@ -23,12 +23,15 @@ test('finds a program in an absolute PATH entry', (t) => {
 
 test('never uses the current folder, empty or relative PATH entries', (t) => {
   const root = makeTempDir();
-  t.after(() => removeDir(root));
+  const previous = process.cwd();
+  // Leave the folder before deleting it: Windows can't delete the current folder.
+  t.after(() => {
+    process.chdir(previous);
+    removeDir(root);
+  });
   fakeBin(root, 'clang-format');
   fakeBin(path.join(root, 'rel'), 'clang-format');
-  const previous = process.cwd();
   process.chdir(root);
-  t.after(() => process.chdir(previous));
   const env = { PATH: ['', '.', 'rel', './rel'].join(path.delimiter) };
   assert.equal(findOnPath('clang-format', { env, platform: 'linux' }), null);
 });

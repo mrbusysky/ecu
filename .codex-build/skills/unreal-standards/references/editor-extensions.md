@@ -286,6 +286,55 @@ FSlateNotificationManager::Get().AddNotification(Info);
 
 For assets, query the Asset Registry (`IAssetRegistry::Get()`, or `FAssetRegistryModule`) with an `FARFilter`, and load only the assets you change. Loading every asset to inspect it is slow and uses a lot of memory.
 
-## Exposing your tool to agents
+## MCP toolset (exposing your tool to agents)
 
-To let agents call your tool through the Unreal MCP, write an MCP toolset: a class registered with the Toolset Registry whose static functions are marked as agent-callable. Follow Epic's Unreal MCP documentation ("Authoring MCP Tools"). A new C++ `UFUNCTION` tool needs a full build and an editor restart, because Live Coding doesn't pick it up.
+A toolset lets agents call your tool through the Unreal MCP, in the Unreal Assistant panel or from a terminal. The Toolset Registry and Unreal MCP plugins are **experimental**. The names below are from the UE 5.9 headers (`Engine/Plugins/Experimental/ToolsetRegistry/Source/ToolsetRegistry/Public/ToolsetRegistry/`). Check them again after an engine update.
+
+- **Where it goes:** a separate Editor module, or a separate small plugin, that depends on your tool's module. Then your main plugin still loads where the experimental plugins are off.
+- **Dependencies:**
+  - `Build.cs`: `ToolsetRegistry`. It brings `ToolsetCore`, where the toolset interface lives, as a public dependency.
+  - `.uplugin` `Plugins`: `ToolsetRegistry`.
+- **The class:** derives from `UToolsetDefinition` (`#include "ToolsetRegistry/ToolsetDefinition.h"`), marked `UCLASS(BlueprintType, Hidden)`. These specifiers are what the registry needs; they're the allowed exception to ECU's no-new-Blueprint-exposure rule.
+- **Each tool is a `static` `UFUNCTION`** with `meta = (AICallable)` and an accurate `AIAccessMode`:
+  - `"Read"` for tools that only look;
+  - `"Write"` for tools that change assets or files;
+  - `"Execute"` for anything else.
+
+  Unreal MCP turns the access mode into the hint clients use to decide whether to ask for confirmation. Mark helper functions that aren't tools with `meta = (AIIgnore)`.
+- **The doc comment is the tool's description.** Comments on the function and on each parameter go into the schema the agent reads, so say what the tool does, what each parameter means, and what it returns. A plain `USTRUCT` return type becomes a JSON schema.
+- **Naming:** the toolset's name is `<Plugin>.<Class without U>`, for example `MyToolToolsets.AuditToolset`.
+
+```cpp
+UCLASS(BlueprintType, Hidden)
+class UAuditToolset final : public UToolsetDefinition
+{
+	GENERATED_BODY()
+
+public:
+	/**
+	 * Lists textures under a folder that are larger than a size limit.
+	 * @param Folder       Content folder to scan, for example /Game/Props.
+	 * @param MaxSize      Largest allowed width or height, in pixels.
+	 * @return             One line per oversized texture: path and size.
+	 */
+	UFUNCTION(meta = (AICallable, AIAccessMode = "Read"), Category = "Audit")
+	static FString FindOversizedTextures(const FString& Folder, int32 MaxSize);
+};
+```
+
+- **Registration** (`#include "ToolsetRegistry/UToolsetRegistry.h"`):
+  - In `StartupModule`, call `UToolsetRegistry::RegisterToolsetClass(UAuditToolset::StaticClass())`, only when `UToolsetRegistry::IsAvailable()` is true.
+  - Toolsets aren't discovered on their own: without this call, the tools never appear.
+  - `IsAvailable()` is false very early in startup and late in shutdown. Use the `PostEngineInit` loading phase, or register from `FCoreDelegates::OnPostEngineInit`.
+  - In `ShutdownModule`, call `UToolsetRegistry::UnregisterToolsetClass(UAuditToolset::StaticClass())`, again only when `IsAvailable()` is true.
+- **Keep tools small and safe:**
+  - Tools run on the game thread, one at a time. Each one should finish in seconds.
+  - Write tools wrap changes in `FScopedTransaction` and call `Modify()`.
+  - Tools validate their inputs, such as paths inside `/Game`, sizes and names, and never run shell commands built from parameters.
+  - Report failures with `UE::ToolsetRegistry::RaiseScriptError(TEXT("..."))` (`#include "ToolsetRegistry/RaiseScriptError.h"`), and say what went wrong and what to do next. The registry turns it into a tool error the agent sees.
+  - A tool without `AIAccessMode` counts as `Execute`, the most powerful mode, so always set it.
+- **Test it:**
+  - Automation tests call the static functions directly.
+  - After a rebuild, run `ModelContextProtocol.RefreshTools` in the editor console, reconnect the agent, and find the toolset with `list_toolsets`.
+  - `Log LogModelContextProtocol Verbose` and `LogToolsetRegistry` show registration problems.
+  - A new `UFUNCTION` tool needs a full build and an editor restart, because Live Coding doesn't pick it up.

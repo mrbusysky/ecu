@@ -77,7 +77,15 @@ function engineLine(association, engineDir) {
   return `Engine: not found (EngineAssociation "${shown}"). Set UE_ENGINE_DIR to the engine folder before building.`;
 }
 
-function mcpLine({ mcpUrl, mcpUp, mcpProblem, mcpSource, harness }) {
+const IN_EDITOR_LINES = [
+  'ECU mode: in-editor. This session runs inside the Unreal Editor (the Unreal Assistant panel or its Terminal).',
+  '- Never close, restart or exit the editor, and never ask to: that ends this session.',
+  '- The editor gives this session its Unreal MCP tools directly; no config file is needed. Their server name may differ from `unreal-mcp`: use the tools named list_toolsets, describe_toolsets, describe_tools and call_tool.',
+  '- Compile function-body changes with Live Coding through the MCP (LiveCodingToolset.CompileLiveCoding). Hand full builds to the user, as the ECU build skill says.',
+];
+
+function mcpLine({ mcpUrl, mcpUp, mcpProblem, mcpSource, harness, inEditor }) {
+  if (inEditor) return null;
   const file = mcpSource ? path.basename(mcpSource) : '.mcp.json';
   if (mcpProblem) {
     return `Unreal MCP: the ${file} that configures it is not valid JSON. Fix it, or set it up again: ${setupHint(harness)}`;
@@ -91,11 +99,20 @@ function mcpLine({ mcpUrl, mcpUp, mcpProblem, mcpSource, harness }) {
 }
 
 /** Plain text for SessionStart additionalContext. */
-export function buildSessionContext({ uproject, association, engineDir, mcpUrl, mcpUp, mcpProblem = null, mcpSource = null, harness = 'claude' }) {
+function handoffLine(handoff) {
+  if (!handoff) return null;
+  return `ECU handoff waiting: ${handoff}. An earlier session stopped there for a full build. Read it, check the build result, and continue its steps. When done, rename it to ecu-handoff-done-<date>.md.`;
+}
+
+export function buildSessionContext({
+  uproject, association, engineDir, mcpUrl, mcpUp, mcpProblem = null, mcpSource = null, harness = 'claude', inEditor = false, handoff = null,
+}) {
   return [
     `ECU: this is the Unreal project ${path.basename(uproject)} (${uproject}).`,
+    ...(inEditor ? IN_EDITOR_LINES : []),
     engineLine(association, engineDir),
-    mcpLine({ mcpUrl, mcpUp, mcpProblem, mcpSource, harness }),
+    mcpLine({ mcpUrl, mcpUp, mcpProblem, mcpSource, harness, inEditor }),
+    handoffLine(handoff),
     'Use the ecu skills for Unreal work; they load the Unreal standards and the MCP workflow. Send Unreal MCP calls one at a time.',
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }

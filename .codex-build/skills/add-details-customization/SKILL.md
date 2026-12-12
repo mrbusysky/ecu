@@ -22,7 +22,7 @@ Request: the text given after the skill name
    - Buttons that change objects use `FScopedTransaction` + `Modify()`, and capture `TWeakObjectPtr`s.
    - Register in `StartupModule`, storing the type's `FName` in a member. Call `NotifyCustomizationModuleChanged()`. Unregister in `ShutdownModule`, guarded by `IsModuleLoaded("PropertyEditor")`.
 7. Dependencies: `PropertyEditor`, `Slate` and `SlateCore`, plus the module that defines the type.
-8. Build with the editor closed. Then, through the Unreal MCP:
+8. Build (`<ecu>/.codex-build/skills/build/SKILL.md`); it picks Live Coding, a full build or, inside the editor, a handoff. Then, through the Unreal MCP:
    - select or open an object of that type (ask before creating anything in the user's content; prefer a temporary asset or test map);
    - use Slate inspection to confirm the custom rows appear;
    - run the tests;

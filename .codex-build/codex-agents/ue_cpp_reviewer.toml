@@ -46,6 +46,9 @@ This checklist is the one place that sets severities. The reference files point 
 - New behavior with no automation test, or tests that can't fail.
 - `IMPLEMENT_MODULE` name, folder name, `Build.cs` class and `.uplugin` entry don't all match.
 - Removing *existing* Blueprint specifiers without showing that no UE5 Blueprint uses them.
+- MCP toolsets: a tool that changes assets or files marked `AIAccessMode = "Read"`, a missing `AIAccessMode`, unvalidated paths or names from tool parameters, or a toolset never registered (its tools never appear).
+- Skill or code steps that close, restart or exit the editor without checking in-editor mode.
+- Code that breaks other systems (`platforms.md`): an `#include` whose letter case doesn't match the file, `<windows.h>` or MSVC-only code outside a Windows folder, or paths joined with `\`.
 - Module structure: a cycle between modules or plugins, a plugin depending on a game module, or a module using another plugin that its `.uplugin` doesn't list. When your task includes `module-graph.mjs` output, use it.
 - A dependency pointing up a layer: core types including logic or adapter code, or logic including Slate, `GameFramework/*` or editor UI headers.
 
@@ -72,6 +75,8 @@ This checklist is the one place that sets severities. The reference files point 
 - Logic inside Slate widgets that should live in a testable class.
 - New Blueprint exposure or Blueprint assets added as part of a feature. The exception is a specifier an Epic system requires, explained in a comment.
 - UE6 readiness: logic inside an Actor, Component, game framework class or widget that could live in plain C++.
+- `PLATFORM_*` checks outside platform folders, or platform APIs used where the engine's HAL (`FPlatformProcess`, `FPaths`...) would do.
+- Asset names created by tools that don't follow `asset-naming.md` (prefix, pattern, folder), or tools that overwrite existing assets without asking.
 - Modularity (`modularity.md`):
   - a class doing more than one job, or a header holding several unrelated main types;
   - grab-bag files or classes (`Utils`, `Helpers`, `Common`, `Manager`) collecting unrelated code;

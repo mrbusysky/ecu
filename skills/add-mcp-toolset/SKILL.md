@@ -1,0 +1,35 @@
+---
+description: Add an Unreal MCP toolset to a plugin so agents (in the Unreal Assistant panel or a terminal) can call its features as tools - a UToolsetDefinition class with static AICallable functions, registered with the Toolset Registry.
+argument-hint: "<what agents should be able to do with the plugin>"
+---
+
+# Add an MCP toolset
+
+Request: `$ARGUMENTS`
+
+1. Read the "MCP toolset" section of `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/editor-extensions.md`, and `security.md` in the same folder. If the engine source is available (`engineDir` from `node "${CLAUDE_PLUGIN_ROOT}/scripts/ue-env.mjs"`), grep `Engine/Plugins/Experimental/ToolsetRegistry` for `UToolsetDefinition` and `RegisterToolsetClass`, and follow what your engine version has.
+2. **Check it's needed.** Agents can already use the shipped toolsets (find them with `list_toolsets`) and editor Python. Add a toolset when the plugin's own features should be callable, with a clear, safe interface.
+3. **Design the tools with the user**, in a short list. For each tool:
+   - its name (a verb, such as `FindOversizedTextures`);
+   - its parameters;
+   - what it returns;
+   - its access mode: `Read`, `Write` or `Execute`.
+
+   Prefer a few small, focused tools to one tool with many modes. Tools that delete, overwrite or save are `Write`, and say so in their description.
+4. **Where it goes:** a separate Editor module, such as `<Plugin>Toolsets`, that depends on the plugin's logic module, added with `${CLAUDE_PLUGIN_ROOT}/skills/add-module/SKILL.md`. The tools call the plugin's existing logic classes. They don't duplicate logic.
+5. **Tests first** (`ecu:ue-test-writer`): call each static tool function directly, with good and bad inputs. Check that errors are clear.
+6. Write the code:
+   - `U<Name>Toolset final : public UToolsetDefinition`, marked `UCLASS(BlueprintType, Hidden)`.
+   - Each tool is a `static` `UFUNCTION(meta = (AICallable, AIAccessMode = "..."), Category = "...")`, with a JavaDoc comment for the tool and each parameter: this is what the agent reads.
+   - Inputs are validated: paths must be inside `/Game` or the plugin's content, sizes and counts within limits. Write tools use `FScopedTransaction` and `Modify()`. No shell commands built from parameters.
+   - Failures call `UE::ToolsetRegistry::RaiseScriptError(...)` with a message that says what to do next.
+   - Register in `StartupModule` with `UToolsetRegistry::RegisterToolsetClass(...)`, and unregister in `ShutdownModule` with `UToolsetRegistry::UnregisterToolsetClass(...)`, both only when `UToolsetRegistry::IsAvailable()`. Use the `PostEngineInit` loading phase, or `FCoreDelegates::OnPostEngineInit`, if the registry isn't ready yet.
+7. Dependencies: `ToolsetRegistry` in `Build.cs`, and `ToolsetRegistry` in the `.uplugin` `Plugins` list. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/module-graph.mjs" --path "<pluginDir>"`.
+8. Build (`${CLAUDE_PLUGIN_ROOT}/skills/build/SKILL.md`). New `UFUNCTION`s always need a full build and an editor restart, so inside the editor this is a handoff.
+9. After the editor restarts:
+   - run `ModelContextProtocol.RefreshTools` in the editor console if the tools don't show;
+   - find the toolset with `list_toolsets`;
+   - read its schema with `describe_tools`;
+   - call one `Read` tool on a test folder;
+   - check `LogToolsetRegistry` for warnings.
+10. Report: the toolset name, each tool with its access mode, and how an agent finds it.

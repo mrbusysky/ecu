@@ -8,6 +8,9 @@ import {
   classifyAssociation,
   resolveEngineDir,
   engineTools,
+  parseInstallIni,
+  installIniPath,
+  howToSetEngineDir,
   windowsRegQuery,
 } from '../scripts/lib/engine.mjs';
 
@@ -132,21 +135,21 @@ test('explains why the engine could not be found', () => {
   assert.equal(linuxVersion.engineDir, null);
 });
 
-test('lists the build, UAT and editor-cmd paths per platform', () => {
+test('lists the build, UAT and editor-cmd paths per platform, with that platform\'s separators', () => {
   const win = engineTools('C:/UE_5.9', 'win32');
-  assert.equal(win.build, path.join('C:/UE_5.9', 'Engine/Build/BatchFiles/Build.bat'));
-  assert.equal(win.runUat, path.join('C:/UE_5.9', 'Engine/Build/BatchFiles/RunUAT.bat'));
-  assert.equal(win.editorCmd, path.join('C:/UE_5.9', 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'));
-  assert.equal(win.editor, path.join('C:/UE_5.9', 'Engine/Binaries/Win64/UnrealEditor.exe'));
+  assert.equal(win.build, path.win32.join('C:/UE_5.9', 'Engine/Build/BatchFiles/Build.bat'));
+  assert.equal(win.runUat, path.win32.join('C:/UE_5.9', 'Engine/Build/BatchFiles/RunUAT.bat'));
+  assert.equal(win.editorCmd, path.win32.join('C:/UE_5.9', 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'));
+  assert.equal(win.editor, path.win32.join('C:/UE_5.9', 'Engine/Binaries/Win64/UnrealEditor.exe'));
 
   const linux = engineTools('/ue', 'linux');
-  assert.equal(linux.build, path.join('/ue', 'Engine/Build/BatchFiles/Linux/Build.sh'));
-  assert.equal(linux.runUat, path.join('/ue', 'Engine/Build/BatchFiles/RunUAT.sh'));
-  assert.equal(linux.editorCmd, path.join('/ue', 'Engine/Binaries/Linux/UnrealEditor-Cmd'));
-  assert.equal(linux.editor, path.join('/ue', 'Engine/Binaries/Linux/UnrealEditor'));
+  assert.equal(linux.build, path.posix.join('/ue', 'Engine/Build/BatchFiles/Linux/Build.sh'));
+  assert.equal(linux.runUat, path.posix.join('/ue', 'Engine/Build/BatchFiles/RunUAT.sh'));
+  assert.equal(linux.editorCmd, path.posix.join('/ue', 'Engine/Binaries/Linux/UnrealEditor-Cmd'));
+  assert.equal(linux.editor, path.posix.join('/ue', 'Engine/Binaries/Linux/UnrealEditor'));
 
   const mac = engineTools('/ue', 'darwin');
-  assert.equal(mac.build, path.join('/ue', 'Engine/Build/BatchFiles/Mac/Build.sh'));
+  assert.equal(mac.build, path.posix.join('/ue', 'Engine/Build/BatchFiles/Mac/Build.sh'));
   assert.match(mac.editorCmd, /UnrealEditor\.app\/Contents\/MacOS\/UnrealEditor$/);
   assert.equal(mac.editor, mac.editorCmd);
 });
@@ -182,4 +185,26 @@ test('the default engine check looks for Engine/Build/Build.version', (t) => {
 
 test('the registry query never throws and returns null off Windows or on failure', () => {
   assert.equal(windowsRegQuery('HKLM\\SOFTWARE\\Nope', 'X', { env: { SystemRoot: '/no/such/root' } }), null);
+});
+
+test('source builds on macOS and Linux are found in Install.ini', () => {
+  const ini = '[Installations]\r\n{11111111-2222-3333-4444-555555555555}=/home/me/UnrealEngine\r\n[Other]\r\nx=y\r\n';
+  const guid = '{11111111-2222-3333-4444-555555555555}';
+  assert.equal(parseInstallIni(ini, guid), '/home/me/UnrealEngine');
+  assert.equal(parseInstallIni(ini, guid.toLowerCase()), '/home/me/UnrealEngine');
+  assert.equal(parseInstallIni('[Other]\n' + guid + '=/x', guid), null);
+  assert.equal(installIniPath('linux', '/home/me'), path.join('/home/me', '.config', 'Epic', 'UnrealEngine', 'Install.ini'));
+  assert.equal(installIniPath('darwin', '/Users/me'), path.join('/Users/me', 'Library', 'Application Support', 'Epic', 'UnrealEngine', 'Install.ini'));
+  const found = resolveEngineDir({ association: guid, uprojectDir: '/p', env: {}, platform: 'linux', readInstallIni: () => ini, isEngineDir: () => true });
+  assert.deepEqual(found, { engineDir: '/home/me/UnrealEngine', source: 'source-build Install.ini' });
+  const missing = resolveEngineDir({ association: guid, uprojectDir: '/p', env: {}, platform: 'darwin', readInstallIni: () => null, isEngineDir: () => true });
+  assert.equal(missing.engineDir, null);
+});
+
+test('the fix for a missing engine uses the shell syntax of each system', () => {
+  assert.match(howToSetEngineDir('win32'), /\$env:UE_ENGINE_DIR = .* in PowerShell, or set UE_ENGINE_DIR=.* in Command Prompt/);
+  assert.match(howToSetEngineDir('darwin'), /export UE_ENGINE_DIR="\/Users\/Shared\/Epic Games\/UE_5\.9"/);
+  assert.match(howToSetEngineDir('linux'), /export UE_ENGINE_DIR=/);
+  const linux = resolveEngineDir({ association: '5.9', uprojectDir: '/p', env: {}, platform: 'linux' });
+  assert.match(linux.reason, /export UE_ENGINE_DIR/);
 });

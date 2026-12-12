@@ -49,6 +49,21 @@ Commit the regenerated Codex files with your change. A test fails if they're out
 3. If the skill has a sentence that only makes sense in Claude Code, add a replacement for each tool in `scripts/lib/targets/overrides.mjs`.
 4. Run `npm run build:targets` and `npm test`.
 
+### Code that runs on Windows, macOS and Linux
+
+ECU's scripts and hooks run on all three systems, and CI tests all three.
+
+- **Paths:** build them with `path.join` and `path.resolve`. When code produces paths for another system (for example, engine tool paths for macOS), use `path.win32` or `path.posix` explicitly. Compare paths without letter case on Windows.
+- **Programs:**
+  - start them with `spawnSync(program, args)`, never through a shell or with a command string;
+  - use absolute paths for system programs (`System32\reg.exe`, `/bin/ps`);
+  - never run a program found in the project folder.
+- **Files:**
+  - Windows can't delete a folder a process is in, or a file that's open. Tests leave a folder before deleting it.
+  - File modes (`0o600`) and the execute bit don't exist on Windows, so skip tests that depend on them there.
+- **Text:** read files as UTF-8, strip a leading BOM, and split lines on `/\r?\n/`.
+- **Tests:** a test that only makes sense on one system calls `t.skip('why')` on the others. Don't let it fail.
+
 ### Adding a hook
 
 Hooks must work in all three tools. Read the input with `readEvent()`, and answer with the `reply*()` functions in `hooks/scripts/lib/harness.mjs`. Add tests for Claude Code, Codex and Antigravity input.
@@ -57,6 +72,7 @@ Hooks must work in all three tools. Read the input with `readEvent()`, and answe
 
 - Use conventional commit messages: `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`.
 - Fill in the pull request checklist, and add a line to `CHANGELOG.md`.
+- Add changelog lines under **Unreleased** at the top of `CHANGELOG.md`, in the matching group (Added, Changed, Fixed or Removed). Don't change the version number: it changes only when a release is published.
 - CI runs the tests on Windows and Linux. It must pass before a merge.
 
 By contributing, you agree that your work is released under ECU's [MIT license](LICENSE).

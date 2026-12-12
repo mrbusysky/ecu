@@ -102,6 +102,25 @@ export function addedLinesSince({ dataDir, sessionId }) {
   return result;
 }
 
+const HOST_FILE = 'host.state';
+
+/** Remembers, for the rest of the session, whether it runs inside the Unreal Editor. */
+export function writeSessionHost({ dataDir, sessionId, inEditor }) {
+  const dir = sessionDir(dataDir, sessionId);
+  fs.mkdirSync(dir, { recursive: true, mode: PRIVATE_DIR_MODE });
+  fs.writeFileSync(path.join(dir, HOST_FILE), inEditor ? 'in-editor' : 'terminal', { mode: 0o600 });
+}
+
+/** True or false as written at session start, or null when unknown. */
+export function readSessionHost({ dataDir, sessionId }) {
+  try {
+    const value = fs.readFileSync(path.join(sessionDir(dataDir, sessionId), HOST_FILE), 'utf8');
+    return value === 'in-editor' ? true : value === 'terminal' ? false : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Deletes session folders older than 7 days. Never throws. */
 export function pruneOldSessions(dataDir, now = Date.now()) {
   const root = path.join(dataDir, 'sessions');

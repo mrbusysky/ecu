@@ -54,7 +54,10 @@ Use the `ecu:ue-test-writer` agent to write automation tests for the planned beh
 
 ## 6. Build
 
-Follow `${CLAUDE_PLUGIN_ROOT}/skills/build/SKILL.md`. A new plugin always needs a full build with the editor closed, so ask the user before closing it.
+Follow `${CLAUDE_PLUGIN_ROOT}/skills/build/SKILL.md`. A new plugin always needs a full build, which can't run while the editor has it open:
+
+- **From a terminal:** ask the user before closing the editor, then build.
+- **Inside the editor** (`inEditor: true`): finish the code, tests and review first, then hand the build off as the build skill says. The in-editor checks (step 7) run in the next session, after the user rebuilds and reopens the editor.
 
 ## 7. Check it in the editor
 
@@ -74,4 +77,4 @@ Report briefly:
 - what was checked in the editor and what wasn't;
 - anything left to decide.
 
-Don't commit unless asked. If asked, use a conventional message such as `feat: add AssetAuditor editor plugin`.
+Don't commit unless asked. If asked, follow `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/git-workflow.md`, with a message such as `feat: add AssetAuditor editor plugin`.

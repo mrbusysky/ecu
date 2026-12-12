@@ -16,12 +16,12 @@ Request: the text given after the skill name
    - which plain class or subsystem holds the logic.
 3. **Tests first** (`ue_test_writer`): test the logic class directly, and add one test that the widget builds: `SNew(S<Name>Panel)` is valid.
 4. Write the code:
-   - `S<Name>Panel : public SCompoundWidget` in `Private/Widgets/`, with `Construct` under 50 lines (helper functions build each section).
+   - `S<Name>Panel : public SCompoundWidget` in the feature's folder (`Private/<Feature>/`), with `Construct` under 50 lines (helper functions build each section).
    - Tab registration in `StartupModule`, using a `static const FName` tab ID, `RegisterNomadTabSpawner(...).SetDisplayName(LOCTEXT(...)).SetMenuType(ETabSpawnerMenuType::Hidden)`. Call `UnregisterNomadTabSpawner` in `ShutdownModule`.
    - An entry that opens it with `FGlobalTabmanager::Get()->TryInvokeTab(TabId)`, following `<ecu>/.codex-build/skills/add-menu-button/SKILL.md`. Usually this goes in `LevelEditor.MainMenu.Window` or `LevelEditor.MainMenu.Tools`.
    - All visible text is `LOCTEXT`, and styling comes from `FAppStyle`.
 5. Dependencies: `Slate`, `SlateCore` and `ToolMenus`, plus whatever the panel uses (for example `PropertyEditor` for an embedded details view).
-6. Build with the editor closed (`<ecu>/.codex-build/skills/build/SKILL.md`).
+6. Build (`<ecu>/.codex-build/skills/build/SKILL.md`). New classes need a full build: from a terminal the editor closes first; inside the editor, the `ecu:build` skill hands it off.
 7. Check through the Unreal MCP (`<ecu>/.codex-build/skills/unreal-mcp/SKILL.md`): the menu entry exists, opening it shows the tab (find the tab by its title with Slate inspection), the tests pass, and the log is clean.
 
 ---

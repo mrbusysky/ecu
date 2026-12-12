@@ -40,6 +40,15 @@ These rules apply to every Unreal change. They follow Epic's C++ Coding Standard
     - a new module or plugin only for a real reason (load rules, reuse, heavy dependencies, build time).
 
     See `modularity.md`. Check module dependencies with `node "${CLAUDE_PLUGIN_ROOT}/scripts/module-graph.mjs"`.
+17. **Inside the editor, never close it.** When the session runs in the Unreal Assistant panel (`inEditor: true` from `ue-env`, or the session-start message says so), closing or restarting the editor ends the session. Compile body changes with Live Coding through the MCP, and hand full builds to the user, as the build skill says.
+18. **Windows, macOS and Linux**:
+    - check `platform` from `ue-env` before giving commands, and say which shell a command is for (PowerShell, Command Prompt, or bash/zsh);
+    - match letter case exactly in includes and file names (Linux is case-sensitive);
+    - Linux has no Live Coding, and macOS may not have it, so use full builds there;
+    - keep platform code in platform folders. See `platforms.md`.
+19. **Assets and git**:
+    - tools that create assets follow Epic's naming pattern and prefixes (`asset-naming.md`);
+    - commit only when the user asks, with conventional messages, and never commit generated folders or secrets (`git-workflow.md`).
 
 ## Reference files
 
@@ -49,7 +58,10 @@ Read the one that fits the task before writing code:
 - `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/engine-practices.md`: threads, performance, asset references and loading, profiling, console variables, deprecating your own APIs, and save-data versions.
 - `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/modularity.md`: one job per class, feature folders, layers, when to add a module or plugin, game code layout, and the module check.
 - `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/plugin-structure.md`: `.uplugin`, module types, loading phases, `Build.cs` dependencies.
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/editor-extensions.md`: menus, toolbar buttons, tabs, Slate, details panels, settings, subsystems, asset types, commandlets, with code.
+- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/platforms.md`: commands, shells, paths, toolchains and Live Coding on Windows, macOS and Linux, and writing C++ that builds on all three.
+- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/asset-naming.md`: Epic's asset naming pattern and prefixes, and rules for tools that create or rename assets.
+- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/git-workflow.md`: when to commit, commit messages, and what never goes in git.
+- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/editor-extensions.md`: menus, toolbar buttons, tabs, Slate, details panels, settings, subsystems, asset types, commandlets and MCP toolsets, with code.
 - `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/build-and-test.md`: building, Live Coding limits, packaging check, automation tests.
 - `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/security.md`: the MCP server, files, processes, secrets and network access in editor tools.
 - `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/ue6-readiness.md`: what Epic has said about UE6, and how to structure C++ so moving costs less.
