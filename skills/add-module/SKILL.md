@@ -19,5 +19,5 @@ Request: `$ARGUMENTS`
    - Add the new module to the `Build.cs` dependencies of any module that uses it.
    - Put types other modules use in `Public/`, with the `<MODULENAME>_API` export macro.
 5. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/module-graph.mjs" --path "<plugin>"` and fix anything it reports: a Runtime module depending on an Editor one, or a cycle.
-6. Build with the editor closed (`${CLAUDE_PLUGIN_ROOT}/skills/build/SKILL.md`). A new module never loads through Live Coding.
+6. Build (`${CLAUDE_PLUGIN_ROOT}/skills/build/SKILL.md`). A new module always needs a full build and never loads through Live Coding, so inside the editor the build skill hands it off.
 7. Check that the starter test `<Plugin>.<Module>.Module.IsLoaded` passes (`${CLAUDE_PLUGIN_ROOT}/skills/test/SKILL.md`).

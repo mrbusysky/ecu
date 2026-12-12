@@ -16,6 +16,7 @@ Goal: `$ARGUMENTS`
    - **Config**: also update the matching `.ini` keys.
    - **Console command**: tell the user the command name changes.
    - **Delegate binding by name**: search the code for the old name in `AddDynamic`, `BindUFunction` and `FName` strings.
+   **Inside the editor** (`inEditor: true` from `ue-env`): renames and moves of reflected code need full builds, and each full build is a handoff that ends the session. Suggest running the refactor from a terminal session. If the user stays in the panel, group the steps so one handoff covers them, and use Live Coding for steps that only change function bodies.
 4. **Change in small steps.** One move or rename per step. After each step, build and run the tests. If a test fails, undo or fix that step before going on. Never change behavior and structure in the same step.
 5. **Rename reflected code with its redirect, in the same step.** Assets loaded without the redirect lose their class or property values, and if they are then saved, that data is gone for good. So for each reflected rename or move:
    1. Get the redirect line, **before** any build, test run or editor launch:

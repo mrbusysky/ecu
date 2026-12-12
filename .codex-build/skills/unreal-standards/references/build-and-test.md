@@ -12,10 +12,12 @@ This prints JSON with `uproject`, `projectName`, `engineDir` and `tools.build` /
 
 | Change | What to do |
 | --- | --- |
-| Only the body of existing functions in a `.cpp` | Live Coding (Ctrl+Alt+F11 in the editor) is enough |
+| Only the body of existing functions in a `.cpp` | Live Coding is enough: through the MCP (`LiveCodingToolset.CompileLiveCoding`), or Ctrl+Alt+F11 in the editor |
 | A header, a new `.cpp`/`.h`, `UPROPERTY`/`UFUNCTION`/`UCLASS`/`USTRUCT` changes, `Build.cs`, `.uplugin`, a new module or plugin | **Close the editor and do a full build** |
 
 With the editor open and Live Coding on, a full build fails with *"Unable to build while Live Coding is active"*. Never work around it: close the editor first. Closing it can lose unsaved work, so the user must agree first (see the MCP skill).
+
+**In-editor mode.** When the agent runs inside the editor (the Unreal Assistant panel), closing the editor ends the agent's session. So in-editor, ECU compiles body changes with Live Coding through the MCP, and hands full builds to the user: it writes `.agents/plans/ecu-handoff.md` with the exact command and the steps left, and the next session continues from it. The build skill has the details.
 
 ## Opening the editor
 

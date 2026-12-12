@@ -286,6 +286,54 @@ FSlateNotificationManager::Get().AddNotification(Info);
 
 For assets, query the Asset Registry (`IAssetRegistry::Get()`, or `FAssetRegistryModule`) with an `FARFilter`, and load only the assets you change. Loading every asset to inspect it is slow and uses a lot of memory.
 
-## Exposing your tool to agents
+## MCP toolset (exposing your tool to agents)
 
-To let agents call your tool through the Unreal MCP, write an MCP toolset: a class registered with the Toolset Registry whose static functions are marked as agent-callable. Follow Epic's Unreal MCP documentation ("Authoring MCP Tools"). A new C++ `UFUNCTION` tool needs a full build and an editor restart, because Live Coding doesn't pick it up.
+A toolset lets agents call your tool through the Unreal MCP, in the Unreal Assistant panel or from a terminal. The Toolset Registry and Unreal MCP plugins are **experimental**, so check names against your engine's headers.
+
+- **Where it goes:** a separate Editor module, or a separate small plugin, that depends on your tool's module. Then your main plugin still loads where the experimental plugins are off.
+- **Dependencies:**
+  - `Build.cs`: `ToolsetRegistry`.
+  - `.uplugin` `Plugins`: `ToolsetRegistry`.
+- **The class:** derives from `UToolsetDefinition` (`#include "ToolsetRegistry/ToolsetDefinition.h"`), marked `UCLASS(BlueprintType, Hidden)`. These specifiers are what the registry needs; they're the allowed exception to ECU's no-new-Blueprint-exposure rule.
+- **Each tool is a `static` `UFUNCTION`** with `meta = (AICallable)` and an accurate `AIAccessMode`:
+  - `"Read"` for tools that only look;
+  - `"Write"` for tools that change assets or files;
+  - `"Execute"` for anything else.
+
+  Unreal MCP turns the access mode into the hint clients use to decide whether to ask for confirmation. Mark helper functions that aren't tools with `meta = (AIIgnore)`.
+- **The doc comment is the tool's description.** Comments on the function and on each parameter go into the schema the agent reads, so say what the tool does, what each parameter means, and what it returns. A plain `USTRUCT` return type becomes a JSON schema.
+- **Naming:** the toolset's name is `<Plugin>.<Class without U>`, for example `MyToolToolsets.AuditToolset`.
+
+```cpp
+UCLASS(BlueprintType, Hidden)
+class UAuditToolset final : public UToolsetDefinition
+{
+	GENERATED_BODY()
+
+public:
+	/**
+	 * Lists textures under a folder that are larger than a size limit.
+	 * @param Folder       Content folder to scan, for example /Game/Props.
+	 * @param MaxSize      Largest allowed width or height, in pixels.
+	 * @return             One line per oversized texture: path and size.
+	 */
+	UFUNCTION(meta = (AICallable, AIAccessMode = "Read"), Category = "Audit")
+	static FString FindOversizedTextures(const FString& Folder, int32 MaxSize);
+};
+```
+
+- **Registration:**
+  - In `StartupModule`, call `UToolsetRegistry::RegisterToolsetClass(UAuditToolset::StaticClass())` (`#include "ToolsetRegistry/UToolsetRegistry.h"`), only when `UToolsetRegistry::IsAvailable()` is true.
+  - Toolsets aren't discovered on their own: without this call, the tools never appear.
+  - Early in startup the registry may not be available yet. Use the `PostEngineInit` loading phase, or register from `FCoreDelegates::OnPostEngineInit`.
+  - In `ShutdownModule`, unregister the class with the registry's unregister function. Check `UToolsetRegistry.h` in your engine for its exact name.
+- **Keep tools small and safe:**
+  - Tools run on the game thread, one at a time. Each one should finish in seconds.
+  - Write tools wrap changes in `FScopedTransaction` and call `Modify()`.
+  - Tools validate their inputs, such as paths inside `/Game`, sizes and names, and never run shell commands built from parameters.
+  - Return clear errors: say what went wrong and what to do next.
+- **Test it:**
+  - Automation tests call the static functions directly.
+  - After a rebuild, run `ModelContextProtocol.RefreshTools` in the editor console, reconnect the agent, and find the toolset with `list_toolsets`.
+  - `Log LogModelContextProtocol Verbose` and `LogToolsetRegistry` show registration problems.
+  - A new `UFUNCTION` tool needs a full build and an editor restart, because Live Coding doesn't pick it up.

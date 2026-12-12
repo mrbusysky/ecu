@@ -1,6 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 (11 Dec 2026)
+
+Built for the Unreal Assistant panel.
+
+- **In-editor mode.** ECU detects when it runs inside the Unreal Editor: it checks for an `UnrealEditor` parent process, and `ECU_IN_EDITOR=1`/`0` overrides the check. There, it:
+  - never closes, restarts or exits the editor;
+  - uses the panel's MCP tools with no config file, whatever the server is called;
+  - skips the closed-editor check;
+  - hands full builds to the user with `.claude/plans/ecu-handoff.md`, which the next session picks up at start.
+- **Live Coding through the MCP.** `build` compiles function-body changes with `LiveCodingToolset.CompileLiveCoding`, in the panel and from a terminal, and fixes compile errors with the build fixer.
+- **New commands:** `add-settings-page`, `add-asset-type`, `add-commandlet` and `add-mcp-toolset` (a `UToolsetDefinition` with static `AICallable` tools, registered with the Toolset Registry).
+- **New rule files:** `asset-naming.md` (Epic's pattern and prefixes, plus rules for tools that create assets) and `git-workflow.md` (commit only when asked, conventional messages, what never goes in git, Git LFS).
+- `ue-env` reports `inEditor`. `doctor`, `new-editor-plugin`, `refactor` and the `add-*` commands follow in-editor mode. The reviewer checks toolset access modes and asset naming.
+- `build-targets` overwrites generated files in place and removes only stale ones.
 
 - **Project files:**
   - CI on Windows and Linux (`.github/workflows/ci.yml`), which also checks that the Codex files are up to date;

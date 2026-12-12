@@ -21,7 +21,7 @@ Request: the text given after the skill name
    - Add the new module to the `Build.cs` dependencies of any module that uses it.
    - Put types other modules use in `Public/`, with the `<MODULENAME>_API` export macro.
 5. Run `node "<ecu>/scripts/module-graph.mjs" --path "<plugin>"` and fix anything it reports: a Runtime module depending on an Editor one, or a cycle.
-6. Build with the editor closed (`<ecu>/.codex-build/skills/build/SKILL.md`). A new module never loads through Live Coding.
+6. Build (`<ecu>/.codex-build/skills/build/SKILL.md`). A new module always needs a full build and never loads through Live Coding, so inside the editor the `ecu:build` skill hands it off.
 7. Check that the starter test `<Plugin>.<Module>.Module.IsLoaded` passes (`<ecu>/.codex-build/skills/test/SKILL.md`).
 
 ---

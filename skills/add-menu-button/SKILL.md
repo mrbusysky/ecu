@@ -22,7 +22,7 @@ Request: `$ARGUMENTS`
    - The action is undoable when it changes anything (`FScopedTransaction` + `Modify()`).
    - It shows a notification when it finishes or fails.
 6. **Dependencies.** Make sure `ToolMenus`, `Slate` and `SlateCore` are in `Build.cs`. For Content Browser menus, also add `ContentBrowser` and `ContentBrowserData`, and `AssetRegistry` if you query assets.
-7. **Build** (`${CLAUDE_PLUGIN_ROOT}/skills/build/SKILL.md`). New code in headers needs the editor closed.
+7. **Build** (`${CLAUDE_PLUGIN_ROOT}/skills/build/SKILL.md`). New code in headers needs a full build, which the build skill runs from a terminal or hands off inside the editor.
 8. **Check** through the Unreal MCP (`${CLAUDE_PLUGIN_ROOT}/skills/unreal-mcp/SKILL.md`):
    - use Slate inspection to find the entry by its label;
    - run the tests;
