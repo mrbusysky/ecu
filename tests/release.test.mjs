@@ -20,6 +20,9 @@ test('version consistency and preparation preserve the private working package',
     'hooks',
     'cli',
     '.claude-plugin',
+    '.antigravity-plugin',
+    'hooks.json',
+    'assets',
     '.codex-plugin',
     '.codex-build',
     '.agents',
@@ -34,6 +37,16 @@ test('version consistency and preparation preserve the private working package',
   const lockPath = path.join(dir, 'pnpm-lock.yaml');
   const lock = fs.readFileSync(lockPath, 'utf8');
   const current = check(dir);
+  const hooks = path.join(dir, '.antigravity-plugin/hooks.json');
+  const original = fs.readFileSync(hooks, 'utf8');
+  fs.writeFileSync(hooks, '{}');
+  assert.throws(() => check(dir), /Generated file drift .*hooks.json/);
+  fs.writeFileSync(hooks, original);
+  const agy = path.join(dir, '.antigravity-plugin/plugin.json');
+  const manifest = fs.readFileSync(agy, 'utf8');
+  fs.writeFileSync(agy, manifest.replace(current, '0.0.0'));
+  assert.throws(() => check(dir), /Inconsistent ECU manifest .antigravity-plugin/);
+  fs.writeFileSync(agy, manifest);
   const log = path.join(dir, 'CHANGELOG.md');
   fs.writeFileSync(
     log,
@@ -50,6 +63,8 @@ test('version consistency and preparation preserve the private working package',
   fs.unlinkSync(path.join(dir, 'docs'));
   prepare(dir, v, false);
   assert.equal(check(dir), v);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, '.antigravity-plugin/plugin.json'))).version, v);
+  assert.equal(fs.readFileSync(hooks, 'utf8'), original);
   assert.ok(JSON.parse(fs.readFileSync(path.join(dir, 'package.json'))).private);
   assert.equal(releaseManifest(dir).name, '@mrbusysky/ecu');
   assert.ok(fs.existsSync(path.join(dir, 'docs/releases', v + '.md')));

@@ -1,7 +1,7 @@
 ---
 name: ue-cpp-reviewer
 description: Independent reviewer for Unreal Engine C++, Build.cs, .uplugin and Slate changes. Checks module boundaries and modularity, UObject lifetime, registration and cleanup, undo, threading, current APIs, naming, size limits and security. Use after writing or changing Unreal code, before calling it done.
-tools: Read, Grep, Glob
+tools: ["Read", "Grep", "Glob"]
 model: inherit
 ---
 

@@ -19,6 +19,7 @@ const paths = [
   'README.md',
   'package.json',
   '.claude-plugin/plugin.json',
+  '.antigravity-plugin/plugin.json',
   '.codex-plugin/plugin.json',
   '.agents/plugins/marketplace.json',
   'docs/releases/' + v + '.md',
@@ -137,7 +138,12 @@ test('reject forged, stale or ambiguous release pull requests and unexpected fil
     inspect({ ...f, api: async (r) => (r.endsWith('/pulls') ? [pr, pr] : f.api(r)) }),
     /release PR/,
   );
-  for (const files of [paths.slice(1), [...paths, 'cli/ecu.mjs']])
+  for (const files of [
+    paths.slice(1),
+    paths.filter((file) => file !== '.antigravity-plugin/plugin.json'),
+    [...paths, '.antigravity-plugin/hooks.json'],
+    [...paths, 'cli/ecu.mjs'],
+  ])
     await assert.rejects(
       inspect({ ...f, git: (...args) => (args[0] === 'diff' ? files.join('\n') : f.git(...args)) }),
       /paths/,

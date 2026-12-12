@@ -85,7 +85,10 @@ It runs type checks, lint, formatting checks, repository validation, the full su
 
 - `skills/`, `agents/`, `hooks/`, `scripts/`: the Claude Code plugin. **This is the source.** Edit here.
 - `.codex-plugin/`, `.agents/plugins/`, `.codex-build/`, `hooks/codex-hooks.json`: the Codex files, **generated** from the source. Never edit them by hand.
-- `scripts/install-antigravity.mjs`: converts the source into the Antigravity plugin when a user installs it.
+- `.antigravity-plugin/plugin.json` and `.antigravity-plugin/hooks.json` are generated from the same definitions as the installed Antigravity plugin. The loader reads [hooks.json](hooks.json) and [assets/icon.png](assets/icon.png) at the repository root. Run `pnpm run build:targets` after editing the [generator](scripts/lib/targets/antigravity.mjs) or source metadata and include the generated changes.
+- [The Antigravity installer](scripts/install-antigravity.mjs) converts skills, agents and rules during installation. To check it without changing your profile, use `node scripts/install-antigravity.mjs --out <new-empty-folder>`, then `agy plugin validate <new-empty-folder> --strict`. Keep shared agent tool lists in YAML array form so both clients can read them.
+
+`agy plugin validate .` checks the shared checkout. It can warn about skill names inferred from folders and hook files outside the root. Use the converted folder for strict validation and for running the `/ecu-*` commands.
 
 ## What a good change looks like
 

@@ -115,7 +115,12 @@ test('build-targets overwrites in place and removes only stale files', (t) => {
   assert.equal(run('scripts/build-targets.mjs', ['--out', out]).status, 0);
   fs.writeFileSync(path.join(out, '.codex-build', 'skills', 'stale.md'), 'old');
   fs.writeFileSync(path.join(out, 'keep.txt'), 'mine');
+  fs.writeFileSync(path.join(out, 'assets', 'keep.txt'), 'mine');
+  fs.writeFileSync(path.join(out, '.antigravity-plugin', 'keep.txt'), 'mine');
   const result = JSON.parse(run('scripts/build-targets.mjs', ['--out', out]).stdout);
   assert.deepEqual(result.codex.removed.map((rel) => rel.split(path.sep).join('/')), ['.codex-build/skills/stale.md']);
   assert.ok(fs.existsSync(path.join(out, 'keep.txt')));
+  for (const folder of ['assets', '.antigravity-plugin']) {
+    assert.equal(fs.readFileSync(path.join(out, folder, 'keep.txt'), 'utf8'), 'mine');
+  }
 });

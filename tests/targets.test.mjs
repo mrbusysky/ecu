@@ -37,13 +37,39 @@ function filesUnder(dir) {
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const textFiles = (dir) => filesUnder(dir).filter((f) => /\.(md|json|toml|yaml)$/.test(f));
 
-test('the Codex files in the ECU folder match the source (run scripts/build-targets.mjs after edits)', () => {
+test('the generated plugin files match the source (run scripts/build-targets.mjs after edits)', () => {
   const generated = filesUnder(fresh).map((f) => path.relative(fresh, f)).sort();
   for (const rel of generated) {
-    assert.equal(fs.readFileSync(path.join(ROOT, rel), 'utf8'), fs.readFileSync(path.join(fresh, rel), 'utf8'), `${rel} is out of date`);
+    assert.deepEqual(fs.readFileSync(path.join(ROOT, rel)), fs.readFileSync(path.join(fresh, rel)), `${rel} is out of date`);
   }
   const committed = filesUnder(path.join(ROOT, '.codex-build')).map((f) => path.relative(ROOT, f)).sort();
   assert.deepEqual(committed, generated.filter((rel) => rel.startsWith('.codex-build')), 'no stale files in .codex-build');
+});
+
+test('Antigravity metadata sits beside the other manifests and matches the converted install', () => {
+  const dir = path.join(fresh, '.antigravity-plugin');
+  assert.deepEqual(fs.readdirSync(dir).sort(), ['hooks.json', 'plugin.json']);
+  const manifest = readJson(path.join(dir, 'plugin.json'));
+  const installed = readJson(path.join(antigravity, 'plugin.json'));
+  assert.equal(manifest.version, readJson(path.join(ROOT, 'package.json')).version);
+  assert.equal(manifest.logo, 'assets/icon.png');
+  assert.deepEqual(fs.readFileSync(path.join(ROOT, manifest.logo)), fs.readFileSync(path.join(antigravity, installed.logo)));
+  assert.deepEqual(manifest, installed);
+  assert.deepEqual(readJson(path.join(fresh, 'hooks.json')), readJson(path.join(antigravity, 'hooks.json')));
+  assert.deepEqual(readJson(path.join(dir, 'hooks.json')), readJson(path.join(antigravity, 'hooks.json')));
+});
+
+test('shared agent tool lists parse as arrays for Antigravity without changing role permissions', () => {
+  const roles = {
+    'ue-build-resolver': ['Read', 'Edit', 'Write', 'Grep', 'Glob', 'Bash'],
+    'ue-cpp-reviewer': ['Read', 'Grep', 'Glob'],
+    'ue-planner': ['Read', 'Grep', 'Glob', 'Bash', 'WebSearch', 'WebFetch'],
+    'ue-test-writer': ['Read', 'Edit', 'Write', 'Grep', 'Glob', 'Bash'],
+  };
+  for (const [name, tools] of Object.entries(roles)) {
+    const agent = fs.readFileSync(path.join(ROOT, 'agents', name + '.md'), 'utf8');
+    assert.deepEqual(JSON.parse(parseFrontmatter(agent).data.tools), tools);
+  }
 });
 
 test('every skill has a name matching its folder, a description, and only known frontmatter keys', () => {

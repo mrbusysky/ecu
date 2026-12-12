@@ -1,7 +1,7 @@
 ---
 name: ue-test-writer
 description: Writes Unreal Engine automation tests (simple tests and specs) before the code they test, for editor plugins and C++ modules. Use when starting a feature or bug fix.
-tools: Read, Edit, Write, Grep, Glob, Bash
+tools: ["Read", "Edit", "Write", "Grep", "Glob", "Bash"]
 model: inherit
 ---
 

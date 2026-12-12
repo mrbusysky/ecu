@@ -146,6 +146,10 @@ test('actual npm pack is repeatable and its verified archive installs all client
   assert.equal(pkg.name, PACKAGE);
   assert.ok(data.files['current/cli/ecu.mjs']);
   assert.ok(data.files['current/.codex-plugin/plugin.json']);
+  assert.ok(data.files['current/.antigravity-plugin/plugin.json']);
+  assert.equal(data.files['current/assets/icon.png'], data.files['agy/assets/icon.png']);
+  assert.equal(data.files['current/hooks.json'], data.files['agy/hooks.json']);
+  assert.equal(data.files['current/.antigravity-plugin/hooks.json'], data.files['agy/hooks.json']);
   assert.ok(data.files['agy/plugin.json']);
   assert.ok(!Object.keys(data.files).some((k) => /ECU-(scope|handoff)|\/tests\/|\/\.github\//.test(k)));
   assert.equal(readJson(path.join(root, 'package.json')).private, true);
