@@ -1,0 +1,127 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { createHash, randomUUID } from 'node:crypto';
+import { antigravityFiles } from '../scripts/lib/targets/antigravity.mjs';
+import { version } from './version.mjs';
+
+export const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
+export const json = (data) => JSON.stringify(data, null, 2) + '\n';
+export const targets = ['claude', 'codex', 'antigravity'];
+export const read = (file) => {
+  try {
+    return fs.readFileSync(file);
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+    return null;
+  }
+};
+export function readJson(file, fallback = null) {
+  const bytes = read(file);
+  return bytes === null ? fallback : JSON.parse(bytes);
+}
+export function safe(base, rel) {
+  const parts = rel.split('/');
+  if (!parts.every((p) => /^[a-z0-9_.-]+$/i.test(p) && !p.endsWith('.'))) throw new Error('Unsafe managed path');
+  let file = base;
+  for (const part of ['', ...parts]) {
+    file = path.join(file, part);
+    if (fs.lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink())
+      throw new Error('Refusing linked path ' + file);
+  }
+  return file;
+}
+export function atomic(file, data) {
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  const tmp = file + '.' + randomUUID() + '.tmp';
+  try {
+    fs.writeFileSync(tmp, data, { flag: 'wx', mode: 0o600 });
+    fs.renameSync(tmp, file);
+  } finally {
+    fs.rmSync(tmp, { force: true });
+  }
+}
+
+export function layout(home) {
+  const dir = safe(home, '.ecu');
+  return {
+    home,
+    dir,
+    current: safe(home, '.ecu/current'),
+    agy: safe(home, '.gemini/config/plugins/ecu'),
+    state: safe(dir, 'install-state.json'),
+    journal: safe(dir, 'pending.json'),
+    config: safe(dir, 'config.json'),
+    cache: safe(dir, 'cache/releases.json'),
+  };
+}
+export function location(paths, key) {
+  const [group, ...parts] = key.split('/');
+  if (!['current', 'agy'].includes(group)) throw new Error('Invalid managed root');
+  return safe(paths[group], parts.join('/'));
+}
+
+// Both the release packer and installer use the same explicit distribution boundary.
+export function payload(root, includeCli = false) {
+  const names = ['LICENSE', 'README.md', 'package.json'];
+  for (const name of ['install.sh', 'install.ps1', 'COMPATIBILITY.md', 'docs/installation.md', 'docs/troubleshooting.md']) {
+    if (fs.existsSync(safe(root, name))) names.push(name);
+  }
+  const folders = [
+    '.agents/plugins',
+    '.claude-plugin',
+    '.codex-plugin',
+    '.codex-build',
+    'agents',
+    'hooks',
+    'scripts',
+    'skills',
+    'templates',
+  ];
+  if (includeCli) folders.push('cli');
+  for (const folder of folders) {
+    for (const p of fs.readdirSync(safe(root, folder), { recursive: true })) {
+      const key = folder + '/' + p.split(path.sep).join('/');
+      const file = safe(root, key);
+      if (fs.statSync(file).isDirectory()) continue;
+      if (/(?:^|\/)ECU-(?:scope|handoff)\.md$/i.test(key) || !/\.(?:mjs|md|tmpl|json|toml|yaml|png)$/.test(key))
+        throw new Error('Unexpected payload ' + key);
+      names.push(key);
+    }
+  }
+  return names.sort();
+}
+export function sourceVersion(root) {
+  const v = version(readJson(safe(root, 'package.json')).version);
+  for (const f of ['.claude-plugin/plugin.json', '.codex-plugin/plugin.json']) {
+    const item = readJson(safe(root, f));
+    if (item.name !== 'ecu' || item.version !== v) throw new Error('Inconsistent ECU manifest ' + f);
+  }
+  if (readJson(safe(root, '.agents/plugins/marketplace.json')).plugins[0].version !== v)
+    throw new Error('Marketplace version mismatch');
+  return v;
+}
+export function snapshot(root, selected) {
+  const v = sourceVersion(root);
+  const files = {};
+  const names = new Set(payload(root, fs.existsSync(path.join(root, 'cli/ecu.mjs'))));
+  if (selected.includes('codex') || selected.includes('claude')) {
+    for (const n of names) {
+      let bytes = fs.readFileSync(safe(root, n));
+      if (n.endsWith('/marketplace.json')) {
+        const market = JSON.parse(bytes);
+        market.name = 'ecu-managed';
+        bytes = Buffer.from(json(market));
+      }
+      files['current/' + n] = bytes.toString('base64');
+    }
+  }
+  if (selected.includes('antigravity')) {
+    for (const item of antigravityFiles(root)) {
+      if (item.from && !names.has(item.from)) throw new Error('Unexpected runtime file ' + item.from);
+      const bytes = item.from ? fs.readFileSync(safe(root, item.from)) : Buffer.from(item.content);
+      files['agy/' + item.path] = bytes.toString('base64');
+    }
+  }
+  const source = readJson(path.join(root, 'package.json')).private ? 'checkout' : 'package';
+  return { version: v, source, targets: selected, files };
+}

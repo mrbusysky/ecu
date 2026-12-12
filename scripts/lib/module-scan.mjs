@@ -17,7 +17,7 @@ const EXTERNAL_MODULE = /\bModuleType\s*\.\s*External\b/;
 /** Reads a file as text, or null when it can't be read. */
 export function readFileOrNull(file) {
   try {
-    return fs.readFileSync(file, 'utf8').replace(/^﻿/, '');
+    return fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
   } catch {
     return null;
   }

@@ -44,7 +44,7 @@ runCli((args) => {
   const result = {
     root,
     modules,
-    problems: problems.map(({ key, ...rest }) => rest),
+    problems: problems.map(({ key: _key, ...rest }) => rest),
     note: 'Checks the project\'s own modules, plus well-known engine editor modules. Engine plugins are not checked against "Plugins" lists.',
   };
   if (args.strict && problems.some((p) => p.severity === 'CRITICAL' || p.severity === 'HIGH')) process.exitCode = 2;

@@ -1,0 +1,93 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { problems, registryErrors, skillErrors, validateRepository } from '../quality/validate.mjs';
+import { payload } from '../cli/files.mjs';
+import { releaseManifest } from '../release/pack.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const read = (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
+
+test('text checks reject hidden controls and personal paths while allowing portable examples', () => {
+  for (const input of [
+    'a\u200bb',
+    'a\u00adb',
+    '/home/' + '作者/work',
+    'a\ufeffb',
+    'a\u202eb',
+    'a\x00b',
+    '/home/' + 'writer/project',
+    '/Users/' + 'author/foo',
+    'C:\\Users\\' + 'developer\\app',
+  ]) {
+    assert.ok(problems(input).length, JSON.stringify(input));
+  }
+  for (const input of [
+    'C:\\Users\\<name>\\work',
+    '/home/$USER/ecu',
+    '~/.ecu',
+    '日本語',
+    '\\uFEFF',
+    'line\r\nnext',
+  ])
+    assert.deepEqual(problems(input), []);
+});
+
+test('skill descriptions and generated names must match the inventory', () => {
+  const skill = '---\nname: plan\ndescription: Plan a task\n---\nInstructions';
+  assert.deepEqual(skillErrors('plan', skill, true), []);
+  for (const bad of [
+    skill.replace('name: plan', 'name: other'),
+    skill.replace('Plan a task', ''),
+    skill.replace('Instructions', ''),
+    skill.replace('name: plan', ''),
+  ])
+    assert.ok(skillErrors('plan', bad, true).length);
+});
+
+test('command inventory rejects duplicate, missing and unexpected commands for each client', () => {
+  assert.deepEqual(validateRepository(), []);
+  const expected = ['one', 'two'];
+  assert.deepEqual(registryErrors(expected, ['two', 'one']), []);
+  for (const actual of [['one'], ['one', 'two', 'two'], ['one', 'two', 'three']])
+    assert.ok(registryErrors(expected, actual).length);
+});
+
+test('development tools are excluded from the public installer', () => {
+  const pkg = releaseManifest(root);
+  assert.equal(pkg.dependencies, undefined);
+  assert.equal(pkg.devDependencies, undefined);
+  assert.equal(pkg.packageManager, undefined);
+  assert.equal(pkg.scripts, undefined);
+  assert.equal(pkg.bin.ecu, 'cli/ecu.mjs');
+  const files = payload(root, true);
+  for (const f of ['install.ps1', 'install.sh']) assert.ok(files.includes(f));
+  assert.ok(
+    !files.some((f) =>
+      /^(quality\/|package-lock|pnpm-|tsconfig|node_modules\/|\.tools\/|\.github\/|tests\/)/.test(f),
+    ),
+  );
+});
+
+test('release and CI reuse the same quality checks and archive validation', () => {
+  const workflow = (name) => read('.github/workflows/' + name + '.yml');
+  for (const name of ['release', 'ci'])
+    assert.match(workflow(name), /uses: \.\/\.github\/workflows\/quality\.yml/);
+  for (const task of ['type-check', 'lint', 'format:check', 'validate', 'coverage'])
+    assert.ok(workflow('quality').includes('pnpm run ' + task));
+  for (const runner of ['npx --yes --offline', 'pnpm dlx']) assert.ok(workflow('package').includes(runner));
+  assert.ok(workflow('release').includes('needs: quality'));
+  assert.ok(workflow('submissions').includes('pnpm run lint:title'));
+  assert.match(workflow('submissions'), /pull_request/);
+  for (const name of ['quality', 'submissions', 'package']) {
+    assert.match(workflow(name), /pnpm\/action-setup@[a-f0-9]{40}/);
+    assert.doesNotMatch(workflow(name), /--package pnpm@/);
+  }
+  for (const name of ['quality', 'submissions'])
+    assert.match(workflow(name), /pnpm install --frozen-lockfile --ignore-scripts/);
+  const manifest = JSON.parse(read('package.json'));
+  assert.equal(manifest.private, true);
+  assert.match(manifest.packageManager, /^pnpm@\d+\.\d+\.\d+$/);
+  assert.match(manifest.scripts.verify, /pnpm run type-check/);
+});

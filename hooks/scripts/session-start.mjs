@@ -6,6 +6,8 @@
  * ECU's own folder, which ECU's skills call `<ecu>`. Usage: session-start.mjs [--harness codex|antigravity]
  */
 import fs from 'node:fs';
+import os from 'node:os';
+import { sessionNotice } from './lib/update-check.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { harnessOf, readEvent, replySessionContext, replyNothing } from './lib/harness.mjs';
@@ -17,9 +19,15 @@ import { pruneOldSessions, dataDirOf, writeSessionHost } from './lib/session-fil
 const ECU_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HANDOFF_FILES = [path.join('.claude', 'plans', 'ecu-handoff.md'), path.join('.agents', 'plans', 'ecu-handoff.md')];
 
-function findHandoff(projectDir) {
-  const found = HANDOFF_FILES.map((rel) => path.join(projectDir, rel)).find((file) => fs.existsSync(file));
-  return found ?? null;
+function pendingHandoffs(projectDir, harness) {
+  const paths = harness === 'claude' ? HANDOFF_FILES : [...HANDOFF_FILES].reverse();
+  return paths.map((rel) => path.join(projectDir, rel)).filter((file) => {
+    try {
+      return fs.statSync(file).isFile();
+    } catch {
+      return false;
+    }
+  });
 }
 
 function rememberHost(sessionId, inEditor) {
@@ -38,6 +46,7 @@ async function contextFor(harness) {
   const project = describeProject(event.projectDir);
   if (!project) return lines.join('\n');
   const { inEditor } = detectEditorHost();
+  const [handoff, other] = pendingHandoffs(project.projectDir, harness);
   rememberHost(event.sessionId, inEditor);
   lines.push(buildSessionContext({
     uproject: project.uproject,
@@ -49,8 +58,15 @@ async function contextFor(harness) {
     mcpSource: project.mcpSource,
     harness,
     inEditor,
-    handoff: findHandoff(project.projectDir),
+    handoff,
   }));
+  try {
+    const descriptor = harness === 'antigravity' ? 'plugin.json' : '.claude-plugin/plugin.json';
+    const { version } = JSON.parse(fs.readFileSync(path.join(ECU_ROOT, descriptor), 'utf8'));
+    const update = sessionNotice(os.homedir(), version);
+    if (update) lines.push(update);
+  } catch { /* A missing descriptor must not suppress a build handoff. */ }
+  if (other) lines.push(`Another pending handoff exists at ${other}. Check which task is current before proceeding. Keep unrelated notes intact.`);
   return lines.join('\n');
 }
 

@@ -18,7 +18,19 @@ body:
         - Claude Code (Unreal Assistant panel)
         - Codex
         - Antigravity
+        - ECU installer or updater
         - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Installation source
+      options:
+        - Manual checkout
+        - npm or npx
+        - GitHub release
+        - Other or unknown
     validations:
       required: true
   - type: input

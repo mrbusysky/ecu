@@ -1,0 +1,282 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createInterface } from 'node:readline/promises';
+import { atomic, json, layout, readJson, snapshot, sourceVersion, targets } from './files.mjs';
+import { activate, inspect, load, lock, recover } from './storage.mjs';
+import { download, lookup, notice, settings } from './registry.mjs';
+import { clientSteps, environment, register } from './clients.mjs';
+import { compare, version } from './version.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const commands = {
+  setup: 'target register checks channel',
+  install: 'target register version',
+  migrate: 'target register from',
+  update: 'version register channel',
+  rollback: 'register',
+  repair: 'replace-modified register',
+  uninstall: 'register',
+  config: 'checks channel skip remind-days',
+  versions: 'channel refresh',
+  check: 'channel refresh',
+  doctor: '',
+  status: '',
+  'list-installed': '',
+  help: '',
+};
+const help = `ECU · Engine Control Unit
+  setup                         Guided setup, or use --target
+  install --target LIST         claude,codex,antigravity or all
+  migrate --from FOLDER --target LIST
+  update | rollback | repair [--replace-modified] | uninstall
+  status | list-installed | doctor | versions | check [--refresh]
+  config [--checks on|off] [--channel stable|beta] [--skip VERSION|none] [--remind-days N]
+
+Global options     --dry-run  --offline  --json
+Install or update  --version X.Y.Z
+Client changes     --register also runs the displayed client commands
+Use a dry run before changing clients. Offline mode never invokes client registration.`;
+
+function parse(argv) {
+  const [command = 'help', ...rest] = argv;
+  if (command === '--help') return { command: 'help' };
+  if (!Object.hasOwn(commands, command)) throw new Error('Unknown command. Run ecu help.');
+  const options = { command, offline: process.env.ECU_OFFLINE === '1' };
+  const allowed = new Set([
+    '--json',
+    '--offline',
+    '--dry-run',
+    ...commands[command].split(' ').map((v) => '--' + v),
+  ]);
+  while (rest.length) {
+    const flag = rest.shift();
+    if (!allowed.delete(flag) || flag === '--') throw new Error('Invalid or duplicate option ' + flag);
+    const key = flag.slice(2).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+    if (['json', 'dryRun', 'offline', 'register', 'replaceModified', 'refresh'].includes(key)) options[key] = true;
+    else {
+      if (!rest[0] || rest[0].startsWith('--')) throw new Error('Missing value for ' + flag);
+      options[key] = rest.shift();
+    }
+  }
+  if (options.register && options.offline) throw new Error('Registration requires a separate online client step');
+  if (options.version) version(options.version);
+  return options;
+}
+function select(value) {
+  const names = value === 'all' ? targets : value?.split(',');
+  if (!names?.length || !names.every((t) => targets.includes(t)))
+    throw new Error('Use --target claude,codex,antigravity or all');
+  return targets.filter((t) => names.includes(t));
+}
+async function guided(paths, options) {
+  if (!process.stdin.isTTY || options.json) throw new Error('Non-interactive setup requires --target');
+  const ui = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    process.stdout.write(json(environment(paths)));
+    options.target = await ui.question('Clients (claude,codex,antigravity or all) > ');
+    options.channel = (await ui.question('Channel [stable] or beta > ')) || 'stable';
+    options.checks = (await ui.question('Update checks on or off [off] > ')) || 'off';
+    if (!options.offline)
+      options.register = (await ui.question('Run client registration commands? [y/N] > ')) === 'y';
+    settings(paths, options);
+    const preview = await mutate(paths, { ...options, dryRun: true }, root);
+    process.stdout.write(
+      json({ ...preview, changes: preview.changes.length, examples: preview.changes.slice(0, 5) }),
+    );
+    if (!options.dryRun && (await ui.question('Apply this plan? [y/N] > ')) !== 'y') options.dryRun = true;
+  } finally {
+    ui.close();
+  }
+}
+
+function selectedTargets(options, installed) {
+  const cmd = options.command;
+  let selected = options.target ? select(options.target) : installed?.targets;
+  if (cmd === 'install' && installed && selected)
+    selected = targets.filter((t) => selected.includes(t) || installed.targets.includes(t));
+  if (!selected) throw new Error('Use --target for the first install');
+  if (cmd === 'migrate' && (!options.from || !options.target))
+    throw new Error('Specify --from with an existing ECU folder and --target');
+  return selected;
+}
+
+async function requestedVersion(paths, options, local) {
+  const cmd = options.command;
+  if (cmd === 'update' && !options.offline && !options.version) {
+    const info = await lookup(paths, { ...options, refresh: true });
+    if (info.stale || info.warning || !info.latest) throw new Error(info.warning ?? 'Cannot confirm release');
+    return info.latest;
+  }
+  return options.version ?? local;
+}
+
+async function candidate(paths, options, prior, source) {
+  const installed = prior.data;
+  const cmd = options.command;
+  if (cmd === 'rollback') {
+    const previous = load(paths, prior.state.previous);
+    if (!previous) throw new Error('No previous installation');
+    return previous;
+  }
+  if (['update', 'repair', 'uninstall'].includes(cmd) && !installed) throw new Error('No managed installation');
+  if (cmd === 'repair') return installed;
+  if (cmd === 'uninstall') return null;
+  const selected = selectedTargets(options, installed);
+  const folder = options.from ? path.resolve(options.from) : source;
+  const local = sourceVersion(folder);
+  const requested = await requestedVersion(paths, options, local);
+  if (installed && compare(requested, installed.version) < 0 && !options.version) {
+    throw new Error('Downgrade requires --version or rollback');
+  }
+  if (local === requested) {
+    const data = snapshot(folder, selected);
+    if (options.from) data.source = 'migration';
+    return data;
+  }
+  if (options.offline) throw new Error('Offline mode requires the selected version of the CLI');
+  return download(requested, selected);
+}
+
+function configure(paths, options) {
+  const result = settings(paths, options);
+  if (!options.dryRun && ['checks', 'channel', 'skip', 'remindDays'].some((k) => options[k] !== undefined)) {
+    lock(paths, () => atomic(paths.config, json(result)));
+  }
+  return result;
+}
+
+function registrationPlan(paths, prior, next) {
+  const selected = next?.targets ?? prior.data.targets;
+  const previous = prior.data?.targets ?? [];
+  return [
+    ...clientSteps(
+      paths,
+      previous.filter((t) => !selected.includes(t)),
+      'uninstall',
+    ),
+    ...clientSteps(
+      paths,
+      selected.filter((t) => !previous.includes(t)),
+      'install',
+    ),
+    ...clientSteps(
+      paths,
+      selected.filter((t) => previous.includes(t)),
+      next ? 'update' : 'uninstall',
+    ),
+  ];
+}
+
+async function mutate(paths, options, source) {
+  if (fs.existsSync(paths.journal)) {
+    if (options.dryRun) throw new Error('Pending recovery. Run repair before preview.');
+    lock(paths, () => recover(paths));
+  }
+  const prior = inspect(paths);
+  const next = await candidate(paths, options, prior, source);
+  const steps = registrationPlan(paths, prior, next);
+  const apply = () => {
+    if (readJson(paths.state)?.transaction !== prior.state.transaction || fs.existsSync(paths.journal)) {
+      throw new Error('Installation changed during planning. Retry.');
+    }
+    const outcome = activate(paths, prior, next, {
+      dryRun: !!options.dryRun,
+      migrate: options.command === 'migrate',
+      replace: options.replaceModified,
+    });
+    const result = { ...outcome, clientCommands: steps, registered: false };
+    if (options.dryRun) return result;
+    if (options.command === 'setup') atomic(paths.config, json(settings(paths, options)));
+    if (options.register) {
+      try {
+        register(steps);
+        result.registered = true;
+      } catch (e) {
+        result.error = 'Local files applied. ' + e.message;
+      }
+    }
+    return result;
+  };
+  return options.dryRun ? apply() : lock(paths, apply);
+}
+
+async function status(paths, options, config) {
+  const cmd = options.command;
+  const { data, problems, state } = inspect(paths);
+  const interrupted = fs.existsSync(paths.journal);
+  if (interrupted) problems.push({ issue: 'interrupted operation', action: 'repair' });
+  const report = {
+    installed: data?.version ?? null,
+    targets: data?.targets ?? [],
+    source: data?.source ?? null,
+    managedFiles: Object.keys(state.checksums ?? {}).length,
+    previous: load(paths, state.previous)?.version ?? null,
+    problems,
+    root: paths.current,
+    antigravity: paths.agy,
+  };
+  if (cmd === 'doctor') report.environment = environment(paths);
+  if (data && cmd !== 'list-installed' && config.checks === 'on') {
+    const info = await lookup(paths, options);
+    report.update = notice(info, data.version, config);
+    report.warning = info.warning;
+  }
+  return report;
+}
+export async function execute(argv, { home = os.homedir(), source = root } = {}) {
+  const options = parse(argv);
+  const cmd = options.command;
+  if (cmd === 'help') return { help };
+  const paths = layout(home);
+  const config = settings(paths, options);
+  if (cmd === 'config') return configure(paths, options);
+  if (['check', 'versions'].includes(cmd)) {
+    const info = await lookup(paths, options);
+    const installed = inspect(paths).data?.version ?? null;
+    return { ...info, installed, update: notice(info, installed, config) };
+  }
+  if (['doctor', 'status', 'list-installed'].includes(cmd)) {
+    return status(paths, options, config);
+  }
+  if (cmd === 'setup' && !options.target) await guided(paths, options);
+  return mutate(paths, options, source);
+}
+
+function render(result) {
+  if (result.help) return result.help + '\n';
+  if (!result.changes) return json(result);
+  const lines = [
+    (result.dryRun ? 'Preview' : 'Applied') + ' · ' + result.changes.length + ' file changes',
+    'Clients · ' + (result.targets.join(', ') || 'none'),
+    'Version · ' + (result.version ?? 'removed'),
+  ];
+  if (result.dryRun) lines.push(...result.changes);
+  for (const name of result.preserved) lines.push('Preserved ' + name);
+  if (result.error) lines.push(result.error);
+  if (!result.registered && result.clientCommands.length) {
+    lines.push(
+      'Client commands to review',
+      ...result.clientCommands.map((args) =>
+        args.map((arg) => (/\s/.test(arg) ? JSON.stringify(arg.replaceAll('\\', '/')) : arg)).join(' '),
+      ),
+    );
+  }
+  return lines.join('\n') + '\n';
+}
+
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const argv = process.argv.slice(2);
+  const machine = argv.includes('--json');
+  try {
+    const result = await execute(argv);
+    process.stdout.write(machine ? json(result) : render(result));
+    if (result.error || (argv[0] === 'doctor' && result.problems.length)) process.exitCode = 1;
+  } catch (e) {
+    if (machine) process.stdout.write(json({ error: e.message }));
+    else process.stderr.write(e.message + '\n');
+    process.exitCode = 1;
+  }
+}

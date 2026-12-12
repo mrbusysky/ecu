@@ -1,0 +1,151 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { antigravityFiles } from '../scripts/lib/targets/antigravity.mjs';
+import { sourceSkills } from '../scripts/lib/targets/common.mjs';
+import { commandFor, parseFrontmatter } from '../scripts/lib/targets/text.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
+
+// Reject hidden directional controls and machine-specific profile paths. Preserve multilingual text.
+export function problems(text) {
+  const issues = [];
+  if (
+    // eslint-disable-next-line no-control-regex -- control characters are the validation target here.
+    /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufffd]/u.test(
+      text,
+    )
+  )
+    issues.push('hidden control or invalid UTF-8');
+  const normalized = text.replace(/\\+/g, '/');
+  if (
+    /(?:[a-z]:\/users|\/home|\/users)\/(?!(?:me|shared|public)(?:\/|['"\s`]|$))[\p{L}\p{N}_.-]+/iu.test(normalized)
+  )
+    issues.push('personal home directory');
+  return issues;
+}
+
+export function registryErrors(expected, actual) {
+  const seen = new Set();
+  const errors = [];
+  for (const key of actual) {
+    if (seen.has(key)) errors.push('duplicate ' + key);
+    if (!expected.includes(key)) errors.push('unexpected ' + key);
+    seen.add(key);
+  }
+  for (const key of expected) if (!seen.has(key)) errors.push('missing ' + key);
+  return errors;
+}
+
+export function* inventory(dir = '') {
+  for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+    const rel = path.posix.join(dir, entry.name);
+    if (['.git', '.tools', 'coverage', 'dist', 'node_modules', 'ECU-handoff.md', 'ECU-scope.md'].includes(rel))
+      continue;
+    if (entry.isDirectory()) yield* inventory(rel);
+    else if (
+      entry.isFile() &&
+      /(?:\.(?:mjs|js|ts|md|json|ya?ml|toml|sh|ps1|tmpl)|CODEOWNERS|LICENSE|\.gitattributes|\.gitignore)$/.test(
+        rel,
+      )
+    )
+      yield rel;
+  }
+}
+
+export function skillErrors(name, text, generated = false) {
+  const { data, body } = parseFrontmatter(text);
+  const errors = [];
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) errors.push('invalid skill folder ' + name);
+  if ((generated || data.name !== undefined) && data.name !== name) errors.push('skill name mismatch ' + name);
+  if (typeof data.description !== 'string' || !data.description.trim() || !body.trim())
+    errors.push('empty skill or description ' + name);
+  return errors;
+}
+
+function checkSkills(antigravity) {
+  const errors = [];
+  for (const name of sourceSkills(root)) errors.push(...skillErrors(name, read('skills/' + name + '/SKILL.md')));
+  for (const name of fs.readdirSync(path.join(root, '.codex-build/skills')))
+    errors.push(...skillErrors(name, read('.codex-build/skills/' + name + '/SKILL.md'), true));
+  for (const { name, content } of antigravity) errors.push(...skillErrors(name, content, true));
+  return errors;
+}
+
+function checkCommands(antigravity) {
+  const common = sourceSkills(root).filter(
+    (n) => !['unreal-mcp', 'unreal-standards', 'install-rules'].includes(n),
+  );
+  const docs = [...read('README.md').matchAll(/^\| `(\/ecu:[\w-]+)/gm)].map((m) => m[1]);
+  const codex = fs
+    .readdirSync(path.join(root, '.codex-build/skills'))
+    .filter((n) => !['unreal-mcp', 'unreal-standards'].includes(n));
+  const agy = antigravity
+    .map((f) => f.name)
+    .filter((n) => n && !['ecu-unreal-mcp', 'ecu-unreal-standards'].includes(n));
+  return [
+    ...registryErrors(
+      [...common, 'install-rules'].map((n) => '/ecu:' + n),
+      docs,
+    ),
+    ...registryErrors(
+      [...common, 'install-agents'].map((n) => commandFor('codex', n)),
+      codex.map((n) => '$ecu:' + n),
+    ),
+    ...registryErrors(
+      common.map((n) => commandFor('antigravity', n)),
+      agy.map((n) => '/' + n),
+    ),
+  ];
+}
+
+function checkHooks() {
+  const { hooks } = JSON.parse(read('hooks/hooks.json'));
+  const files = fs.readdirSync(path.join(root, 'hooks/scripts')).filter((n) => n.endsWith('.mjs'));
+  const mapped = [];
+  for (const [event, groups] of Object.entries(hooks)) {
+    const seen = new Set();
+    for (const group of groups) {
+      const actions = group.hooks;
+      for (const action of actions) {
+        if (
+          action.type !== 'command' ||
+          action.command !== 'node' ||
+          !Number.isInteger(action.timeout) ||
+          action.timeout <= 0
+        )
+          throw new Error('Unexpected hook command or timeout');
+        const rel = action.args[0];
+        const prefix = '${CLAUDE_PLUGIN_ROOT}/hooks/scripts/';
+        if (!rel.startsWith(prefix)) throw new Error('Hook outside the plugin scripts directory');
+        const key = JSON.stringify([group.matcher, action.args]);
+        if (seen.has(key)) throw new Error('Duplicate hook in ' + event + ' ' + rel);
+        seen.add(key);
+        mapped.push(rel.slice(prefix.length));
+      }
+    }
+  }
+  return registryErrors(files, [...new Set(mapped)]);
+}
+
+export function validateRepository() {
+  const antigravity = antigravityFiles(root)
+    .filter((f) => /^skills\/[^/]+\/SKILL\.md$/.test(f.path))
+    .map((f) => ({ name: f.path.split('/')[1], content: f.content }));
+  const errors = [...checkSkills(antigravity), ...checkCommands(antigravity), ...checkHooks()];
+  for (const name of inventory()) {
+    const text = read(name);
+    for (const item of problems(text)) errors.push(name + ' contains ' + item);
+    if (name.endsWith('.json')) JSON.parse(text);
+    if (/\.(mjs|ts)$/.test(name) && text.trimEnd().split('\n').length > 800)
+      errors.push(name + ' exceeds 800 lines');
+  }
+  return errors;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const errors = validateRepository();
+  if (errors.length) throw new Error(errors.join('\n'));
+  process.stdout.write('Text, command inventories and hook mappings passed.\n');
+}

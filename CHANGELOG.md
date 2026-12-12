@@ -5,12 +5,21 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 **How to add to it:**
 
 - Add each change under **Unreleased**, in the matching group: Added, Changed, Fixed or Removed.
-- Don't change the version number. It changes only when a release is published. Then **Unreleased** becomes that version, with the date.
+- Keep the current version until release preparation moves **Unreleased** into a dated section.
 
 ## [Unreleased]
 
 ### Added
 
+- Contributor installs now use a pinned pnpm version and a frozen lockfile. Strict TypeScript checks cover the lockfile validator and selected JavaScript helpers. The packaged CLI keeps its existing entry points.
+- Bash and PowerShell setup wrappers forward options to the managed installer. The archive workflow tests the same package through npx and pnpm dlx.
+- Shared development and release checks cover JavaScript, Markdown, shell scripts, PowerShell, workflow YAML, command inventories and generated files. Pull requests get a Conventional Commit title check.
+- A managed ECU installer supports guided setup, migration, offline repair, rollback and removal for Claude Code, Codex and Antigravity. Optional update checks respect the selected release channel.
+- The release workflow tests a single npm archive on Windows, Linux and macOS before manual publication. It verifies the signed tag, main CI, package integrity and release assets.
+- Maintainers can rehearse releases locally, review submission feedback and check published packages weekly.
+
+- A per-skill compatibility matrix, macOS CI jobs and portable editor fixtures cover distribution and test behavior.
+- Local installation guidance includes Codex reinstalls and Claude Code session loading.
 - `add-backend-service` and `backend-services.md` cover ownership, provider choices, offline fakes and retry behavior.
 - `editor-script` and `python.md` cover editor-only automation, preview and recovery. `add-mcp-toolset` now includes a verified-API check for optional Python tools. Gameplay stays in C++.
 - `fix-crash`, `profile` and `upgrade-engine` guide crash diagnosis, repeatable measurements and read-only migration assessments.
@@ -39,6 +48,8 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ### Fixed
 
+- The test runner rejects stale, empty, partial or inconsistent reports and failed editor exits. Each run needs a fresh report path.
+- Session startup prefers the active client's build handoff and identifies any other pending handoff.
 - **Windows test failures** (the CI's Windows job):
   - Engine tool paths built for another platform now use that platform's separators. `engineTools` used to mix in the separators of the system it ran on.
   - A test no longer tries to delete the folder it is still working in, which Windows doesn't allow.
@@ -121,5 +132,5 @@ The first versioned release. Earlier builds (0.1.0 to 0.1.2) were internal; thei
 - The Antigravity plugin follows Antigravity's documentation, but hasn't been checked with `agy plugin validate` yet.
 - UE 5.9's Unreal MCP and Toolset Registry are experimental, so their names may change.
 
-[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.1.3...HEAD
-[0.1.3]: https://github.com/mrbusysky/ecu/releases/tag/v0.1.3
+[Unreleased]: https://github.com/mrbusysky/ecu/compare/81d2cb3...HEAD
+[0.1.3]: https://github.com/mrbusysky/ecu/tree/81d2cb3

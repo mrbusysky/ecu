@@ -10,13 +10,33 @@ Thanks for helping. ECU is a plugin that helps AI agents write Unreal Engine 5.9
 
 ## Set up
 
-You need Node.js 22 or later. ECU has no npm dependencies.
+Use Node.js 24, its bundled npm and [pnpm](https://pnpm.io/installation) for development. Run `pnpm --version` from the checkout to confirm the exact version in `package.json`. The plugin and distributed CLI have no runtime package dependencies. Run `node --test` for the JavaScript suite without installing development tools.
 
 ```powershell
 git clone https://github.com/mrbusysky/ecu.git
 cd ecu
-npm test
+pnpm --version
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm test
 ```
+
+### Run the full checks
+
+Use PowerShell 7 (`pwsh`) and the system archive tools (`tar` and, on Unix, `unzip`). The setup supports Windows x64 and macOS and Linux on x64 or ARM64. After installing the development dependencies above, run these commands from the repository root.
+
+```sh
+pnpm run tools:setup
+pnpm run verify
+```
+
+- Keep one development lockfile, `pnpm-lock.yaml`. Use `pnpm add -D -E <name>@<version>` for a reviewed tool and inspect both lockfile documents. [Workspace settings](pnpm-workspace.yaml) disable dependency install scripts and keep release-age checks strict. The two exact ESLint exceptions match the prior npm lock by SHA-512. Remove them on the next ESLint update. The installer supports both `npx` and `pnpm dlx`.
+- `pnpm run type-check` runs strict TypeScript without emitting files. [Compiler settings](tsconfig.json) include development TypeScript, title validation and the shared version helpers. Add checked modules incrementally. Keep shipped scripts runnable as JavaScript with no build step.
+- `pnpm test` adds the [TypeScript lockfile cases](quality/lockfile.cases.ts) to the JavaScript suite. Use Node 24 for direct execution of development TypeScript.
+- Setup downloads ShellCheck, shfmt, PSScriptAnalyzer and actionlint into ignored `.tools/`. Review [the version and SHA-256 pins](quality/tools.json) when updating them. Setup verifies each download before extraction.
+- `pnpm run lint` runs ESLint, Markdownlint, shell and PowerShell checks, YAML parsing and workflow checks. Run individual checks with `lint:js`, `lint:markdown`, `lint:shell`, `lint:powershell` or `lint:workflows`.
+- `pnpm run format:check` checks the Prettier file list in [package.json](package.json). `pnpm run format` writes only those files. Review the diff before adding files to this list.
+- `pnpm run validate` checks text, JSON, command inventories, hook mappings, generated files, release metadata and compatibility. Use portable paths in examples and escape invisible characters in test data.
+- `pnpm run verify` combines these checks with the full suite, the 80% line coverage gate and an isolated packaged installation test. It writes local artifacts to `dist/`. It never publishes.
 
 ## How ECU is laid out
 
@@ -27,7 +47,7 @@ npm test
 After changing a skill, agent or rule, run:
 
 ```powershell
-npm run build:targets
+pnpm run build:targets
 ```
 
 Commit the regenerated Codex files with your change. A test fails if they're out of date.
@@ -47,11 +67,11 @@ Commit the regenerated Codex files with your change. A test fails if they're out
 1. Add `skills/<name>/SKILL.md`, with a `description` saying when to use it.
 2. Refer to other files as `${CLAUDE_PLUGIN_ROOT}/...`, and to agents as `ecu:<agent>`. The Codex and Antigravity builds convert these.
 3. If the skill has a sentence that only makes sense in Claude Code, add a replacement for each tool in `scripts/lib/targets/overrides.mjs`.
-4. Run `npm run build:targets` and `npm test`.
+4. Run `pnpm run build:targets` and `pnpm test`.
 
 ### Code that runs on Windows, macOS and Linux
 
-ECU's scripts and hooks run on all three systems, and CI currently tests Windows and Linux. Report macOS checks separately.
+The CI matrix covers Windows, Linux and macOS on Node 22 and 24. Report actual results separately from matrix configuration. Keep the [compatibility matrix](COMPATIBILITY.md) current when adding a skill or verifying a new client or platform.
 
 - **Paths:** build them with `path.join` and `path.resolve`. When code produces paths for another system (for example, engine tool paths for macOS), use `path.win32` or `path.posix` explicitly. Compare paths without letter case on Windows.
 - **Programs:**
@@ -68,11 +88,15 @@ ECU's scripts and hooks run on all three systems, and CI currently tests Windows
 
 Hooks must work in all three tools. Read the input with `readEvent()`, and answer with the `reply*()` functions in `hooks/scripts/lib/harness.mjs`. Add tests for Claude Code, Codex and Antigravity input.
 
+## Distribution
+
+Use [the release guide](docs/releases.md) for version preparation, packaging and handoff to the maintainer. Run `pnpm run release:check`, `pnpm run release:pack` and `pnpm run release:test` for installer changes. The root package stays private to npm. A publishing run needs an existing signed tag and separate approval. Preserve the Git checkout installation path and test migrations with temporary client homes.
+
 ## Pull requests
 
-- Use conventional commit messages: `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`.
+- Use Conventional Commits for messages and PR titles. Check a title with `pnpm run lint:title "feat: add editor checks"`. Pipe a message to `pnpm run lint:commit`. CI checks the PR title on submission and edits.
 - Fill in the pull request checklist, and add a line to `CHANGELOG.md`.
-- Add changelog lines under **Unreleased** at the top of `CHANGELOG.md`, in the matching group (Added, Changed, Fixed or Removed). Don't change the version number: it changes only when a release is published.
-- CI runs the tests on Windows and Linux. It must pass before a merge.
+- Add changelog lines under **Unreleased** at the top of `CHANGELOG.md`, in the matching group (Added, Changed, Fixed or Removed). Keep the current version until the maintainer prepares a release.
+- CI runs the tests on Windows, Linux and macOS. It must pass before a merge.
 
 By contributing, you agree that your work is released under ECU's [MIT license](LICENSE).

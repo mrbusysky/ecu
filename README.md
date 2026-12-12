@@ -20,7 +20,7 @@
 </p>
 
 > [!WARNING]
-> **Early version.** ECU's own tests pass on Windows and Linux, and the Codex version installs and loads in the Codex CLI. It hasn't yet been used from start to finish on a real UE 5.9 project. UE 5.9's Unreal MCP is experimental, so tool names may change. Try ECU on a throwaway project first.
+> **Early version.** A disposable Windows project built ECU's generated Editor and Runtime modules with UE 5.9.0. Both module-load tests passed in the headless editor. Live agent workflows and packaged builds still need separate checks. See the [compatibility matrix](COMPATIBILITY.md).
 
 ## What is ECU?
 
@@ -78,6 +78,20 @@ The name is a pun: a car's ECU runs the engine; this one runs your Unreal Engine
 - **In the editor:** the **Unreal MCP** and **All Toolsets** plugins (**Edit > Plugins**). Both ship with UE 5.9.
 - **Optional:** `clang-format` and a `.clang-format` file in your project. ECU formats C++ only when both exist.
 
+### Managed installation
+
+Use Node.js 22 or later with npm. From a checkout, start with a preview.
+
+```sh
+node cli/ecu.mjs setup --target all --dry-run
+node cli/ecu.mjs setup
+node cli/ecu.mjs doctor --offline
+```
+
+The wizard previews changes and asks before applying them. Client registration is optional. Update notifications default to off. From a checkout, `bash install.sh` and `.\install.ps1` start the same wizard. After the first stable npm release, use `npx @mrbusysky/ecu@latest setup` or `pnpm dlx @mrbusysky/ecu@latest setup`. See [installation and migration](docs/installation.md) and [troubleshooting](docs/troubleshooting.md). The managed marketplace is named `ecu-managed`.
+
+### Manual checkout
+
 Get ECU into a permanent folder. This README uses `C:\ecu`:
 
 ```text
@@ -93,6 +107,8 @@ claude plugin install ecu@ecu-local
 
 Commands look like `/ecu:plan`. To update, pull or replace the folder, then start a new session or run `/reload-plugins`.
 
+For one session, use `claude --plugin-dir C:\ecu`. Check discovery with `claude --plugin-dir C:\ecu plugin list`. This also works when the CLI cannot classify a local marketplace path.
+
 ### Codex
 
 ```text
@@ -103,7 +119,7 @@ codex plugin add ecu@ecu-local
 1. In a new Codex session, open `/hooks` and trust ECU's hooks. Codex doesn't run a plugin's hooks until you do, and asks again whenever they change.
 2. Run `$ecu:install-agents` once, to add ECU's agents. Codex loads agents in a project's `.codex/agents/` only for projects it trusts. Choose the user install to have them everywhere.
 
-Commands look like `$ecu:plan`. To update, pull or replace the folder, run `codex plugin marketplace upgrade ecu-local` and `codex plugin add ecu@ecu-local`, then run `$ecu:install-agents` again and re-trust the hooks.
+Commands look like `$ecu:plan`. For the local folder above, update the files first. To refresh an existing cached install, remove `ecu@ecu-local` with `codex plugin remove ecu@ecu-local`, then run `codex plugin add ecu@ecu-local`. Verify with `codex plugin list -m ecu-local`. Refresh the agents and review changed hooks. The marketplace upgrade command applies to Git marketplace sources.
 
 ### Antigravity
 
@@ -430,7 +446,7 @@ Switch the panel's permission mode to "Accept edits" or "Auto", start a new chat
 
 **Is it only for editor plugins?** No. The rules, build, test, review and refactor tools work for any Unreal C++. The scaffolding commands focus on editor plugins.
 
-**Which systems does it support?** Windows, macOS and Linux. ECU's own tests run on Windows and Linux in CI. Live Coding only works on Windows.
+**Which systems does it support?** CI is configured for Windows, macOS and Linux. See the [compatibility matrix](COMPATIBILITY.md) for actual checks. Verify Live Coding availability in the target editor.
 
 **Cursor or other tools?** Not yet. The panel can run Cursor and OpenCode, but ECU doesn't ship a version for them.
 
@@ -440,7 +456,7 @@ Switch the panel's permission mode to "Accept edits" or "Auto", start a new chat
 
 - **Bugs and ideas:** [open an issue](https://github.com/mrbusysky/ecu/issues/new/choose). For bugs, include the `doctor` output.
 - **Security problems:** report them privately; see [SECURITY.md](SECURITY.md).
-- **Contributing:** see [CONTRIBUTING.md](CONTRIBUTING.md). It covers the folder layout, tests (`npm test`), and regenerating the Codex files (`npm run build:targets`).
+- **Contributing:** see [CONTRIBUTING.md](CONTRIBUTING.md). It covers the folder layout, tests (`pnpm test`), and regenerating the Codex files (`pnpm run build:targets`).
 - **What changed:** see [CHANGELOG.md](CHANGELOG.md).
 - **Support ECU:** if it saves you time, you can back it on [Patreon](https://www.patreon.com/mrbusysky). [SPONSORING.md](SPONSORING.md) says what support pays for.
 
