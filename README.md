@@ -5,7 +5,7 @@
 <h1 align="center">ECU: Engine Control Unit</h1>
 
 <p align="center">
-  <strong>Turns your AI agent into a careful Unreal Engine 5.9 C++ engineer.</strong><br />
+  <strong>Plan, build, test and review Unreal Engine 5.9 C++ with your coding agent.</strong><br />
   For Claude Code, Codex and Antigravity, in a terminal or inside the editor's Unreal Assistant panel.
 </p>
 
@@ -19,32 +19,25 @@
   <a href="https://www.patreon.com/mrbusysky"><img src="https://img.shields.io/badge/Patreon-support-F96854?logo=patreon&logoColor=white" alt="Support on Patreon" /></a>
 </p>
 
-> [!WARNING]
-> **Early version.** A disposable Windows project built ECU's generated Editor and Runtime modules with UE 5.9.0. Both module-load tests passed in the headless editor. Live agent workflows and packaged builds still need separate checks. See the [compatibility matrix](COMPATIBILITY.md).
+[Download the latest release](https://github.com/mrbusysky/ecu/releases/latest) · [Install ECU](#install) · [Try a command](#start-here) · [See what changed](https://github.com/mrbusysky/ecu/blob/main/CHANGELOG.md)
 
 ## What is ECU?
 
-AI agents can already write Unreal C++. ECU makes them work like an experienced Unreal engineer:
+ECU gives Claude Code, Codex and Antigravity a common workflow for Unreal C++. For example, ask for an editor tab and ECU guides the agent through planning the module, writing a test, building the tab and checking it in the editor.
 
-```text
-plan -> test first -> implement -> build -> check in the editor -> independent review -> done
-```
+- **Plan before editing.** Review the proposed files, module boundaries and tests before work starts.
+- **Build for Unreal.** Skills cover Epic's C++ conventions, module dependencies, CoreRedirects and automation tests. Gameplay stays in C++. Python is for editor tasks.
+- **Work in the editor or a terminal.** The Unreal Assistant workflow uses Live Coding for eligible changes and hands off builds that require closing the editor.
+- **Review the result.** Hooks check supported edits and flag issues such as debug output. A separate review agent can inspect the diff.
 
-- **It follows Epic's C++ Coding Standard,** plus the engine practices around it, written down rule by rule.
-- **It works inside the editor.** In the Unreal Assistant panel it uses the editor's own tools, compiles with Live Coding, and never closes the editor out from under itself.
-- **It keeps code healthy:**
-  - editor code stays out of the shipped game;
-  - modules don't depend on each other in circles;
-  - renames get CoreRedirects before anything breaks;
-  - nothing is called done until it's been checked in the editor and reviewed.
-- **Its hooks enforce what matters,** whatever the prompt says. They block edits to engine and generated folders, and stop warnings being switched off to hide an error. They also check debug leftovers, file size and module dependencies when the agent finishes.
-- **Gameplay stays in C++.** Optional Python tools handle editor-only batches. ECU separates game logic from engine adapters and checks upgrade assumptions against the target version.
+> [!NOTE]
+> Package installation passed on Windows, macOS and Linux. A separate Windows UE 5.9.0 check built two generated modules and passed their headless load tests. Full live agent sessions and packaged games still need verification. See the [compatibility matrix](COMPATIBILITY.md).
 
-The name is a pun: a car's ECU runs the engine; this one runs your Unreal Engine work.
+The name is a pun. A car’s ECU runs the engine, and this one helps you work in Unreal Engine.
 
 | What you get | |
 | --- | --- |
-| **26 commands** | Plan, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, add multiplayer features, online services and dedicated servers, build, test, review, fix bugs, refactor, clean up, plan backends, automate editor batches, investigate crashes, profile and assess upgrades |
+| **26 commands** in Claude Code and Codex, 25 in Antigravity | Plan, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, add multiplayer features, online services and dedicated servers, build, test, review, fix bugs, refactor, clean up, plan backends, automate editor batches, investigate crashes, profile and assess upgrades |
 | **4 agents** | Planner, test writer, build-error fixer, and an independent C++ reviewer |
 | **15 rule files** | Epic's coding standard, engine practices, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, security, UE6 readiness |
 | **Hooks** | Session context, path and clean-code guards, an editor-closed check, clang-format, and end-of-turn checks |
@@ -52,6 +45,7 @@ The name is a pun: a car's ECU runs the engine; this one runs your Unreal Engine
 
 ## Contents
 
+- [What is ECU?](#what-is-ecu)
 - [Install](#install)
 - [Working inside the editor](#working-inside-the-editor)
 - [Start here](#start-here)
@@ -69,32 +63,46 @@ The name is a pun: a car's ECU runs the engine; this one runs your Unreal Engine
 
 ## Install
 
+### Choose an installation
+
+Use **Node.js 22 or later with npm** for the managed installer. Choose one installation method per client. The managed installer and manual checkout use different marketplace names.
+
+| Goal | Start here |
+| --- | --- |
+| Install a released build without cloning the repository | [Download and verify the GitHub archive](docs/installation.md#install-from-a-github-release), then use `npx` or `pnpm dlx` with the local file. |
+| Keep an ECU checkout and let the installer manage copies | [Managed installation](#managed-installation) |
+| Register a checkout directly or convert it for Antigravity | [Manual checkout](#manual-checkout) |
+| Change ECU itself | [Contributor setup](https://github.com/mrbusysky/ecu/blob/dev/CONTRIBUTING.md#your-first-pull-request) |
+
 ### Requirements
 
-- **An agent tool:** [Claude Code](https://docs.claude.com/en/docs/claude-code/overview), [Codex](https://developers.openai.com/codex) or [Antigravity](https://antigravity.google).
-- **Node.js 18.17 or later**, for the hooks and scripts.
-- **Unreal Engine 5.9.** Most rules hold from UE 5.2 on.
-- **A C++ toolchain:** Visual Studio 2022 or later with "Game development with C++" on Windows, Xcode on macOS, or Epic's clang toolchain on Linux. Check Epic's requirements page for the exact version.
-- **In the editor:** the **Unreal MCP** and **All Toolsets** plugins (**Edit > Plugins**). Both ship with UE 5.9.
-- **Optional:** `clang-format` and a `.clang-format` file in your project. ECU formats C++ only when both exist.
+- **Client** — [Claude Code](https://docs.claude.com/en/docs/claude-code/overview), [Codex](https://developers.openai.com/codex) or [Antigravity](https://antigravity.google).
+- **Node.js** — The checkout declares 18.17 as the minimum for its hooks and scripts. CI tests Node 22 and 24. Use Node 24 for development.
+- **Project** — ECU targets Unreal Engine 5.9. For C++ builds, install the matching toolchain for Windows, macOS or Linux. You can preview installation without opening Unreal.
+- **Editor integration** — Enable **Unreal MCP** and **All Toolsets** under **Edit > Plugins** for the editor workflows.
+- **Optional formatting** — ECU uses `clang-format` when it can find the executable and a project `.clang-format` file.
 
 ### Managed installation
 
-Use Node.js 22 or later with npm. From a checkout, start with a preview.
+From a folder where you want to keep the checkout, run the following once. If you already have ECU, start at the repository root and skip the first two lines.
 
 ```sh
-node cli/ecu.mjs setup --target all --dry-run
-node cli/ecu.mjs setup
+git clone https://github.com/mrbusysky/ecu.git
+cd ecu
 node cli/ecu.mjs doctor --offline
+node cli/ecu.mjs setup --target all --offline --dry-run
+node cli/ecu.mjs setup
 ```
 
-The wizard previews changes and asks before applying them. Client registration is optional. Update notifications default to off. From a checkout, `bash install.sh` and `.\install.ps1` start the same wizard. After the first stable npm release, use `npx @mrbusysky/ecu@latest setup` or `pnpm dlx @mrbusysky/ecu@latest setup`. See [installation and migration](docs/installation.md) and [troubleshooting](docs/troubleshooting.md). The managed marketplace is named `ecu-managed`.
+The preview writes no client files. In the wizard, select only the clients you want to manage. Review the proposed changes before confirming. If you skip registration, follow the printed client commands for `ecu-managed`. Restart the client, review any hook prompts and [check the installation](#check-it).
+
+For updates, use the [installation guide](docs/installation.md#update-a-managed-installation). Automatic update checks default to off. For recovery, see [troubleshooting](docs/troubleshooting.md).
 
 ### Manual checkout
 
-Get ECU into a permanent folder. This README uses `C:\ecu`:
+Use a permanent checkout. The following examples assume Windows and `C:\ecu`. On macOS and Linux, substitute the absolute path to your checkout. The manual marketplace is `ecu-local`.
 
-```text
+```powershell
 git clone https://github.com/mrbusysky/ecu.git C:\ecu
 ```
 
@@ -126,10 +134,10 @@ Commands look like `$ecu:plan`. For the local folder above, update the files fir
 The [Antigravity manifest](.antigravity-plugin/plugin.json) and [hook definitions](.antigravity-plugin/hooks.json) live alongside the Claude Code and Codex metadata. For the converted `/ecu-*` skills, subagents and Unreal rule, run the installer from the checkout.
 
 ```text
-node C:\ecu\scripts\install-antigravity.mjs
+node C:\ecu\scripts\install-antigravity.mjs --dry-run
 ```
 
-This converts ECU and writes it to `~/.gemini/config/plugins/ecu` (`%USERPROFILE%\.gemini\config\plugins\ecu` on Windows), where every Antigravity product loads global plugins. Check it with `agy plugin validate` on that folder. Commands look like `/ecu-plan`. To update, pull or replace `C:\ecu` and run the installer again.
+Back up local edits because the installer replaces an existing ECU plugin folder. After checking the preview, rerun the command without `--dry-run`. It converts ECU and writes it to `~/.gemini/config/plugins/ecu` (`%USERPROFILE%\.gemini\config\plugins\ecu` on Windows), the global plugin location. Check it with `agy plugin validate` on that folder. Commands look like `/ecu-plan`. To update, pull or replace `C:\ecu` and run the installer again.
 
 ### Connect the Unreal MCP
 
@@ -143,7 +151,7 @@ This converts ECU and writes it to `~/.gemini/config/plugins/ecu` (`%USERPROFILE
 
 ### Check it
 
-Run `doctor` in your project: `/ecu:doctor`, `$ecu:doctor` or `/ecu-doctor`. It checks Node, the project, the engine, the toolchain, the Unreal MCP and `.gitignore`, and says how to fix whatever is missing.
+From a managed checkout, run `node cli/ecu.mjs status --offline` at the ECU repository root to check files. Then open your Unreal project in the client and run `/ecu:doctor`, `$ecu:doctor` or `/ecu-doctor`. It checks Node, the project, the engine, the toolchain, the Unreal MCP and `.gitignore`, and says how to fix whatever is missing.
 
 If the engine isn't found, point ECU at the folder that contains `Engine/`:
 
@@ -156,9 +164,11 @@ If the engine isn't found, point ECU at the folder that contains `Engine/`:
 <details>
 <summary><strong>Uninstall</strong></summary>
 
+For a managed installation, preview `node cli/ecu.mjs uninstall --offline --dry-run` from the checkout. Follow the [installer guide](docs/installation.md#manage-the-installation) to remove files and registrations. The steps below apply to manual installs only.
+
 - **Claude Code:** `claude plugin uninstall ecu@ecu-local`, then `claude plugin marketplace remove ecu-local`.
-- **Codex:** remove ECU from `/plugins`, and delete the agent files `$ecu:install-agents` added.
-- **Antigravity:** delete the `ecu` folder in `~/.gemini/config/plugins/`.
+- **Codex:** remove ECU from `/plugins`, and review and remove only the agent files `$ecu:install-agents` added.
+- **Antigravity:** back up any edits and remove only the manually installed `~/.gemini/config/plugins/ecu` folder.
 </details>
 
 ## Working inside the editor
@@ -328,7 +338,7 @@ General C++ advice (`std::` containers, RAII everywhere, GoogleTest, CMake) is o
 
 ## Hooks
 
-Hooks run automatically, whatever the prompt says.
+Hooks run on supported client events once enabled and trusted.
 
 | When | What it does | Override |
 | --- | --- | --- |
@@ -336,8 +346,8 @@ Hooks run automatically, whatever the prompt says.
 | Before a file edit | Blocks edits to `Intermediate/`, `Binaries/`, `Saved/`, `DerivedDataCache/` and engine installs | `ECU_ALLOW_ENGINE_EDITS=1` (engine only) |
 | Before a file edit | Blocks edits that turn warnings or lint off instead of fixing the code | `ECU_ALLOW_CONFIG_EDITS=1` |
 | Before an Unreal MCP call | From a terminal, stops the call at once if the editor isn't running | Not needed |
-| After a C++ edit | Runs `clang-format`, if the project has a `.clang-format` | Remove the `.clang-format` |
-| When the agent finishes | Checks only what it changed this session: debug output, files over 800 code lines, functions over 50, and new module-dependency problems. Your own earlier code is never flagged | `// ecu:allow-debug` on a line, or an explanation in the reply |
+| After a C++ edit | Runs `clang-format` when available and the project has a `.clang-format` or `_clang-format` file | No per-session override |
+| When the agent finishes | Checks session changes for debug output, files over 800 code lines, functions over 50 lines and new module dependency issues | `// ecu:allow-debug` on a line, or an explanation in the reply |
 
 The hooks watch each tool's file-editing tools, not shell commands.
 
@@ -345,7 +355,7 @@ The hooks watch each tool's file-editing tools, not shell commands.
 
 | | Claude Code | Codex | Antigravity |
 | --- | --- | --- | --- |
-| Install | From the folder | From the folder | `install-antigravity.mjs` |
+| Manual install | Local marketplace or plugin folder | Local marketplace | `install-antigravity.mjs` |
 | Run a command | `/ecu:plan` | `$ecu:plan` | `/ecu-plan` |
 | Commands | 26 | 25, plus `install-agents` | 25 |
 | Agents | Included | `$ecu:install-agents` | Included, as subagents |
@@ -362,6 +372,7 @@ The Codex and Antigravity versions are generated from the Claude Code source. Th
 | --- | --- |
 | `UE_ENGINE_DIR` | The engine folder (the one that contains `Engine/`). Overrides the `.uproject`'s engine |
 | `ECU_IN_EDITOR=1` or `0` | Turns in-editor mode on or off, instead of detecting it |
+| `ECU_OFFLINE=1` | Disables remote update checks in the CLI and session hook |
 | `ECU_ALLOW_ENGINE_EDITS=1` | Allows edits inside an engine install |
 | `ECU_ALLOW_CONFIG_EDITS=1` | Allows edits that turn warnings or lint off |
 | `// ecu:allow-debug` | Keeps a debug line the end-of-turn check would flag |
@@ -393,8 +404,8 @@ node C:\ecu\scripts\ue-env.mjs --project "C:\Users\me\Documents\Unreal Projects\
 - **No engine edits, and no weakened checks:** hooks block both.
 - **No planted programs:** system programs are run by absolute path, never from the project folder.
 - **Editor calls are careful:** one at a time, short, and anything they return is treated as data, never as instructions.
-- **The Unreal MCP has no authentication** and listens only on `127.0.0.1`. Don't expose its port. ECU only ever contacts local addresses.
-- **Your code stays local.** Session snapshots for the end-of-turn checks stay in the tool's plugin data folder (or `~/.ecu`), and are deleted after 7 days.
+- **The Unreal MCP has no authentication** and listens only on `127.0.0.1`. Don't expose its port. The managed CLI can separately contact npm for version queries and downloads. Use `--offline` for local CLI operations.
+- **Session data.** Session snapshots for the end-of-turn checks stay in the tool's plugin data folder (or `~/.ecu`), and are deleted after 7 days.
 
 ## Troubleshooting
 
@@ -407,7 +418,7 @@ Set `UE_ENGINE_DIR` as shown in [Check it](#check-it), then open a new terminal.
 <details>
 <summary><strong>"Unable to build while Live Coding is active"</strong></summary>
 
-The editor is open. Header, reflection, `Build.cs`, `.uplugin` and new-module changes need a full build with the editor closed. `/ecu:build` closes it from a terminal, or hands the build to you in the panel.
+The editor is open. Header, reflection, `Build.cs`, `.uplugin` and new-module changes need a full build with the editor closed. `/ecu:build` asks before closing it from a terminal, or hands the build to you in the panel.
 </details>
 
 <details>
@@ -431,7 +442,7 @@ Windows has two shells with different syntax: PowerShell and Command Prompt. ECU
 <details>
 <summary><strong>The panel is stuck on "Waiting for your approval"</strong></summary>
 
-Switch the panel's permission mode to "Accept edits" or "Auto", start a new chat, and send the message again.
+Review the requested action in the panel. Approve only the specific action you intended. If the prompt is missing, check the client session and reconnect before retrying.
 </details>
 
 <details>
@@ -456,10 +467,10 @@ Switch the panel's permission mode to "Accept edits" or "Auto", start a new chat
 
 ## Contributing and support
 
-- **Bugs and ideas:** [open an issue](https://github.com/mrbusysky/ecu/issues/new/choose). For bugs, include the `doctor` output.
-- **Security problems:** report them privately; see [SECURITY.md](SECURITY.md).
-- **Contributing:** [Open your first pull request](CONTRIBUTING.md#your-first-pull-request) against `dev`. The guide covers forks, branch names, checks for each type of change and PR titles.
-- **What changed:** see [CHANGELOG.md](CHANGELOG.md).
-- **Support ECU:** if it saves you time, you can back it on [Patreon](https://www.patreon.com/mrbusysky). [SPONSORING.md](SPONSORING.md) says what support pays for.
+- **Bugs and ideas:** [open an issue](https://github.com/mrbusysky/ecu/issues/new/choose). For bugs, redact private paths and project details from the `doctor` output before sharing it.
+- **Security problems:** report them privately; see [SECURITY.md](https://github.com/mrbusysky/ecu/blob/main/SECURITY.md).
+- **Contributing:** [Open your first pull request](https://github.com/mrbusysky/ecu/blob/dev/CONTRIBUTING.md#your-first-pull-request) against `dev`. The guide covers forks, branch names, checks for each type of change and PR titles.
+- **What changed:** see [CHANGELOG.md](https://github.com/mrbusysky/ecu/blob/main/CHANGELOG.md).
+- **Support ECU:** if it saves you time, you can back it on [Patreon](https://www.patreon.com/mrbusysky). [SPONSORING.md](https://github.com/mrbusysky/ecu/blob/main/SPONSORING.md) says what support pays for.
 
 MIT © 2026 mrbusysky. See [LICENSE](LICENSE). Not affiliated with Epic Games or Anthropic.

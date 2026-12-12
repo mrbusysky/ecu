@@ -1,8 +1,10 @@
 # ECU maintainer release guide
 
-The checkout stays private to npm. Only the allowlisted archive built by [the packer](../release/pack.mjs) is intended for distribution. No local release command commits, tags, pushes, publishes or merges. The [release workflow](../.github/workflows/release.yml) defaults to rehearsal for manual runs and supports opt-in automation after successful main CI.
+For a normal release, merge the feature PR into `dev`, then review the generated promotion PR into `main`. Use **Create a merge commit** for the promotion. Main CI tests the archive. After those checks pass, the release workflow signs the Git tag and publishes the tested archive to [GitHub Releases](https://github.com/mrbusysky/ecu/releases). A separate npm publication is optional.
 
-Follow the [contributor setup](../CONTRIBUTING.md#run-the-full-checks) and run `pnpm run verify` before release preparation. CI and release rehearsal share the [quality checks](../.github/workflows/quality.yml). The [archive job](../.github/workflows/package.yml) compares offline ECU setup previews from `npx` and `pnpm dlx` using the downloaded tarball. CI reads the pinned pnpm version from the private checkout. npm still packs and publishes the verified archive. A public ECU package is unnecessary for this check.
+For installation, see [the download guide](installation.md#install-from-a-github-release). The root package is private to npm. Only the allowlisted archive built by [the packer](../release/pack.mjs) is intended for distribution. Local planning, preparation, packaging and lifecycle tests leave Git refs and public releases unchanged. The [release workflow](../.github/workflows/release.yml) defaults to rehearsal for manual runs and supports opt-in automation after successful main CI.
+
+Follow the [contributor setup](../CONTRIBUTING.md#run-the-full-checks) and run `pnpm run verify` before release preparation. CI and release rehearsal share the [quality checks](../.github/workflows/quality.yml). The [archive job](../.github/workflows/package.yml) compares offline ECU setup previews from `npx` and `pnpm dlx` using the downloaded tarball. CI reads the pinned pnpm version from the checkout. The packer uses npm locally even when registry publication is disabled. A public ECU package is unnecessary for this check.
 
 ## Preview the next version
 
@@ -16,15 +18,15 @@ The version in [package.json](../package.json) is the source for the planner and
 
 Use the Conventional Commit title on the PR **into dev**. The title check previews that title alone. After merge, the planner follows the first parent of dev and takes the largest impact since the baseline. With GitHub’s default merge message, it reads the PR title below the merge header. With a squash merge, it reads the final subject. Keep the title in that message. Direct or rebased commits count individually. The generated PR into main carries the reviewed version. Leave its title unchanged.
 
-| Merged title or footer | From `0.2.0-beta.3` | From `1.2.3` |
+| Merged title or footer | From `0.2.1` | From `1.2.3` |
 | --- | --- | --- |
-| `fix:` or `perf:` | `0.2.1` | `1.2.4` |
+| `fix:` or `perf:` | `0.2.2` | `1.2.4` |
 | `feat:` | `0.3.0` | `1.3.0` |
 | `feat!:`, `fix(cli)!:`, `BREAKING CHANGE:` or `BREAKING-CHANGE:` | `0.3.0` | `2.0.0` |
 | `docs`, `test`, `ci`, `chore`, `refactor`, `build` or `style` without breaking changes | No bump | No bump |
 | Unrecognized message | Manual review | Manual review |
 
-The first qualifying change during a 0.x prerelease advances the numeric version and drops the prerelease suffix. For example, a fix and a feature in one batch produce a single `0.3.0` proposal. After 1.0, a prerelease stays on its channel by default.
+From `0.2.1`, a fix and a feature in one batch produce a single `0.3.0` proposal. Before 1.0, breaking changes also advance the minor version. A qualifying change on a 0.x prerelease advances the numeric version and drops the suffix by default. After 1.0, a prerelease stays on its channel by default.
 
 To deliberately select a version such as `1.0.0`, put a single `Release-As: 1.0.0` footer after a blank line at the end of the final merge or squash message. A PR description alone may be discarded by GitHub. Check the resulting proposal before approval. The override must be a newer regular version. Malformed or multiple requests stop planning, and unclassified commits still require review.
 
@@ -38,7 +40,7 @@ pnpm run release:plan --channel rc
 pnpm run release:plan --channel stable
 ```
 
-From `0.2.0-beta.1` with no new changes, the last two previews propose `0.2.0-rc.1` and `0.2.0`. Add `--write` to one reviewed command on a clean branch to prepare the files locally. This uses the same synchronization and rollback as explicit preparation below. The planner prefers curated Unreleased entries and otherwise drafts notes from commit subjects and short IDs, or records a promotion. Review these notes for accuracy before merging. Use explicit preparation for other version formats or a manual decision.
+With a regular version and no qualifying changes, these previews propose no release. With an existing prerelease, `--channel stable` can promote it to its numeric version without new commits. Add `--write` to one reviewed command on a clean branch to prepare the files locally. This uses the same synchronization and rollback as explicit preparation below. The planner prefers curated Unreleased entries and otherwise drafts notes from commit subjects and short IDs, or records a promotion. Review these notes for accuracy before merging. Use explicit preparation for other version formats or a manual decision.
 
 ## Promote dev and approve a release
 
@@ -50,13 +52,13 @@ A normal release uses two PRs for the first feature and one more PR for each add
 
 Enable **Allow GitHub Actions to create and approve pull requests** in Settings → Actions → General, allow merge commits, and enable the repository variables below. GitHub may require approval to run a bot PR’s workflows. Wait for checks on the current revision. Reserve `automation/ecu-release` and the temporary `automation/prepare-<run>-<attempt>` refs for the bot. Refreshes use the previous ref as a lease, so concurrent edits stop the update.
 
-### First rollout
+### Keep dev current
 
-Land the automation itself as a maintenance change (`ci:`) through dev and a regular merge into main. Sync main into dev before the first feature. The writer runs code from main against the source checkout. If a change affects how the eight files are generated, land compatible generation support on main first. Rerun the latest dev push after any required reconciliation. No new repository token is needed.
+Before approving a promotion, check that `dev` contains the latest `main` commit. After a maintenance-only PR into main, bring main back into dev with a normal merge that preserves history, even if the file contents match. The writer checks commit ancestry and runs code from main against the dev checkout. Land compatible generation support on main before relying on a change to how the eight release files are produced.
 
 ## Automatic GitHub releases
 
-The GitHub release title and signed tag message match the tag, for example `v0.2.0-beta.3`. The publisher omits the standalone document title from the release body. Older releases keep their original titles and notes.
+The GitHub release title and signed tag message match the tag, for example `v0.2.1`. The publisher omits the standalone document title from the release body. Older releases keep their original titles and notes.
 
 The promotion PR merge is the approval point for automatic GitHub distribution. All write switches default to off. Review the [release workflow](../.github/workflows/release.yml) and [eligibility checks](../release/automatic.mjs) before enabling them. Use repository Actions variables for the switches so workflow conditions can read them before a job starts.
 
@@ -77,7 +79,7 @@ The promotion PR merge is the approval point for automatic GitHub distribution. 
 ### From change to release
 
 1. Check the **ECU release plan** on the dev push. Enabling a variable alone starts no jobs. Rerun the latest dev push to retry preparation.
-2. Review the feature diff and the final metadata commit separately. Only that final commit must match the eight [release paths](../release/metadata.mjs). Wait for the PR checks. Use **Create a merge commit** so the approved dev and promotion parents survive. Squash and rebase cannot identify those parents.
+2. Review the feature diff and the final metadata commit separately. Only that final commit must match the eight [release paths](../release/metadata.mjs). If checks show **Action required**, verify the bot, source revisions and diff, then select **Approve workflows to run**. Wait for CI and submission feedback to pass. The release planning and draft jobs skip on PRs. Use **Create a merge commit** so the approved dev and promotion parents survive. Squash and rebase cannot identify those parents.
 3. Successful main CI triggers [the release gate](../release/automatic.mjs). It checks the exact run, main tip, merged bot PR, recorded branch revisions, bot signature, final tree, release paths, version recommendation and notes. Keep dev stable until publication. If it moves independently, reconcile main into dev and inspect the release before retrying.
 4. The signing job downloads the archive from that main run. The hash in its artifact name, the downloaded bytes and `SHA256SUMS` must agree. Missing, expired or ambiguous artifacts stop publication. The job verifies the signed tag with GitHub and publishes the reviewed notes, tarball and checksum file. Beta and RC releases stay outside Latest.
 5. After GitHub publication the workflow fast-forwards dev when safe. If dev has diverged or branch protection blocks the update, merge main back into dev through a reviewed PR. Never force-update dev. npm remains a separately gated job. Check its result independently.
@@ -91,23 +93,22 @@ The promotion PR merge is the approval point for automatic GitHub distribution. 
 
 ## Prepare a version
 
-1. Start with a clean feature branch based on current main. Update [Unreleased](../CHANGELOG.md) as work lands. Keep a single numeric version with optional prerelease identifiers, such as `0.2.0-beta.1` or `0.2.0-rc.1`. Build metadata is unsupported.
+Use this manual path only for an explicitly chosen version. Normal promotion writes these files automatically. The commands below illustrate a patch from `0.2.1`. Substitute your reviewed target version.
+
+1. Start with a clean feature branch based on current main. Update [Unreleased](../CHANGELOG.md) as work lands. Keep a single numeric version with optional prerelease identifiers, such as `0.2.2` or `0.2.0-rc.1`. Build metadata is unsupported.
 2. Run the commands below. Preview preparation reports the next version. The explicit write synchronizes the package, Claude Code, Codex and Antigravity manifests, the local Codex marketplace, README badge, changelog and draft notes. The [lockfile check](../quality/lockfile.ts) validates the pnpm pin and development dependencies. Version-only preparation leaves `pnpm-lock.yaml`, hooks and the icon unchanged.
 3. Review `docs/releases/<version>.md` and edit it for readers. Include compatibility changes, migrations, known limits and rollback guidance. Remove stale statements from earlier previews.
 4. Submit the reviewed diff through the normal PR process. Wait for CI on the exact merged main commit. For this manual path, the owner creates a signed annotated tag for that commit, pushes only that tag and verifies its signature on GitHub. A tag alone does not publish anything.
 
 ```sh
 pnpm run release:check
-pnpm run release:prepare 0.2.0-beta.1
-pnpm run release:prepare 0.2.0-beta.1 --write
+pnpm run release:prepare 0.2.2
+pnpm run release:prepare 0.2.2 --write
 pnpm run build:targets
-pnpm test
-pnpm run coverage
-pnpm run release:pack
-pnpm run release:test
+pnpm run verify
 ```
 
-The packer writes `dist/ecu-<version>.tgz` and `dist/SHA256SUMS`. GitHub uses the same archive name, for example `ecu-0.2.0-beta.1.tgz`. The package inside retains its npm identity `@mrbusysky/ecu`. The lifecycle test uses isolated client homes. Use the workflow's rehearsal mode for a three-platform check. A single Ubuntu build produces the artifact used by Windows, macOS and Linux. Compare its SHA-256 digest with the one in the workflow summary before approval.
+The packer writes `dist/ecu-<version>.tgz` and `dist/SHA256SUMS`. GitHub uses the same archive name, for example `ecu-0.2.2.tgz`. The package inside retains its npm identity `@mrbusysky/ecu`. The lifecycle test uses isolated client homes. Use the workflow's rehearsal mode for a three-platform check. A single Ubuntu build produces the artifact used by Windows, macOS and Linux. Compare its SHA-256 digest with the one in the workflow summary before approval.
 
 ## One-time publishing setup
 
@@ -118,7 +119,7 @@ The packer writes `dist/ecu-<version>.tgz` and `dist/SHA256SUMS`. GitHub uses th
 
 ## Publish and recover
 
-Run **ECU release** from main, select **publish** and provide the existing signed tag. The workflow checks the main tip, tag, version, notes and CI, then tests the archive. After approval it checks again, verifies the tested archive digest and checks npm for an existing version.
+The manual **publish** path includes npm. Use it only when registry publication is intended and configured. For a manual check without publication, select **rehearse**. To publish, run **ECU release** from main, select **publish** and provide the existing signed tag. The workflow checks the main tip, tag, version, notes and CI, then tests the archive. After approval it checks again, verifies the tested archive digest and checks npm for an existing version.
 
 A new package uses `staged` and provenance. The job waits for matching registry integrity before promoting a stable version to `latest` or a prerelease to `next`. The GitHub release uses reviewed notes and includes the tarball and its checksums. A prerelease stays outside the stable feed.
 
@@ -126,4 +127,4 @@ If a run stops, inspect the failure first. Retry the same reviewed revision and 
 
 ## Repository maintenance
 
-The weekly [health check](../.github/workflows/maintenance.yml) checks the latest stable release. In GitHub-only automation mode it compares the published checksum manifest with the GitHub asset digests. With both npm switches enabled, or in manual mode, it compares GitHub and npm archives. Before the first public release it reports that no stable version exists. Dependabot groups action updates weekly. Submission feedback is advisory and uses read-only workflow permissions. [Ownership](../.github/CODEOWNERS) covers distribution files. Review hosted results before claiming platform support.
+The weekly [health check](../.github/workflows/maintenance.yml) checks the latest stable release. In GitHub-only automation mode it compares the published checksum manifest with the GitHub asset digests. With both npm switches enabled, or in manual mode, it compares GitHub and npm archives. Before the first public release it reports that no stable version exists. Dependabot groups action updates weekly. The PR title check fails on invalid titles. Missing template sections produce warnings. Both checks use read-only workflow permissions. [Ownership](../.github/CODEOWNERS) covers distribution files. Review hosted results before claiming platform support.

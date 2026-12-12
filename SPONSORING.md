@@ -6,10 +6,10 @@ If ECU saves you time, you can support it on **[Patreon](https://www.patreon.com
 
 ## What support pays for
 
-- **Testing on real engines.** Each release checked on Windows with real UE 5.9 projects, in Claude Code, Codex and Antigravity.
-- **Keeping up with Unreal.** UE 5.9 is a preview, and the Unreal MCP is experimental. ECU follows each engine release and MCP change.
+- **Testing on real projects.** Expand the [recorded checks](COMPATIBILITY.md) with more Unreal projects and live sessions in Claude Code, Codex and Antigravity.
+- **Keeping up with Unreal.** Verify engine updates, editor integration and changes to the Unreal MCP.
 - **UE6.** Moving ECU's rules and workflows to Unreal Engine 6 when it ships.
-- **New tools.** More commands (settings pages, asset types, commandlets), the in-editor mode, and Live Coding through the MCP.
+- **Editor tools.** Improve existing workflows for settings pages, asset types, commandlets and Live Coding.
 
 Support funds the public, free plugin. It doesn't buy private features, priority support or custom work.
 
