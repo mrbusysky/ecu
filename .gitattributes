@@ -1,2 +1,4 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Keep LF line endings in the repository and in every checkout, Windows included,
+# so generated files and tests match on every OS.
+* text=auto eol=lf
+*.png binary

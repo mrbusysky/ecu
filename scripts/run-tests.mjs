@@ -1,0 +1,54 @@
+#!/usr/bin/env node
+/**
+ * Runs automation tests headless (editor closed) and prints a summary as JSON. Exit code 1 when any
+ * test fails or no report was written. Shell-independent: no quoting to get right in PowerShell or Git Bash.
+ * Usage: node run-tests.mjs --filter MyTool [--project <folder>] [--report <folder>] [--timeout-min 30] [--dry-run]
+ */
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { runCli, requireArg, optionalArg } from './lib/cli.mjs';
+import { describeProject } from './lib/project.mjs';
+import { validateTestFilter, buildTestSpawn, summarizeReport, readReportFile } from './lib/editor.mjs';
+
+const DEFAULT_TIMEOUT_MIN = '30';
+
+function projectWithEngine(start) {
+  const project = describeProject(start);
+  if (!project) throw new Error(`No .uproject found in ${path.resolve(start)} or its parents.`);
+  if (!project.tools) throw new Error(project.problem);
+  return project;
+}
+
+function timeoutMinutes(value) {
+  if (!/^[1-9]\d*$/.test(value)) throw new Error(`--timeout-min must be a whole number of minutes above 0, not "${value}".`);
+  return Number(value);
+}
+
+runCli((args) => {
+  const filter = validateTestFilter(requireArg(args, 'filter', 'node run-tests.mjs --filter MyTool'));
+  const timeoutMin = timeoutMinutes(optionalArg(args, 'timeout-min', DEFAULT_TIMEOUT_MIN));
+  const project = projectWithEngine(optionalArg(args, 'project', process.cwd()));
+  const reportDir = path.resolve(optionalArg(args, 'report', path.join(os.tmpdir(), `ecu-tests-${filter}-${Date.now()}`)));
+  const plan = buildTestSpawn({
+    editorCmd: project.tools.editorCmd,
+    uproject: project.uproject,
+    filter,
+    reportDir,
+    platform: process.platform,
+  });
+  if (args['dry-run']) return { ...plan, reportDir };
+
+  const run = spawnSync(plan.command, plan.args, {
+    ...plan.options,
+    stdio: 'ignore',
+    cwd: os.tmpdir(),
+    timeout: timeoutMin * 60 * 1000,
+    windowsHide: true,
+  });
+  const report = readReportFile(path.join(reportDir, 'index.json'));
+  const summary = { ...summarizeReport(report), reportDir, editorExitCode: run.status, timedOut: run.error?.code === 'ETIMEDOUT' };
+  if (!report || summary.failed > 0) process.exitCode = 1;
+  if (!report) summary.problem = `No report at ${reportDir}. Check Saved/Logs/${project.projectName}.log.`;
+  return summary;
+});

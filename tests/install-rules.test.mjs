@@ -1,0 +1,72 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { makeTempDir, makeUnrealProject, removeDir } from './helpers.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const install = (args) =>
+  spawnSync(process.execPath, [path.join(ROOT, 'scripts/install-rules.mjs'), ...args], { encoding: 'utf8' });
+
+function project(t) {
+  const root = makeTempDir();
+  t.after(() => removeDir(root));
+  makeUnrealProject(root);
+  return root;
+}
+
+test('installs path-scoped rules with working links and no plugin variables', (t) => {
+  const root = project(t);
+  const result = install(['--project', root]);
+  assert.equal(result.status, 0, result.stderr);
+  const dir = path.join(root, '.claude', 'rules', 'ecu');
+  const names = fs.readdirSync(dir).sort();
+  assert.deepEqual(names, [
+    'README.md', 'SOURCE.txt', 'build-and-test.md', 'coding-standard.md', 'editor-extensions.md', 'engine-practices.md', 'modularity.md',
+    'plugin-structure.md', 'security.md', 'ue6-readiness.md',
+  ]);
+  for (const name of names.filter((n) => n.endsWith('.md'))) {
+    const text = fs.readFileSync(path.join(dir, name), 'utf8');
+    assert.match(text, /^---\npaths:\n/, `${name} is path-scoped`);
+    assert.doesNotMatch(text, /\$\{CLAUDE_PLUGIN_ROOT\}/, `${name} has no plugin variable`);
+    assert.doesNotMatch(text, /\/home\/|[A-Z]:\\Users/, `${name} has no machine-specific path`);
+    for (const [, link] of text.matchAll(/`\.\/([\w.-]+\.md)`/g)) {
+      assert.ok(fs.existsSync(path.join(dir, link)), `${name} links to missing ${link}`);
+    }
+  }
+  assert.doesNotMatch(fs.readFileSync(path.join(dir, 'README.md'), 'utf8'), /^description:/m);
+  assert.match(fs.readFileSync(path.join(dir, 'SOURCE.txt'), 'utf8'), /ECU \d+\.\d+\.\d+/);
+});
+
+test('a second install with the same rules reports up to date', (t) => {
+  const root = project(t);
+  install(['--project', root]);
+  const again = install(['--project', root]);
+  assert.equal(again.status, 0, again.stderr);
+  assert.equal(JSON.parse(again.stdout).upToDate, true);
+});
+
+test('refuses to overwrite changed rules unless --force', (t) => {
+  const root = project(t);
+  install(['--project', root]);
+  const file = path.join(root, '.claude', 'rules', 'ecu', 'security.md');
+  fs.writeFileSync(file, 'my own edits');
+  const refused = install(['--project', root]);
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /security\.md/);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'my own edits');
+
+  const forced = install(['--project', root, '--force']);
+  assert.equal(forced.status, 0, forced.stderr);
+  assert.notEqual(fs.readFileSync(file, 'utf8'), 'my own edits');
+});
+
+test('--dry-run lists the files without writing', (t) => {
+  const root = project(t);
+  const result = install(['--project', root, '--dry-run']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).files.length, 10);
+  assert.equal(fs.existsSync(path.join(root, '.claude')), false);
+});

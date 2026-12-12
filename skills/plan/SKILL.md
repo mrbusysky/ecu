@@ -1,0 +1,33 @@
+---
+description: Planning mode for Unreal C++ work - restate the request, check the project, list risks and write a step-by-step plan, then WAIT for the user's OK before touching any code. Use before any change bigger than a few lines, or when the user asks for a plan.
+argument-hint: "<what to build or change>"
+---
+
+# Plan first
+
+Request: `$ARGUMENTS`
+
+**Do not edit, create or delete any project file until the user approves the plan.** Reading files and running read-only commands is fine. The one exception is saving the plan itself to `.claude/plans/` (step 5).
+
+1. **Restate** the request in two or three sentences, in the user's terms. If something that changes the design is unclear, ask now. Ask a few short questions, not a list of twenty.
+2. **Look at the project:**
+   - Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/ue-env.mjs"`.
+   - Read the code the change touches.
+   - Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/module-graph.mjs" --path <projectDir>` to see the modules and how they depend on each other.
+   - For anything that renames, moves or deletes reflected code, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/reflected-symbols.mjs" --path <folder>`. That shows what assets, config, console commands or Blueprints may depend on it.
+3. **Plan** with the `ecu:ue-planner` agent. Give it the request, the `ue-env` output and what you found. For a small change, write the plan yourself, using the same headings.
+4. **Show the plan:**
+   - goal;
+   - files to add or change, by feature folder;
+   - the module layout: which module each piece goes in, any new module and why, and the dependencies (they only point one way);
+   - classes, each with its one job, marked **adapter**, **logic** or **core**;
+   - tests (names, and what each proves);
+   - how it will be built and checked in the editor;
+   - risks, including anything destructive, anything UE5-only, and any rename that needs a CoreRedirect;
+   - numbered steps.
+
+   Keep it to one screen where possible.
+5. **Save it** to `<projectDir>/.claude/plans/<yyyy-mm-dd>-<short-name>.md`, so a later session can pick it up.
+6. **Stop and ask:** "Go ahead with this plan?" Wait for the answer.
+   - If the user wants changes, revise the plan and ask again.
+   - Once they approve, follow the steps: tests first (`ecu:ue-test-writer`), then code, `build`, `test` and `review`. Tick each step off in the saved plan as you go.

@@ -1,0 +1,196 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { parseFrontmatter, convertText } from '../scripts/lib/targets/text.mjs';
+import { makeTempDir, makeUnrealProject, removeDir } from './helpers.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const node = (args, options = {}) => spawnSync(process.execPath, args, { encoding: 'utf8', ...options });
+let out;
+let fresh;
+const codex = ROOT;
+let antigravity;
+
+before(() => {
+  out = makeTempDir('build-');
+  fresh = path.join(out, 'codex');
+  const built = node([path.join(ROOT, 'scripts/build-targets.mjs'), '--out', fresh]);
+  assert.equal(built.status, 0, built.stderr);
+  antigravity = path.join(out, 'antigravity', 'ecu');
+  const installed = node([path.join(ROOT, 'scripts/install-antigravity.mjs'), '--out', antigravity]);
+  assert.equal(installed.status, 0, installed.stderr);
+});
+after(() => removeDir(out));
+
+const codexSkills = () => path.join(codex, '.codex-build', 'skills');
+
+function filesUnder(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const full = path.join(dir, e.name);
+    return e.isDirectory() ? filesUnder(full) : [full];
+  });
+}
+
+const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+const textFiles = (dir) => filesUnder(dir).filter((f) => /\.(md|json|toml|yaml)$/.test(f));
+
+test('the Codex files in the ECU folder match the source (run scripts/build-targets.mjs after edits)', () => {
+  const generated = filesUnder(fresh).map((f) => path.relative(fresh, f)).sort();
+  for (const rel of generated) {
+    assert.equal(fs.readFileSync(path.join(ROOT, rel), 'utf8'), fs.readFileSync(path.join(fresh, rel), 'utf8'), `${rel} is out of date`);
+  }
+  const committed = filesUnder(path.join(ROOT, '.codex-build')).map((f) => path.relative(ROOT, f)).sort();
+  assert.deepEqual(committed, generated.filter((rel) => rel.startsWith('.codex-build')), 'no stale files in .codex-build');
+});
+
+test('every skill has a name matching its folder, a description, and only known frontmatter keys', () => {
+  for (const [dir, allowed] of [[codexSkills(), ['name', 'description']], [path.join(antigravity, 'skills'), ['name', 'description', 'disable-model-invocation']]]) {
+    const skills = fs.readdirSync(dir);
+    assert.ok(skills.length >= 15, dir);
+    assert.ok(!skills.includes('ecu-install-rules') && !skills.includes('install-rules'), 'Claude-only skill left out');
+    for (const name of skills) {
+      const { data } = parseFrontmatter(fs.readFileSync(path.join(dir, name, 'SKILL.md'), 'utf8'));
+      assert.equal(data.name, name);
+      assert.match(name, dir === codexSkills() ? /^[a-z0-9]+(-[a-z0-9]+)*$/ : /^ecu-[a-z0-9]+(-[a-z0-9]+)*$/);
+      assert.ok(data.description.length > 0 && data.description.length <= 1024, name);
+      assert.deepEqual(Object.keys(data).filter((k) => !allowed.includes(k)), [], name);
+    }
+  }
+});
+
+test('no Claude Code names or variables are left in the generated text', () => {
+  const codexText = [...textFiles(path.join(codex, '.codex-build')), path.join(codex, '.codex-plugin', 'plugin.json'), path.join(codex, 'hooks', 'codex-hooks.json')];
+  for (const file of [...codexText, ...textFiles(antigravity)]) {
+    const text = fs.readFileSync(file, 'utf8');
+    assert.doesNotMatch(text, /CLAUDE_PLUGIN_ROOT|\$ARGUMENTS|\/ecu:|ecu:ue-|\.claude\/|\bClaude\b/, file);
+  }
+});
+
+test('every <ecu>/... path in the generated text exists in that build', () => {
+  for (const [dir, files] of [[codex, textFiles(path.join(codex, '.codex-build'))], [antigravity, textFiles(antigravity)]]) {
+    for (const file of files) {
+      for (const [, rel] of fs.readFileSync(file, 'utf8').matchAll(/<ecu>\/([\w./-]+[\w])/g)) {
+        if (rel.includes('<')) continue;
+        assert.ok(fs.existsSync(path.join(dir, rel)), `${path.relative(out, file)} points to missing ${rel}`);
+      }
+    }
+  }
+});
+
+test('the Codex build has a valid manifest, marketplace, hooks and agents', () => {
+  const manifest = readJson(path.join(codex, '.codex-plugin', 'plugin.json'));
+  assert.equal(manifest.name, 'ecu');
+  assert.ok(fs.existsSync(path.join(codex, manifest.skills)));
+  assert.doesNotMatch(manifest.description, /Claude/);
+  const hooks = readJson(path.join(codex, manifest.hooks));
+  for (const groups of Object.values(hooks.hooks)) {
+    for (const handler of groups.flatMap((g) => g.hooks)) {
+      const script = /hooks\/scripts\/[\w-]+\.mjs/.exec(handler.command)[0];
+      assert.ok(fs.existsSync(path.join(codex, script)), script);
+      assert.match(handler.command, /^node "\$\{PLUGIN_ROOT\}\/.+" --harness codex$/);
+    }
+  }
+  assert.equal(hooks.hooks.PreToolUse[0].matcher, 'apply_patch|Edit|Write');
+  const market = readJson(path.join(codex, '.agents', 'plugins', 'marketplace.json'));
+  assert.equal(market.plugins[0].source.path, './');
+  assert.ok(fs.existsSync(path.join(codex, manifest.interface.logo)));
+  const reviewer = fs.readFileSync(path.join(codex, '.codex-build', 'codex-agents', 'ue_cpp_reviewer.toml'), 'utf8');
+  assert.match(reviewer, /^name = "ue_cpp_reviewer"$/m);
+  assert.match(reviewer, /^\[features\]\nshell_tool = false$/m);
+  assert.doesNotMatch(fs.readFileSync(path.join(codex, '.codex-build', 'codex-agents', 'ue_planner.toml'), 'utf8'), /shell_tool/);
+  assert.match(fs.readFileSync(path.join(codexSkills(), 'build', 'agents', 'openai.yaml'), 'utf8'), /allow_implicit_invocation: false/);
+  assert.ok(!fs.existsSync(path.join(codexSkills(), 'plan', 'agents')));
+});
+
+test('the Antigravity build has an allowed manifest, hooks, agents and a glob rule', () => {
+  const manifest = readJson(path.join(antigravity, 'plugin.json'));
+  const allowed = ['$schema', 'name', 'displayName', 'description', 'version', 'logo', 'author', 'suggestedPrompts', 'skills', 'disabled', 'homepage', 'repository', 'license', 'keywords', 'extensions'];
+  assert.deepEqual(Object.keys(manifest).filter((k) => !allowed.includes(k)), []);
+  assert.match(manifest.name, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+  assert.ok(manifest.description.length >= 120 && manifest.description.length <= 160, String(manifest.description.length));
+  assert.ok(manifest.suggestedPrompts.length <= 3);
+  assert.ok(fs.existsSync(path.join(antigravity, manifest.logo)));
+  const hooks = readJson(path.join(antigravity, 'hooks.json'));
+  const events = ['SessionStart', 'PreInvocation', 'PostInvocation', 'PreToolUse', 'PostToolUse', 'Stop'];
+  for (const [event, entries] of Object.entries(hooks.ecu).filter(([k]) => k !== 'enabled')) {
+    assert.ok(events.includes(event), event);
+    for (const handler of entries.flatMap((e) => e.hooks ?? [e])) {
+      const script = /^node \.\/(hooks\/scripts\/[\w-]+\.mjs) --harness antigravity$/.exec(handler.command)[1];
+      assert.ok(fs.existsSync(path.join(antigravity, script)), script);
+    }
+  }
+  const reviewer = parseFrontmatter(fs.readFileSync(path.join(antigravity, 'agents', 'ue-cpp-reviewer.md'), 'utf8')).data;
+  assert.equal(reviewer.commandExecutionPolicy, 'off');
+  assert.equal(reviewer.mainAgent, false);
+  const rule = parseFrontmatter(fs.readFileSync(path.join(antigravity, 'rules', 'ecu-unreal-standards.md'), 'utf8')).data;
+  assert.equal(rule.trigger, 'glob');
+  assert.match(rule.globs, /^\*\*\/\*\.h, /);
+  assert.equal(parseFrontmatter(fs.readFileSync(path.join(antigravity, 'skills', 'ecu-build', 'SKILL.md'), 'utf8')).data['disable-model-invocation'], true);
+  for (const script of ['install-codex-agents.mjs', 'install-antigravity.mjs', 'build-targets.mjs', 'install-rules.mjs']) {
+    assert.ok(!fs.existsSync(path.join(antigravity, 'scripts', script)), script);
+  }
+});
+
+test('Antigravity runs hooks from the plugin folder, so relative hook paths work there', (t) => {
+  const project = makeTempDir();
+  t.after(() => removeDir(project));
+  makeUnrealProject(project);
+  const hooks = readJson(path.join(antigravity, 'hooks.json'));
+  const guard = hooks.ecu.PreToolUse[0].hooks[0].command.split(' ');
+  const input = { conversationId: 'x', workspacePaths: [project], toolCall: { name: 'write_file', args: { Path: path.join(project, 'Binaries', 'a.txt'), Content: '' } } };
+  const result = node(guard.slice(1), { cwd: antigravity, input: JSON.stringify(input), env: { ...process.env, CLAUDE_PLUGIN_DATA: project } });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).decision, 'deny');
+});
+
+test('convertText renames commands, agents and skill paths, and fails when an override stops matching', () => {
+  const skills = ['plan', 'refactor', 'refactor-clean', 'test', 'build', 'unreal-mcp'];
+  const text = 'Run /ecu:refactor-clean, use the `ecu:ue-planner` agent, read `${CLAUDE_PLUGIN_ROOT}/skills/unreal-mcp/SKILL.md`, then the `build` and `test` skills and the plan skill. Claude Code saves to .claude/plans/.';
+  const codexText = convertText(text, { harness: 'codex', file: 'x.md', skills });
+  assert.equal(codexText, 'Run $ecu:refactor-clean, use the `ue_planner` agent, read `<ecu>/.codex-build/skills/unreal-mcp/SKILL.md`, then the `ecu:build` and `ecu:test` skills and the `ecu:plan` skill. Codex saves to .agents/plans/.');
+  const antigravityText = convertText(text, { harness: 'antigravity', file: 'x.md', skills });
+  assert.match(antigravityText, /^Run \/ecu-refactor-clean, use the `ue-planner` agent, read `<ecu>\/skills\/ecu-unreal-mcp\/SKILL\.md`, then the `ecu-build` and `ecu-test` skills and the `ecu-plan` skill\. Antigravity saves/);
+  assert.match(convertText('Use `mcp__unreal-mcp__list_toolsets`.', { harness: 'antigravity', file: 'x.md', skills }), /the Unreal MCP `list_toolsets` tool/);
+  assert.throws(() => convertText('nothing here', { harness: 'codex', file: 'skills/doctor/SKILL.md', skills }), /no longer matches/);
+});
+
+test('install-codex-agents writes the agents with the real ECU folder and protects changed files', (t) => {
+  const project = makeTempDir();
+  const home = makeTempDir('home-');
+  t.after(() => { removeDir(project); removeDir(home); });
+  const script = path.join(ROOT, 'scripts', 'install-codex-agents.mjs');
+  const dry = JSON.parse(node([script, '--project', project, '--dry-run']).stdout);
+  assert.deepEqual(dry.files, ['ue_build_resolver.toml', 'ue_cpp_reviewer.toml', 'ue_planner.toml', 'ue_test_writer.toml']);
+  assert.equal(node([script, '--project', project]).status, 0);
+  const planner = path.join(project, '.codex', 'agents', 'ue_planner.toml');
+  const text = fs.readFileSync(planner, 'utf8');
+  assert.ok(text.includes(`${ROOT}/.codex-build/skills/unreal-standards/SKILL.md`) || text.includes(`${ROOT}${path.sep}`));
+  assert.doesNotMatch(text, /<ecu>/);
+  fs.writeFileSync(planner, 'name = "mine"\n');
+  const refused = node([script, '--project', project]);
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /--force/);
+  assert.equal(node([script, '--project', project, '--force']).status, 0);
+  const user = node([script, '--user'], { env: { ...process.env, HOME: home, USERPROFILE: home } });
+  assert.equal(user.status, 0, user.stderr);
+  assert.ok(fs.existsSync(path.join(home, '.codex', 'agents', 'ue_test_writer.toml')));
+});
+
+test('install-antigravity replaces an earlier ECU install but never another folder', (t) => {
+  const mine = makeTempDir();
+  t.after(() => removeDir(mine));
+  fs.writeFileSync(path.join(mine, 'keep.txt'), 'mine');
+  const refused = node([path.join(ROOT, 'scripts/install-antigravity.mjs'), '--out', mine]);
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /isn't an ECU install/);
+  assert.equal(fs.readFileSync(path.join(mine, 'keep.txt'), 'utf8'), 'mine');
+  fs.writeFileSync(path.join(antigravity, 'stale.txt'), 'old');
+  assert.equal(node([path.join(ROOT, 'scripts/install-antigravity.mjs'), '--out', antigravity]).status, 0);
+  assert.ok(!fs.existsSync(path.join(antigravity, 'stale.txt')));
+  const dry = JSON.parse(node([path.join(ROOT, 'scripts/install-antigravity.mjs'), '--dry-run'], { env: { ...process.env, HOME: mine, USERPROFILE: mine } }).stdout);
+  assert.equal(dry.dir, path.join(mine, '.gemini', 'config', 'plugins', 'ecu'));
+  assert.ok(!fs.existsSync(dry.dir));
+});

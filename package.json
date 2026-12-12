@@ -1,0 +1,16 @@
+{
+  "name": "ecu",
+  "version": "0.4.1",
+  "private": true,
+  "description": "Helper scripts and tests for the ECU Claude Code plugin. No runtime dependencies.",
+  "type": "module",
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "test": "node --test",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-include=scripts/** --test-coverage-include=hooks/**",
+    "build:targets": "node scripts/build-targets.mjs"
+  },
+  "license": "MIT"
+}

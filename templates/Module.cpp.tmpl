@@ -1,0 +1,20 @@
+// Copyright {{Author}}. All Rights Reserved.
+
+#include "{{ModuleName}}Module.h"
+
+#include "{{ModuleName}}Log.h"
+#include "Modules/ModuleManager.h"
+
+DEFINE_LOG_CATEGORY(Log{{ModuleName}});
+
+void F{{ModuleName}}Module::StartupModule()
+{
+	UE_LOG(Log{{ModuleName}}, Verbose, TEXT("{{ModuleName}} started"));
+}
+
+void F{{ModuleName}}Module::ShutdownModule()
+{
+	UE_LOG(Log{{ModuleName}}, Verbose, TEXT("{{ModuleName}} shut down"));
+}
+
+IMPLEMENT_MODULE(F{{ModuleName}}Module, {{ModuleName}})

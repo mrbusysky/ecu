@@ -1,0 +1,23 @@
+---
+description: Add a C++ module (Editor or Runtime) to an existing Unreal plugin, with the right type, loading phase and Build.cs dependencies.
+argument-hint: "<PluginFolder or .uplugin> <ModuleName> [Type] [LoadingPhase]"
+---
+
+# Add a module
+
+Request: `$ARGUMENTS`
+
+1. Read `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/plugin-structure.md` (module types, loading phases, dependency rules) and `modularity.md` in the same folder (when a new module is worth it).
+   - Check there's a real reason for a new module: different load rules, reuse, heavy dependencies or build time. If there isn't, say so, and suggest a feature folder in an existing module instead.
+2. Pick the type from what the module is for, and explain the choice in one line:
+   - Editor tooling: `Editor`.
+   - Types or logic the packaged game needs: `Runtime`.
+
+   If the user's choice would put editor code in a `Runtime` module, or make a Runtime module depend on an Editor one, say so and propose a split.
+3. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/add-module.mjs" --plugin "<plugin>" --name <ModuleName> --type <Type> --phase <Phase> --author "<Author>"`. It writes the module's files and adds it to the `.uplugin`, and it refuses duplicates and existing files.
+4. Wire it up:
+   - Add the new module to the `Build.cs` dependencies of any module that uses it.
+   - Put types other modules use in `Public/`, with the `<MODULENAME>_API` export macro.
+5. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/module-graph.mjs" --path "<plugin>"` and fix anything it reports: a Runtime module depending on an Editor one, or a cycle.
+6. Build with the editor closed (`${CLAUDE_PLUGIN_ROOT}/skills/build/SKILL.md`). A new module never loads through Live Coding.
+7. Check that the starter test `<Plugin>.<Module>.Module.IsLoaded` passes (`${CLAUDE_PLUGIN_ROOT}/skills/test/SKILL.md`).

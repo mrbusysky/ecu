@@ -1,0 +1,53 @@
+name: Bug report
+description: Something in ECU doesn't work as described.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Agent tool
+      options:
+        - Claude Code (terminal)
+        - Claude Code (Unreal Assistant panel)
+        - Codex
+        - Antigravity
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: ECU version, Unreal Engine version, and the agent tool's version.
+      placeholder: ECU 0.4.1, UE 5.9 Preview, Codex 0.177
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Doctor output
+      description: The table from `/ecu:doctor` (Claude Code), `$ecu:doctor` (Codex) or `/ecu-doctor` (Antigravity). Remove anything private first.
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error messages or logs
+      description: Hook messages, build errors, or the relevant part of `Saved/Logs/<Project>.log`. Never paste keys or tokens.
+      render: text

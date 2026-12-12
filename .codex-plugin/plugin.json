@@ -1,0 +1,39 @@
+{
+  "name": "ecu",
+  "version": "0.4.1",
+  "description": "ECU (Engine Control Unit): build Unreal Engine 5.9 editor plugins and C++ in Codex. Epic's full C++ coding standard plus engine practices, C++ only and UE6-friendly: planning mode, scaffolding, build/test/review, bug-fix, refactor and clean-up workflows, clean-code and size hooks, and in-editor checks through the Unreal MCP.",
+  "author": {
+    "name": "mrbusysky"
+  },
+  "license": "MIT",
+  "keywords": [
+    "unreal-engine",
+    "ue5",
+    "editor-plugins",
+    "cpp",
+    "slate",
+    "mcp"
+  ],
+  "skills": "./.codex-build/skills/",
+  "hooks": "./hooks/codex-hooks.json",
+  "interface": {
+    "displayName": "ECU",
+    "shortDescription": "Unreal Engine 5.9 C++ and editor plugins: plan, scaffold, build, test, review.",
+    "longDescription": "ECU (Engine Control Unit): build Unreal Engine 5.9 editor plugins and C++ in Codex. Epic's full C++ coding standard plus engine practices, C++ only and UE6-friendly: planning mode, scaffolding, build/test/review, bug-fix, refactor and clean-up workflows, clean-code and size hooks, and in-editor checks through the Unreal MCP.",
+    "developerName": "mrbusysky",
+    "category": "Coding",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "brandColor": "#2F6FEB",
+    "composerIcon": "./.claude-plugin/icon.png",
+    "logo": "./.claude-plugin/icon.png",
+    "defaultPrompt": [
+      "Use $ecu:doctor to check this Unreal project is ready.",
+      "Use $ecu:plan to plan a new editor tool.",
+      "Use $ecu:review to review my Unreal C++ changes."
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+// Copyright {{Author}}. All Rights Reserved.
+
+#pragma once
+
+#include "Modules/ModuleInterface.h"
+
+/** Starts and stops the {{ModuleName}} module. */
+class F{{ModuleName}}Module final : public IModuleInterface
+{
+public:
+	virtual void StartupModule() override;
+	virtual void ShutdownModule() override;
+};

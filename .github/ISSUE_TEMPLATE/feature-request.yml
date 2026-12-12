@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest a command, rule, check or tool support for ECU.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you're trying to do in Unreal, and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What ECU could do about it. Commands, rules, hooks or anything else.
+  - type: dropdown
+    id: tools
+    attributes:
+      label: Which agent tools does this matter for?
+      multiple: true
+      options:
+        - Claude Code
+        - Codex
+        - Antigravity
+        - All of them

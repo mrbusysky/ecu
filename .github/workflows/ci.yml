@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Run the tests
+        run: npm test
+      - name: Check line coverage (80% minimum)
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        run: npm run coverage
+      - name: Check the Codex files are up to date
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        run: |
+          npm run build:targets
+          git diff --exit-code -- .codex-plugin .agents .codex-build hooks/codex-hooks.json

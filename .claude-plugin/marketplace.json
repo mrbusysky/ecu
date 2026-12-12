@@ -1,0 +1,16 @@
+{
+  "name": "ecu-local",
+  "owner": {
+    "name": "mrbusysky"
+  },
+  "metadata": {
+    "description": "Local marketplace for the ECU Unreal Engine plugin."
+  },
+  "plugins": [
+    {
+      "name": "ecu",
+      "source": "./",
+      "description": "Build Unreal Engine 5.9 editor plugins and C++ with Claude."
+    }
+  ]
+}

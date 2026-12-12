@@ -1,0 +1,21 @@
+// Copyright {{Author}}. All Rights Reserved.
+
+using UnrealBuildTool;
+
+public class {{ModuleName}} : ModuleRules
+{
+	public {{ModuleName}}(ReadOnlyTargetRules Target) : base(Target)
+	{
+		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+
+		PublicDependencyModuleNames.AddRange(new string[]
+		{
+{{PublicDependencies}}
+		});
+
+		PrivateDependencyModuleNames.AddRange(new string[]
+		{
+{{PrivateDependencies}}
+		});
+	}
+}

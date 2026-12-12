@@ -1,0 +1,7 @@
+# ECU has no npm dependencies, so only the GitHub Actions used by CI are kept up to date.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

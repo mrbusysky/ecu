@@ -1,0 +1,72 @@
+#!/usr/bin/env node
+/**
+ * Copies ECU's Unreal standards into <project>/.claude/rules/ecu/ as path-scoped rules
+ * (they load when Claude touches C++, C#, .uplugin or .uproject files). Links between rule files
+ * become relative; other plugin paths become `<ecu>/...`, which ECU's own skills fill in, so
+ * committed rules hold no machine-specific path.
+ * Usage: node install-rules.mjs [--project <folder>] [--force] [--dry-run]
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { runCli, optionalArg } from './lib/cli.mjs';
+import { findUProject, readJsonFile } from './lib/uproject.mjs';
+
+const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const STANDARDS = path.join(PLUGIN_ROOT, 'skills', 'unreal-standards');
+const ROOT_VAR = '$' + '{CLAUDE_PLUGIN_ROOT}';
+const RULE_PATHS = ['"**/*.{h,hpp,cpp,inl,cs}"', '"**/*.{uplugin,uproject}"'];
+const FRONTMATTER = `---\npaths:\n${RULE_PATHS.map((p) => `  - ${p}`).join('\n')}\n---\n\n`;
+const PLACEHOLDER_NOTE =
+  '> `<ecu>` below means the ECU plugin folder. The `/ecu:*` skills run these scripts with the real path.\n\n';
+
+function toRule(text) {
+  const body = text
+    .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n+/, '')
+    .replaceAll(`${ROOT_VAR}/skills/unreal-standards/references/`, './')
+    .replaceAll(`${ROOT_VAR}/skills/unreal-standards/SKILL.md`, './README.md')
+    .replaceAll(`\`${ROOT_VAR}/skills/unreal-mcp/SKILL.md\``, 'the `ecu:unreal-mcp` skill')
+    .replaceAll(ROOT_VAR, '<ecu>');
+  return FRONTMATTER + PLACEHOLDER_NOTE + body;
+}
+
+function planRules() {
+  const version = readJsonFile(path.join(PLUGIN_ROOT, '.claude-plugin', 'plugin.json')).version;
+  const references = fs.readdirSync(path.join(STANDARDS, 'references')).filter((name) => name.endsWith('.md'));
+  const files = references.map((name) => ({
+    relPath: name,
+    content: toRule(fs.readFileSync(path.join(STANDARDS, 'references', name), 'utf8')),
+  }));
+  files.push({ relPath: 'README.md', content: toRule(fs.readFileSync(path.join(STANDARDS, 'SKILL.md'), 'utf8')) });
+  files.push({
+    relPath: 'SOURCE.txt',
+    content: `ECU ${version} Unreal standards, installed by /ecu:install-rules.\nRun it again after updating ECU. Delete this folder to turn the rules off.\n`,
+  });
+  return files;
+}
+
+function changedFiles(dir, files) {
+  return files.filter((file) => {
+    const target = path.join(dir, file.relPath);
+    return fs.existsSync(target) && fs.readFileSync(target, 'utf8') !== file.content;
+  });
+}
+
+runCli((args) => {
+  const start = optionalArg(args, 'project', process.cwd());
+  const uproject = findUProject(start);
+  if (!uproject) throw new Error(`No .uproject found in ${path.resolve(start)} or its parents.`);
+  const dir = path.join(path.dirname(uproject), '.claude', 'rules', 'ecu');
+  const files = planRules();
+  if (args['dry-run']) return { dir, dryRun: true, files: files.map((f) => f.relPath) };
+
+  const changed = changedFiles(dir, files);
+  if (changed.length > 0 && !args.force) {
+    throw new Error(`These rules in ${dir} differ from ECU's: ${changed.map((f) => f.relPath).join(', ')}. Re-run with --force to replace them.`);
+  }
+  const missing = files.filter((file) => !fs.existsSync(path.join(dir, file.relPath)));
+  if (changed.length === 0 && missing.length === 0) return { dir, upToDate: true };
+  fs.mkdirSync(dir, { recursive: true });
+  for (const file of files) fs.writeFileSync(path.join(dir, file.relPath), file.content);
+  return { dir, written: files.map((f) => f.relPath), replaced: changed.map((f) => f.relPath) };
+});
