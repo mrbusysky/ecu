@@ -6,7 +6,7 @@ ECU runs code on your machine: its hooks run on every file edit and when the age
 
 | Version | Supported |
 | --- | --- |
-| 0.4.x | ✅ |
+| 0.1.x | ✅ |
 | Older | ❌ Please update first |
 
 ## Reporting a problem

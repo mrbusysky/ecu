@@ -11,8 +11,47 @@ const LAUNCHER_KEY = 'HKLM\\SOFTWARE\\EpicGames\\Unreal Engine';
 const SOURCE_BUILDS_KEY = 'HKCU\\Software\\Epic Games\\Unreal Engine\\Builds';
 const MAC_LAUNCHER_ROOT = '/Users/Shared/Epic Games';
 const REG_TIMEOUT_MS = 5000;
-const HOW_TO_FIX =
-  'Set UE_ENGINE_DIR to the engine folder (the one that contains Engine/), e.g. $env:UE_ENGINE_DIR = "C:\\Program Files\\Epic Games\\UE_5.9".';
+const HOW_TO_FIX_START = 'Set UE_ENGINE_DIR to the engine folder (the one that contains Engine/), for example';
+const HOW_TO_FIX_EXAMPLES = Object.freeze({
+  win32: '$env:UE_ENGINE_DIR = "C:\\Program Files\\Epic Games\\UE_5.9" in PowerShell, or set UE_ENGINE_DIR=C:\\Program Files\\Epic Games\\UE_5.9 in Command Prompt.',
+  darwin: 'export UE_ENGINE_DIR="/Users/Shared/Epic Games/UE_5.9" in Terminal.',
+  linux: 'export UE_ENGINE_DIR="$HOME/UnrealEngine" in your shell, using the folder where the engine was unpacked or built.',
+});
+
+/** How to point ECU at the engine, in the shell syntax of `platform`. */
+export function howToSetEngineDir(platform) {
+  return `${HOW_TO_FIX_START} ${HOW_TO_FIX_EXAMPLES[platform] ?? HOW_TO_FIX_EXAMPLES.linux}`;
+}
+
+/** Where the engine records source builds (EngineAssociation GUIDs) on macOS and Linux. */
+export function installIniPath(platform, homeDir = os.homedir()) {
+  return platform === 'darwin'
+    ? path.join(homeDir, 'Library', 'Application Support', 'Epic', 'UnrealEngine', 'Install.ini')
+    : path.join(homeDir, '.config', 'Epic', 'UnrealEngine', 'Install.ini');
+}
+
+/** The folder for `guid` in the [Installations] section of an Install.ini, or null. */
+export function parseInstallIni(text, guid) {
+  let inSection = false;
+  for (const line of String(text ?? '').split(/\r?\n/)) {
+    const section = /^\s*\[(.+)\]\s*$/.exec(line);
+    if (section) {
+      inSection = section[1].trim().toLowerCase() === 'installations';
+      continue;
+    }
+    const pair = /^\s*([^=;#]+?)\s*=\s*(.+?)\s*$/.exec(line);
+    if (inSection && pair && pair[1].toLowerCase() === guid.toLowerCase()) return pair[2];
+  }
+  return null;
+}
+
+function readTextOrNull(file) {
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch {
+    return null;
+  }
+}
 
 /** Pulls one value out of `reg query` output, or null. */
 export function parseRegQueryValue(output, valueName) {
@@ -51,12 +90,18 @@ export function looksLikeEngineDir(dir) {
   return fs.existsSync(path.join(dir, 'Engine', 'Build', 'Build.version'));
 }
 
-function checked(found, isEngineDir) {
+function checked(found, isEngineDir, platform) {
   if (isEngineDir(found.engineDir)) return found;
   return {
     engineDir: null,
-    reason: `${found.engineDir} (from ${found.source}) is not an engine folder: Engine/Build/Build.version is missing. ${HOW_TO_FIX}`,
+    reason: `${found.engineDir} (from ${found.source}) is not an engine folder: Engine/Build/Build.version is missing. ${howToSetEngineDir(platform)}`,
   };
+}
+
+function lookUpSourceBuild(association, platform, regQuery, readInstallIni) {
+  if (platform === 'win32') return fromRegistry(regQuery, SOURCE_BUILDS_KEY, association, 'source-build registry');
+  const engineDir = parseInstallIni(readInstallIni(installIniPath(platform)), association);
+  return engineDir ? { engineDir, source: 'source-build Install.ini' } : null;
 }
 
 function fromRegistry(regQuery, key, valueName, source) {
@@ -86,44 +131,45 @@ export function resolveEngineDir({
   platform,
   regQuery = windowsRegQuery,
   isEngineDir = looksLikeEngineDir,
+  readInstallIni = readTextOrNull,
 }) {
-  if (env.UE_ENGINE_DIR) return checked({ engineDir: env.UE_ENGINE_DIR, source: 'UE_ENGINE_DIR' }, isEngineDir);
+  if (env.UE_ENGINE_DIR) return checked({ engineDir: env.UE_ENGINE_DIR, source: 'UE_ENGINE_DIR' }, isEngineDir, platform);
 
   const kind = classifyAssociation(association);
   let found = null;
   if (kind === 'path') found = { engineDir: path.resolve(uprojectDir, association), source: 'EngineAssociation path' };
   if (kind === 'version') found = lookUpVersion(association, platform, regQuery);
-  if (kind === 'guid' && platform === 'win32') {
-    found = fromRegistry(regQuery, SOURCE_BUILDS_KEY, association, 'source-build registry');
-  }
-  if (found) return checked(found, isEngineDir);
+  if (kind === 'guid') found = lookUpSourceBuild(association, platform, regQuery, readInstallIni);
+  if (found) return checked(found, isEngineDir, platform);
 
   const why =
     kind === 'empty'
       ? 'The .uproject has no EngineAssociation.'
       : `Could not find the engine for EngineAssociation "${association}".`;
-  return { engineDir: null, reason: `${why} ${HOW_TO_FIX}` };
+  return { engineDir: null, reason: `${why} ${howToSetEngineDir(platform)}` };
 }
 
 /** Paths of Build, RunUAT, UnrealEditor-Cmd and UnrealEditor inside an engine folder. */
 export function engineTools(engineDir, platform) {
-  const batch = (rel) => path.join(engineDir, 'Engine/Build/BatchFiles', rel);
+  // Paths use the target platform's separators, whatever system this runs on.
+  const p = platform === 'win32' ? path.win32 : path.posix;
+  const batch = (rel) => p.join(engineDir, 'Engine/Build/BatchFiles', rel);
   if (platform === 'win32') {
     return {
       build: batch('Build.bat'),
       runUat: batch('RunUAT.bat'),
-      editorCmd: path.join(engineDir, 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'),
-      editor: path.join(engineDir, 'Engine/Binaries/Win64/UnrealEditor.exe'),
+      editorCmd: p.join(engineDir, 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'),
+      editor: p.join(engineDir, 'Engine/Binaries/Win64/UnrealEditor.exe'),
     };
   }
   if (platform === 'darwin') {
-    const macEditor = path.join(engineDir, 'Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor');
+    const macEditor = p.join(engineDir, 'Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor');
     return { build: batch('Mac/Build.sh'), runUat: batch('RunUAT.sh'), editorCmd: macEditor, editor: macEditor };
   }
   return {
     build: batch('Linux/Build.sh'),
     runUat: batch('RunUAT.sh'),
-    editorCmd: path.join(engineDir, 'Engine/Binaries/Linux/UnrealEditor-Cmd'),
-    editor: path.join(engineDir, 'Engine/Binaries/Linux/UnrealEditor'),
+    editorCmd: p.join(engineDir, 'Engine/Binaries/Linux/UnrealEditor-Cmd'),
+    editor: p.join(engineDir, 'Engine/Binaries/Linux/UnrealEditor'),
   };
 }

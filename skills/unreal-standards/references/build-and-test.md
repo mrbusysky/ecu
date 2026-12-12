@@ -17,7 +17,7 @@ This prints JSON with `uproject`, `projectName`, `engineDir` and `tools.build` /
 
 With the editor open and Live Coding on, a full build fails with *"Unable to build while Live Coding is active"*. Never work around it: close the editor first. Closing it can lose unsaved work, so the user must agree first (see the MCP skill).
 
-**In-editor mode.** When the agent runs inside the editor (the Unreal Assistant panel), closing the editor ends the agent's session. So in-editor, ECU compiles body changes with Live Coding through the MCP, and hands full builds to the user: it writes `.claude/plans/ecu-handoff.md` with the exact command and the steps left, and the next session continues from it. The build skill has the details.
+**In-editor mode.** When the agent runs inside the editor (the Unreal Assistant panel), the editor starts it as a child process, and ends it and all of its child processes when the editor closes. So closing the editor ends the agent's session. So in-editor, ECU compiles body changes with Live Coding through the MCP, and hands full builds to the user: it writes `.claude/plans/ecu-handoff.md` with the exact command and the steps left, and the next session continues from it. The build skill has the details.
 
 ## Opening the editor
 

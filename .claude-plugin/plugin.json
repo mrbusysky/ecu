@@ -1,7 +1,7 @@
 {
   "name": "ecu",
   "displayName": "ECU",
-  "version": "0.5.0",
+  "version": "0.1.3",
   "description": "ECU (Engine Control Unit): build Unreal Engine 5.9 editor plugins and C++ with Claude. Epic's full C++ coding standard plus engine practices, C++ only and UE6-friendly: planning mode, scaffolding, build/test/review, bug-fix, refactor and clean-up workflows, clean-code and size hooks, and in-editor checks through the Unreal MCP.",
   "author": {
     "name": "mrbusysky"

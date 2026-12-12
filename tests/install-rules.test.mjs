@@ -25,7 +25,7 @@ test('installs path-scoped rules with working links and no plugin variables', (t
   const names = fs.readdirSync(dir).sort();
   assert.deepEqual(names, [
     'README.md', 'SOURCE.txt', 'asset-naming.md', 'build-and-test.md', 'coding-standard.md', 'editor-extensions.md', 'engine-practices.md', 'git-workflow.md', 'modularity.md',
-    'plugin-structure.md', 'security.md', 'ue6-readiness.md',
+    'platforms.md', 'plugin-structure.md', 'security.md', 'ue6-readiness.md',
   ]);
   for (const name of names.filter((n) => n.endsWith('.md'))) {
     const text = fs.readFileSync(path.join(dir, name), 'utf8');
@@ -67,6 +67,6 @@ test('--dry-run lists the files without writing', (t) => {
   const root = project(t);
   const result = install(['--project', root, '--dry-run']);
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(JSON.parse(result.stdout).files.length, 12);
+  assert.equal(JSON.parse(result.stdout).files.length, 13);
   assert.equal(fs.existsSync(path.join(root, '.claude')), false);
 });

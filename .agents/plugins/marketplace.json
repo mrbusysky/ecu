@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "ecu",
-      "version": "0.5.0",
+      "version": "0.1.3",
       "source": {
         "source": "local",
         "path": "./"

@@ -8,7 +8,7 @@ The Unreal MCP runs inside the editor. It is **experimental** in UE 5.9, so its 
 
 ## Is it there?
 
-**Inside the editor** (the Unreal Assistant panel, or `inEditor: true` from `ue-env`), the editor connects this session to its own Unreal MCP server. There is no config file, and the server may have a different name. Look for the tools named `list_toolsets`, `describe_toolsets`, `describe_tools` and `call_tool`. The editor is running by definition, so skip the checks below about a closed editor.
+**Inside the editor** (the Unreal Assistant panel, or `inEditor: true` from `ue-env`), the editor connects this session to its own Unreal MCP server. There is no config file. In UE 5.9 the panel names the server `unreal-mcp`, at `http://127.0.0.1:8000/mcp`. If the names differ, look for the tools named `list_toolsets`, `describe_toolsets`, `describe_tools` and `call_tool`. The editor is running by definition, so skip the checks below about a closed editor.
 
 **From a terminal:**
 

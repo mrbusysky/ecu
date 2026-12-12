@@ -22,7 +22,8 @@ Request: `$ARGUMENTS`
    - `U<Name>Toolset final : public UToolsetDefinition`, marked `UCLASS(BlueprintType, Hidden)`.
    - Each tool is a `static` `UFUNCTION(meta = (AICallable, AIAccessMode = "..."), Category = "...")`, with a JavaDoc comment for the tool and each parameter: this is what the agent reads.
    - Inputs are validated: paths must be inside `/Game` or the plugin's content, sizes and counts within limits. Write tools use `FScopedTransaction` and `Modify()`. No shell commands built from parameters.
-   - Register in `StartupModule` with `UToolsetRegistry::RegisterToolsetClass(...)` when `UToolsetRegistry::IsAvailable()`, and unregister in `ShutdownModule`. Use the `PostEngineInit` loading phase, or `FCoreDelegates::OnPostEngineInit`, if the registry isn't ready yet.
+   - Failures call `UE::ToolsetRegistry::RaiseScriptError(...)` with a message that says what to do next.
+   - Register in `StartupModule` with `UToolsetRegistry::RegisterToolsetClass(...)`, and unregister in `ShutdownModule` with `UToolsetRegistry::UnregisterToolsetClass(...)`, both only when `UToolsetRegistry::IsAvailable()`. Use the `PostEngineInit` loading phase, or `FCoreDelegates::OnPostEngineInit`, if the registry isn't ready yet.
 7. Dependencies: `ToolsetRegistry` in `Build.cs`, and `ToolsetRegistry` in the `.uplugin` `Plugins` list. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/module-graph.mjs" --path "<pluginDir>"`.
 8. Build (`${CLAUDE_PLUGIN_ROOT}/skills/build/SKILL.md`). New `UFUNCTION`s always need a full build and an editor restart, so inside the editor this is a handoff.
 9. After the editor restarts:

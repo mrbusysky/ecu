@@ -288,11 +288,11 @@ For assets, query the Asset Registry (`IAssetRegistry::Get()`, or `FAssetRegistr
 
 ## MCP toolset (exposing your tool to agents)
 
-A toolset lets agents call your tool through the Unreal MCP, in the Unreal Assistant panel or from a terminal. The Toolset Registry and Unreal MCP plugins are **experimental**, so check names against your engine's headers.
+A toolset lets agents call your tool through the Unreal MCP, in the Unreal Assistant panel or from a terminal. The Toolset Registry and Unreal MCP plugins are **experimental**. The names below are from the UE 5.9 headers (`Engine/Plugins/Experimental/ToolsetRegistry/Source/ToolsetRegistry/Public/ToolsetRegistry/`). Check them again after an engine update.
 
 - **Where it goes:** a separate Editor module, or a separate small plugin, that depends on your tool's module. Then your main plugin still loads where the experimental plugins are off.
 - **Dependencies:**
-  - `Build.cs`: `ToolsetRegistry`.
+  - `Build.cs`: `ToolsetRegistry`. It brings `ToolsetCore`, where the toolset interface lives, as a public dependency.
   - `.uplugin` `Plugins`: `ToolsetRegistry`.
 - **The class:** derives from `UToolsetDefinition` (`#include "ToolsetRegistry/ToolsetDefinition.h"`), marked `UCLASS(BlueprintType, Hidden)`. These specifiers are what the registry needs; they're the allowed exception to ECU's no-new-Blueprint-exposure rule.
 - **Each tool is a `static` `UFUNCTION`** with `meta = (AICallable)` and an accurate `AIAccessMode`:
@@ -322,16 +322,17 @@ public:
 };
 ```
 
-- **Registration:**
-  - In `StartupModule`, call `UToolsetRegistry::RegisterToolsetClass(UAuditToolset::StaticClass())` (`#include "ToolsetRegistry/UToolsetRegistry.h"`), only when `UToolsetRegistry::IsAvailable()` is true.
+- **Registration** (`#include "ToolsetRegistry/UToolsetRegistry.h"`):
+  - In `StartupModule`, call `UToolsetRegistry::RegisterToolsetClass(UAuditToolset::StaticClass())`, only when `UToolsetRegistry::IsAvailable()` is true.
   - Toolsets aren't discovered on their own: without this call, the tools never appear.
-  - Early in startup the registry may not be available yet. Use the `PostEngineInit` loading phase, or register from `FCoreDelegates::OnPostEngineInit`.
-  - In `ShutdownModule`, unregister the class with the registry's unregister function. Check `UToolsetRegistry.h` in your engine for its exact name.
+  - `IsAvailable()` is false very early in startup and late in shutdown. Use the `PostEngineInit` loading phase, or register from `FCoreDelegates::OnPostEngineInit`.
+  - In `ShutdownModule`, call `UToolsetRegistry::UnregisterToolsetClass(UAuditToolset::StaticClass())`, again only when `IsAvailable()` is true.
 - **Keep tools small and safe:**
   - Tools run on the game thread, one at a time. Each one should finish in seconds.
   - Write tools wrap changes in `FScopedTransaction` and call `Modify()`.
   - Tools validate their inputs, such as paths inside `/Game`, sizes and names, and never run shell commands built from parameters.
-  - Return clear errors: say what went wrong and what to do next.
+  - Report failures with `UE::ToolsetRegistry::RaiseScriptError(TEXT("..."))` (`#include "ToolsetRegistry/RaiseScriptError.h"`), and say what went wrong and what to do next. The registry turns it into a tool error the agent sees.
+  - A tool without `AIAccessMode` counts as `Execute`, the most powerful mode, so always set it.
 - **Test it:**
   - Automation tests call the static functions directly.
   - After a rebuild, run `ModelContextProtocol.RefreshTools` in the editor console, reconnect the agent, and find the toolset with `list_toolsets`.

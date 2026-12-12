@@ -42,7 +42,12 @@ These rules apply to every Unreal change. They follow Epic's C++ Coding Standard
 
     See `modularity.md`. Check module dependencies with `node "<ecu>/scripts/module-graph.mjs"`.
 17. **Inside the editor, never close it.** When the session runs in the Unreal Assistant panel (`inEditor: true` from `ue-env`, or the session-start message says so), closing or restarting the editor ends the session. Compile body changes with Live Coding through the MCP, and hand full builds to the user, as the `ecu:build` skill says.
-18. **Assets and git**:
+18. **Windows, macOS and Linux**:
+    - check `platform` from `ue-env` before giving commands, and say which shell a command is for (PowerShell, Command Prompt, or bash/zsh);
+    - match letter case exactly in includes and file names (Linux is case-sensitive);
+    - Linux has no Live Coding, and macOS may not have it, so use full builds there;
+    - keep platform code in platform folders. See `platforms.md`.
+19. **Assets and git**:
     - tools that create assets follow Epic's naming pattern and prefixes (`asset-naming.md`);
     - commit only when the user asks, with conventional messages, and never commit generated folders or secrets (`git-workflow.md`).
 
@@ -54,6 +59,7 @@ Read the one that fits the task before writing code:
 - `<ecu>/.codex-build/skills/unreal-standards/references/engine-practices.md`: threads, performance, asset references and loading, profiling, console variables, deprecating your own APIs, and save-data versions.
 - `<ecu>/.codex-build/skills/unreal-standards/references/modularity.md`: one job per class, feature folders, layers, when to add a module or plugin, game code layout, and the module check.
 - `<ecu>/.codex-build/skills/unreal-standards/references/plugin-structure.md`: `.uplugin`, module types, loading phases, `Build.cs` dependencies.
+- `<ecu>/.codex-build/skills/unreal-standards/references/platforms.md`: commands, shells, paths, toolchains and Live Coding on Windows, macOS and Linux, and writing C++ that builds on all three.
 - `<ecu>/.codex-build/skills/unreal-standards/references/asset-naming.md`: Epic's asset naming pattern and prefixes, and rules for tools that create or rename assets.
 - `<ecu>/.codex-build/skills/unreal-standards/references/git-workflow.md`: when to commit, commit messages, and what never goes in git.
 - `<ecu>/.codex-build/skills/unreal-standards/references/editor-extensions.md`: menus, toolbar buttons, tabs, Slate, details panels, settings, subsystems, asset types, commandlets and MCP toolsets, with code.

@@ -243,6 +243,7 @@ default:
 - Platform code lives in folders named after the platform (`Private/Windows/`, `Private/Mac/`).
 - Avoid `PLATFORM_WINDOWS`-style checks outside those folders. Use HAL functions (`FPlatformProcess`, `FPlatformMisc`, `FPlatformFileManager`) or feature defines (`WITH_EDITOR`, `PLATFORM_DESKTOP`).
 - The code must still build when a platform's folder is absent.
+- **(ECU)** `platforms.md` covers Windows, macOS and Linux in detail: case-sensitive includes, Windows headers, clang versus MSVC, and per-platform modules.
 
 ## 17. Third-party code
 

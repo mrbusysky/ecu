@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.5.0-informational" alt="Version 0.5.0" />
+  <img src="https://img.shields.io/badge/version-0.1.3-informational" alt="Version 0.1.3" />
   <img src="https://img.shields.io/badge/Unreal%20Engine-5.9%20Preview-313131" alt="Unreal Engine 5.9 Preview" />
   <img src="https://img.shields.io/badge/C%2B%2B-only-00599C?logo=cplusplus&logoColor=white" alt="C++ only" />
   <img src="https://img.shields.io/badge/Claude%20Code-plugin-D97757" alt="Claude Code plugin" />
@@ -23,7 +23,7 @@
 </p>
 
 > [!WARNING]
-> **Early version.** ECU 0.5.0 passes its own tests, and the findings from its independent reviews are fixed. It hasn't yet been run on Windows against a real UE 5.9 engine and editor. The Codex build installs and loads in Codex CLI 0.177; the Antigravity build follows Antigravity's plugin documentation but hasn't been run in Antigravity yet.
+> **Early version.** ECU 0.1.3 passes its own tests, and the findings from its independent reviews are fixed. It hasn't yet been run on Windows against a real UE 5.9 engine and editor. The Codex build installs and loads in Codex CLI 0.177; the Antigravity build follows Antigravity's plugin documentation but hasn't been run in Antigravity yet.
 >
 > UE 5.9 is a preview, and its Unreal MCP is experimental, so tool names may change. Try ECU on a throwaway project first.
 
@@ -55,7 +55,7 @@ The name is a pun: a car's ECU runs the engine; this one runs your Unreal Engine
 | Background skills | 2 | The Unreal coding standard, and how to use the editor's MCP safely. They load on their own when relevant |
 | Agents | 4 | Planner, test writer, build-error fixer, independent C++ reviewer |
 | Hooks | 5 | Guards and checks that run automatically, whatever the prompt says |
-| Rule files | 10 | Epic's C++ coding standard, engine practices (threads, performance, assets, profiling), modularity, plugin structure, editor extensions, asset naming, git and commits, build and test, security, UE6 readiness |
+| Rule files | 11 | Epic's C++ coding standard, engine practices (threads, performance, assets, profiling), modularity, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git and commits, build and test, security, UE6 readiness |
 | Helper scripts | 9 | Engine discovery, scaffolding, headless tests, editor launch, symbol listing, CoreRedirects, module dependency check (Node, no dependencies) |
 
 ### Why use it?
@@ -109,7 +109,7 @@ The name is a pun: a car's ECU runs the engine; this one runs your Unreal Engine
 | [Claude Code](https://docs.claude.com/en/docs/claude-code/overview), [Codex](https://developers.openai.com/codex) or [Antigravity](https://antigravity.google) | ECU ships as a plugin for each. This README uses Claude Code's names; [Codex and Antigravity](#codex-and-antigravity) lists the differences |
 | Node.js 18 or later | Hooks and helper scripts run on Node. No npm packages are needed |
 | Unreal Engine 5.9 (Preview) | The target engine. Most rules hold from UE 5.2 on |
-| Visual Studio 2022 or later with "Game development with C++" (Windows) | To compile C++. Check the UE 5.9 release notes for the exact toolchain |
+| A C++ toolchain: Visual Studio 2022 or later with "Game development with C++" (Windows), Xcode (macOS), or Epic's clang toolchain (Linux) | To compile C++. Check Epic's requirements page for your engine version's exact toolchain |
 | In the editor: the **Unreal MCP** and **All Toolsets** plugins | For in-editor checks, tests and Live Coding. Both ship with UE 5.9 |
 | Optional: `clang-format` and a `.clang-format` in your project | ECU formats C++ after each edit only when both exist |
 
@@ -237,7 +237,7 @@ ECU is built to run inside UE 5.9's **Unreal Assistant** panel. The panel runs C
 | New classes, headers, reflection, `Build.cs`, `.uplugin`, new modules or plugins | ✅ code, tests and review, then a full-build handoff to you | ✅ closes the editor (after asking), builds, reopens it |
 | Big refactors with many renames | ⚠️ each full build is a handoff, so a terminal is smoother | ✅ |
 
-ECU detects in-editor mode by checking whether it runs under an `UnrealEditor` process. Set `ECU_IN_EDITOR=1` or `0` to override the check. In the panel, set the permission mode to "Accept edits" or "Auto": Manual mode can get stuck waiting for an approval with no buttons.
+The panel starts the agent as a child process of the editor, and gives it the project folder and an MCP server named `unreal-mcp`. ECU detects in-editor mode by checking whether it runs under an `UnrealEditor` process. Set `ECU_IN_EDITOR=1` or `0` to override the check. In the panel, set the permission mode to "Accept edits" or "Auto": Manual mode can get stuck waiting for an approval with no buttons.
 
 ---
 
@@ -613,7 +613,7 @@ ecu/
 ├── .agents/plugins/       Codex: marketplace.json (generated)
 ├── .codex-build/          Codex: converted skills and agent files (generated)
 ├── skills/                18 command skills + 2 background skills
-│   └── unreal-standards/references/   the 10 rule files
+│   └── unreal-standards/references/   the 11 rule files
 ├── agents/                ue-planner, ue-test-writer, ue-build-resolver, ue-cpp-reviewer
 ├── hooks/
 │   ├── hooks.json         the 5 hooks (Claude Code)
