@@ -9,6 +9,10 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+### Added
+
+- Link to the ECU Discord from the README and explain how to get member access.
+
 ### Changed
 
 - Explain how to update the CLI used by Unreal Assistant and where to use GPT-6.3 Astra if it is missing from the model picker.
