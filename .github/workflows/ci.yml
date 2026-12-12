@@ -39,3 +39,91 @@ jobs:
           node scripts/build-targets.mjs
           git diff --exit-code -- .codex-plugin .agents .codex-build hooks/codex-hooks.json
           test -z "$(git ls-files --others --exclude-standard -- .codex-plugin .agents .codex-build hooks/codex-hooks.json)"
+
+  release-plan:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [quality, distribution, test]
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.plan.outputs.ready }}
+      next: ${{ steps.plan.outputs.next }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Recommend the next version from complete main history
+        id: plan
+        run: node release/plan.mjs --ci
+
+  release-draft:
+    needs: release-plan
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.repository == 'mrbusysky/ecu' && vars.ECU_RELEASE_PR_ENABLED == 'true' &&
+      needs.release-plan.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: ecu-release-draft
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Skip a superseded main revision
+        id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$tip" == "$GITHUB_SHA" ]]; then echo "current=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Recompute and verify the proposed release
+        if: steps.tip.outputs.current == 'true'
+        env:
+          ECU_RELEASE_PR_ENABLED: ${{ vars.ECU_RELEASE_PR_ENABLED }}
+          EXPECTED_VERSION: ${{ needs.release-plan.outputs.next }}
+        run: |
+          node release/plan.mjs --ci --write
+          node release/metadata.mjs
+          node --test
+      - name: Maintain one draft release PR
+        if: steps.tip.outputs.current == 'true'
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          base: main
+          branch: automation/ecu-release
+          draft: true
+          sign-commits: true
+          title: 'chore: release ECU ${{ needs.release-plan.outputs.next }}'
+          commit-message: 'chore: release ECU ${{ needs.release-plan.outputs.next }}'
+          add-paths: |
+            package.json
+            .claude-plugin/plugin.json
+            .codex-plugin/plugin.json
+            .agents/plugins/marketplace.json
+            README.md
+            CHANGELOG.md
+            docs/releases/${{ needs.release-plan.outputs.next }}.md
+          body: |
+            ## What this changes
+
+            Prepare ECU ${{ needs.release-plan.outputs.next }} from ${{ github.sha }}.
+            Review the changelog and release notes before merging.
+            Merging updates the version only. Tagging and publishing remain manual.
+
+            ## Tested with
+
+            Main CI, release metadata checks and the JavaScript suite.
+            Confirm the checks on this draft before marking it ready.

@@ -9,6 +9,10 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+### Added
+
+- Preview the next ECU version from commit history and optionally maintain a single draft release PR after main passes CI.
+
 ## [0.2.0-beta.1] - 2026-12-12
 
 ### Added
