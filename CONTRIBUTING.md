@@ -81,7 +81,7 @@ git push -u origin HEAD
 
 ### 4. Open the PR
 
-1. Select **Preview Pull Request** in Desktop or **Compare & pull request** on GitHub. Set **base** to `mrbusysky/ecu` → `dev` and **compare** to your fork or repository → `docs/clarify-checks`. If GitHub defaults to `main`, change it to `dev`.
+1. Select **Preview Pull Request** in Desktop or **Compare & pull request** on GitHub. Set **base** to `mrbusysky/ecu` → `dev` and **compare** to your fork or repository → `docs/clarify-checks`. If GitHub defaults to `main`, change it to `dev`. The required `title` check rejects contributor PRs into `main`, including those from forks with a branch named `dev`. Resolve review conversations and wait for CI. Pushing a new reviewable commit dismisses earlier approvals.
 2. Replace any title generated from your branch name with a [Conventional Commit title](#choose-a-branch-name-and-title). For this example, enter `docs: clarify how to run checks`. Both `docs/clarify-checks` and `Docs/clarify checks` fail the title check. With development dependencies installed, preview the title using `pnpm run lint:title "docs: clarify how to run checks"`.
 3. Fill in **What this changes** and **Tested with** in the [PR template](.github/PULL_REQUEST_TEMPLATE.md). Explain the problem, what changed and what you actually tested. For example, “Previewed the README and checked both links on Windows. No runtime changes.” Mention any checks you could not run.
 4. Review the diff and select **Create pull request**. Wait for CI. If the title check fails, edit the PR title directly on GitHub. The check runs again without a new commit. For code fixes, push to the same branch. Seeing `release-plan` and `release-draft` skipped on a PR is expected.
