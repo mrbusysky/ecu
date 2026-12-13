@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * For Codex: copies ECU's agents (.codex-build/codex-agents/*.toml) into a project's .codex/agents/ or the
- * user's ~/.codex/agents/, writing ECU's real folder in place of `<ecu>`. Never overwrites a changed
+ * user's ~/.codex/agents/, keeping `<ecu>` relative to the active session. Never overwrites a changed
  * file without --force.
  * Usage: node install-codex-agents.mjs [--project <folder>] [--user] [--force] [--dry-run]
  */
@@ -18,7 +18,7 @@ function plannedFiles(targetDir) {
   if (!fs.existsSync(SOURCE)) throw new Error(`${SOURCE} not found. Run node scripts/build-targets.mjs in the ECU folder first.`);
   return fs.readdirSync(SOURCE).filter((name) => name.endsWith('.toml')).sort().map((name) => ({
     target: path.join(targetDir, name),
-    content: fs.readFileSync(path.join(SOURCE, name), 'utf8').replaceAll('<ecu>', ECU_ROOT),
+    content: fs.readFileSync(path.join(SOURCE, name), 'utf8'),
   }));
 }
 
@@ -28,11 +28,12 @@ runCli((args) => {
     : path.join(path.resolve(optionalArg(args, 'project', process.cwd())), '.codex', 'agents');
   const files = plannedFiles(targetDir);
   if (args['dry-run']) return { dir: targetDir, dryRun: true, files: files.map((f) => path.basename(f.target)) };
-  const changed = files.filter((f) => fs.existsSync(f.target) && fs.readFileSync(f.target, 'utf8') !== f.content);
+  const pending = files.filter((f) => !fs.existsSync(f.target) || fs.readFileSync(f.target, 'utf8') !== f.content);
+  const changed = pending.filter((f) => fs.existsSync(f.target));
   if (changed.length > 0 && !args.force) {
     throw new Error(`These agents in ${targetDir} differ from ECU's: ${changed.map((f) => path.basename(f.target)).join(', ')}. Re-run with --force to replace them.`);
   }
-  fs.mkdirSync(targetDir, { recursive: true });
-  for (const file of files) fs.writeFileSync(file.target, file.content);
-  return { dir: targetDir, written: files.map((f) => path.basename(f.target)), replaced: changed.map((f) => path.basename(f.target)) };
+  if (pending.length) fs.mkdirSync(targetDir, { recursive: true });
+  for (const file of pending) fs.writeFileSync(file.target, file.content);
+  return { dir: targetDir, written: pending.map((f) => path.basename(f.target)), replaced: changed.map((f) => path.basename(f.target)) };
 });

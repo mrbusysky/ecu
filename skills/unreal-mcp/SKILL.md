@@ -4,11 +4,11 @@ description: How to use the Unreal MCP server in the running Unreal Editor (UE 5
 
 # Working with the Unreal MCP
 
-The Unreal MCP runs inside the editor. It is **experimental** in UE 5.9, so its tool names and data formats may change. Discover tools at runtime, and never hard-code them from memory.
+Use MCP only for information or actions that require the running editor. Skip discovery for explanations and source-only work. It is **experimental** in UE 5.9, so its tool names and data formats may change. Discover tools at runtime, and never hard-code them from memory.
 
 ## Is it there?
 
-**Inside the editor** (the Unreal Assistant panel, or `inEditor: true` from `ue-env`), the editor connects this session to its own Unreal MCP server. There is no config file. In UE 5.9 the panel names the server `unreal-mcp`, at `http://127.0.0.1:8000/mcp`. If the names differ, look for the tools named `list_toolsets`, `describe_toolsets`, `describe_tools` and `call_tool`. The editor is running by definition, so skip the checks below about a closed editor.
+**Inside the editor** (the Unreal Assistant panel, or `inEditor: true` from `ue-env`), the editor connects this session to its own Unreal MCP server. There is no config file. In UE 5.9 the panel names the server `unreal-mcp`, at `http://127.0.0.1:8000/mcp`. If the names differ, look for the tools named `list_toolsets`, `describe_toolsets`, `describe_tools` and `call_tool`. Skip the closed-editor checks below.
 
 **From a terminal:**
 
@@ -21,12 +21,14 @@ The Unreal MCP runs inside the editor. It is **experimental** in UE 5.9, so its 
 
 ## Finding tools
 
-With tool search on (the default), the server lists only four meta-tools:
+Use the schemas supplied by this connection. For directly exposed tools, read the provided description and invoke the tool directly. With tool search enabled, skip steps already satisfied by current results.
 
-1. `list_toolsets`: what toolsets exist. Call it once per session and remember the answer.
-2. `describe_toolsets`: the tools in the toolsets you care about.
-3. `describe_tools`: the exact parameters of the tools you will call.
-4. `call_tool`: runs one tool by name with its arguments.
+1. `list_toolsets` once per connection when the catalog is needed. Keep the relevant names.
+2. `describe_toolsets` once for the relevant `toolset_names` array. Leave `include_schemas` off for broad sets. Request schemas here only if nearly all are needed.
+3. `describe_tools` with one `tool_names` array of the missing qualified names. Inspect each required schema before use. Resolve partial errors only for missing entries.
+4. `call_tool` for one operation at a time. Group discovery only. Filter results at the source by path, name, time range or test prefix when supported. Retrieve more if coverage is incomplete.
+
+Reuse descriptions within the same session and connection. Discard them after reconnect, restart, registration or tool-list changes, or a schema mismatch. Refresh only the affected discovery when possible. Never treat a cached description as live editor state. After a timeout, check the outcome before retrying. Never replay an uncertain edit automatically.
 
 Look for toolsets by what they do:
 
@@ -51,7 +53,7 @@ Read a tool's description before its first use. If a toolset you need is missing
 
 ## Editor batches
 
-Prefer a focused tool. For a one-off batch follow `/ecu:editor-script` and `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/python.md`. Discover the actual schema before using `execute_python`. If unavailable, stop the Python path. After a timeout, inspect the affected assets before trying any mutation again.
+Prefer a focused tool. For a one-off batch follow `/ecu:editor-script` and `${ECU_ROOT}/skills/unreal-standards/references/python.md`. Discover the actual schema before using `execute_python`. If unavailable, stop the Python path. After a timeout, inspect the affected assets before trying any mutation again.
 
 ## Live Coding through the MCP
 
@@ -63,18 +65,18 @@ Prefer a focused tool. For a one-off batch follow `/ecu:editor-script` and `${CL
 
 1. Tell the user why the editor must close, and ask them to save their work. **Wait for their OK.**
 2. Call the editor-exit tool (describe it first, because it may quit or restart). If no exit tool exists, ask the user to close the editor.
-3. Wait until the MCP stops answering. That is the sign the editor has closed.
+3. Confirm the editor process has exited before building. A lost MCP connection alone cannot establish shutdown.
 4. Build (see the build skill).
-5. Reopen: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/open-editor.mjs"`. It starts the editor in the background and returns at once. Never launch the editor as a foreground command, because the tool call would wait until it times out and could kill the editor.
-6. Wait for the MCP to answer again: check about every 10 seconds, for up to about 5 minutes (a first launch after a build compiles shaders).
+5. Reopen: run `node "${ECU_ROOT}/scripts/open-editor.mjs"`. It starts the editor in the background and returns at once. Never launch the editor as a foreground command, because the tool call would wait until it times out and could kill the editor.
+6. Prefer a connection notification or a lightweight readiness check about every 10 seconds for up to 5 minutes. Avoid repeatedly fetching the catalog. Confirm the actual tool connection once ready.
 7. If the editor is up but the `mcp__unreal-mcp__` tools still fail, Claude Code may need to reconnect. Ask the user to run `/mcp` and reconnect `unreal-mcp`, then continue with the checks.
 
 ## Standard checks after a change
 
-Run these in order, one call at a time:
+Run applicable checks in order, one call at a time. Reuse evidence from this task only for unchanged code, loaded build, test coverage and editor state. Recheck after restart.
 
 1. **The plugin loaded.** Use a console or object tool to confirm the module is loaded. Otherwise search `Saved/Logs/<Project>.log` for the module name, `LogPluginManager` errors, and `Log<Module>` lines.
-2. **The UI exists.** Use Slate inspection to find the menu entry, button, tab or details row by its label.
+2. **The UI exists.** For UI changes, use Slate inspection to find the menu entry, button, tab or details row by its label.
 3. **The tests pass.** Run automation tests filtered to `<PluginName>.` and report each result.
 4. **The log is clean.** Look for new `Error` and `Warning` lines from the plugin's log category since the editor started.
 
@@ -83,4 +85,4 @@ Report what passed, what failed, and what couldn't be checked and why.
 ## Related
 
 - To make your plugin's features callable by agents, add an MCP toolset with `/ecu:add-mcp-toolset`. A new C++ tool needs a full build and an editor restart.
-- The server is loopback-only with no authentication. See `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/security.md`.
+- The server is loopback-only with no authentication. See `${ECU_ROOT}/skills/unreal-standards/references/security.md`.

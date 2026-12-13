@@ -9,7 +9,7 @@ Request: `$ARGUMENTS`
 
 Keep platform identity, sessions and platform-managed saves here. For a game-owned inventory or ledger, use `/ecu:add-backend-service` for that part and agree which system owns each value.
 
-1. Find the project and engine (`node "${CLAUDE_PLUGIN_ROOT}/scripts/ue-env.mjs"`). Read `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/online-services.md` in full.
+1. Find the project and engine (`node "${ECU_ROOT}/scripts/ue-env.mjs"`). Read `${ECU_ROOT}/skills/unreal-standards/references/online-services.md` in full.
 2. **Check what's already there:**
    - the online plugins in the project's engine: list `<engineDir>/Engine/Plugins/Online` (console plugins live in the engine's `Platforms/` folders, when the user has them);
    - plugins already enabled in the `.uproject`;
@@ -29,7 +29,7 @@ Keep platform identity, sessions and platform-managed saves here. For a game-own
    - every call is asynchronous, every delegate is removed, and every failure tells the player something;
    - `FUniqueNetIdRepl` for IDs that go over the network;
    - console code only in `Platforms/<Name>/` folders.
-6. Build (`${CLAUDE_PLUGIN_ROOT}/skills/build/SKILL.md`). Enabling a plugin and adding a subsystem need a full build and an editor restart: from a terminal, or a handoff inside the editor.
+6. Build (`${ECU_ROOT}/skills/build/SKILL.md`). Enabling a plugin and adding a subsystem need a full build and an editor restart: from a terminal, or a handoff inside the editor.
 7. **Check it:**
    - run the tests in the editor;
    - in Play In Editor confirm the actual provider first. With Null configured, check the flow and the failure messages there;

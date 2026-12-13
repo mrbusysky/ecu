@@ -7,7 +7,7 @@ argument-hint: "<editor task> [content folder] [preview or apply]"
 
 Requested task — `$ARGUMENTS`
 
-Read `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/python.md` and `${CLAUDE_PLUGIN_ROOT}/skills/unreal-mcp/SKILL.md`. Start in **preview**. A request to build an ECU skill or to explain a workflow does not authorize acting on a project.
+Read `${ECU_ROOT}/skills/unreal-standards/references/python.md` and `${ECU_ROOT}/skills/unreal-mcp/SKILL.md`. Start in **preview**. A request to build an ECU skill or to explain a workflow does not authorize acting on a project.
 
 1. Identify the requested result, content root and selected assets. For gameplay or packaged execution, stop the Python path and plan C++ instead. Prefer an existing focused MCP tool. Use `/ecu:add-commandlet` for a repeatable headless task.
 2. Inspect the actual editor capabilities. If Python or the required tool is unavailable, report the missing prerequisite and offer the native editor route or a reviewed script for later. Never enable a plugin, restart the editor or install packages implicitly.

@@ -9,16 +9,37 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withPluginRoot } from './lib/targets/text.mjs';
 import { runCli, optionalArg } from './lib/cli.mjs';
 import { findUProject, readJsonFile } from './lib/uproject.mjs';
 
 const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const STANDARDS = path.join(PLUGIN_ROOT, 'skills', 'unreal-standards');
-const ROOT_VAR = '$' + '{CLAUDE_PLUGIN_ROOT}';
-const RULE_PATHS = ['"**/*.{h,hpp,cpp,inl,cs}"', '"**/*.{uplugin,uproject}"'];
+const CPP = '**/*.{h,hpp,cpp,inl}';
+const DESCRIPTORS = '**/*.{uplugin,uproject}';
+const BUILD = ['**/*.Build.cs', '**/*.Target.cs', DESCRIPTORS];
+const COMMON = [CPP, '**/*.cs', DESCRIPTORS];
+const PYTHON = '**/Content/Python/**/*.py';
+
+// README links the complete library for work outside conventional feature folders.
+const RULE_PATHS = new Map([
+  ['security.md', [...COMMON, PYTHON]],
+  ['coding-standard.md', [CPP]],
+  ['plugin-structure.md', BUILD],
+  ['modularity.md', BUILD],
+  ['build-and-test.md', [...BUILD, '**/Tests/**/*', '**/*Test.cpp', '**/*Spec.cpp']],
+  ['platforms.md', [...BUILD, '**/{Windows,Mac,Linux}/**/*']],
+  ['editor-extensions.md', ['**/*Editor*/**/*', '**/*Editor*.{h,cpp}', '**/Slate/**/*']],
+  ['networking.md', ['**/{Net,Network,Networking,Replication}/**/*', '**/*{Server,Client}.Target.cs']],
+  ['online-services.md', ['**/{Online,OnlineServices}/**/*', '**/*Online*.Build.cs']],
+  ['backend-services.md', ['**/{Backend,BackendServices}/**/*']],
+  ['asset-naming.md', ['**/*.{uasset,umap}', '**/{Assets,Importers}/**/*']],
+  ['python.md', [PYTHON, '**/*Python*.{h,cpp,Build.cs}']],
+  ['ue6-readiness.md', [DESCRIPTORS, '**/*.Target.cs']],
+]);
 
 function frontmatter(name) {
-  const paths = name === 'python.md' ? [...RULE_PATHS, '"**/Content/Python/**/*.py"'] : RULE_PATHS;
+  const paths = (RULE_PATHS.get(name) ?? COMMON).map((glob) => JSON.stringify(glob));
   return `---\npaths:\n${paths.map((p) => `  - ${p}`).join('\n')}\n---\n\n`;
 }
 
@@ -26,12 +47,11 @@ const PLACEHOLDER_NOTE =
   '> `<ecu>` below means the ECU plugin folder. The `/ecu:*` skills run these scripts with the real path.\n\n';
 
 function toRule(text, name) {
-  const body = text
+  const body = withPluginRoot(text)
     .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n+/, '')
-    .replaceAll(`${ROOT_VAR}/skills/unreal-standards/references/`, './')
-    .replaceAll(`${ROOT_VAR}/skills/unreal-standards/SKILL.md`, './README.md')
-    .replaceAll(`\`${ROOT_VAR}/skills/unreal-mcp/SKILL.md\``, 'the `ecu:unreal-mcp` skill')
-    .replaceAll(ROOT_VAR, '<ecu>');
+    .replaceAll(`<ecu>/skills/unreal-standards/references/`, './')
+    .replaceAll(`<ecu>/skills/unreal-standards/SKILL.md`, './README.md')
+    .replaceAll(`\`<ecu>/skills/unreal-mcp/SKILL.md\``, 'the `ecu:unreal-mcp` skill');
   return frontmatter(name) + PLACEHOLDER_NOTE + body;
 }
 

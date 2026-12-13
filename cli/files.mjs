@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { antigravityFiles } from '../scripts/lib/targets/antigravity.mjs';
 import { portableFiles } from '../scripts/lib/targets/portable.mjs';
 import { codexBuild } from '../scripts/lib/targets/codex.mjs';
+import { claudeText } from '../scripts/lib/targets/text.mjs';
 import { CODEX_DIR } from '../scripts/lib/targets/common.mjs';
 import { isPortable, skillDir } from './targets.mjs';
 import { bundleDir, isBundle, nativeFiles, nativePaths } from './native.mjs';
@@ -134,8 +135,13 @@ export function payload(root, includeCli = false) {
 // Both managed marketplaces share one tree. Preserve the exact build from published archives,
 // but render a checkout from source without trusting or writing any local build products.
 export function* distribution(root, names) {
-  for (const name of names) yield [name, fs.readFileSync(safe(root, name))];
-  if (readJson(safe(root, 'package.json')).private) {
+  const checkout = readJson(safe(root, 'package.json')).private;
+  for (const name of names) {
+    const bytes = fs.readFileSync(safe(root, name));
+    const render = checkout && /^(skills|agents)\/.*\.md$/.test(name);
+    yield [name, render ? Buffer.from(claudeText(bytes.toString('utf8'))) : bytes];
+  }
+  if (checkout) {
     for (const { path, content } of codexBuild(root)) yield [path, Buffer.from(content)];
   }
 }

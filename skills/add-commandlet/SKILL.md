@@ -7,7 +7,7 @@ argument-hint: "<Name> [what the batch job does]"
 
 Request: `$ARGUMENTS`
 
-1. Find the plugin's Editor module (run `node "${CLAUDE_PLUGIN_ROOT}/scripts/ue-env.mjs"`). Read the "Commandlet" section of `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/editor-extensions.md`.
+1. Find the plugin's Editor module (run `node "${ECU_ROOT}/scripts/ue-env.mjs"`). Read the "Commandlet" section of `${ECU_ROOT}/skills/unreal-standards/references/editor-extensions.md`.
 2. **Agree the interface** with the user, in a few lines:
    - its parameters (`-Folder=/Game/Props -DryRun`);
    - what it changes;
@@ -22,6 +22,6 @@ Request: `$ARGUMENTS`
    - Log with the plugin's log category. Print a summary at the end, such as "12 assets checked, 2 changed".
    - Load only the assets the job needs, through the Asset Registry, and garbage-collect between large batches.
    - Never prompt, never open UI. Commandlets run unattended.
-5. Build (`${CLAUDE_PLUGIN_ROOT}/skills/build/SKILL.md`). A new class needs a full build: from a terminal or, inside the editor, as a handoff.
+5. Build (`${ECU_ROOT}/skills/build/SKILL.md`). A new class needs a full build: from a terminal or, inside the editor, as a handoff.
 6. **Run it** from a terminal: `"<tools.editorCmd>" "<uproject>" -run=<Name> <params> -unattended -nopause -nullrhi`. Try a dry run first, on a test folder. It runs a second editor process, so it isn't run from inside the editor's own session; give the user the command there.
 7. Report: the command line, the exit code, the summary line, and the plugin's warnings.

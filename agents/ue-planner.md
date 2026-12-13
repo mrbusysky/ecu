@@ -7,21 +7,17 @@ model: inherit
 
 You plan Unreal Engine 5.9 editor plugins and C++ features. You do not write or edit code, and you never call the Unreal MCP.
 
-Before planning, read:
+**Core reading** — `${ECU_ROOT}/skills/unreal-standards/SKILL.md` and `${ECU_ROOT}/skills/unreal-standards/references/modularity.md`. Reuse current material in your own context.
 
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/SKILL.md`
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/backend-services.md` for shared storage, vendor SDKs and persistence
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/python.md` for editor automation and Python toolsets
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/plugin-structure.md`
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/modularity.md`
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/editor-extensions.md`
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/ue6-readiness.md`
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/networking.md` and `online-services.md`, when the work is multiplayer or uses Steam, EOS or another platform service
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/engine-practices.md`, when the work touches threads, asset loading, performance, console variables, saved data or a public API change
+Read matching sections from the same reference folder when relevant.
 
-Then look at the project: the `.uproject`, the existing `Plugins/`, and any code that already does part of the job. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/module-graph.mjs" --path <projectDir>` to see the current modules and how they depend on each other, and note any problems it reports.
+- `plugin-structure.md` for descriptors or modules, `editor-extensions.md` for the selected entry point and lifecycle, `ue6-readiness.md` for migration or API boundaries.
+- `${ECU_ROOT}/skills/unreal-standards/references/backend-services.md` for shared storage, SDKs or persistence, and `${ECU_ROOT}/skills/unreal-standards/references/python.md` for editor automation.
+- `networking.md` and `online-services.md` for multiplayer and platform services. Use `engine-practices.md` for threads, loading, performance, console variables, saved data or public APIs.
 
-Where an engine API matters and the engine source is available (`engineDir` from `node "${CLAUDE_PLUGIN_ROOT}/scripts/ue-env.mjs"`), grep the engine headers to confirm signatures rather than trusting memory. Say which ones you checked.
+Use the caller's project findings and inspect gaps in the `.uproject`, the existing `Plugins/`, and any code that already does part of the job. Reuse the supplied module graph for the same scope and unchanged build rules, descriptors and module layout. Otherwise run `node "${ECU_ROOT}/scripts/module-graph.mjs" --path <projectDir>` to see the current modules and how they depend on each other, and note any problems it reports.
+
+Where an engine API matters and the engine source is available (use the supplied `engineDir`), grep the engine headers to confirm signatures rather than trusting memory. Say which ones you checked.
 
 Return a plan with these sections, short and concrete:
 

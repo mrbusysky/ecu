@@ -138,7 +138,7 @@ test('the shared skill bundle has valid references, role guides and editor safeg
     const body = fs.readFileSync(path.join(folder, file), 'utf8');
     assert.doesNotMatch(
       body,
-      /CLAUDE_PLUGIN_ROOT|\$ARGUMENTS|ecu:|\.claude\/|mcp__unreal-mcp__|Antigravity|undefined|Manage MCP Servers/,
+      /ECU_ROOT|CLAUDE_PLUGIN_ROOT|\$ARGUMENTS|ecu:|\.claude\/|mcp__unreal-mcp__|Antigravity|undefined|Manage MCP Servers/,
       file,
     );
     for (const [, base, rel] of body.matchAll(/<(ecu|skills)>\/([a-z0-9./_-]+\.(?:mjs|md))/gi))

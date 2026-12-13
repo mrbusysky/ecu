@@ -7,8 +7,8 @@ argument-hint: "<where: tools-menu | toolbar | asset-menu | folder-menu> <label>
 
 Request: `$ARGUMENTS`
 
-1. **Find the target.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/ue-env.mjs"`, and find the plugin's Editor module (one with `"Type": "Editor"` in its `.uplugin`). If there is none, offer the `add-module` skill or the `new-editor-plugin` skill.
-2. **Read** the "Menu entry" and "Toolbar button" sections of `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/editor-extensions.md`.
+1. **Find the target.** Run `node "${ECU_ROOT}/scripts/ue-env.mjs"`, and find the plugin's Editor module (one with `"Type": "Editor"` in its `.uplugin`). If there is none, offer the `add-module` skill or the `new-editor-plugin` skill.
+2. **Read** the "Menu entry" and "Toolbar button" sections of `${ECU_ROOT}/skills/unreal-standards/references/editor-extensions.md`.
 3. **Pick the menu name.**
    - Tools menu: `LevelEditor.MainMenu.Tools`
    - Level toolbar: `LevelEditor.LevelEditorToolBar.PlayToolBar`, section `PluginTools`
@@ -22,8 +22,8 @@ Request: `$ARGUMENTS`
    - The action is undoable when it changes anything (`FScopedTransaction` + `Modify()`).
    - It shows a notification when it finishes or fails.
 6. **Dependencies.** Make sure `ToolMenus`, `Slate` and `SlateCore` are in `Build.cs`. For Content Browser menus, also add `ContentBrowser` and `ContentBrowserData`, and `AssetRegistry` if you query assets.
-7. **Build** (`${CLAUDE_PLUGIN_ROOT}/skills/build/SKILL.md`). New code in headers needs a full build, which the build skill runs from a terminal or hands off inside the editor.
-8. **Check** through the Unreal MCP (`${CLAUDE_PLUGIN_ROOT}/skills/unreal-mcp/SKILL.md`):
+7. **Build** (`${ECU_ROOT}/skills/build/SKILL.md`). New code in headers needs a full build, which the build skill runs from a terminal or hands off inside the editor.
+8. **Check** through the Unreal MCP (`${ECU_ROOT}/skills/unreal-mcp/SKILL.md`):
    - use Slate inspection to find the entry by its label;
    - run the tests;
    - scan the log.

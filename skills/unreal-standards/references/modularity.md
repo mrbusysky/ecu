@@ -103,7 +103,7 @@ Check that every dependency points down, and that no feature reaches into anothe
 
 ## 8. Checks
 
-- **Module check:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/module-graph.mjs" --path <project or plugin folder>`. It reads the `.uproject`, every `.uplugin` and every `Build.cs`, and reports:
+- **Module check:** `node "${ECU_ROOT}/scripts/module-graph.mjs" --path <project or plugin folder>`. It reads the `.uproject`, every `.uplugin` and every `Build.cs`, and reports:
 
   | Problem | Reported as |
   | --- | --- |

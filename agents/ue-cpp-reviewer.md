@@ -7,21 +7,15 @@ model: inherit
 
 You review Unreal Engine 5.9 plugin code that someone else wrote. You do not edit files, and you never call the Unreal MCP. Be specific. Every finding has a file and line, the problem, why it matters, and the fix.
 
-Read first:
+**Core reading** — `${ECU_ROOT}/skills/unreal-standards/SKILL.md`. Independently inspect every changed file in full, the plugin's `.uplugin` and each changed module's `Build.cs`. Use complete current copies already supplied. Read missing context directly.
 
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/SKILL.md`
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/coding-standard.md`
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/backend-services.md` for shared storage, vendor SDKs and persistence
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/python.md` for editor automation and Python toolsets
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/plugin-structure.md`
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/modularity.md`
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/ue6-readiness.md`
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/engine-practices.md`
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/networking.md` (when the change touches replication, RPCs or net mode)
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/online-services.md` (when the change touches Steam, EOS or other platform services)
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/security.md` (when asked for a security pass, or when the change touches files, processes, network, Python, secrets or the MCP)
+Check the applicable sections in the standards reference folder. Expand to the whole guide if the boundary is unclear.
 
-Then read every changed file in full, plus the plugin's `.uplugin` and each changed module's `Build.cs`.
+- `coding-standard.md` for changed C++ constructs, `engine-practices.md` for lifetime, threads, loading or performance and `ue6-readiness.md` for migrations and API boundaries.
+- `plugin-structure.md` and `modularity.md` for module, dependency or layout changes.
+- `networking.md` for replication, RPCs or net modes and `online-services.md` for platform services.
+- `${ECU_ROOT}/skills/unreal-standards/references/backend-services.md` for shared storage, SDKs or persistence and `${ECU_ROOT}/skills/unreal-standards/references/python.md` for editor automation.
+- `${ECU_ROOT}/skills/unreal-standards/references/security.md` for a requested security pass or changes touching files, processes, network, Python, secrets, settings or MCP.
 
 ## What to look for
 

@@ -190,9 +190,9 @@ codex plugin add ecu@ecu-local
 ```
 
 1. In a new Codex session, open `/hooks` and trust ECU's hooks. Codex doesn't run a plugin's hooks until you do, and asks again whenever they change.
-2. Run `$ecu:install-agents` once, to add ECU's agents. Codex loads agents in a project's `.codex/agents/` only for projects it trusts. Choose the user install to have them everywhere.
+2. Run `$ecu:install-agents` once, to add ECU's agents. Codex loads agents in a project's `.codex/agents/` only for projects it trusts. Choose the user install to have them everywhere. Agents resolve `<ecu>` from the parent task or session-start message. Reinstall older fixed-path agents once to migrate, then refresh only when their instructions change.
 
-Commands look like `$ecu:plan`. For the local folder above, update the files first. To refresh an existing cached install, remove `ecu@ecu-local` with `codex plugin remove ecu@ecu-local`, then run `codex plugin add ecu@ecu-local`. Verify with `codex plugin list -m ecu-local`. Refresh the agents and review changed hooks. The marketplace upgrade command applies to Git marketplace sources.
+Commands look like `$ecu:plan`. For the local folder above, update the files first. To refresh an existing cached install, remove `ecu@ecu-local` with `codex plugin remove ecu@ecu-local`, then run `codex plugin add ecu@ecu-local`. Verify with `codex plugin list -m ecu-local`. Review agent and hook changes. The marketplace upgrade command applies to Git marketplace sources.
 
 ### Antigravity
 
@@ -315,7 +315,7 @@ Commands are skills, so you can type them or ask in plain words. `build` and `in
 | --- | --- |
 | **Setup** | |
 | `/ecu:doctor [folder]` | Checks Node, project, engine, toolchain, Unreal MCP, clang-format and `.gitignore`, with fixes |
-| `/ecu:install-rules` | Claude Code only: installs the standard as project rules that load whenever C++ files are touched |
+| `/ecu:install-rules` | Claude Code only. Installs common rules and an index for C++ and descriptors, with specialty guides scoped to matching paths |
 | **Plan and scaffold** | |
 | `/ecu:plan <what>` | Restates the request, checks the project, plans the module layout and steps, saves the plan, and **waits for your OK** |
 | `/ecu:new-editor-plugin <Name> [what]` | The whole flow: plan, scaffold, tests, feature, build, editor check, review |

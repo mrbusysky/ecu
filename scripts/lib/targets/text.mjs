@@ -1,12 +1,23 @@
 /**
- * Turns ECU's Claude Code text (skills, agents, references) into text for Codex or Antigravity:
+ * Turns ECU's shared text (skills, agents, references) into text for Codex or Antigravity:
  * plugin paths become `<ecu>`, `/ecu:x` commands and `ecu:x` agents get each tool's names, skill
  * folders get the `ecu-` prefix, and Claude-only wording is replaced (see overrides.mjs).
  */
 import { overridesFor } from './overrides.mjs';
 
 export const TOOL_NAMES = Object.freeze({ codex: 'Codex', antigravity: 'Antigravity', portable: 'your client' });
-const ROOT_VAR = '$' + '{CLAUDE_PLUGIN_ROOT}';
+const SHARED_ROOT = '${ECU_ROOT}';
+const CLAUDE_ROOT = '${CLAUDE_PLUGIN_ROOT}';
+
+// The archive contains a runnable Claude plugin and is also input to the other adapters.
+export function claudeText(text) {
+  return text.replaceAll(SHARED_ROOT, CLAUDE_ROOT);
+}
+
+export function withPluginRoot(text) {
+  return text.replaceAll(SHARED_ROOT, '<ecu>').replaceAll(CLAUDE_ROOT, '<ecu>');
+}
+
 /** Plain words YAML 1.1 reads as booleans or null, so they must be quoted. */
 const YAML_KEYWORDS = /^(?:y|n|yes|no|on|off|true|false|null|~)$/i;
 
@@ -87,8 +98,7 @@ function applyOverrides(text, harness, file) {
 export function convertText(text, { harness, file, skills }) {
   const tool = TOOL_NAMES[harness];
   const names = [...skills].sort((a, b) => b.length - a.length).join('|');
-  const converted = applyOverrides(text, harness, file)
-    .replaceAll(ROOT_VAR, '<ecu>')
+  const converted = withPluginRoot(applyOverrides(text, harness, file))
     .replace(/`\$ARGUMENTS`/g, 'the text given after the skill name')
     .replace(/"\$ARGUMENTS"/g, '"<folder>"')
     .replace(new RegExp(`skills/(${names})/`, 'g'), (_, name) => `${skillPathFor(harness, name)}/`)
