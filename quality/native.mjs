@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { parse } from 'yaml';
 import { inventory } from './validate.mjs';
 import { findOnPath } from '../scripts/lib/which.mjs';
+import { windowsPowerShell } from '../scripts/lib/editor-host.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const pins = JSON.parse(fs.readFileSync(new URL('tools.json', import.meta.url), 'utf8'));
@@ -22,14 +22,23 @@ function tool(name) {
   throw new Error('Missing ' + name + '. Run pnpm run tools:setup.');
 }
 
+function analyzerHost() {
+  const pwsh = findOnPath('pwsh');
+  if (pwsh) return pwsh;
+  // The pinned PSScriptAnalyzer also supports Windows PowerShell 5.1.
+  if (process.platform === 'win32' && fs.existsSync(windowsPowerShell())) return windowsPowerShell();
+  throw new Error('Install PowerShell 7 (pwsh) and add it to PATH to run lint:powershell.');
+}
+
 function run(exe, args) {
-  if (!exe) throw new Error('PowerShell 7 (pwsh) is required.');
   const result = spawnSync(exe, args, { cwd: root, stdio: 'inherit', windowsHide: true });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(path.basename(exe) + ' failed');
 }
 
-function workflows() {
+async function workflows() {
+  // The Windows lifecycle runner needs only Node and the pinned analyzer.
+  const { parse } = await import('yaml');
   const files = [...inventory()].filter((f) => /\.ya?ml$/.test(f));
   for (const file of files) {
     // The two-document pnpm lockfile has a dedicated validator in quality/lockfile.ts.
@@ -48,7 +57,7 @@ switch (process.argv[2]) {
     run(tool('shfmt'), ['-i', '2', '-d', 'install.sh']);
     break;
   case 'powershell':
-    run(findOnPath('pwsh'), [
+    run(analyzerHost(), [
       '-NoProfile',
       '-NonInteractive',
       '-File',
@@ -57,7 +66,7 @@ switch (process.argv[2]) {
     ]);
     break;
   case 'workflows':
-    workflows();
+    await workflows();
     break;
   default:
     throw new Error('Expected shell, powershell or workflows');

@@ -36,13 +36,14 @@ jobs:
         run: node release/metadata.mjs
       - name: Run the tests
         run: node --test
-      - name: Check generated Codex and Antigravity files
+      - name: Check client discovery files and the local Codex build
         if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         run: |
           node scripts/build-targets.mjs
-          targets=(.antigravity-plugin hooks.json assets/icon.png .codex-plugin .agents .codex-build hooks/codex-hooks.json)
-          git diff --exit-code -- "${targets[@]}"
-          test -z "$(git ls-files --others --exclude-standard -- "${targets[@]}")"
+          test -f .codex-build/skills/doctor/SKILL.md
+          test -z "$(git ls-files -- .codex-build)"
+          git diff --exit-code
+          test -z "$(git ls-files --others --exclude-standard)"
 
   release-plan:
     if: github.event_name == 'push' && github.ref == 'refs/heads/dev'

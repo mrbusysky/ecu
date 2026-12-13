@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Plan, build, test and review Unreal Engine 5.9 C++ with your coding agent.</strong><br />
-  For Claude Code, Codex and Antigravity, in a terminal or inside the editor's Unreal Assistant panel.
+  Plugins for Claude Code, Codex and Antigravity, plus portable Unreal skills.
 </p>
 
 <p align="center">
@@ -25,7 +25,7 @@
 
 ## Quick start
 
-With Node.js 22 or later and npm, run the installer and choose Claude Code, Codex, Antigravity or `all`.
+With Node.js 22 or later and npm, run the installer and choose your clients.
 
 ```sh
 npx @mrbusysky/ecu@latest setup
@@ -33,9 +33,11 @@ npx @mrbusysky/ecu@latest setup
 
 [Installation options](#install) · [npm package](https://www.npmjs.com/package/@mrbusysky/ecu) · [GitHub releases](https://github.com/mrbusysky/ecu/releases/latest) · [Try a command](#start-here) · [See what changed](https://github.com/mrbusysky/ecu/blob/main/CHANGELOG.md)
 
+**Adding another client?** Use `install --target` to keep your existing selection. [Find your client ID](docs/installation.md#portable-skills).
+
 ## What is ECU?
 
-ECU gives Claude Code, Codex and Antigravity a common workflow for Unreal C++. For example, ask for an editor tab and ECU guides the agent through planning the module, writing a test, building the tab and checking it in the editor.
+ECU guides coding agents through Unreal C++ tasks, from planning a module to testing it in the editor.
 
 - **Plan before editing.** Review the proposed files, module boundaries and tests before work starts.
 - **Build for Unreal.** Skills cover Epic's C++ conventions, module dependencies, CoreRedirects and automation tests. Gameplay stays in C++. Python is for editor tasks.
@@ -83,7 +85,7 @@ With **Node.js 22 or later and npm**, run the [ECU installer](https://www.npmjs.
 npx @mrbusysky/ecu@latest setup
 ```
 
-Choose Claude Code, Codex, Antigravity or `all`. Review the plan before applying it. If you skip automatic registration, run the client commands the installer prints. Restart your clients and [check the installation](#check-it).
+Choose clients by ID. Review the plan before applying it. If you skip automatic plugin registration, run the client commands the installer prints. Restart your clients and [check the installation](#check-it).
 
 Already using a managed installation? [Preview an update](docs/installation.md#update-a-managed-installation) to keep your current client selection. See the [npm guide](docs/installation.md#install-from-npm) for a dry run or a specific version.
 
@@ -104,7 +106,7 @@ Use one method per client. The managed installer and manual checkout use differe
 > [!WARNING]
 > **Keep the CLI that Unreal Assistant launches up to date.** In UE 5.9, an outdated command-line client can prevent new models from appearing in the model picker. Check which client is selected under **Edit > Editor Preferences > Unreal Assistant**, update that installation of Claude Code, Codex or Antigravity, then start a new Assistant session.
 
-- **Client** — [Claude Code](https://docs.claude.com/en/docs/claude-code/overview), [Codex](https://developers.openai.com/codex) or [Antigravity](https://antigravity.google).
+- **Client** — [Claude Code](https://docs.claude.com/en/docs/claude-code/overview), [Codex](https://developers.openai.com/codex), [Antigravity](https://antigravity.google) or a [portable skill client](docs/installation.md#portable-skills).
 - **Node.js** — The checkout declares 18.17 as the minimum for its hooks and scripts. CI tests Node 22 and 24. Use Node 24 for development.
 - **Project** — ECU targets Unreal Engine 5.9. For C++ builds, install the matching toolchain for Windows, macOS or Linux. You can preview installation without opening Unreal.
 - **Editor integration** — Enable **Unreal MCP** and **All Toolsets** under **Edit > Plugins** for the editor workflows.
@@ -125,6 +127,38 @@ node cli/ecu.mjs setup
 The preview writes no client files. In the wizard, select only the clients you want to manage. Review the proposed changes before confirming. If you skip registration, follow the printed client commands for `ecu-managed`. Restart the client, review any hook prompts and [check the installation](#check-it).
 
 For updates, use the [installation guide](docs/installation.md#update-a-managed-installation). Automatic update checks default to off. For recovery, see [troubleshooting](docs/troubleshooting.md).
+
+### Install from a GitHub release
+
+<details>
+<summary>Verify and preview the downloaded archive</summary>
+
+Download `ecu-0.2.2.tgz` and `SHA256SUMS` from [v0.2.2](https://github.com/mrbusysky/ecu/releases/tag/v0.2.2). Open the download folder and [verify the checksum](docs/installation.md#install-from-a-github-release) before running either installer.
+
+On Windows, compare the hash with the matching entry in `SHA256SUMS`.
+
+```powershell
+Get-FileHash .\ecu-0.2.2.tgz -Algorithm SHA256
+Get-Content .\SHA256SUMS
+```
+
+Choose one preview. Replace `all` with your client IDs. **Setup replaces your current selection.** To add clients, use `install` instead.
+
+```sh
+npx --yes --offline --ignore-scripts --package=./ecu-0.2.2.tgz -- ecu setup --target all --offline --dry-run
+```
+
+```sh
+pnpm dlx ./ecu-0.2.2.tgz setup --target all --offline --dry-run
+```
+
+Review the changes, repeat without `--dry-run`, then follow the printed client registration steps. Check that `problems` is empty.
+
+```sh
+npx --yes --offline --ignore-scripts --package=./ecu-0.2.2.tgz -- ecu status --offline
+```
+
+</details>
 
 ### Manual checkout
 
@@ -147,7 +181,10 @@ For one session, use `claude --plugin-dir C:\ecu`. Check discovery with `claude 
 
 ### Codex
 
+For direct registration from Git, build the skills and agents after cloning and after each pull. Managed installs and release packages handle this automatically.
+
 ```text
+node C:\ecu\scripts\build-targets.mjs
 codex plugin marketplace add C:\ecu
 codex plugin add ecu@ecu-local
 ```
@@ -166,6 +203,18 @@ node C:\ecu\scripts\install-antigravity.mjs --dry-run
 ```
 
 Back up local edits because the installer replaces an existing ECU plugin folder. After checking the preview, rerun the command without `--dry-run`. It converts ECU and writes it to `~/.gemini/config/plugins/ecu` (`%USERPROFILE%\.gemini\config\plugins\ecu` on Windows), the global plugin location. Check it with `agy plugin validate` on that folder. Commands look like `/ecu-plan`. To update, pull or replace `C:\ecu` and run the installer again.
+
+### Portable skills
+
+Find your [client folder](https://github.com/mrbusysky/ecu/blob/main/docs/client-folders.md) and [target ID](docs/installation.md#portable-skills). Each checkout skill helps you preview setup. The installer builds the full library.
+
+```sh
+node cli/ecu.mjs install --target kimi,cursor,grok,opencode --offline --dry-run
+```
+
+Remove `--dry-run` to install. Restart the client and ask it to run `ecu-doctor`. For one project, add `--project "/path/to/project"` to each command.
+
+**Optional [native hooks and plugins](docs/installation.md#native-hooks-and-plugins)** run code in trusted projects. Preview with `install --target cursor,opencode --project . --native --dry-run`. Existing skills-only installs stay that way on update.
 
 ### Connect the Unreal MCP
 
@@ -421,7 +470,7 @@ The commands call these, and you can run them yourself. Each one prints JSON, an
 | `reflected-symbols.mjs` | Lists reflected symbols, and why each may be used outside C++ |
 | `core-redirect.mjs` | Prints the CoreRedirect line for a renamed class, struct, enum, property or function |
 | `install-rules.mjs`, `install-codex-agents.mjs`, `install-antigravity.mjs` | The installers |
-| `build-targets.mjs` | Regenerates the Codex files and Antigravity metadata, hooks and icon |
+| `build-targets.mjs` | Refreshes client discovery files, the local Codex build and Antigravity metadata, hooks and icon |
 
 ```text
 node C:\ecu\scripts\ue-env.mjs --project "C:\Users\me\Documents\Unreal Projects\MyGame"
@@ -491,7 +540,7 @@ Review the requested action in the panel. Approve only the specific action you i
 
 **Which systems does it support?** CI is configured for Windows, macOS and Linux. See the [compatibility matrix](COMPATIBILITY.md) for actual checks. Verify Live Coding availability in the target editor.
 
-**Cursor or other tools?** Not yet. The panel can run Cursor and OpenCode, but ECU doesn't ship a version for them.
+**Which Grok Build target should I choose?** Use `cursor` for the editor and legacy Cursor agent, `grok` for the terminal, or `cursor,grok` for both. [Skill paths differ](https://docs.grok.com/build/agents-window/skills). A skill install alone does not add a client to Unreal Assistant.
 
 **Is ECU made by Epic Games or Anthropic?** No, it's an independent project. Unreal® and Unreal Engine® are trademarks of Epic Games, Inc.
 

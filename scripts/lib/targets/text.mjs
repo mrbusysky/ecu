@@ -5,7 +5,7 @@
  */
 import { overridesFor } from './overrides.mjs';
 
-export const TOOL_NAMES = Object.freeze({ codex: 'Codex', antigravity: 'Antigravity' });
+export const TOOL_NAMES = Object.freeze({ codex: 'Codex', antigravity: 'Antigravity', portable: 'your client' });
 const ROOT_VAR = '$' + '{CLAUDE_PLUGIN_ROOT}';
 /** Plain words YAML 1.1 reads as booleans or null, so they must be quoted. */
 const YAML_KEYWORDS = /^(?:y|n|yes|no|on|off|true|false|null|~)$/i;
@@ -33,7 +33,9 @@ function yamlValue(value) {
 
 /** Markdown with `data` as frontmatter, in key order. */
 export function withFrontmatter(data, body) {
-  const lines = Object.entries(data).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}: ${yamlValue(v)}`);
+  const lines = Object.entries(data)
+    .filter(([, v]) => v !== undefined)
+    .map(([k, v]) => `${k}: ${yamlValue(v)}`);
   return `---\n${lines.join('\n')}\n---\n\n${body.replace(/^\n+/, '')}`;
 }
 
@@ -49,16 +51,18 @@ export function skillDirFor(harness, name) {
 /** Where ECU skill `name` lives, relative to the ECU folder, in each tool's build. */
 export const CODEX_DIR = '.codex-build';
 export function skillPathFor(harness, name) {
-  return harness === 'codex' ? `${CODEX_DIR}/skills/${name}` : `skills/ecu-${name}`;
+  const prefix = harness === 'codex' ? CODEX_DIR + '/' : '';
+  return prefix + 'skills/' + skillDirFor(harness, name);
 }
 
 /** How the text refers to ECU skill `name`: `ecu:plan` in Codex, `ecu-plan` in Antigravity. */
 export function skillRefFor(harness, name) {
-  return harness === 'codex' ? `ecu:${name}` : `ecu-${name}`;
+  return harness === 'codex' ? `ecu:${name}` : skillDirFor(harness, name);
 }
 
 /** How a user runs ECU skill `name`: `$ecu:plan` in Codex, `/ecu-plan` in Antigravity. */
 export function commandFor(harness, name) {
+  if (harness === 'portable') return skillRefFor(harness, name);
   return `${harness === 'codex' ? '$' : '/'}${skillRefFor(harness, name)}`;
 }
 
@@ -83,19 +87,26 @@ function applyOverrides(text, harness, file) {
 export function convertText(text, { harness, file, skills }) {
   const tool = TOOL_NAMES[harness];
   const names = [...skills].sort((a, b) => b.length - a.length).join('|');
-  return applyOverrides(text, harness, file)
+  const converted = applyOverrides(text, harness, file)
     .replaceAll(ROOT_VAR, '<ecu>')
     .replace(/`\$ARGUMENTS`/g, 'the text given after the skill name')
     .replace(/"\$ARGUMENTS"/g, '"<folder>"')
     .replace(new RegExp(`skills/(${names})/`, 'g'), (_, name) => `${skillPathFor(harness, name)}/`)
     .replace(new RegExp(`/ecu:(${names})\\b`, 'g'), (_, name) => commandFor(harness, name))
     .replace(/\becu:(ue-[a-z-]+)/g, (_, name) => agentFor(harness, name))
-    .replace(new RegExp(`((?:\`(?:${names})\`(?:, | and | or ))*\`(?:${names})\`) skills?\\b`, 'g'),
-      (match) => match.replace(new RegExp(`\`(${names})\``, 'g'), (_, name) => `\`${skillRefFor(harness, name)}\``))
-    .replace(new RegExp(`\\bthe (${names}) skill\\b`, 'g'), (_, name) => `the \`${skillRefFor(harness, name)}\` skill`)
+    .replace(new RegExp(`((?:\`(?:${names})\`(?:, | and | or ))*\`(?:${names})\`) skills?\\b`, 'g'), (match) =>
+      match.replace(new RegExp(`\`(${names})\``, 'g'), (_, name) => `\`${skillRefFor(harness, name)}\``),
+    )
+    .replace(
+      new RegExp(`\\bthe (${names}) skill\\b`, 'g'),
+      (_, name) => `the \`${skillRefFor(harness, name)}\` skill`,
+    )
     .replace(/\.claude\/plans\//g, '.agents/plans/')
     .replace(/\bClaude Code\b/g, tool)
     .replace(/\bClaude\b/g, tool)
-    .replace(/`mcp__unreal-mcp__(\w+)`/g, (match, name) => (harness === 'antigravity' ? `the Unreal MCP \`${name}\` tool` : match))
+    .replace(/`mcp__unreal-mcp__(\w+)`/g, (match, name) =>
+      harness === 'antigravity' ? `the Unreal MCP \`${name}\` tool` : match,
+    )
     .replace(/`mcp__unreal-mcp__(?:\.\.\.)?`/g, (match) => (harness === 'antigravity' ? 'Unreal MCP' : match));
+  return harness === 'portable' ? converted.replaceAll('<ecu>/skills/', '<skills>/') : converted;
 }

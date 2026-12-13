@@ -1,0 +1,5 @@
+{
+  "name": "ecu-checkout",
+  "description": "ECU project setup for CodeBuddy",
+  "skills": "./skills/"
+}

@@ -1,8 +1,22 @@
 /** The short README inside the Antigravity plugin folder. */
 import { commandFor } from './text.mjs';
 
-const COMMANDS = ['doctor', 'plan', 'new-editor-plugin', 'add-module', 'build', 'test', 'review', 'fix-bug', 'refactor',
-  'add-backend-service', 'editor-script', 'fix-crash', 'profile', 'upgrade-engine'];
+const COMMANDS = [
+  'doctor',
+  'plan',
+  'new-editor-plugin',
+  'add-module',
+  'build',
+  'test',
+  'review',
+  'fix-bug',
+  'refactor',
+  'add-backend-service',
+  'editor-script',
+  'fix-crash',
+  'profile',
+  'upgrade-engine',
+];
 
 function commandList(harness) {
   return COMMANDS.map((name) => `\`${commandFor(harness, name)}\``).join(', ');
@@ -13,7 +27,7 @@ const SHARED = [
   '',
   'ECU helps an AI agent build Unreal Engine 5.9 editor plugins and C++ the way Epic writes them: plan first, tests first, build, check in the running editor through the Unreal MCP, then an independent review. Gameplay stays in C++. Python is available for editor-only automation.',
   '',
-  'The full documentation is in the ECU repository\'s main README.',
+  "The full documentation is in the ECU repository's main README.",
   '',
 ];
 
@@ -24,7 +38,7 @@ export function antigravityReadme(version) {
     ...SHARED,
     '## Install and update',
     '',
-    'This folder is made by ECU\'s installer. To install or update, run it from the ECU folder, then start a new session:',
+    "This folder is made by ECU's installer. To install or update, run it from the ECU folder, then start a new session:",
     '',
     '```powershell',
     'node C:\\ecu\\scripts\\install-antigravity.mjs',

@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { problems, registryErrors, skillErrors, validateRepository } from '../quality/validate.mjs';
 import { payload } from '../cli/files.mjs';
 import { releaseManifest } from '../release/pack.mjs';
+import { markdownInputs } from '../quality/markdown.mjs';
+import { checkoutFiles } from '../scripts/lib/targets/checkout.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
@@ -52,6 +54,30 @@ test('command inventory rejects duplicate, missing and unexpected commands for e
   assert.deepEqual(registryErrors(expected, ['two', 'one']), []);
   for (const actual of [['one'], ['one', 'two', 'two'], ['one', 'two', 'three']])
     assert.ok(registryErrors(expected, actual).length);
+});
+
+test('quality gates cover discovery markdown', () => {
+  const scripts = JSON.parse(read('package.json')).scripts;
+  assert.match(scripts['lint:markdown'], /quality\/markdown\.mjs/);
+  const inputs = markdownInputs();
+  for (const { path } of checkoutFiles()) {
+    if (!path.endsWith('.md')) continue;
+    const folder = path.split('/')[0];
+    assert.ok(inputs.includes(path) || inputs.includes(folder + '/**/*.md'), path);
+  }
+});
+
+test('PowerShell lint reuses the Linux quality and Windows lifecycle jobs', () => {
+  const quality = read('.github/workflows/quality.yml');
+  const lifecycle = read('.github/workflows/package.yml').split('  lifecycle:')[1];
+  assert.doesNotMatch(quality, /windows-powershell:|windows-latest/);
+  assert.match(quality, /pnpm run lint\b/);
+  assert.match(JSON.parse(read('package.json')).scripts.lint, /lint:powershell/);
+  assert.match(lifecycle, /windows-latest/);
+  assert.match(lifecycle, /if: runner.os == 'Windows'\s+shell: powershell/);
+  assert.match(lifecycle, /node quality\/setup\.mjs PSScriptAnalyzer/);
+  assert.match(lifecycle, /\$env:Path = [^\n]+[\s\S]*quality\/native\.mjs powershell/);
+  assert.doesNotMatch(lifecycle, /pnpm install|pnpm run tools:setup/);
 });
 
 test('development tools are excluded from the public installer', () => {
