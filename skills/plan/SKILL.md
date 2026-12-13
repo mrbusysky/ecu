@@ -7,17 +7,17 @@ argument-hint: "<what to build or change>"
 
 Request: `$ARGUMENTS`
 
-Choose the workflow for each part of the request. Use `/ecu:add-backend-service` for durable shared state, `/ecu:editor-script` for a one-time editor batch, `/ecu:fix-crash` for crash evidence, `/ecu:profile` for measurements and `/ecu:upgrade-engine` for a version assessment. During planning only read their instructions. Keep the existing approval step.
+Choose the workflow for each part of the request. Use `/ecu:add-backend-service` for durable shared state, `/ecu:editor-script` for a one-time editor batch, `/ecu:fix-crash` for crash evidence, `/ecu:profile` for measurements and `/ecu:upgrade-engine` for a version assessment. Read only the relevant instructions for the selected workflow. Keep the existing approval step.
 
 **Do not edit, create or delete any project file until the user approves the plan.** Reading files and running read-only commands is fine. The one exception is saving the plan itself to `.claude/plans/` (step 5).
 
 1. **Restate** the request in two or three sentences, in the user's terms. If something that changes the design is unclear, ask now. Ask a few short questions, not a list of twenty.
 2. **Look at the project:**
-   - Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/ue-env.mjs"`.
+   - Reuse the current project facts. If incomplete or the project, engine, configuration or session host changed, run `node "${ECU_ROOT}/scripts/ue-env.mjs"`.
    - Read the code the change touches.
-   - Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/module-graph.mjs" --path <projectDir>` to see the modules and how they depend on each other.
-   - For anything that renames, moves or deletes reflected code, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/reflected-symbols.mjs" --path <folder>`. That shows what assets, config, console commands or Blueprints may depend on it.
-3. **Plan** with the `ecu:ue-planner` agent. Give it the request, the `ue-env` output and what you found. For a small change, write the plan yourself, using the same headings.
+   - Reuse the project graph if its scope, descriptors, build rules and module layout are unchanged. Otherwise run `node "${ECU_ROOT}/scripts/module-graph.mjs" --path <projectDir>` to see the modules and how they depend on each other.
+   - For anything that renames, moves or deletes reflected code, run `node "${ECU_ROOT}/scripts/reflected-symbols.mjs" --path <folder>`. That shows what assets, config, console commands or Blueprints may depend on it.
+3. **Plan** with the `ecu:ue-planner` agent. Pass the goal, relevant `ue-env` fields, graph scope, dependencies and findings once. For a small change, write the plan yourself, using the same headings.
 4. **Show the plan:**
    - goal;
    - files to add or change, by feature folder;
@@ -30,6 +30,7 @@ Choose the workflow for each part of the request. Use `/ecu:add-backend-service`
 
    Keep it to one screen where possible.
 5. **Save it** to `<projectDir>/.claude/plans/<yyyy-mm-dd>-<short-name>.md`, so a later session can pick it up.
-6. **Stop and ask:** "Go ahead with this plan?" Wait for the answer.
+6. When nested in another workflow, return the plan to the caller for approval and execution. Skip the remaining steps here.
+7. For a plan-only request, stop here. Otherwise **ask for approval** and wait for the answer.
    - If the user wants changes, revise the plan and ask again.
-   - Once they approve, follow the steps: tests first (`ecu:ue-test-writer`), then code, `build`, `test` and `review`. Tick each step off in the saved plan as you go.
+   - Once implementation is approved, follow the steps: tests first (`ecu:ue-test-writer`), then code, `build`, `test` and `review`. Tick each step off in the saved plan as you go.

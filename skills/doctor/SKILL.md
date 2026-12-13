@@ -8,11 +8,11 @@ argument-hint: "[project folder]"
 Check each item, then report a table: **Check · Result · Fix**. Use ✅, ⚠️ or ❌ for the result. Don't change anything; this only reports.
 
 1. **Node**: run `node --version`. Version 18.17 or later is needed for ECU's scripts and hooks.
-2. **Project and engine**: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/ue-env.mjs"`, adding `--project "$ARGUMENTS"` if a folder was given.
+2. **Project and engine**: run `node "${ECU_ROOT}/scripts/ue-env.mjs"`, adding `--project "$ARGUMENTS"` if a folder was given.
    - No `.uproject`: say Claude Code must be started in, or pointed at, the Unreal project folder.
    - `engineDir` is null: show `problem`. It already says how to set `UE_ENGINE_DIR` in the shells of the user's system.
 3. **Engine tools exist**: check that `tools.build`, `tools.runUat`, `tools.editorCmd` and `tools.editor` are files. A launcher install without "Engine Source" can still build plugins. A missing `Build.bat` means the engine path is wrong.
-4. **C++ toolchain**, by `platform` (see `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/platforms.md`):
+4. **C++ toolchain**, by `platform` (see `${ECU_ROOT}/skills/unreal-standards/references/platforms.md`):
    - **Windows:** Visual Studio 2022 or later with "Game development with C++". Use `vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64` if `vswhere` is on PATH; otherwise look under `C:\Program Files (x86)\Microsoft Visual Studio\Installer\`.
    - **macOS:** `xcodebuild -version` and `xcode-select -p`. The full Xcode app is needed, not only the command line tools.
    - **Linux:** the engine's bundled clang toolchain, from running `Setup.sh` in a source build, or the version Epic lists for the engine.
@@ -28,9 +28,9 @@ Check each item, then report a table: **Check · Result · Fix**. Use ✅, ⚠�
    - `mcpProblem` is set: show it, because the `.mcp.json` file is broken.
    - `mcpUrl` is set: if `mcp__unreal-mcp__list_toolsets` is available, call it once and report the toolset count. If it isn't available or doesn't connect, report the editor as closed, or say that `/mcp` may need to reconnect if the editor is open.
 8. **clang-format** (optional): `clang-format --version`, and whether the project has a `.clang-format`. ECU formats C++ only when both are present.
-9. **Modules**: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/module-graph.mjs" --path <projectDir>`. Report the module count and any CRITICAL or HIGH problems (a Runtime module depending on an Editor module, cycles, missing `Plugins` entries). Don't fix them here.
+9. **Modules**: run `node "${ECU_ROOT}/scripts/module-graph.mjs" --path <projectDir>`. Report the module count and any CRITICAL or HIGH problems (a Runtime module depending on an Editor module, cycles, missing `Plugins` entries). Don't fix them here.
 10. **Git**: whether the project is a git repo, and whether `Binaries/`, `Intermediate/`, `Saved/` and `DerivedDataCache/` are ignored in `.gitignore`. Warn if not.
-11. **Optional services** — inspect declared online plugins, provider modules and SDK version evidence, without connecting or showing credentials. Report configured, absent or unknown per requested target. Only require a provider for a feature that uses it. See `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/backend-services.md`.
-12. **Editor Python** — check `PythonScriptPlugin` separately for installed, enabled and available in this editor. Discover applicable tools if connected. Report unknown when the session cannot verify loading. System Python alone does not qualify. See `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/python.md`.
+11. **Optional services** — inspect declared online plugins, provider modules and SDK version evidence, without connecting or showing credentials. Report configured, absent or unknown per requested target. Only require a provider for a feature that uses it. See `${ECU_ROOT}/skills/unreal-standards/references/backend-services.md`.
+12. **Editor Python** — check `PythonScriptPlugin` separately for installed, enabled and available in this editor. Discover applicable tools if connected. Report unknown when the session cannot verify loading. System Python alone does not qualify. See `${ECU_ROOT}/skills/unreal-standards/references/python.md`.
 
 End with one line: **ready**, **ready with warnings** or **not ready**, and the first thing to fix.

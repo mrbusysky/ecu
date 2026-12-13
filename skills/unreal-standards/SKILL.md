@@ -1,10 +1,10 @@
 ---
-description: Unreal Engine 5.9 C++ standards - Epic's full coding standard (naming, comments, const, lambdas, enums, namespaces, includes, API design, formatting) plus engine practices (UObject lifetime, threads, performance, asset loading, profiling), modularity (one job per class, feature folders, one-way dependencies, no module cycles), multiplayer and replication, online services (Steam, EOS, consoles), modules, Build.cs, .uplugin, Slate, tests, security, size limits, backend services, editor-only Python tooling and engine upgrades. Use whenever writing, changing or reviewing Unreal C++, Build.cs, .uplugin or Slate code.
+description: UE 5.9 rules for writing or reviewing Unreal C++, Slate, Build.cs and plugin descriptors. Covers module boundaries, lifecycle, testing and task-specific references.
 ---
 
 # Unreal standards
 
-These rules apply to every Unreal change. They follow Epic's C++ Coding Standard (C++20) section by section, plus the engine practices and limits below; ECU's own additions are marked "(ECU)" in the reference files. Where generic C++ advice differs, the Unreal rule wins, because it reflects how the engine works.
+Apply Epic’s C++20 conventions and the ECU rules below. For an explanation, answer from available context. Use project tools only when the answer depends on local state.
 
 ## The rules that matter most
 
@@ -39,7 +39,7 @@ These rules apply to every Unreal change. They follow Epic's C++ Coding Standard
     - no cycles between modules or plugins;
     - a new module or plugin only for a real reason (load rules, reuse, heavy dependencies, build time).
 
-    See `modularity.md`. Check module dependencies with `node "${CLAUDE_PLUGIN_ROOT}/scripts/module-graph.mjs"`.
+    See `modularity.md`. Reuse the graph for the same path until descriptors, build rules or module layout change. Otherwise check dependencies with `node "${ECU_ROOT}/scripts/module-graph.mjs"`.
 17. **Inside the editor, never close it.** When the session runs in the Unreal Assistant panel (`inEditor: true` from `ue-env`, or the session-start message says so), closing or restarting the editor ends the session. Compile body changes with Live Coding through the MCP, and hand full builds to the user, as the build skill says.
 18. **Windows, macOS and Linux**:
     - check `platform` from `ue-env` before giving commands, and say which shell a command is for (PowerShell, Command Prompt, or bash/zsh);
@@ -60,24 +60,24 @@ These rules apply to every Unreal change. They follow Epic's C++ Coding Standard
 
 ## Reference files
 
-Read the one that fits the task before writing code:
+Use only the sections needed for the current task. Reuse material already in context, including installed project rules. Use this index for work outside conventional folders. Group related reads and expand when scope is uncertain.
 
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/coding-standard.md`: Epic's full C++ coding standard, section by section (class organization, naming, inclusive words, portable types, standard library, comments, const, modern C++, formatting, namespaces, includes, encapsulation, API design, general style, platform and third-party code), plus Unreal object rules, size limits and changed APIs.
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/engine-practices.md`: threads, performance, asset references and loading, profiling, console variables, deprecating your own APIs, and save-data versions.
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/modularity.md`: one job per class, feature folders, layers, when to add a module or plugin, game code layout, and the module check.
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/plugin-structure.md`: `.uplugin`, module types, loading phases, `Build.cs` dependencies.
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/networking.md`: multiplayer, authority and net modes, replicated properties, push model, RPCs and checking client requests, Iris, and testing with several players.
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/online-services.md`: Steam, Epic Online Services, Xbox, PlayStation, Nintendo and mobile services through the Online Subsystem, what ships with 5.9, configuration, secrets and testing.
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/backend-services.md` covers durable state, provider choices, service interfaces and offline tests.
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/python.md` covers editor-only Python, safe batch previews, recovery and optional toolsets.
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/platforms.md`: commands, shells, paths, toolchains and Live Coding on Windows, macOS and Linux, and writing C++ that builds on all three.
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/asset-naming.md`: Epic's asset naming pattern and prefixes, and rules for tools that create or rename assets.
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/git-workflow.md`: when to commit, commit messages, and what never goes in git.
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/editor-extensions.md`: menus, toolbar buttons, tabs, Slate, details panels, settings, subsystems, asset types, commandlets and MCP toolsets, with code.
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/build-and-test.md`: building, Live Coding limits, packaging check, automation tests.
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/security.md`: the MCP server, files, processes, secrets and network access in editor tools.
-- `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/ue6-readiness.md`: version checks and how to isolate engine dependencies before a migration.
+- `${ECU_ROOT}/skills/unreal-standards/references/coding-standard.md` — C++ conventions and UObject rules.
+- `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md` — threads, performance, loading, saved data.
+- `${ECU_ROOT}/skills/unreal-standards/references/modularity.md` — layout, layers and cycles.
+- `${ECU_ROOT}/skills/unreal-standards/references/plugin-structure.md` — descriptors, module types and dependencies.
+- `${ECU_ROOT}/skills/unreal-standards/references/networking.md` — authority, replication and RPCs.
+- `${ECU_ROOT}/skills/unreal-standards/references/online-services.md` — platform providers and login.
+- `${ECU_ROOT}/skills/unreal-standards/references/backend-services.md` — persistent state, ownership and offline tests.
+- `${ECU_ROOT}/skills/unreal-standards/references/python.md` — editor-only batches and recovery.
+- `${ECU_ROOT}/skills/unreal-standards/references/platforms.md` — toolchains and shell commands.
+- `${ECU_ROOT}/skills/unreal-standards/references/asset-naming.md` — asset prefixes and renames.
+- `${ECU_ROOT}/skills/unreal-standards/references/git-workflow.md` — commits and exclusions.
+- `${ECU_ROOT}/skills/unreal-standards/references/editor-extensions.md` — entry points, UI, undo, commandlets and toolsets.
+- `${ECU_ROOT}/skills/unreal-standards/references/build-and-test.md` — compilation, packaging and automation.
+- `${ECU_ROOT}/skills/unreal-standards/references/security.md` — files, processes, network, secrets and MCP.
+- `${ECU_ROOT}/skills/unreal-standards/references/ue6-readiness.md` — migration and API boundaries.
 
-For in-editor checks through the Unreal MCP, follow `${CLAUDE_PLUGIN_ROOT}/skills/unreal-mcp/SKILL.md`.
+For in-editor checks through the Unreal MCP, follow `${ECU_ROOT}/skills/unreal-mcp/SKILL.md`.
 
 Version note: these rules target UE 5.9 (in preview as of December 2026), and nearly all of them hold from UE 5.2 onwards. When an API looks different in the engine source you have, the source wins. Say so in your report.

@@ -9,7 +9,7 @@ Request: `$ARGUMENTS`
 
 For persistent inventory or account progression, plan `/ecu:add-backend-service` for the durable record. Replicate only the view needed in the match. Keep transient match state here.
 
-1. Find the project and its modules (`node "${CLAUDE_PLUGIN_ROOT}/scripts/ue-env.mjs"`). Read `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/networking.md` in full.
+1. Find the project and its modules (`node "${ECU_ROOT}/scripts/ue-env.mjs"`). Read `${ECU_ROOT}/skills/unreal-standards/references/networking.md` in full.
 2. **Agree the design** with the user, in a few lines, before any code:
    - the net mode: dedicated server, listen server, or both;
    - the state, and who owns it: Unreal replication, an online service or a backend. One owner per piece of state;
@@ -25,8 +25,8 @@ For persistent inventory or account progression, plan `/ecu:add-backend-service`
    - `Reliable` only where the message must arrive;
    - nothing cosmetic on a dedicated server;
    - `NetCore` added to `Build.cs` if push model or `FFastArraySerializer` is used.
-5. Build (`${CLAUDE_PLUGIN_ROOT}/skills/build/SKILL.md`). New replicated properties, RPCs and `UFUNCTION`s change headers, so this is a full build: from a terminal, or a handoff inside the editor.
-6. **Check it in the editor** with the Unreal MCP (`${CLAUDE_PLUGIN_ROOT}/skills/unreal-mcp/SKILL.md`):
+5. Build (`${ECU_ROOT}/skills/build/SKILL.md`). New replicated properties, RPCs and `UFUNCTION`s change headers, so this is a full build: from a terminal, or a handoff inside the editor.
+6. **Check it in the editor** with the Unreal MCP (`${ECU_ROOT}/skills/unreal-mcp/SKILL.md`):
    - run the tests;
    - ask the user to play with 2 or more players as clients, then as a listen server, and to try it from a client that isn't the host;
    - read the log for `LogNet` warnings.

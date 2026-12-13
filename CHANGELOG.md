@@ -11,8 +11,14 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ### Changed
 
+- Load Unreal reference sections as needed, group MCP discovery requests and reuse verification results while the project, build and editor state remain valid.
+- Scope optional Claude rules to relevant project paths. Run `/ecu:install-rules` to update an existing installation.
 - Reuse verified test results for unchanged promotions into `main`. Main still builds its own archive and tests installation on Linux, macOS and Windows.
 - Skip release planning when syncing `main` back to `dev`. After GitHub publication, ECU can merge the sync automatically if only verified release metadata changed and all checks pass.
+
+### Fixed
+
+- Codex agents now use the active ECU folder after a move. Run `$ecu:install-agents` once to migrate older agents with fixed paths. Reinstalling identical agents leaves their files untouched.
 
 ## [0.3.0] - 2026-12-13
 

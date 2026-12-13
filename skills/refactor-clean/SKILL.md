@@ -15,7 +15,7 @@ Build, and run the scope's tests. They must pass before you start. If they don't
 
 ## 2. Find candidates (read-only)
 
-1. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/reflected-symbols.mjs" --path <scope>`. Every symbol it lists can be used outside C++.
+1. Run `node "${ECU_ROOT}/scripts/reflected-symbols.mjs" --path <scope>`. Every symbol it lists can be used outside C++.
 2. Collect candidates. Each one gets an evidence line:
    - **Dead plain C++.** Functions, classes and files with no references. Search the whole project, including other plugins, for the name.
    - **Dead reflected code.** Only when **every** "used outside C++" reason has been checked. A symbol the script didn't list counts as *unknown*, not unused: the parser is heuristic.
@@ -56,7 +56,7 @@ One candidate, or one small group of the same kind, per step. After each step, b
 ## 5. Finish
 
 1. Run the packaging check (`build` with `--package`), because removed includes and dependencies can hide behind unity builds. Add `-DisableUnity` once.
-2. Review (`${CLAUDE_PLUGIN_ROOT}/skills/review/SKILL.md`).
+2. Review (`${ECU_ROOT}/skills/review/SKILL.md`).
 3. Report:
    - what was removed;
    - what was kept and why;

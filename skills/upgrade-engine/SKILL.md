@@ -7,9 +7,9 @@ argument-hint: "<current version> to <target version> [platforms]"
 
 Requested migration — `$ARGUMENTS`
 
-Read `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/ue6-readiness.md`, `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/platforms.md` and [Epic's upgrade guide](https://dev.epicgames.com/documentation/unreal-engine/updating-projects-to-newer-versions-of-unreal-engine).
+Read `${ECU_ROOT}/skills/unreal-standards/references/ue6-readiness.md`, `${ECU_ROOT}/skills/unreal-standards/references/platforms.md` and [Epic's upgrade guide](https://dev.epicgames.com/documentation/unreal-engine/updating-projects-to-newer-versions-of-unreal-engine).
 
-1. **Start read-only.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/ue-env.mjs"` and `node "${CLAUDE_PLUGIN_ROOT}/scripts/module-graph.mjs" --path "<projectDir>"`. Record source and target versions, installed or source build, supported platforms, toolchains, target files, descriptors, plugins, third-party binaries, generated bindings and test coverage.
+1. **Start read-only.** Run `node "${ECU_ROOT}/scripts/ue-env.mjs"` and `node "${ECU_ROOT}/scripts/module-graph.mjs" --path "<projectDir>"`. Record source and target versions, installed or source build, supported platforms, toolchains, target files, descriptors, plugins, third-party binaries, generated bindings and test coverage.
 2. **Verify each dependency.** Compare the exact target release notes, installed headers, deprecations and vendor compatibility statements. Separate existing build failures from target-only failures. Treat unconfirmed future engine changes as unknown. Never infer support from a matching major version.
 3. **Return a matrix.** For each dependency list current version, target evidence, status (verified, blocked or unknown), proposed file changes, test and fallback. Identify the first blocking dependency. A missing vendor binary means compatibility is unknown until verified. End an assessment here with the original project unchanged.
 4. **Only for an explicitly authorized migration**, preserve the working tree and baseline results. Use an isolated project copy with the original engine retained. Confirm recovery of code, binary assets and saved data first. Never convert the only copy or resave original assets. In a panel session hand off any restart or full rebuild.

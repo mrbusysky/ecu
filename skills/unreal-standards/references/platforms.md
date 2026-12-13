@@ -1,6 +1,6 @@
 # Windows, macOS and Linux
 
-ECU runs on all three. The agent, the engine and the shell differ on each, so check `platform` in the output of `node "${CLAUDE_PLUGIN_ROOT}/scripts/ue-env.mjs"` (`win32`, `darwin` or `linux`) before giving commands. Never assume Windows.
+ECU runs on all three. The agent, the engine and the shell differ on each, so check `platform` in the output of `node "${ECU_ROOT}/scripts/ue-env.mjs"` (`win32`, `darwin` or `linux`) before giving commands. Never assume Windows.
 
 ## Commands per system
 

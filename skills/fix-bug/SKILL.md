@@ -8,19 +8,15 @@ argument-hint: "<what goes wrong, and how to make it happen>"
 Bug: `$ARGUMENTS`
 
 1. **Understand it.** You need three things: what happens, what should happen, and the steps that make it happen. If the steps are missing, ask for them, or read the log (`Saved/Logs/<Project>.log`) and the code to work them out. Say clearly what you are assuming.
-2. **Find the cause.** Read the code path. Use the Unreal MCP only to look at the editor (follow `${CLAUDE_PLUGIN_ROOT}/skills/unreal-mcp/SKILL.md`), never to change content while investigating. State the cause in one or two sentences before writing any fix.
+2. **Find the cause.** Read the code path. Use the Unreal MCP only to look at the editor (follow `${ECU_ROOT}/skills/unreal-mcp/SKILL.md`), never to change content while investigating. State the cause in one or two sentences before writing any fix.
 3. **Reproduce it as a test.** Use `ecu:ue-test-writer` to write an automation test that shows the bug: `<Plugin>.<Module>.<Feature>.<Bug>`.
-   - Build, run it (`${CLAUDE_PLUGIN_ROOT}/skills/test/SKILL.md`), and **see it fail for the reason you stated**.
+   - Build, run it (`${ECU_ROOT}/skills/test/SKILL.md`), and **see it fail for the reason you stated**.
    - If you can't make a test fail, say why, and agree another check with the user before fixing.
 4. **Fix it.**
    - Make the smallest change that removes the cause, not the symptom. Don't refactor at the same time.
-   - If the fix belongs in an Actor, Component or widget, check whether the logic should move into plain C++ (see `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/ue6-readiness.md`). If it should, suggest that as a separate refactor.
-5. **Prove it.** Build, then run:
-   - the new test, which must pass;
-   - all of the plugin's tests (`<PluginName>.`), so nothing else broke.
-
-   Then check the editor log for new errors.
-6. **Review** (`${CLAUDE_PLUGIN_ROOT}/skills/review/SKILL.md`), and fix any CRITICAL or HIGH findings.
+   - If the fix belongs in an Actor, Component or widget, check whether the logic should move into plain C++ (see `${ECU_ROOT}/skills/unreal-standards/references/ue6-readiness.md`). If it should, suggest that as a separate refactor.
+5. **Prove it.** Rebuild after the fix and run the plugin suite (`<PluginName>.`). Confirm the exact regression ran and passed in the fresh report. If absent, run it explicitly and investigate the coverage gap. A partial suite cannot establish a pass. Check the editor log for new errors.
+6. **Review** (`${ECU_ROOT}/skills/review/SKILL.md`), and fix any CRITICAL or HIGH findings.
 7. **Report:**
    - the cause;
    - the fix (files and lines);

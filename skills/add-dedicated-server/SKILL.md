@@ -7,7 +7,7 @@ argument-hint: "[platform, e.g. Linux]"
 
 Request: `$ARGUMENTS`
 
-1. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/ue-env.mjs"`. Read `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/networking.md`.
+1. Run `node "${ECU_ROOT}/scripts/ue-env.mjs"`. Read `${ECU_ROOT}/skills/unreal-standards/references/networking.md`.
 2. **Check the engine first.** `engineBuild` in the output says `installed` or `source`.
    - Missing or unknown engine type — resolve the engine with `/ecu:doctor` before generating targets.
    - For a team installed build, verify server support for the selected platform with its build manifest or maintainer. Proceed only if confirmed.
