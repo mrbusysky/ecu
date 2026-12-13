@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { atomic, digest, json, location, read, readJson, safe, targets } from './files.mjs';
+import { atomic, digest, json, location, read, readJson, safe } from './files.mjs';
 import { version } from './version.mjs';
+import { isPortable, targets } from './targets.mjs';
 
 export function lock(paths, fn) {
   fs.mkdirSync(paths.dir, { recursive: true, mode: 0o700 });
@@ -50,6 +51,7 @@ export function load(paths, id) {
 }
 export function inspect(paths) {
   const state = readJson(paths.state, { current: null, previous: null });
+  if (state.previousSkills) state.previous = state.previousSkills;
   const data = load(paths, state.current);
   const problems = [];
   for (const [key, value] of Object.entries(data?.files ?? {})) {
@@ -80,6 +82,17 @@ export function recover(paths) {
   return true;
 }
 
+function rollbackHistory(paths, old, current, next) {
+  // Older CLIs validate the previous selection on every status check. Keep their
+  // rollback slot empty when restoring plugins from a snapshot with new targets.
+  const same = current === old.current;
+  const previous = same ? old.previous : old.current;
+  const hideSkills = same
+    ? !!old.previousSkills
+    : !paths.project && old.targets?.some(isPortable) && !next?.targets.some(isPortable);
+  return hideSkills ? { previous: null, previousSkills: previous } : { previous };
+}
+
 function commit(paths, old, next, changes) {
   const id = randomUUID();
   const content = next ? json(next) : null;
@@ -94,7 +107,7 @@ function commit(paths, old, next, changes) {
       if ((read(location(paths, entry.key))?.toString('base64') ?? null) !== entry.after)
         throw new Error('Write validation failed');
     }
-    const previous = current === old.current ? old.previous : old.current;
+    const history = rollbackHistory(paths, old, current, next);
     const checksums = Object.fromEntries(
       Object.entries(next?.files ?? {}).map(([key, bytes]) => [key, digest(Buffer.from(bytes, 'base64'))]),
     );
@@ -106,7 +119,7 @@ function commit(paths, old, next, changes) {
       time: new Date().toISOString(),
     };
     atomic(safe(paths.dir, 'logs/' + id + '.json'), json(record));
-    atomic(paths.state, json({ current, previous, transaction: id, ...record, checksums }));
+    atomic(paths.state, json({ current, ...history, transaction: id, ...record, checksums }));
   } catch (error) {
     recover(paths);
     throw error;

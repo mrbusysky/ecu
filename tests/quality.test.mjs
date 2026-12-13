@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { problems, registryErrors, skillErrors, validateRepository } from '../quality/validate.mjs';
 import { payload } from '../cli/files.mjs';
 import { releaseManifest } from '../release/pack.mjs';
+import { markdownInputs } from '../quality/markdown.mjs';
+import { checkoutFiles } from '../scripts/lib/targets/checkout.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
@@ -52,6 +54,20 @@ test('command inventory rejects duplicate, missing and unexpected commands for e
   assert.deepEqual(registryErrors(expected, ['two', 'one']), []);
   for (const actual of [['one'], ['one', 'two', 'two'], ['one', 'two', 'three']])
     assert.ok(registryErrors(expected, actual).length);
+});
+
+test('quality gates cover discovery markdown and both Windows PowerShell hosts', () => {
+  const scripts = JSON.parse(read('package.json')).scripts;
+  assert.match(scripts['lint:markdown'], /quality\/markdown\.mjs/);
+  const inputs = markdownInputs();
+  for (const { path } of checkoutFiles()) {
+    if (!path.endsWith('.md')) continue;
+    const folder = path.split('/')[0];
+    assert.ok(inputs.includes(path) || inputs.includes(folder + '/**/*.md'), path);
+  }
+  const workflow = read('.github/workflows/quality.yml');
+  assert.match(workflow, /windows-latest/);
+  assert.match(workflow, /lint:powershell/);
 });
 
 test('development tools are excluded from the public installer', () => {

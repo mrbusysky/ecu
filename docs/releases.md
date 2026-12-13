@@ -19,7 +19,7 @@ Run `pnpm run release:plan` in a full Git checkout. It checks the current versio
 
 The planner starts at `v<current>` or, before tagging, the commit that added `docs/releases/<current>.md`. With neither available, use `--since <full-commit-SHA>` locally after checking the history. The baseline must be an ancestor of HEAD with the same package version. Fetch all tags and history first. Shallow checkouts and version mismatches stop planning.
 
-The version in [package.json](../package.json) is the source for the planner and the distribution archive. Release preparation updates it together with the Claude, Codex and Antigravity manifests, the local marketplace, README badge, changelog and release notes. A preview never changes the version.
+The version in [package.json](../package.json) is the source for the planner and the distribution archive. Release preparation updates it together with the Claude, Codex and Antigravity manifests, the local marketplace, README badge and download examples, changelog and release notes. A preview never changes the version.
 
 ## Choose a PR title
 

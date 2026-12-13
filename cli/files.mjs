@@ -2,11 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { antigravityFiles } from '../scripts/lib/targets/antigravity.mjs';
+import { portableFiles } from '../scripts/lib/targets/portable.mjs';
+import { codexBuild } from '../scripts/lib/targets/codex.mjs';
+import { CODEX_DIR } from '../scripts/lib/targets/common.mjs';
+import { isPortable, skillDir } from './targets.mjs';
+import { bundleDir, isBundle, nativeFiles, nativePaths } from './native.mjs';
 import { version } from './version.mjs';
 
 export const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 export const json = (data) => JSON.stringify(data, null, 2) + '\n';
-export const targets = ['claude', 'codex', 'antigravity'];
 export const read = (file) => {
   try {
     return fs.readFileSync(file);
@@ -41,10 +45,19 @@ export function atomic(file, data) {
   }
 }
 
-export function layout(home) {
-  const dir = safe(home, '.ecu');
+export function layout(home, folder) {
+  // Keep rollback data outside the project. Never trust a checkout's installation journal.
+  let project;
+  if (folder) {
+    if (!fs.lstatSync(folder).isDirectory()) throw new Error('Use an existing, unlinked project directory');
+    project = fs.realpathSync(folder);
+    if (project === fs.realpathSync(home) || project === path.parse(project).root)
+      throw new Error('Choose a project folder outside the home or filesystem root itself');
+  }
+  const dir = safe(home, project ? '.ecu/projects/' + digest(project) : '.ecu');
   return {
     home,
+    project,
     dir,
     current: safe(home, '.ecu/current'),
     agy: safe(home, '.gemini/config/plugins/ecu'),
@@ -54,8 +67,24 @@ export function layout(home) {
     cache: safe(dir, 'cache/releases.json'),
   };
 }
+export function skillLocation(paths, id, parts = [], bundled = false) {
+  const root = bundled ? bundleDir(id) + '/skills' : skillDir(id, paths.project);
+  return safe(paths.project ?? paths.home, [root, ...parts].join('/'));
+}
 export function location(paths, key) {
   const [group, ...parts] = key.split('/');
+  if (isPortable(group)) {
+    if (paths.project && parts[0] === 'native') {
+      const file = parts.slice(1).join('/');
+      if (!nativePaths(group).includes(file)) throw new Error('Invalid native path');
+      return safe(paths.project, file);
+    }
+    const bundled = paths.project && isBundle(group) && parts[0] === 'bundle';
+    if ((!bundled && parts[0] !== 'skills') || !/^ecu-[a-z0-9-]+$/.test(parts[1]) || parts.length < 3)
+      throw new Error('Invalid skill path');
+    return skillLocation(paths, group, parts.slice(1), bundled);
+  }
+  if (paths.project) throw new Error('Invalid project target');
   if (!['current', 'agy'].includes(group)) throw new Error('Invalid managed root');
   return safe(paths[group], parts.join('/'));
 }
@@ -68,14 +97,19 @@ const agyFiles = [agyManifest, '.antigravity-plugin/hooks.json', 'hooks.json', '
 export function payload(root, includeCli = false) {
   const names = ['LICENSE', 'README.md', 'package.json'];
   if (fs.existsSync(safe(root, agyManifest))) names.push(...agyFiles);
-  for (const name of ['install.sh', 'install.ps1', 'COMPATIBILITY.md', 'docs/installation.md', 'docs/troubleshooting.md']) {
+  for (const name of [
+    'install.sh',
+    'install.ps1',
+    'COMPATIBILITY.md',
+    'docs/installation.md',
+    'docs/troubleshooting.md',
+  ]) {
     if (fs.existsSync(safe(root, name))) names.push(name);
   }
   const folders = [
     '.agents/plugins',
     '.claude-plugin',
     '.codex-plugin',
-    '.codex-build',
     'agents',
     'hooks',
     'scripts',
@@ -83,6 +117,7 @@ export function payload(root, includeCli = false) {
     'templates',
   ];
   if (includeCli) folders.push('cli');
+  if (!readJson(safe(root, 'package.json')).private) folders.push(CODEX_DIR);
   for (const folder of folders) {
     for (const p of fs.readdirSync(safe(root, folder), { recursive: true })) {
       const key = folder + '/' + p.split(path.sep).join('/');
@@ -95,6 +130,16 @@ export function payload(root, includeCli = false) {
   }
   return names.sort();
 }
+
+// Both managed marketplaces share one tree. Preserve the exact build from published archives,
+// but render a checkout from source without trusting or writing any local build products.
+export function* distribution(root, names) {
+  for (const name of names) yield [name, fs.readFileSync(safe(root, name))];
+  if (readJson(safe(root, 'package.json')).private) {
+    for (const { path, content } of codexBuild(root)) yield [path, Buffer.from(content)];
+  }
+}
+
 export function sourceVersion(root) {
   const v = version(readJson(safe(root, 'package.json')).version);
   const manifests = ['.claude-plugin/plugin.json', '.codex-plugin/plugin.json'];
@@ -107,13 +152,13 @@ export function sourceVersion(root) {
     throw new Error('Marketplace version mismatch');
   return v;
 }
-export function snapshot(root, selected) {
+export function snapshot(root, selected, native = []) {
   const v = sourceVersion(root);
   const files = {};
   const names = new Set(payload(root, fs.existsSync(path.join(root, 'cli/ecu.mjs'))));
   if (selected.includes('codex') || selected.includes('claude')) {
-    for (const n of names) {
-      let bytes = fs.readFileSync(safe(root, n));
+    for (const [n, content] of distribution(root, names)) {
+      let bytes = content;
       if (n.endsWith('/marketplace.json')) {
         const market = JSON.parse(bytes);
         market.name = 'ecu-managed';
@@ -122,13 +167,28 @@ export function snapshot(root, selected) {
       files['current/' + n] = bytes.toString('base64');
     }
   }
-  if (selected.includes('antigravity')) {
-    for (const item of antigravityFiles(root)) {
+  function include(items, groups) {
+    for (const item of items) {
       if (item.from && !names.has(item.from)) throw new Error('Unexpected runtime file ' + item.from);
       const bytes = item.from ? fs.readFileSync(safe(root, item.from)) : Buffer.from(item.content);
-      files['agy/' + item.path] = bytes.toString('base64');
+      const encoded = bytes.toString('base64');
+      for (const group of groups) {
+        const rel =
+          native.includes(group) && isBundle(group) ? item.path.replace(/^skills\//, 'bundle/') : item.path;
+        files[group + '/' + rel] = encoded;
+      }
     }
   }
+  if (selected.includes('antigravity')) include(antigravityFiles(root), ['agy']);
+  const clients = selected.filter(isPortable);
+  if (clients.length) include(portableFiles(root), clients);
+  for (const id of native) {
+    if (!clients.includes(id)) throw new Error('Native target is not selected');
+    include(
+      nativeFiles(id, v, (file) => fs.readFileSync(safe(root, file), 'utf8')),
+      [id],
+    );
+  }
   const source = readJson(path.join(root, 'package.json')).private ? 'checkout' : 'package';
-  return { version: v, source, targets: selected, files };
+  return { version: v, source, targets: selected, ...(native.length && { native }), files };
 }

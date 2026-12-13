@@ -90,7 +90,7 @@ The title check previews this PR’s impact on its own. Keep the title in the fi
 
 ## Run the full checks
 
-Use Node.js 24 with its bundled npm, [pnpm](https://pnpm.io/installation), PowerShell 7 (`pwsh`), `tar` and, on Unix, `unzip`. The setup supports Windows x64, plus macOS and Linux on x64 or ARM64. Check that `pnpm --version` matches `packageManager` in [package.json](package.json). The C++ formatting test skips if `clang-format` is missing from your PATH.
+Use Node.js 24 with its bundled npm, [pnpm](https://pnpm.io/installation) and `tar`. On macOS and Linux, also install PowerShell 7 (`pwsh`) and `unzip`. On Windows, lint uses `pwsh` when available and falls back to Windows PowerShell 5.1. The setup supports Windows x64, plus macOS and Linux on x64 or ARM64. Check that `pnpm --version` matches `packageManager` in [package.json](package.json). The C++ formatting test skips if `clang-format` is missing from your PATH.
 
 Set up once per checkout. Repeat the relevant step when the lockfile or tool pins change.
 
@@ -120,7 +120,8 @@ It runs type checks, lint, formatting checks, repository validation, the full su
 ## How ECU is laid out
 
 - `skills/`, `agents/`, `hooks/`, `scripts/`: the Claude Code plugin. **This is the source.** Edit here.
-- `.codex-plugin/`, `.agents/plugins/`, `.codex-build/`, `hooks/codex-hooks.json`: the Codex files, **generated** from the source. Never edit them by hand.
+- Commit generated Codex metadata in `.codex-plugin/`, `.agents/plugins/` and `hooks/codex-hooks.json`. Managed installs and packaging generate the skills and agents from source. For direct registration, run `pnpm run build:targets` to populate the ignored `.codex-build/` folder.
+- [Client folders](docs/client-folders.md) contain setup skills and discovery metadata. Edit the [target list](cli/targets.mjs) or [generator](scripts/lib/targets/checkout.mjs), then run `pnpm run build:targets` and commit the updated discovery files.
 - `.antigravity-plugin/plugin.json` and `.antigravity-plugin/hooks.json` are generated from the same definitions as the installed Antigravity plugin. The loader reads [hooks.json](hooks.json) and [assets/icon.png](assets/icon.png) at the repository root. Run `pnpm run build:targets` after editing the [generator](scripts/lib/targets/antigravity.mjs) or source metadata and include the generated changes.
 - [The Antigravity installer](scripts/install-antigravity.mjs) converts skills, agents and rules during installation. To check it without changing your profile, use `node scripts/install-antigravity.mjs --out <new-empty-folder>`, then `agy plugin validate <new-empty-folder> --strict`. Keep shared agent tool lists in YAML array form so both clients can read them.
 

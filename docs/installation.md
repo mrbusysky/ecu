@@ -10,7 +10,7 @@ Run the [official ECU package](https://www.npmjs.com/package/@mrbusysky/ecu) fro
 npx @mrbusysky/ecu@latest setup
 ```
 
-To preview all three clients without changing your installation, run the following instead. For a specific release, replace `@latest` with a published version such as `@0.2.1`.
+To preview the three original plugins without changing your installation, run the following instead. For a specific release, replace `@latest` with a published version.
 
 ```sh
 npx @mrbusysky/ecu@latest setup --target all --dry-run
@@ -22,38 +22,15 @@ The `--offline` flag after an ECU command applies to ECU itself. `npx` may still
 
 ## Install from a GitHub release
 
-1. Open [the latest release](https://github.com/mrbusysky/ecu/releases/latest). Under **Assets**, download `ecu-<version>.tgz` and `SHA256SUMS` from the same release. The source ZIP is a repository snapshot.
-2. Open a terminal in the download folder. The examples use [v0.2.1](https://github.com/mrbusysky/ecu/releases/tag/v0.2.1). Substitute the filename of your download in each command.
-3. Verify the archive before running it. Stop if the name or hash differs. On Windows, compare the PowerShell hash with the matching line in `SHA256SUMS`, ignoring letter case.
+Download `ecu-<version>.tgz` and `SHA256SUMS` from the same [GitHub release](https://github.com/mrbusysky/ecu/releases/latest). The source ZIP is a repository snapshot.
 
-```powershell
-Get-FileHash .\ecu-0.2.1.tgz -Algorithm SHA256
-Get-Content .\SHA256SUMS
-```
-
-On Linux run `sha256sum -c SHA256SUMS`. On macOS run `shasum -a 256 -c SHA256SUMS`. Expect the downloaded archive to report `OK`.
+Open a terminal in the download folder. On Windows, compare the PowerShell SHA-256 hash with the matching entry in `SHA256SUMS`, ignoring letter case. On Linux run `sha256sum -c SHA256SUMS`. On macOS run `shasum -a 256 -c SHA256SUMS`. Stop if the name or hash differs.
 
 ### Preview and install
 
-Choose **one** preview. Both commands run the local archive. The `--offline` after `setup` controls ECU. Package runners can have their own cache or network requirements.
+Use the [versioned download commands](../README.md#install-from-a-github-release) for PowerShell, npx or pnpm. If you chose another release, substitute its filename throughout. Package runners may need a cache or network access even when ECU runs offline.
 
-```sh
-npx --yes --offline --ignore-scripts --package=./ecu-0.2.1.tgz -- ecu setup --target all --offline --dry-run
-```
-
-```sh
-pnpm dlx ./ecu-0.2.1.tgz setup --target all --offline --dry-run
-```
-
-Check the version, target list, proposed files and client commands. For a first install, replace `all` with your selection, such as `codex` or `claude,codex`, and preview again. **Setup replaces the managed target list.** To add a client to an existing installation, use a command such as `install --target codex`.
-
-Remove only `--dry-run` from your chosen preview to apply it. Follow the printed registration steps for your clients. Check the installed version and confirm that `problems` is empty.
-
-```sh
-npx --yes --offline --ignore-scripts --package=./ecu-0.2.1.tgz -- ecu status --offline
-```
-
-Keep the archive for maintenance. The examples below use the checkout prefix `node cli/ecu.mjs`. With the download, replace that prefix with `npx --yes --offline --ignore-scripts --package=./ecu-0.2.1.tgz -- ecu` or `pnpm dlx ./ecu-0.2.1.tgz`.
+Keep the verified archive for maintenance. In the examples below, replace `node cli/ecu.mjs` with your chosen local archive command up to and including `ecu` for npx, or through the archive filename for pnpm.
 
 ## Install from a checkout
 
@@ -85,7 +62,81 @@ bash install.sh --target all --offline --dry-run
 | Codex | Uses the same permanent folder. A refresh reinstalls the cached `ecu@ecu-managed` entry from that marketplace. Review changed hooks and refresh any project agents separately. |
 | Antigravity | Writes converted plugin files under `~/.gemini/config/plugins/ecu`. The registration step runs strict validation. |
 
-On Windows, `~` denotes the user profile. The CLI never edits a game project. Client registration is a separate step. By default the CLI prints the client commands. Use `--register` to execute them after the local files have been verified. Registration requires the client executables. An offline run cannot invoke them. Restart affected sessions at a convenient time.
+On Windows, `~` denotes the user profile. The three plugins use user-wide installation. By default the CLI prints the client commands. Use `--register` to execute them after the local files have been verified. Registration requires the client executables. An offline run cannot invoke them.
+
+## Portable skills
+
+Requires ECU 0.3.0 or later. From a checkout, replace `npx @mrbusysky/ecu@latest` with `node cli/ecu.mjs`. Omit `--project` for a user-wide install.
+
+```sh
+npx @mrbusysky/ecu@latest install --target kimi,opencode --project "/path/to/project" --dry-run
+npx @mrbusysky/ecu@latest install --target kimi,opencode --project "/path/to/project"
+npx @mrbusysky/ecu@latest status --project "/path/to/project" --offline
+```
+
+Use the root your client scans. Kimi uses the Git repository root and OpenClaw uses the workspace root. Check these defaults against any custom profile.
+
+| Target | Client | User folder | Project folder |
+| --- | --- | --- | --- |
+| `kimi` | [Kimi Code](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/skills.html) | `~/.kimi-code/skills/` | `.kimi-code/skills/` |
+| `cursor` | [Grok Build editor / Cursor](https://docs.grok.com/build/agents-window/skills) | `~/.cursor/skills/` | `.cursor/skills/` |
+| `opencode` | [OpenCode](https://opencode.ai/docs/skills/) | `~/.config/opencode/skills/` | `.opencode/skills/` |
+| `gemini` | [Gemini CLI](https://geminicli.com/docs/cli/tutorials/skills-getting-started/) | `~/.gemini/skills/` | `.gemini/skills/` |
+| `copilot` | [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills) | `~/.copilot/skills/` | `.github/skills/` |
+| `grok` | [Grok Build terminal](https://docs.grok.com/build/whats-new) | `~/.grok/skills/` | `.grok/skills/` |
+| `qwen` | [Qwen Code](https://qwenlm.github.io/qwen-code-docs/) | `~/.qwen/skills/` | `.qwen/skills/` |
+| `mistral-vibe` | [Mistral Vibe](https://docs.mistral.ai/vibe/code/cli/skills) | `~/.vibe/skills/` | `.vibe/skills/` |
+| `zed` | [Zed](https://zed.dev/docs/ai/skills) | `~/.agents/skills/` | `.agents/skills/` |
+| `codebuddy` | [CodeBuddy](https://github.com/affaan-m/ECC/tree/main/.codebuddy) | `~/.codebuddy/skills/` | `.codebuddy/skills/` |
+| `joycode` | [JoyCode](https://github.com/affaan-m/ECC/blob/main/docs/JOYCODE-GUIDE.md) | `~/.joycode/skills/` | `.joycode/skills/` |
+| `hermes` | Hermes Agent | `~/.hermes/skills/` | `.hermes/skills/` |
+| `openclaw` | [OpenClaw](https://docs.openclaw.ai/tools/skills) | `~/.openclaw/skills/` | `skills/` |
+| `adal` | [AdaL](https://docs.sylph.ai/customize/plugins-and-skills/) | `~/.adal/skills/` | `.adal/skills/` |
+| `kiro` | [Kiro](https://kiro.dev/docs/skills/) | `~/.kiro/skills/` | `.kiro/skills/` |
+| `qoder` | [Qoder](https://docs.qoder.com/cli/Skills) | `~/.qoder/skills/` | `.qoder/skills/` |
+| `trae` | [Trae](https://github.com/affaan-m/ECC/tree/main/.trae) | `~/.trae/skills/` | `.trae/skills/` |
+| `pi` | [Pi Coding Agent](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/skills.md) | `~/.pi/agent/skills/` | `.pi/skills/` |
+
+- `install` adds clients. `setup` replaces your selection. Use the same `--project` path for maintenance. Uninstall before moving a project because `~/.ecu/projects/` stores recovery records by path.
+- Adding a user-wide skill client can update existing plugins to the same ECU version. Review the preview and run any printed refresh commands. A skills-only request always leaves registration to you, even with `--register`.
+- `all` selects the three plugins. `portable` selects every row above. Zed’s shared `.agents/skills/` folder can cause duplicate entries in other clients.
+- Keep `ecu-unreal-standards` for helpers, templates and role guides. Portable installs add no hooks or native subagents.
+- Restart the client and run `ecu-doctor`. Installer checks cover files only. Test `list_toolsets` separately if your client supports Unreal MCP.
+
+## Native hooks and plugins
+
+Use only in a trusted project. Hooks run code with your permissions. Check the [client matrix](#native-client-matrix), select explicit IDs and review the files before removing `--dry-run`.
+
+```sh
+node cli/ecu.mjs install --target cursor,opencode --native --project "/path/to/project" --dry-run
+```
+
+Restart your client and review its trust prompts. ECU leaves existing unmanaged files alone and stops if a destination is occupied. A bundle needs a separate client-side install or link from the printed folder. Refresh copied bundles after updates and disable them in the client before removal.
+
+`update` and `install` keep the current native choices. To return to skills only, run `setup --project "/path/to/project" --target LIST --dry-run` with **every** client you want to keep, then repeat without `--dry-run`. Use `rollback` with the same project path to restore the previous selection.
+
+### Native client matrix
+
+Context means a project reminder. Edit guards check recognized file tools for generated paths and weakened checks. Shell commands and arbitrary patches are outside that coverage. Formatting requires clang-format and a project config. These adapters use simulated event tests. Confirm discovery and behavior in your client.
+
+| Client ID | Installation | Behavior |
+| --- | --- | --- |
+| [cursor](https://docs.grok.com/build/agents-window/hooks) | `.cursor/hooks.json` | Context, edit guard, C++ formatting |
+| [grok](https://docs.grok.com/build/features/hooks) | `.grok/hooks/ecu.json` | Edit guard. The terminal can also load Cursor hooks. |
+| [opencode](https://opencode.ai/docs/build/plugins/migrate-v1) | `.opencode/plugins/ecu.js` | Edit guard and C++ formatting. V2 needs the host’s `@opencode/plugin` SDK. |
+| [pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md) | `.pi/extensions/ecu.js` | Context, edit guard, C++ formatting |
+| [kiro](https://kiro.dev/docs/chat/diagnostics/) | `.kiro/hooks/ecu.json` | IDE 1.x C++ save formatting |
+| [copilot](https://docs.github.com/en/copilot/reference/hooks-reference) | `.github/hooks/ecu.json` | CLI edit guard |
+| [qwen](https://qwenlm.github.io/qwen-code-docs/) | `.qwen/settings.json` | Context and edit guard |
+| [mistral-vibe](https://docs.mistral.ai/vibe/code/cli/hooks) | `.vibe/hooks.toml` | Context and edit guard |
+| [hermes](https://hermesagent.com/docs/developer-guide/plugins) | `.hermes/plugins/ecu/` | First-turn context. Requires project plugin discovery and activation. |
+| [openclaw](https://docs.openclaw.ai/automation/hooks/writing-hooks) | `hooks/ecu/` | Workspace bootstrap context. Review and enable the hook in OpenClaw. |
+| [kimi](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/plugins.html) | `.ecu-plugins/kimi/` | Context and edit guard. Load with `/plugins install <folder>`. |
+| [gemini](https://geminicli.com/docs/extensions/reference/) | `.ecu-plugins/gemini/` | Context and edit guard. Link as a Gemini extension. |
+| [qoder](https://docs.qoder.com/cli/plugins-reference) | `.ecu-plugins/qoder/` | Session context. Use Qoder CLI’s `--plugin-dir <folder>`. |
+| [codebuddy](https://www.codebuddy.ai/docs/cli/plugins) | `.ecu-plugins/codebuddy/` | Context and edit guard. Load as a local plugin. |
+
+Zed, JoyCode, AdaL and Trae retain skills only. ECU does not change global hook settings, including [AdaL’s user-only hooks](https://docs.sylph.ai/features/lifecycle-hooks/).
 
 ## Manage the installation
 
@@ -97,7 +148,7 @@ Prefix each command with `npx @mrbusysky/ecu@latest`, `node cli/ecu.mjs` from a 
 | `install --target antigravity` | Add a target while retaining current selections. Uses the bundled version unless pinned. |
 | `list-installed` | Show the selected integrations and stored versions. |
 | `status` | Compare files with the managed snapshot and show pending recovery. |
-| `doctor --offline` | Inspect Node, npm, client executables, cached installations, UE 5.9, plugin descriptors and toolchain hints. File presence alone cannot establish editor activation. |
+| `doctor --offline` | Inspect Node, npm, [client launchers](https://github.com/mrbusysky/ecu/blob/main/docs/client-folders.md), plugin caches, UE 5.9 and toolchain hints. A missing launcher can mean a GUI-only install. A path does not confirm activation. |
 | `versions` or `check --refresh` | Query npm for published versions or compare with a registry channel. GitHub releases are separate. |
 | `update --dry-run` | Preview an update from npm. For GitHub releases use `update --offline --dry-run` with the newer archive. |
 | `update --register` | Update managed files and refresh client registrations. |

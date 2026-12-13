@@ -155,6 +155,7 @@ test('reject forged, stale or ambiguous release pull requests and unexpected fil
   for (const files of [
     paths.slice(1),
     paths.filter((file) => file !== '.antigravity-plugin/plugin.json'),
+    [...paths, 'docs/installation.md'],
     [...paths, '.antigravity-plugin/hooks.json'],
     [...paths, 'cli/ecu.mjs'],
   ])

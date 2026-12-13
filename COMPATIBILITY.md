@@ -26,6 +26,25 @@ Two generated module tests passed in a disposable UE project. This verifies the 
 - **Helper** means an underlying ECU script ran on the disposable project. **Fixture** means an isolated test exercised an example or installer. **Build** means the generated code compiled for the Win64 Development Editor target. **Headless** means UnrealEditor-Cmd ran the automation tests successfully. **Preview** means the editor Python commandlet completed a read-only metadata query.
 - **Pending** means this pass has no direct execution evidence. **N/A** means the installer needs no running engine. The OS and engine columns record skill-specific checks. A passing package install alone does not change those columns. They do not imply that every substep or client was exercised.
 
+## Portable client coverage
+
+The [portable clients](docs/installation.md#portable-skills) receive shared skills and role guides by default. [Native hooks and plugins](docs/installation.md#native-hooks-and-plugins) are opt-in per project. They do not enable automatic delegation.
+
+[Installer tests](tests/portable.test.mjs) cover files and helpers. [Adapter tests](tests/native.test.mjs) simulate client events. Verify MCP, hook execution and editor behavior separately in each client.
+
+### Windows client checks for 0.3.0 development
+
+These checks used disposable profiles and a temporary project on Windows x64.
+
+| Client | Observed result |
+| --- | --- |
+| Claude Code 2.1.278 | Marketplace validation passed with a warning that Claude ignores the `network` field. |
+| Codex CLI 0.177.3 | The local marketplace listed `ecu@ecu-managed` as available. |
+| Antigravity 1.5.29 | Strict validation passed with 27 skills, four agents, one rule and one hook group. |
+| Grok 1.0.13 | `grok inspect --json` found 27 skills and no hooks in the untrusted project. It recognized the same hook in a temporary user profile. Trusted project execution remains unverified. |
+
+The remaining portable clients still need live discovery checks. A launcher reported by `ecu doctor` only confirms a candidate path.
+
 ## Skill inventory
 
 | Skill | Claude Code | Codex | Antigravity | Windows | Linux | macOS | UE 5.9 |
@@ -47,7 +66,7 @@ Two generated module tests passed in a disposable UE project. This verifies the 
 | [editor-script](skills/editor-script/SKILL.md) | Yes | Yes | Yes | Preview | Pending | Pending | Preview |
 | [fix-bug](skills/fix-bug/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [fix-crash](skills/fix-crash/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
-| [install-agents](.codex-build/skills/install-agents/SKILL.md) | — | Yes | — | Fixture | Pending | Pending | N/A |
+| [install-agents](scripts/install-codex-agents.mjs) | — | Yes | — | Fixture | Pending | Pending | N/A |
 | [install-rules](skills/install-rules/SKILL.md) | Yes | — | — | Fixture | Pending | Pending | N/A |
 | [new-editor-plugin](skills/new-editor-plugin/SKILL.md) | Yes | Yes | Yes | Helper | Pending | Pending | Build |
 | [plan](skills/plan/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |

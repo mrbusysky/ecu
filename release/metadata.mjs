@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { codexFiles } from '../scripts/lib/targets/codex.mjs';
+import { codexMetadata } from '../scripts/lib/targets/codex.mjs';
 import { antigravityFiles, antigravityMetadata } from '../scripts/lib/targets/antigravity.mjs';
 import { atomic, json, readJson, sourceVersion, safe } from '../cli/files.mjs';
 import { newer, REPO, version } from '../cli/version.mjs';
@@ -10,6 +10,18 @@ const read = (root, name) => fs.readFileSync(path.join(root, name), 'utf8');
 const badge = (v) => 'badge/version-' + v.replaceAll('-', '--') + '-informational" alt="Version ' + v + '"';
 export function archiveName(v) {
   return 'ecu-' + version(v) + '.tgz';
+}
+
+function archiveExamples(text, v) {
+  const section = text.match(/^### Install from a GitHub release\n[\s\S]*?(?=^### )/m)?.[0];
+  if (!section) throw new Error('Missing GitHub archive examples');
+  const link = '[v' + v + '](https://github.com/' + REPO + '/releases/tag/v' + v + ')';
+  const rendered = section
+    .replace(/\[v[\w.-]+\]\(https:\/\/github\.com\/[^/]+\/[^/]+\/releases\/tag\/v[\w.-]+\)/, link)
+    .replace(/ecu-\d[\w.-]*\.tgz/g, archiveName(v));
+  if (!rendered.includes(link) || !rendered.includes(archiveName(v)))
+    throw new Error('Missing archive link or filename');
+  return text.replace(section, () => rendered);
 }
 
 export function releasePaths(v) {
@@ -39,9 +51,11 @@ export function check(root) {
     throw new Error('Expected a single pinned pnpm lockfile');
   if (pkg.private !== true || Object.keys(pkg.dependencies ?? {}).length)
     throw new Error('Keep the repository private to npm and dependency-free');
-  if (!read(root, 'README.md').includes(badge(v))) throw new Error('README version badge drift');
+  const readme = read(root, 'README.md');
+  if (!readme.includes(badge(v))) throw new Error('README version badge drift');
+  if (archiveExamples(readme, v) !== readme) throw new Error('README archive version drift');
   if (!read(root, 'CHANGELOG.md').includes('## [' + v + '] - ')) throw new Error('Missing changelog version');
-  for (const file of [...codexFiles(root), ...antigravityMetadata(root)]) {
+  for (const file of [...codexMetadata(root), ...antigravityMetadata(root)]) {
     if (!fs.readFileSync(safe(root, file.path)).equals(Buffer.from(file.content)))
       throw new Error('Generated file drift ' + file.path);
   }
@@ -90,10 +104,10 @@ export function prepare(root, v, dryRun, fallback = '') {
     for (const name of ['package.json', '.claude-plugin/plugin.json']) {
       write(name, json({ ...readJson(path.join(root, name)), version: v }));
     }
-    write('README.md', read(root, 'README.md').replace(badge(old), badge(v)));
+    write('README.md', archiveExamples(read(root, 'README.md').replace(badge(old), badge(v)), v));
     write('CHANGELOG.md', changelog);
     write(note, notes);
-    for (const file of [...codexFiles(root), ...antigravityMetadata(root)]) write(file.path, file.content);
+    for (const file of [...codexMetadata(root), ...antigravityMetadata(root)]) write(file.path, file.content);
     return { from: old, to: check(root), note, dryRun };
   } catch (error) {
     for (const [file, bytes] of [...saved].reverse()) {

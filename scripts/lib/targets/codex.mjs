@@ -5,7 +5,15 @@
  * converted skills and ECU's agents as Codex custom-agent files. Scripts are shared with Claude Code.
  */
 import {
-  sourceSkills, sourceAgents, skillFiles, convertAgent, readJson, commandFor, agentFor, withFrontmatter, CODEX_DIR,
+  sourceSkills,
+  sourceAgents,
+  skillFiles,
+  convertAgent,
+  readJson,
+  commandFor,
+  agentFor,
+  withFrontmatter,
+  CODEX_DIR,
 } from './common.mjs';
 
 const HARNESS = 'codex';
@@ -63,13 +71,15 @@ function marketplace(version) {
   return {
     name: 'ecu-local',
     interface: { displayName: 'ECU (local)' },
-    plugins: [{
-      name: 'ecu',
-      version,
-      source: { source: 'local', path: './' },
-      policy: { installation: 'AVAILABLE', authentication: 'ON_INSTALL' },
-      category: 'Coding',
-    }],
+    plugins: [
+      {
+        name: 'ecu',
+        version,
+        source: { source: 'local', path: './' },
+        policy: { installation: 'AVAILABLE', authentication: 'ON_INSTALL' },
+        category: 'Coding',
+      },
+    ],
   };
 }
 
@@ -102,30 +112,53 @@ function installAgentsSkill(ctx) {
     '3. Run it without `--dry-run`. It refuses to overwrite changed agent files; re-run with `--force` only if the user agrees.',
     '4. Tell the user to start a new Codex session so the agents load.',
     '',
-    'The agent files hold the ECU plugin folder\'s full path. Run this again after moving or updating ECU.',
+    "The agent files hold the ECU plugin folder's full path. Run this again after moving or updating ECU.",
   ].join('\n');
-  const description = 'Add ECU\'s Unreal agents (planner, C++ reviewer, build fixer, test writer) to this project or the user\'s Codex agents. Use once per project, or after updating ECU.';
+  const description =
+    "Add ECU's Unreal agents (planner, C++ reviewer, build fixer, test writer) to this project or the user's Codex agents. Use once per project, or after updating ECU.";
   return withFrontmatter({ name: 'install-agents', description }, body);
 }
 
 const NO_IMPLICIT = 'policy:\n  allow_implicit_invocation: false\n';
 
 /** The paths this build owns in the ECU folder; build-targets replaces exactly these. */
-export const CODEX_OWNED = Object.freeze(['.codex-plugin', '.agents/plugins/marketplace.json', 'hooks/codex-hooks.json', CODEX_DIR]);
+export const CODEX_OWNED = Object.freeze([
+  '.codex-plugin/plugin.json',
+  '.agents/plugins/marketplace.json',
+  'hooks/codex-hooks.json',
+  CODEX_DIR,
+]);
 
 /** [{ path, content }] relative to the ECU folder. */
-export function codexFiles(root) {
+export function codexMetadata(root) {
   const source = readJson(root, '.claude-plugin/plugin.json');
-  const ctx = { skills: sourceSkills(root), agents: sourceAgents(root) };
   const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
   return [
     { path: '.codex-plugin/plugin.json', content: json(manifest(source)) },
     { path: '.agents/plugins/marketplace.json', content: json(marketplace(source.version)) },
     { path: 'hooks/codex-hooks.json', content: json(codexHooks()) },
-    ...skillFiles(root, HARNESS, ctx, (name, skill) => (skill.implicit ? [] : [{ path: `${CODEX_DIR}/skills/${name}/agents/openai.yaml`, content: NO_IMPLICIT }])),
+  ];
+}
+
+export function codexBuild(root) {
+  const ctx = { skills: sourceSkills(root), agents: sourceAgents(root) };
+  return [
+    ...skillFiles(root, HARNESS, ctx, (name, skill) =>
+      skill.implicit ? [] : [{ path: `${CODEX_DIR}/skills/${name}/agents/openai.yaml`, content: NO_IMPLICIT }],
+    ),
     { path: `${CODEX_DIR}/skills/install-agents/SKILL.md`, content: installAgentsSkill(ctx) },
     { path: `${CODEX_DIR}/skills/install-agents/agents/openai.yaml`, content: NO_IMPLICIT },
-    ...ctx.agents.map((name) => ({ path: `${CODEX_DIR}/agents/${name}.md`, content: `${convertAgent(root, name, HARNESS, ctx).body.trimEnd()}\n` })),
-    ...ctx.agents.map((name) => ({ path: `${CODEX_DIR}/codex-agents/${agentFor(HARNESS, name)}.toml`, content: agentToml(root, name, ctx) })),
+    ...ctx.agents.map((name) => ({
+      path: `${CODEX_DIR}/agents/${name}.md`,
+      content: `${convertAgent(root, name, HARNESS, ctx).body.trimEnd()}\n`,
+    })),
+    ...ctx.agents.map((name) => ({
+      path: `${CODEX_DIR}/codex-agents/${agentFor(HARNESS, name)}.toml`,
+      content: agentToml(root, name, ctx),
+    })),
   ];
+}
+
+export function codexFiles(root) {
+  return [...codexMetadata(root), ...codexBuild(root)];
 }

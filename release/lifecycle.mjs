@@ -7,6 +7,8 @@ import { spawnSync } from 'node:child_process';
 import { npmCommand } from '../cli/registry.mjs';
 import { digest, readJson } from '../cli/files.mjs';
 import { PACKAGE } from '../cli/version.mjs';
+import { portable } from '../cli/targets.mjs';
+import { nativeTargets, nativePaths } from '../cli/native.mjs';
 
 const v = readJson('package.json').version;
 const dir = path.resolve(process.argv[2] ?? 'dist');
@@ -84,6 +86,30 @@ try {
   assert.equal(cli('migrate', '--from', installed, '--target', 'all').version, v);
   assert.equal(cli('status').source, 'migration');
   cli('uninstall');
+  const project = path.join(home, 'Game project');
+  fs.mkdirSync(project);
+  const scoped = (...args) => cli(...args, '--project', project);
+  const preview = scoped('install', '--target', 'portable', '--dry-run');
+  assert.deepEqual(preview.targets, portable);
+  assert.deepEqual(preview.clientCommands, []);
+  assert.deepEqual(fs.readdirSync(project), []);
+  assert.deepEqual(scoped('install', '--target', 'portable').changes, preview.changes);
+  const report = scoped('status');
+  assert.deepEqual(report.problems, []);
+  assert.equal(cli('status').installed, null);
+  for (const id of preview.targets) {
+    const skill = path.join(report.skillRoots[id], 'ecu-doctor/SKILL.md');
+    assert.ok(fs.readFileSync(skill, 'utf8').includes('name: ecu-doctor'));
+  }
+  scoped('uninstall');
+  assert.equal(scoped('status').installed, null);
+  const native = scoped('install', '--target', nativeTargets.join(','), '--native');
+  assert.deepEqual(native.native, nativeTargets);
+  for (const id of nativeTargets) {
+    for (const file of nativePaths(id)) assert.ok(fs.existsSync(path.join(project, file)), file);
+  }
+  assert.deepEqual(scoped('doctor').problems, []);
+  scoped('uninstall');
   process.stdout.write('Verified packaged ECU ' + v + ' on ' + process.platform + '\n');
 } finally {
   fs.rmSync(home, { recursive: true, force: true, maxRetries: 4 });
