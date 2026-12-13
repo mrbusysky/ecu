@@ -49,6 +49,23 @@ export async function verifyPromotion(pr, api = github) {
   await ensureCurrent(api, dev, pr.base.sha);
 }
 
+// A dev push has no PR payload. Match the exact merge, regardless of title, actor or file count.
+export async function isReturnSync(revision, api = github) {
+  if (!sha.test(revision)) throw new Error('Invalid dev revision');
+  const pulls = await api('commits/' + revision + '/pulls?per_page=100');
+  const matches = pulls.filter(
+    (pr) =>
+      pr.merged_at &&
+      pr.merge_commit_sha === revision &&
+      pr.base?.repo?.full_name === REPO &&
+      pr.base.ref === 'dev',
+  );
+  const source = matches[0]?.head;
+  if (matches.length !== 1 || !source?.ref || !source.repo?.full_name)
+    throw new Error('Cannot identify the merged dev PR. Retry this push before planning a release.');
+  return source.repo.full_name === REPO && source.ref === 'main';
+}
+
 export async function syncDev(main, api = github, write = request, finish) {
   if (!sha.test(main)) throw new Error('Invalid main revision');
   const dev = (await api('branches/dev')).commit.sha;
@@ -71,7 +88,7 @@ export async function syncDev(main, api = github, write = request, finish) {
       '## What this changes',
       '',
       'Bring main ' + main + ' into dev. Use **Create a merge commit** to preserve release history.',
-      'Only an unchanged, identical branch tree is eligible for automatic review and merge.',
+      'Automatic review requires identical trees or the exact generated metadata of a published release.',
       '',
       '## Tested with',
       '',
@@ -87,6 +104,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (repo !== REPO) throw new Error('Expected the ECU repository');
   if (process.argv[2] === 'verify' && event === 'pull_request') {
     await verifyPromotion(JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')).pull_request);
+  } else if (process.argv[2] === 'source' && event === 'push' && process.env.GITHUB_REF === 'refs/heads/dev') {
+    const sync = await isReturnSync(revision);
+    fs.appendFileSync(process.env.GITHUB_OUTPUT, 'plan=' + !sync + '\n');
+    if (sync)
+      fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, 'Main synced into dev. Release planning skipped.\n');
   } else if (
     process.argv[2] === 'sync' &&
     event === 'workflow_run' &&
@@ -97,7 +119,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const result =
       token && slug
         ? await syncDev(revision, github, app, (sync) =>
-            finishSync({ ...sync, author: slug + '[bot]' }, { api: github, review: request, app }),
+            finishSync(
+              {
+                ...sync,
+                author: slug + '[bot]',
+                releaseTag: process.env.ECU_SYNC_RELEASE_TAG,
+                releaseBase: process.env.ECU_SYNC_RELEASE_BASE,
+              },
+              { api: github, review: request, app },
+            ),
           )
         : await syncDev(revision);
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, result + '\n');

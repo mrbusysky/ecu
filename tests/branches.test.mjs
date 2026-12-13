@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { findOnPath } from '../scripts/lib/which.mjs';
 import { REPO } from '../cli/version.mjs';
-import { syncDev, verifyPromotion } from '../release/branches.mjs';
+import { isReturnSync, syncDev, verifyPromotion } from '../release/branches.mjs';
 import { finishSync } from '../release/sync.mjs';
 import { promotionDetails } from '../release/promotion.mjs';
 import { releasePaths } from '../release/metadata.mjs';
@@ -46,6 +46,33 @@ function client(overrides = {}) {
     return routes[route];
   };
 }
+
+test('only a merged local main to dev PR suppresses release planning, regardless of its diff', async () => {
+  const merge = {
+    merged_at: '2026-12-12T00:00:00Z',
+    merge_commit_sha: dev,
+    base: { repo, ref: 'dev' },
+    head: { repo, ref: 'main' },
+  };
+  const check = (...pulls) => isReturnSync(dev, client({ ['commits/' + dev + '/pulls?per_page=100']: pulls }));
+  for (const changed_files of [0, 8, 12])
+    assert.equal(await check({ ...merge, changed_files }, { ...merge, merge_commit_sha: head }), true);
+  assert.equal(await check({ ...merge, head: { repo, ref: 'feature/example' } }), false);
+  assert.equal(await check({ ...merge, head: { repo: { full_name: 'fork/ecu' }, ref: 'main' } }), false);
+  for (const pulls of [
+    [],
+    [merge, merge],
+    [{ ...merge, merged_at: null }],
+    [{ ...merge, merge_commit_sha: head }],
+    [{ ...merge, base: { repo, ref: 'main' } }],
+    [{ ...merge, head: { ref: 'main', repo: null } }],
+  ])
+    await assert.rejects(check(...pulls), /Cannot identify/);
+  await assert.rejects(
+    isReturnSync(dev, async () => Promise.reject(new Error('API unavailable'))),
+    /API unavailable/,
+  );
+});
 
 test('only a verified bot promotion on the current dev and main revisions passes', async () => {
   await verifyPromotion(pr, client());
@@ -107,14 +134,15 @@ test('sync retries reuse the PR and stop on stale or unexpected data', async () 
   await assert.rejects(syncDev(main, client({ ['compare/' + dev + '...' + main]: {} }), write), /Unknown branch/);
 });
 
-function automaticSync() {
+function automaticSync(release = false) {
   const sync = { number: 42, author: 'ecu-sync[bot]', dev, main };
+  if (release) Object.assign(sync, { releaseTag: 'v' + next, releaseBase: dev });
   const pull = {
     number: 42,
     created_at: '2026-01-01T00:00:00Z',
     state: 'open',
     draft: false,
-    changed_files: 0,
+    changed_files: release ? releasePaths(next).size : 0,
     head: { repo, ref: 'main', sha: main },
     base: { repo, ref: 'dev', sha: dev },
     user: { login: sync.author, type: 'Bot' },
@@ -143,7 +171,8 @@ function automaticSync() {
     },
     ['actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=' + main]: { workflow_runs: [push] },
     ['git/commits/' + main]: { sha: main, tree },
-    ['git/commits/' + dev]: { sha: dev, tree },
+    ['git/commits/' + dev]: { sha: dev, tree: release ? { sha: head } : tree },
+    ['releases/tags/v' + next]: { tag_name: 'v' + next, draft: false, published_at: pull.created_at },
     ['git/commits/' + head]: { sha: head, tree, parents: [{ sha: dev }, { sha: main }] },
   };
   const calls = [];
@@ -160,8 +189,64 @@ function automaticSync() {
       return { merged: true };
     },
   };
-  return { calls, routes, pull, runs, push, io, run: () => finishSync(sync, io) };
+  return { sync, calls, routes, pull, runs, push, io, run: () => finishSync(sync, io) };
 }
+
+test('published release metadata can sync only from the exact verified dev base into the tested tree', async () => {
+  const f = automaticSync(true);
+  assert.match(await f.run(), /Merged .*generated metadata/);
+  assert.deepEqual(f.calls, [
+    ['actions', 'pulls/42/reviews', 'APPROVE', main],
+    ['app', 'pulls/42/merge', 'merge', main, 'PUT'],
+  ]);
+  for (const change of [
+    (f) => {
+      f.sync.releaseBase = '';
+    },
+    (f) => {
+      f.sync.releaseBase = head;
+    },
+    (f) => {
+      f.sync.releaseTag = '';
+    },
+    (f) => {
+      f.pull.changed_files++;
+    },
+    (f) => {
+      f.pull.base.sha = head;
+    },
+    (f) => {
+      f.pull.base.ref = 'main';
+    },
+    (f) => {
+      f.routes['releases/tags/v' + next].draft = true;
+    },
+    (f) => {
+      f.routes['releases/tags/v' + next].published_at = null;
+    },
+    (f) => {
+      f.routes['git/commits/' + head].tree = { sha: dev };
+    },
+    (f) => {
+      f.runs[0].status = 'pending';
+    },
+  ]) {
+    const blocked = automaticSync(true);
+    change(blocked);
+    assert.match(await blocked.run(), /manually/);
+    assert.deepEqual(blocked.calls, []);
+  }
+  const changed = automaticSync(true);
+  changed.io.wait = async () => {
+    changed.pull.base.sha = head;
+  };
+  assert.match(await changed.run(), /manually/);
+  assert.equal(changed.calls.length, 1);
+  const failed = automaticSync(true);
+  failed.runs[1].conclusion = 'failure';
+  await assert.rejects(failed.run(), /Unsuccessful PR checks/);
+  assert.deepEqual(failed.calls, []);
+});
 
 test('only a new, identical sync gets an independent review and a revision-bound merge', async () => {
   const f = automaticSync();
@@ -169,7 +254,7 @@ test('only a new, identical sync gets an independent review and a revision-bound
   f.io.wait = async () => {
     f.runs[0].status = 'completed';
   };
-  assert.match(await f.run(), /Merged identical/);
+  assert.match(await f.run(), /Merged .*identical/);
   assert.deepEqual(f.calls, [
     ['actions', 'pulls/42/reviews', 'APPROVE', main],
     ['app', 'pulls/42/merge', 'merge', main, 'PUT'],
