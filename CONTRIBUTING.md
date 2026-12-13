@@ -90,7 +90,7 @@ The title check previews this PR’s impact on its own. Keep the title in the fi
 
 ## Run the full checks
 
-Use Node.js 24 with its bundled npm, [pnpm](https://pnpm.io/installation), PowerShell 7 (`pwsh`), `tar` and, on Unix, `unzip`. The setup supports Windows x64, plus macOS and Linux on x64 or ARM64. Check that `pnpm --version` matches `packageManager` in [package.json](package.json). The C++ formatting test skips if `clang-format` is missing from your PATH.
+Use Node.js 24 with its bundled npm, [pnpm](https://pnpm.io/installation) and `tar`. On macOS and Linux, also install PowerShell 7 (`pwsh`) and `unzip`. On Windows, lint uses `pwsh` when available and falls back to Windows PowerShell 5.1. The setup supports Windows x64, plus macOS and Linux on x64 or ARM64. Check that `pnpm --version` matches `packageManager` in [package.json](package.json). The C++ formatting test skips if `clang-format` is missing from your PATH.
 
 Set up once per checkout. Repeat the relevant step when the lockfile or tool pins change.
 
