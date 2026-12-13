@@ -18,7 +18,7 @@ function options(args) {
 }
 
 // Never put raw commit text in Actions outputs, headings or shell commands.
-function draftNotes({ current, changes }) {
+export function draftNotes({ current, changes }) {
   if (!changes.length) return '- Promote the changes in `' + current + '` to the next release channel.';
   const lines = changes.map(({ sha, subject }) => {
     const text = subject

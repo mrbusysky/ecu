@@ -46,6 +46,7 @@ jobs:
     outputs:
       sha: ${{ steps.identify.outputs.sha }}
       tag: ${{ steps.identify.outputs.tag }}
+      sync_base: ${{ steps.identify.outputs.sync_base }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -191,9 +192,11 @@ jobs:
           repositories: ecu
           permission-contents: write
           permission-pull-requests: write
-      - name: Open a sync and merge only verified identical branches
+      - name: Open a sync and merge only identical trees or verified release metadata
         env:
           GH_TOKEN: ${{ github.token }}
+          ECU_SYNC_RELEASE_TAG: ${{ needs.candidate.outputs.tag }}
+          ECU_SYNC_RELEASE_BASE: ${{ needs.automatic.result == 'success' && needs.candidate.outputs.sync_base || '' }}
           ECU_SYNC_TOKEN: ${{ steps.app.outcome == 'success' && steps.app.outputs.token || '' }}
           ECU_SYNC_SLUG: ${{ steps.app.outputs.app-slug }}
         run: node release/branches.mjs sync

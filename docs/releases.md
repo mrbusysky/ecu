@@ -51,7 +51,9 @@ With a regular version and no qualifying changes, these previews propose no rele
 
 ## Promote dev and approve a release
 
-Merge each contributor PR into `dev`. Promote the batch to `main` in one PR, then review the sync PR back to `dev`. The [CI planner](../.github/workflows/ci.yml) runs on each dev push. Main pushes and ordinary PRs run the full quality, platform and package checks.
+Merge each contributor PR into `dev`. Promote the batch to `main` in one reviewed PR. Main pushes and ordinary PRs run the full quality, platform and package checks.
+
+On each `dev` push, [CI](../.github/workflows/ci.yml) checks which PR produced the exact merge commit. A sync from this repository's `main` skips release planning and drafting, even when it updates version files. Other merged PRs run the planner. If GitHub cannot identify the merge, planning stops. Check the PR and rerun the dev push once GitHub shows the merge.
 
 - **Release recommended.** [The promotion writer](../release/promotion.mjs) prepares one ready PR from `automation/ecu-release` to `main`. It starts with the dev commit, then adds a GitHub-signed commit with the eight version and notes files. New eligible pushes update the same PR. Keep the generated title and source revisions intact.
 - **No bump.** Maintenance can wait for the next feature. To promote it independently, use a normal `dev` to `main` PR and bring main back into dev afterwards. This path never signs a release.
@@ -69,13 +71,18 @@ Only a same-repository `main` → `dev` PR can reuse checks. The [sync verifier]
 
 Before approving a promotion, check that `dev` contains the latest `main` commit. After successful main CI for maintenance or GitHub publication for a release, [sync-dev](../release/branches.mjs) opens or reuses a `main` → `dev` PR when release automation is enabled and dev is missing commits. Approve workflows if prompted. Check both revisions and any conflicts, then use **Create a merge commit** to preserve ancestry, even when file contents match. If automation is off or no PR appears, open that comparison manually. Never push directly to either branch. The writer checks commit ancestry and runs code from main against the dev checkout. Land compatible generation support on main before relying on a change to how the eight release files are produced.
 
-### Optional automatic sync for identical branches
+### Optional automatic sync into dev
 
-The [sync job](../release/sync.mjs) considers only the PR its private GitHub App just opened. Both branch tips must have identical Git trees, the PR must change zero files, and the proposed merge must match tested main. CI and Submission feedback must succeed for the current PR revisions. GitHub Actions then reviews that commit. The App rechecks the branches and checks before requesting an immediate merge commit under normal branch protection.
+The [sync job](../release/sync.mjs) considers only a new `main` → `dev` PR opened by its private GitHub App. A human still reviews each promotion into `main`. Two cases qualify for a return sync.
+
+- **Maintenance.** Both branch tips have identical Git trees and the PR changes zero files.
+- **Published release.** The [release check](../release/automatic.mjs) verifies the signed bot promotion and reproduces the eight generated files from the original dev revision, using the release commit's UTC date. Contents, paths and file modes must match. GitHub publication must succeed and dev must still point to that original revision.
+
+In both cases the proposed merge must match tested main. CI and Submission feedback must succeed for the current PR revisions. GitHub Actions then reviews that commit. The App rechecks eligibility before requesting an immediate merge under normal branch protection. A merged sync skips release planning and drafting.
 
 Keep the App installed only on ECU, with Contents and Pull requests read/write, required Metadata read and no branch bypass. In the main-only `ecu-sync` environment, set variable `ECU_SYNC_CLIENT_ID` and secret `ECU_SYNC_PRIVATE_KEY`. Enable GitHub Actions PR creation and approval. Remove the client ID to return to manual syncs on subsequent runs.
 
-Existing PRs, file changes (including version updates), conflicts, missing evidence and unsuccessful checks require manual review. If the App token is unavailable, the workflow uses the existing manual PR path. Release signing and npm approval stay separate.
+Existing PRs, unexpected changes, conflicts, missing evidence and unsuccessful checks require manual review. If the App token is unavailable, the workflow uses the existing manual PR path. Release signing and npm approval stay separate.
 
 ## Automatic GitHub releases
 
@@ -103,7 +110,7 @@ The promotion PR merge is the approval point for automatic GitHub distribution. 
 2. Review the feature diff and the final metadata commit separately. Only that final commit must match the eight [release paths](../release/metadata.mjs). If checks show **Action required**, verify the bot, source revisions and diff, then select **Approve workflows to run**. Wait for CI and submission feedback to pass. The release planning and draft jobs skip on PRs. Use **Create a merge commit** so the approved dev and promotion parents survive. Squash and rebase cannot identify those parents.
 3. Successful main CI triggers [the release gate](../release/automatic.mjs). It checks the exact run, main tip, merged bot PR, recorded branch revisions, bot signature, final tree, release paths, version recommendation and notes. Keep dev stable until publication. If it moves independently, reconcile main into dev and inspect the release before retrying.
 4. The signing job downloads the archive from that main run. The hash in its artifact name, the downloaded bytes and `SHA256SUMS` must agree. Missing, expired or ambiguous artifacts stop publication. The job verifies the signed tag with GitHub and publishes the reviewed notes, tarball and checksum file. Beta and RC releases stay outside Latest.
-5. After GitHub publication, review the [sync PR](#keep-dev-current) before the next promotion. npm remains a separately gated job. Check its result independently.
+5. After GitHub publication, confirm the [sync PR](#keep-dev-current) merged or review it manually before the next promotion. npm remains a separately gated job. Check its result independently.
 
 ### Recovery and stopping automation
 

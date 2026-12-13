@@ -357,6 +357,12 @@ test('workflow limits automated release writes to checked pushes and keeps npm s
   const sync = section.split('  sync-dev:')[1];
   assert.match(sync, /needs\.candidate\.result == 'success'/);
   assert.match(sync, /needs\.automatic\.result == 'success' \|\| needs\.candidate\.outputs\.tag == ''/);
+  assert.ok(release.includes('sync_base: ${{ steps.identify.outputs.sync_base }}'));
+  assert.ok(sync.includes('ECU_SYNC_RELEASE_TAG: ${{ needs.candidate.outputs.tag }}'));
+  assert.match(
+    sync,
+    /ECU_SYNC_RELEASE_BASE: .*needs\.automatic\.result == 'success' && needs\.candidate\.outputs\.sync_base \|\| ''/,
+  );
   assert.match(sync, /pull-requests: write/);
   assert.match(sync, /node release\/branches\.mjs sync/);
   assert.doesNotMatch(sync, /^\s*contents: write|git push|git\/refs/m);
