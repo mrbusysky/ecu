@@ -28,7 +28,9 @@ function lab(t) {
 }
 
 const root = path.resolve(import.meta.dirname, '..');
-const skills = sourceSkills(root).filter((name) => name !== 'install-rules').map((name) => 'ecu-' + name);
+const skills = sourceSkills(root)
+  .filter((name) => name !== 'install-rules')
+  .map((name) => 'ecu-' + name);
 
 for (const [, target, userDir, projectDir] of clients) {
   test(target + ' installs and removes skills in both scopes', async (t) => {

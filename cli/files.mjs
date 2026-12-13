@@ -95,7 +95,13 @@ const agyFiles = [agyManifest, '.antigravity-plugin/hooks.json', 'hooks.json', '
 export function payload(root, includeCli = false) {
   const names = ['LICENSE', 'README.md', 'package.json'];
   if (fs.existsSync(safe(root, agyManifest))) names.push(...agyFiles);
-  for (const name of ['install.sh', 'install.ps1', 'COMPATIBILITY.md', 'docs/installation.md', 'docs/troubleshooting.md']) {
+  for (const name of [
+    'install.sh',
+    'install.ps1',
+    'COMPATIBILITY.md',
+    'docs/installation.md',
+    'docs/troubleshooting.md',
+  ]) {
     if (fs.existsSync(safe(root, name))) names.push(name);
   }
   const folders = [
@@ -155,7 +161,8 @@ export function snapshot(root, selected, native = []) {
       const bytes = item.from ? fs.readFileSync(safe(root, item.from)) : Buffer.from(item.content);
       const encoded = bytes.toString('base64');
       for (const group of groups) {
-        const rel = native.includes(group) && isBundle(group) ? item.path.replace(/^skills\//, 'bundle/') : item.path;
+        const rel =
+          native.includes(group) && isBundle(group) ? item.path.replace(/^skills\//, 'bundle/') : item.path;
         files[group + '/' + rel] = encoded;
       }
     }
@@ -165,7 +172,10 @@ export function snapshot(root, selected, native = []) {
   if (clients.length) include(portableFiles(root), clients);
   for (const id of native) {
     if (!clients.includes(id)) throw new Error('Native target is not selected');
-    include(nativeFiles(id, v, (file) => fs.readFileSync(safe(root, file), 'utf8')), [id]);
+    include(
+      nativeFiles(id, v, (file) => fs.readFileSync(safe(root, file), 'utf8')),
+      [id],
+    );
   }
   const source = readJson(path.join(root, 'package.json')).private ? 'checkout' : 'package';
   return { version: v, source, targets: selected, ...(native.length && { native }), files };

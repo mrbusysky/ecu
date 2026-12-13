@@ -33,7 +33,11 @@ test('the published native matrix matches the installer', () => {
 function invoke(root, id, phase, data, expected = 0) {
   const file = path.join(root, 'ecu-unreal-standards/cli/native/command.mjs');
   const proc = spawnSync(process.execPath, [file, id, phase], {
-    input: JSON.stringify(data), encoding: 'utf8', cwd: data.cwd, windowsHide: true, timeout: 10000,
+    input: JSON.stringify(data),
+    encoding: 'utf8',
+    cwd: data.cwd,
+    windowsHide: true,
+    timeout: 10000,
   });
   assert.equal(proc.status, expected, id + ' ' + proc.stderr);
   if (expected === 2) assert.match(proc.stderr, /generated/);
@@ -110,10 +114,20 @@ test('command adapters use host-specific context, guard decisions and default pe
   assert.equal(before('gemini', { ...write, tool_name: 'write_file' }).decision, 'deny');
   assert.equal(before('grok', { cwd, toolName: 'edit_file', toolInput: { path: blocked } }).decision, 'deny');
   assert.equal(before('mistral-vibe', { ...write, tool_name: 'file_system.write_file' }).decision, 'deny');
-  assert.equal(before('copilot', { cwd, toolName: 'create', toolArgs: JSON.stringify({ path: blocked }) }).permissionDecision, 'deny');
+  assert.equal(
+    before('copilot', { cwd, toolName: 'create', toolArgs: JSON.stringify({ path: blocked }) }).permissionDecision,
+    'deny',
+  );
   assert.equal(before('copilot', { cwd, toolName: 'read', toolArgs: '{' }), null);
-  assert.equal(before('grok', { cwd, toolName: 'write', toolInput: { path: 'Source/Test.cpp', content: 'int x;' } }), null);
-  assert.equal(before('grok', { cwd, toolName: 'write', toolInput: { path: 'Source/Test.cpp', content: '// NOLINT' } }).decision, 'deny');
+  assert.equal(
+    before('grok', { cwd, toolName: 'write', toolInput: { path: 'Source/Test.cpp', content: 'int x;' } }),
+    null,
+  );
+  assert.equal(
+    before('grok', { cwd, toolName: 'write', toolInput: { path: 'Source/Test.cpp', content: '// NOLINT' } })
+      .decision,
+    'deny',
+  );
   for (const id of ['qoder', 'kimi', 'codebuddy', 'cursor', 'gemini', 'qwen', 'mistral-vibe'])
     assert.match(JSON.stringify(invoke(skillRoots[id], id, 'start', { cwd })), /ecu-doctor/);
   const kiro = json(path.join(cwd, '.kiro/hooks/ecu.json'));
@@ -160,12 +174,21 @@ test('workspace context hooks are opt-in, idempotent and limited to Unreal proje
   event.context = { workspaceDir: path.dirname(project), bootstrapFiles: [] };
   handler(event);
   assert.deepEqual(event.context.bootstrapFiles, []);
-  const python = spawnSync(process.platform === 'win32' ? 'python' : 'python3', ['-I', '-B', '-c', [
-    'import runpy',
-    'plugin = runpy.run_path(".hermes/plugins/ecu/__init__.py")',
-    'assert plugin["project_context"]() is None',
-    'assert "ecu-doctor" in plugin["project_context"](is_first_turn=True)["context"]',
-  ].join('\n')], { cwd: project, encoding: 'utf8', windowsHide: true, timeout: 10000 });
+  const python = spawnSync(
+    process.platform === 'win32' ? 'python' : 'python3',
+    [
+      '-I',
+      '-B',
+      '-c',
+      [
+        'import runpy',
+        'plugin = runpy.run_path(".hermes/plugins/ecu/__init__.py")',
+        'assert plugin["project_context"]() is None',
+        'assert "ecu-doctor" in plugin["project_context"](is_first_turn=True)["context"]',
+      ].join('\n'),
+    ],
+    { cwd: project, encoding: 'utf8', windowsHide: true, timeout: 10000 },
+  );
   if (python.error?.code !== 'ENOENT') assert.equal(python.status, 0, python.stderr);
 });
 
@@ -173,10 +196,15 @@ test('Pi and both OpenCode APIs receive edit events from installed extensions', 
   const { project, local } = lab(t);
   await local('install', '--native', '--target', 'opencode,pi');
   fs.writeFileSync(path.join(project, 'package.json'), '{"type":"module"}');
-  const load = async (id, query = '') => (await import(pathToFileURL(path.join(project, nativePaths(id)[0])).href + query)).default;
+  const load = async (id, query = '') =>
+    (await import(pathToFileURL(path.join(project, nativePaths(id)[0])).href + query)).default;
   const on = {};
   const pi = await load('pi');
-  pi({ on: (event, callback) => { on[event] = callback; } });
+  pi({
+    on: (event, callback) => {
+      on[event] = callback;
+    },
+  });
   const event = { toolName: 'write', input: { path: blocked } };
   const ctx = { cwd: project };
   assert.match(on.before_agent_start({ systemPrompt: 'base' }, ctx).systemPrompt, /base\nECU/);
@@ -191,7 +219,13 @@ test('Pi and both OpenCode APIs receive edit events from installed extensions', 
   fs.writeFileSync(path.join(sdk, 'package.json'), '{"type":"module","exports":"./index.js"}');
   fs.writeFileSync(path.join(sdk, 'index.js'), 'export const Plugin = { define: (spec) => spec };');
   const v2 = await load('opencode', '?v2');
-  await v2.setup({ tool: { hook: (name, callback) => { on[name] = callback; } } });
+  await v2.setup({
+    tool: {
+      hook: (name, callback) => {
+        on[name] = callback;
+      },
+    },
+  });
   assert.throws(() => on['execute.before']({ tool: 'edit', input: args }), /generated/);
   on['execute.after']({ status: 'error', tool: 'edit', input: args });
 });

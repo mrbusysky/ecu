@@ -3,7 +3,16 @@
  * `hooks.json` at its root. Antigravity runs hook commands from the plugin folder, so hook paths
  * are relative.
  */
-import { runtimeFiles, sourceSkills, sourceAgents, skillFiles, convertAgent, readJson, commandFor, withFrontmatter } from './common.mjs';
+import {
+  runtimeFiles,
+  sourceSkills,
+  sourceAgents,
+  skillFiles,
+  convertAgent,
+  readJson,
+  commandFor,
+  withFrontmatter,
+} from './common.mjs';
 import { convertText, parseFrontmatter } from './text.mjs';
 import { antigravityReadme } from './readmes.mjs';
 import fs from 'node:fs';
@@ -11,7 +20,8 @@ import path from 'node:path';
 
 const HARNESS = 'antigravity';
 const EDIT_TOOLS = 'write_file|edit_file';
-const RULE_GLOBS = '**/*.h, **/*.hpp, **/*.cpp, **/*.inl, **/*.cs, **/*.uplugin, **/*.uproject, **/Content/Python/**/*.py';
+const RULE_GLOBS =
+  '**/*.h, **/*.hpp, **/*.cpp, **/*.inl, **/*.cs, **/*.uplugin, **/*.uproject, **/Content/Python/**/*.py';
 
 function hook(script, timeout = 10) {
   return { type: 'command', command: `node ./hooks/scripts/${script} --harness antigravity`, timeout };
@@ -37,7 +47,8 @@ function manifest(source) {
   return {
     name: 'ecu',
     displayName: 'ECU',
-    description: 'Unreal Engine 5.9 C++ and editor plugins: plan, scaffold, build, test and review, following Epic\'s coding standard, with the editor\'s Unreal MCP.',
+    description:
+      "Unreal Engine 5.9 C++ and editor plugins: plan, scaffold, build, test and review, following Epic's coding standard, with the editor's Unreal MCP.",
     version: source.version,
     logo: 'assets/icon.png',
     author: { name: source.author?.name ?? 'mrbusysky' },
@@ -82,8 +93,15 @@ function standardsRule(root, ctx) {
   const rel = 'skills/unreal-standards/SKILL.md';
   const { body } = parseFrontmatter(fs.readFileSync(path.join(root, rel), 'utf8'));
   const note = '`<ecu>` is the ECU plugin folder; the ECU session-start message gives its path.\n\n';
-  const frontmatter = { trigger: 'glob', globs: RULE_GLOBS, description: 'ECU standards for Unreal source, Build.cs, descriptors and editor Python' };
-  return withFrontmatter(frontmatter, note + convertText(body, { harness: HARNESS, file: rel, skills: ctx.skills }));
+  const frontmatter = {
+    trigger: 'glob',
+    globs: RULE_GLOBS,
+    description: 'ECU standards for Unreal source, Build.cs, descriptors and editor Python',
+  };
+  return withFrontmatter(
+    frontmatter,
+    note + convertText(body, { harness: HARNESS, file: rel, skills: ctx.skills }),
+  );
 }
 
 /** [{ path, from } | { path, content }] relative to the Antigravity plugin folder. */

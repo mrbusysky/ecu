@@ -22,12 +22,14 @@ async function legacy() {
 const sdk = await import('@opencode/plugin').catch((error) => {
   if (error.code !== 'ERR_MODULE_NOT_FOUND') throw error;
 });
-export default sdk?.Plugin?.define ? sdk.Plugin.define({
-  id: 'ecu',
-  async setup(ctx) {
-    await ctx.tool.hook('execute.before', (event) => before(event.tool, event.input));
-    await ctx.tool.hook('execute.after', (event) => {
-      if (event.status === 'completed') after(event.tool, event.input);
-    });
-  },
-}) : legacy;
+export default sdk?.Plugin?.define
+  ? sdk.Plugin.define({
+      id: 'ecu',
+      async setup(ctx) {
+        await ctx.tool.hook('execute.before', (event) => before(event.tool, event.input));
+        await ctx.tool.hook('execute.after', (event) => {
+          if (event.status === 'completed') after(event.tool, event.input);
+        });
+      },
+    })
+  : legacy;

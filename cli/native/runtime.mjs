@@ -14,8 +14,25 @@ export function context(root) {
 
 // Never interpret shell commands or tool results as edits.
 export function edit(tool, args) {
-  const name = String(tool).replace(/^file_system\./, '').replaceAll('_', '').toLowerCase();
-  if (!['edit', 'write', 'writefile', 'editfile', 'replace', 'create', 'createfile', 'strreplacefile', 'strreplace', 'fswrite'].includes(name)) return;
+  const name = String(tool)
+    .replace(/^file_system\./, '')
+    .replaceAll('_', '')
+    .toLowerCase();
+  if (
+    ![
+      'edit',
+      'write',
+      'writefile',
+      'editfile',
+      'replace',
+      'create',
+      'createfile',
+      'strreplacefile',
+      'strreplace',
+      'fswrite',
+    ].includes(name)
+  )
+    return;
   const file = args?.file_path ?? args?.filePath ?? args?.path ?? args?.target_file;
   if (typeof file !== 'string' || !file || file.includes('\0')) return;
   const content = args.content ?? args.file_text ?? args.fileText;
@@ -47,7 +64,8 @@ export function format(root, file) {
   if (checkPath(absolute, { projectDir: root, env: process.env }).blocked) return;
   try {
     const stat = fs.lstatSync(absolute);
-    if (!stat.isFile() || stat.nlink !== 1 || fs.realpathSync(absolute) !== path.join(fs.realpathSync(root), rel)) return;
+    if (!stat.isFile() || stat.nlink !== 1 || fs.realpathSync(absolute) !== path.join(fs.realpathSync(root), rel))
+      return;
     if (findClangFormatConfig(path.dirname(absolute), root)) formatFile(absolute);
   } catch {
     // A concurrent rename or missing formatter must not interrupt an edit.

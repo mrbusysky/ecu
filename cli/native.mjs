@@ -40,9 +40,10 @@ const runtime = [
 ];
 
 function contextFiles(id, version) {
-  if (id === 'hermes') return [
-    'name: ecu\nversion: "' + version + '"\ndescription: Unreal project context\n',
-    `from pathlib import Path
+  if (id === 'hermes')
+    return [
+      'name: ecu\nversion: "' + version + '"\ndescription: Unreal project context\n',
+      `from pathlib import Path
 
 def project_context(is_first_turn=False, **kwargs):
     project = Path(__file__).resolve().parents[3]
@@ -52,7 +53,7 @@ def project_context(is_first_turn=False, **kwargs):
 def register(ctx):
     ctx.register_hook("pre_llm_call", project_context)
 `,
-  ];
+    ];
   return [
     `---
 name: ecu
@@ -83,25 +84,45 @@ function commandHooks(id, run) {
   const hooks = (phase) => [{ hooks: [command(phase)] }];
   switch (id) {
     case 'cursor':
-      return { version: 1, hooks: {
-        sessionStart: [{ command: run('start') }],
-        preToolUse: [{ command: run('before') }],
-        afterFileEdit: [{ command: run('format') }],
-      } };
+      return {
+        version: 1,
+        hooks: {
+          sessionStart: [{ command: run('start') }],
+          preToolUse: [{ command: run('before') }],
+          afterFileEdit: [{ command: run('format') }],
+        },
+      };
     case 'copilot':
-      return { version: 1, hooks: {
-        preToolUse: [{ type: 'command', bash: run('before'), powershell: run('before'), timeoutSec: 10 }],
-      } };
+      return {
+        version: 1,
+        hooks: {
+          preToolUse: [{ type: 'command', bash: run('before'), powershell: run('before'), timeoutSec: 10 }],
+        },
+      };
     case 'kiro':
-      return { version: 'v1', hooks: [{
-        name: 'ecu-format', description: 'Format Unreal C++ with the project clang-format settings',
-        enabled: true, when: { type: 'fileEdited', patterns: ['\\.(cpp|h|hpp|inl)$'] },
-        then: command('format'), timeout: 25,
-      }] };
+      return {
+        version: 'v1',
+        hooks: [
+          {
+            name: 'ecu-format',
+            description: 'Format Unreal C++ with the project clang-format settings',
+            enabled: true,
+            when: { type: 'fileEdited', patterns: ['\\.(cpp|h|hpp|inl)$'] },
+            then: command('format'),
+            timeout: 25,
+          },
+        ],
+      };
     case 'mistral-vibe':
-      return [['session_start', 'start'], ['pre_tool', 'before']].map(([event, phase]) =>
-        '[[hooks]]\nname = "ecu-' + phase + '"\ntype = "' + event + '"\ncommand = "' + run(phase) + '"\n',
-      ).join('\n');
+      return [
+        ['session_start', 'start'],
+        ['pre_tool', 'before'],
+      ]
+        .map(
+          ([event, phase]) =>
+            '[[hooks]]\nname = "ecu-' + phase + '"\ntype = "' + event + '"\ncommand = "' + run(phase) + '"\n',
+        )
+        .join('\n');
     case 'grok':
       return { hooks: { PreToolUse: hooks('before') } };
     case 'gemini':
@@ -119,12 +140,22 @@ function commandHooks(id, run) {
 function plugin(id, version, script) {
   const manifest = { name: 'ecu', version, description: 'Unreal Engine workflows and editor checks' };
   if (id === 'kimi') {
-    return [{ ...manifest, skills: './skills/', hooks: [
-      { event: 'SessionStart', command: 'node ./' + script + ' kimi start' },
-      { event: 'PreToolUse', command: 'node ./' + script + ' kimi before' },
-    ] }];
+    return [
+      {
+        ...manifest,
+        skills: './skills/',
+        hooks: [
+          { event: 'SessionStart', command: 'node ./' + script + ' kimi start' },
+          { event: 'PreToolUse', command: 'node ./' + script + ' kimi before' },
+        ],
+      },
+    ];
   }
-  const roots = { gemini: '${extensionPath}', qoder: '${QODER_PLUGIN_ROOT}', codebuddy: '${CODEBUDDY_PLUGIN_ROOT}' };
+  const roots = {
+    gemini: '${extensionPath}',
+    qoder: '${QODER_PLUGIN_ROOT}',
+    codebuddy: '${CODEBUDDY_PLUGIN_ROOT}',
+  };
   const run = (phase) => 'node "' + roots[id] + '/' + script + '" ' + id + ' ' + phase;
   return [manifest, commandHooks(id, run)];
 }
@@ -149,7 +180,10 @@ export function nativeFiles(id, version, read) {
   if (paths.length !== contents.length) throw new Error('Incomplete native adapter ' + id);
   for (const [index, path] of paths.entries()) {
     const data = contents[index];
-    files.push({ path: 'native/' + path, content: typeof data === 'string' ? data : JSON.stringify(data, null, 2) + '\n' });
+    files.push({
+      path: 'native/' + path,
+      content: typeof data === 'string' ? data : JSON.stringify(data, null, 2) + '\n',
+    });
   }
   return files;
 }

@@ -27,7 +27,11 @@ function decision(reason) {
 function input() {
   const raw = data.tool_input ?? data.toolInput ?? data.toolArgs ?? data.input;
   if (typeof raw !== 'string') return raw;
-  try { return JSON.parse(raw); } catch { return null; }
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
 }
 
 function run() {

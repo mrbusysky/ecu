@@ -33,7 +33,9 @@ function yamlValue(value) {
 
 /** Markdown with `data` as frontmatter, in key order. */
 export function withFrontmatter(data, body) {
-  const lines = Object.entries(data).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}: ${yamlValue(v)}`);
+  const lines = Object.entries(data)
+    .filter(([, v]) => v !== undefined)
+    .map(([k, v]) => `${k}: ${yamlValue(v)}`);
   return `---\n${lines.join('\n')}\n---\n\n${body.replace(/^\n+/, '')}`;
 }
 
@@ -92,13 +94,19 @@ export function convertText(text, { harness, file, skills }) {
     .replace(new RegExp(`skills/(${names})/`, 'g'), (_, name) => `${skillPathFor(harness, name)}/`)
     .replace(new RegExp(`/ecu:(${names})\\b`, 'g'), (_, name) => commandFor(harness, name))
     .replace(/\becu:(ue-[a-z-]+)/g, (_, name) => agentFor(harness, name))
-    .replace(new RegExp(`((?:\`(?:${names})\`(?:, | and | or ))*\`(?:${names})\`) skills?\\b`, 'g'),
-      (match) => match.replace(new RegExp(`\`(${names})\``, 'g'), (_, name) => `\`${skillRefFor(harness, name)}\``))
-    .replace(new RegExp(`\\bthe (${names}) skill\\b`, 'g'), (_, name) => `the \`${skillRefFor(harness, name)}\` skill`)
+    .replace(new RegExp(`((?:\`(?:${names})\`(?:, | and | or ))*\`(?:${names})\`) skills?\\b`, 'g'), (match) =>
+      match.replace(new RegExp(`\`(${names})\``, 'g'), (_, name) => `\`${skillRefFor(harness, name)}\``),
+    )
+    .replace(
+      new RegExp(`\\bthe (${names}) skill\\b`, 'g'),
+      (_, name) => `the \`${skillRefFor(harness, name)}\` skill`,
+    )
     .replace(/\.claude\/plans\//g, '.agents/plans/')
     .replace(/\bClaude Code\b/g, tool)
     .replace(/\bClaude\b/g, tool)
-    .replace(/`mcp__unreal-mcp__(\w+)`/g, (match, name) => (harness === 'antigravity' ? `the Unreal MCP \`${name}\` tool` : match))
+    .replace(/`mcp__unreal-mcp__(\w+)`/g, (match, name) =>
+      harness === 'antigravity' ? `the Unreal MCP \`${name}\` tool` : match,
+    )
     .replace(/`mcp__unreal-mcp__(?:\.\.\.)?`/g, (match) => (harness === 'antigravity' ? 'Unreal MCP' : match));
   return harness === 'portable' ? converted.replaceAll('<ecu>/skills/', '<skills>/') : converted;
 }
