@@ -12,7 +12,8 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 ### Added
 
 - Document installation, verification and updates with `npx @mrbusysky/ecu@latest` and link to the public npm package.
-- Put Discord first in the README, remove the redundant client badge and show the npm setup command above the overview. Explain how to get member access in the support section.
+- Put the Discord invite and npm quick start at the top of the README and explain how to get member access.
+- Publish the same tested archive to GitHub and npm after maintainer approval for npm. Document how to verify both releases and retry a failed publication.
 
 ### Changed
 
