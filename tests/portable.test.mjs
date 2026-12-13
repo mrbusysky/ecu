@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { execute } from '../cli/ecu.mjs';
 import { portable, targets, clients as registry } from '../cli/targets.mjs';
 import { detectClient } from '../cli/clients.mjs';
+import { snapshot } from '../cli/files.mjs';
 import { sourceAgents, sourceSkills } from '../scripts/lib/targets/common.mjs';
 import { parseFrontmatter } from '../scripts/lib/targets/text.mjs';
 import { makeTempDir, makeUnrealProject, removeDir } from './helpers.mjs';
@@ -51,6 +52,44 @@ test('client detection handles aliases and Windows launchers without running the
   assert.equal(detectClient('mistral-vibe', home, { PATH: home }), exe);
   assert.equal(detectClient('kimi', home, { PATH: home }), null);
   assert.equal(detectClient('mistral-vibe', home, { PATH: '.' }), null);
+});
+
+test('adding portable skills across versions reports refresh steps only for changed plugins', async (t) => {
+  const { home, run } = lab(t);
+  const old = path.join(home, 'previous checkout');
+  for (const [key, data] of Object.entries(snapshot(root, ['codex']).files)) {
+    const file = path.join(old, key.slice('current/'.length));
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, Buffer.from(data, 'base64'));
+  }
+  for (const name of [
+    'package.json',
+    '.claude-plugin/plugin.json',
+    '.codex-plugin/plugin.json',
+    '.antigravity-plugin/plugin.json',
+    '.agents/plugins/marketplace.json',
+  ]) {
+    const file = path.join(old, name);
+    const manifest = JSON.parse(fs.readFileSync(file));
+    (manifest.plugins?.[0] ?? manifest).version = '0.0.1';
+    fs.writeFileSync(file, JSON.stringify(manifest));
+  }
+  await run('migrate', '--from', old, '--target', 'all');
+  const preview = await run('install', '--target', 'kimi', '--dry-run');
+  assert.ok(preview.changes.includes('current/.codex-plugin/plugin.json'));
+  assert.deepEqual([...new Set(preview.clientCommands.map(([exe]) => exe))], ['claude', 'codex', 'agy']);
+  assert.equal((await run('status')).installed, '0.0.1');
+  const applied = await run('install', '--target', 'kimi');
+  assert.equal(applied.registered, false);
+  assert.deepEqual(applied.clientCommands, preview.clientCommands);
+  assert.deepEqual((await run('install', '--target', 'zed', '--dry-run')).clientCommands, []);
+  fs.unlinkSync(path.join(home, '.gemini/config/plugins/ecu/plugin.json'));
+  const repair = await run('install', '--target', 'zed', '--dry-run');
+  assert.deepEqual(
+    repair.clientCommands.map(([exe]) => exe),
+    ['agy'],
+  );
+  assert.equal((await run('rollback')).version, '0.0.1');
 });
 
 const skills = sourceSkills(root)

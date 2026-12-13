@@ -160,7 +160,15 @@ function configure(paths, options) {
   return result;
 }
 
-function registrationPlan(paths, prior, next) {
+function registrationPlan(paths, prior, next, outcome, skillsOnly) {
+  if (skillsOnly) {
+    // Adding a skill can also upgrade the shared installation. Show refresh steps for affected caches.
+    const changed = new Set(outcome.changes.map((key) => key.split('/')[0]));
+    const affected = outcome.targets.filter(
+      (id) => !isPortable(id) && changed.has(id === 'antigravity' ? 'agy' : 'current'),
+    );
+    return clientSteps(paths, affected, 'update');
+  }
   const selected = next?.targets ?? prior.data.targets;
   const previous = prior.data?.targets ?? [];
   return [
@@ -199,7 +207,6 @@ async function mutate(paths, options, source) {
   const next = await candidate(paths, options, prior, source);
   // Adding skills must never trigger a plugin reinstall, even with --register.
   const skillsOnly = options.command === 'install' && options.target?.every(isPortable);
-  const steps = skillsOnly ? [] : registrationPlan(paths, prior, next);
   const apply = () => {
     if (readJson(paths.state)?.transaction !== prior.state.transaction || fs.existsSync(paths.journal)) {
       throw new Error('Installation changed during planning. Retry.');
@@ -209,11 +216,12 @@ async function mutate(paths, options, source) {
       migrate: options.command === 'migrate',
       replace: options.replaceModified,
     });
+    const steps = registrationPlan(paths, prior, next, outcome, skillsOnly);
     const result = { ...outcome, clientCommands: steps, registered: false, native: next?.native ?? [] };
     if (outcome.targets.some(isPortable)) result.skillRoots = skillRoots(paths, outcome.targets, result.native);
     if (options.dryRun) return result;
     if (options.command === 'setup') atomic(paths.config, json(settings(paths, options)));
-    if (options.register && steps.length) {
+    if (!skillsOnly && options.register && steps.length) {
       try {
         register(steps);
         result.registered = true;

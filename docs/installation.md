@@ -121,6 +121,7 @@ Use the root your client scans. Kimi uses the Git repository root and OpenClaw u
 | `pi` | [Pi Coding Agent](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/skills.md) | `~/.pi/agent/skills/` | `.pi/skills/` |
 
 - `install` adds clients. `setup` replaces your selection. Use the same `--project` path for maintenance. Uninstall before moving a project because `~/.ecu/projects/` stores recovery records by path.
+- Adding a user-wide skill client can update existing plugins to the same ECU version. Review the preview and run any printed refresh commands. A skills-only request always leaves registration to you, even with `--register`.
 - `all` selects the three plugins. `portable` selects every row above. Zed’s shared `.agents/skills/` folder can cause duplicate entries in other clients.
 - Keep `ecu-unreal-standards` for helpers, templates and role guides. Portable installs add no hooks or native subagents.
 - Restart the client and run `ecu-doctor`. Installer checks cover files only. Test `list_toolsets` separately if your client supports Unreal MCP.

@@ -15,10 +15,12 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 - Keep project updates, repair, rollback and removal separate from user-wide installations. Existing Claude Code, Codex and Antigravity installations retain their registration paths and the `all` shortcut.
 - Opt into project hooks, extensions or local plugin bundles with `--native` for supported clients. ECU refuses to overwrite existing unmanaged settings.
 - Discover setup instructions in each client folder in Git.
+- Check client launchers with `ecu doctor --offline` and review supported hooks and installation options in the client guide.
 
 ### Changed
 
 - Managed installations and release packages now build Codex skills and agents from source. For direct Codex registration from Git, run `node scripts/build-targets.mjs` after cloning or pulling.
+- Adding a skill client now shows refresh commands if the install also changes existing plugin files.
 
 ## [0.2.2] - 2026-12-13
 
