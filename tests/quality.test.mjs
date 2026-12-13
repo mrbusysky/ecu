@@ -56,7 +56,7 @@ test('command inventory rejects duplicate, missing and unexpected commands for e
     assert.ok(registryErrors(expected, actual).length);
 });
 
-test('quality gates cover discovery markdown and both Windows PowerShell hosts', () => {
+test('quality gates cover discovery markdown', () => {
   const scripts = JSON.parse(read('package.json')).scripts;
   assert.match(scripts['lint:markdown'], /quality\/markdown\.mjs/);
   const inputs = markdownInputs();
@@ -65,9 +65,19 @@ test('quality gates cover discovery markdown and both Windows PowerShell hosts',
     const folder = path.split('/')[0];
     assert.ok(inputs.includes(path) || inputs.includes(folder + '/**/*.md'), path);
   }
-  const workflow = read('.github/workflows/quality.yml');
-  assert.match(workflow, /windows-latest/);
-  assert.match(workflow, /lint:powershell/);
+});
+
+test('PowerShell lint reuses the Linux quality and Windows lifecycle jobs', () => {
+  const quality = read('.github/workflows/quality.yml');
+  const lifecycle = read('.github/workflows/package.yml').split('  lifecycle:')[1];
+  assert.doesNotMatch(quality, /windows-powershell:|windows-latest/);
+  assert.match(quality, /pnpm run lint\b/);
+  assert.match(JSON.parse(read('package.json')).scripts.lint, /lint:powershell/);
+  assert.match(lifecycle, /windows-latest/);
+  assert.match(lifecycle, /if: runner.os == 'Windows'\s+shell: powershell/);
+  assert.match(lifecycle, /node quality\/setup\.mjs PSScriptAnalyzer/);
+  assert.match(lifecycle, /\$env:Path = [^\n]+[\s\S]*quality\/native\.mjs powershell/);
+  assert.doesNotMatch(lifecycle, /pnpm install|pnpm run tools:setup/);
 });
 
 test('development tools are excluded from the public installer', () => {

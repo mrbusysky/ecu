@@ -60,6 +60,17 @@ jobs:
         env:
           ARCHIVE_SHA: ${{ needs.pack.outputs.sha }}
         run: node release/lifecycle.mjs
+      - name: Verify Windows PowerShell 5.1 lint fallback
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          node quality/setup.mjs PSScriptAnalyzer
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Exercise the fallback without changing the runner's PATH outside this step.
+          $node = (Get-Command node.exe -ErrorAction Stop).Source
+          $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"
+          & $node quality/native.mjs powershell
+          exit $LASTEXITCODE
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: runner.os == 'Linux'
       - name: Exercise npx and pnpm dlx against the tested archive
