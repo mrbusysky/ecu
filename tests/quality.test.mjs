@@ -8,7 +8,7 @@ import { releaseManifest } from '../release/pack.mjs';
 import { markdownInputs } from '../quality/markdown.mjs';
 import { checkoutFiles } from '../scripts/lib/targets/checkout.mjs';
 import { REPO } from '../cli/version.mjs';
-import { reuseMain } from '../quality/sync.mjs';
+import { reuseChecks, reuseMain } from '../quality/sync.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
@@ -153,6 +153,189 @@ test('missing evidence, a newer unsuccessful run or a moved branch cannot author
   await assert.rejects(check(), /main CI/);
 });
 
+function promotionFixture({ full = false, branch = 'dev' } = {}) {
+  const repo = { full_name: REPO };
+  const ref = (ref, id) => ({ ref, sha: id.repeat(40), repo });
+  const main = ref('main', 'a'),
+    dev = ref(branch, 'b'),
+    feature = ref('feature/example', 'c');
+  const tree = { sha: 'd'.repeat(40) };
+  const routes = new Map();
+  const api = async (route) => {
+    assert.ok(routes.has(route), route);
+    return routes.get(route);
+  };
+  const ci = read('.github/workflows/ci.yml');
+  const matrix = (key) => ci.match(new RegExp(key + ': \\[([^\\]]+)\\]'))[1].split(', ');
+  function merged(number, base, head, revision, preview, mode) {
+    const pr = {
+      number,
+      base,
+      head,
+      merge_commit_sha: revision,
+      created_at: '2026-01-01',
+      merged_at: '2026-01-02',
+    };
+    const parents = [{ sha: base.sha }, { sha: head.sha }];
+    const actual = { sha: revision, parents, tree };
+    const tested = { sha: preview, parents, tree };
+    const runs = ['ci', 'submissions'].map((name, i) => ({
+      id: number * 10 + i,
+      path: '.github/workflows/' + name + '.yml',
+      event: 'pull_request',
+      head_repository: repo,
+      head_sha: head.sha,
+      head_branch: head.ref,
+      status: 'completed',
+      conclusion: 'success',
+      created_at: pr.created_at,
+    }));
+    const jobs = ['quality / quality', 'distribution / pack'].map((name) => ({
+      name,
+      conclusion: mode === 'Test' ? 'success' : 'skipped',
+    }));
+    for (const os of matrix('os')) {
+      jobs.push({ name: 'distribution / lifecycle (' + os + ')', conclusion: 'success' });
+      for (const node of matrix('node'))
+        jobs.push({
+          name: 'Tests (' + os + ', Node ' + node + ')',
+          conclusion: 'success',
+          steps: [{ name: mode + ' refs/pull/' + number + '/merge at ' + preview, conclusion: 'success' }],
+        });
+    }
+    routes.set('commits/' + revision + '/pulls?per_page=100', [pr]);
+    routes.set('git/commits/' + revision, actual);
+    routes.set('git/commits/' + preview, tested);
+    routes.set('actions/runs?event=pull_request&head_sha=' + head.sha + '&per_page=100', {
+      total_count: 2,
+      workflow_runs: runs,
+    });
+    routes.set('actions/runs/' + runs[0].id + '/jobs?per_page=100', { total_count: jobs.length, jobs });
+    return { pr, actual, tested, runs, jobs };
+  }
+  const prior = merged(64, ref('dev', '1'), feature, dev.sha, '2'.repeat(40), 'Test');
+  const promotion = merged(65, main, dev, '3'.repeat(40), '4'.repeat(40), full ? 'Test' : 'Reuse');
+  const comparison = { status: 'ahead', merge_base_commit: { sha: main.sha } };
+  routes.set('compare/' + main.sha + '...' + dev.sha, comparison);
+  routes.set('branches/dev', { commit: { sha: dev.sha } });
+  const push = {
+    repository: repo,
+    ref: 'refs/heads/main',
+    before: main.sha,
+    after: promotion.actual.sha,
+    forced: false,
+  };
+  const check = async (merged = false) => {
+    routes.set('branches/main', { commit: { sha: merged ? push.after : main.sha } });
+    return merged
+      ? reuseChecks(push, push.after, api)
+      : reuseChecks({ repository: repo, pull_request: promotion.pr }, promotion.tested.sha, api);
+  };
+  return { check, prior, promotion, comparison, push, routes };
+}
+
+test('an unchanged promotion reuses full dev PR checks and revalidates them after merge', async () => {
+  const f = promotionFixture();
+  assert.equal(await f.check(), true);
+  assert.equal(await f.check(true), true);
+  f.prior.runs[0].status = 'in_progress';
+  assert.equal(await f.check(true), false);
+});
+
+test('missing, stale, mixed or incomplete checks select full CI on the promotion and main push', async () => {
+  for (const change of [
+    (f) => {
+      f.prior.runs[1].conclusion = 'failure';
+    },
+    (f) => {
+      f.prior.runs[0].head_repository = { full_name: 'other/ecu' };
+    },
+    (f) => {
+      f.prior.runs[0].event = 'push';
+    },
+    (f) => {
+      f.prior.runs[0].head_sha = '0'.repeat(40);
+    },
+    (f) => {
+      f.prior.runs[0].created_at = '2025-01-01';
+    },
+    (f) => {
+      f.prior.runs.push({ ...f.prior.runs[0], conclusion: 'cancelled' });
+    },
+    (f) => {
+      f.prior.jobs.pop();
+    },
+    (f) => {
+      f.prior.jobs[0].conclusion = 'skipped';
+    },
+    (f) => {
+      f.prior.jobs.at(-1).steps[0].name = 'Run the tests';
+    },
+    (f) => {
+      f.prior.jobs.at(-1).steps[0].conclusion = 'skipped';
+    },
+    (f) => {
+      f.prior.tested.tree = { sha: '5'.repeat(40) };
+    },
+    (f) => {
+      f.prior.tested.parents = [];
+    },
+    (f) => {
+      f.promotion.tested.tree = { sha: '6'.repeat(40) };
+    },
+    (f) => {
+      f.promotion.tested.parents = [];
+    },
+    (f) => {
+      f.comparison.status = 'diverged';
+    },
+    (f) => {
+      f.comparison.merge_base_commit.sha = '7'.repeat(40);
+    },
+    (f) => {
+      f.promotion.pr.head.repo = { full_name: 'other/ecu' };
+    },
+  ]) {
+    const f = promotionFixture();
+    change(f);
+    assert.equal(await f.check(), false, String(change));
+    assert.equal(await f.check(true), false, String(change));
+  }
+});
+
+test('only exact main merges reuse successful PR tests, including a fully tested release promotion', async () => {
+  const f = promotionFixture({ full: true, branch: 'automation/ecu-release' });
+  assert.equal(await f.check(), false);
+  assert.equal(await f.check(true), true);
+  assert.equal(await promotionFixture({ branch: 'automation/ecu-release' }).check(true), false);
+  assert.equal(await promotionFixture({ full: true, branch: 'other' }).check(true), false);
+  for (const change of [
+    (f) => {
+      f.push.forced = true;
+    },
+    (f) => {
+      f.push.before = '8'.repeat(40);
+    },
+    (f) => {
+      f.promotion.actual.tree = { sha: '9'.repeat(40) };
+    },
+    (f) => {
+      f.promotion.actual.parents = [];
+    },
+    (f) => {
+      f.promotion.runs[0].conclusion = 'failure';
+    },
+  ]) {
+    const fresh = promotionFixture({ full: true });
+    change(fresh);
+    assert.equal(await fresh.check(true), false);
+  }
+  const moved = promotionFixture();
+  moved.routes.get('branches/dev').commit.sha = '7'.repeat(40);
+  await assert.rejects(moved.check(), /Branches changed/);
+  await assert.rejects(moved.check(true), /Branches changed/);
+});
+
 test('release workflows default to full validation and verified syncs skip every expensive matrix step', () => {
   const workflow = (name) => read('.github/workflows/' + name + '.yml');
   assert.doesNotMatch(workflow('release'), /\breuse:/);
@@ -168,10 +351,13 @@ test('release workflows default to full validation and verified syncs skip every
   ]) {
     assert.match(job, /'ubuntu-slim' \|\| matrix.os/);
     const steps = job.split(/\n {6}- /).slice(1);
-    assert.match(steps.shift(), /^name: Reuse tested main/);
+    assert.match(steps.shift(), /^name: Reuse /);
     assert.ok(steps.length > 0);
     for (const step of steps) assert.ok(step.includes(guard), step);
   }
+  for (const action of ['Test', 'Reuse'])
+    assert.ok(tests.includes('name: ' + action + ' ${{ github.ref }} at ${{ github.sha }}'));
+  assert.ok(tests.includes('test "$(git rev-parse HEAD)" = "$GITHUB_SHA"'));
 });
 
 test('development tools are excluded from the public installer', () => {
