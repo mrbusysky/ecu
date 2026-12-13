@@ -149,7 +149,10 @@ For one session, use `claude --plugin-dir C:\ecu`. Check discovery with `claude 
 
 ### Codex
 
+For direct registration from Git, build the skills and agents after cloning and after each pull. Managed installs and release packages handle this automatically.
+
 ```text
+node C:\ecu\scripts\build-targets.mjs
 codex plugin marketplace add C:\ecu
 codex plugin add ecu@ecu-local
 ```
@@ -171,7 +174,7 @@ Back up local edits because the installer replaces an existing ECU plugin folder
 
 ### Portable skills
 
-Choose [client IDs](docs/installation.md#portable-skills) and preview the install from your checkout.
+Find your [client folder](https://github.com/mrbusysky/ecu/blob/main/docs/client-folders.md) and [target ID](docs/installation.md#portable-skills). Each checkout skill helps you preview setup. The installer builds the full library.
 
 ```sh
 node cli/ecu.mjs install --target kimi,cursor,grok,opencode --offline --dry-run
@@ -435,7 +438,7 @@ The commands call these, and you can run them yourself. Each one prints JSON, an
 | `reflected-symbols.mjs` | Lists reflected symbols, and why each may be used outside C++ |
 | `core-redirect.mjs` | Prints the CoreRedirect line for a renamed class, struct, enum, property or function |
 | `install-rules.mjs`, `install-codex-agents.mjs`, `install-antigravity.mjs` | The installers |
-| `build-targets.mjs` | Regenerates the Codex files and Antigravity metadata, hooks and icon |
+| `build-targets.mjs` | Refreshes client discovery files, the local Codex build and Antigravity metadata, hooks and icon |
 
 ```text
 node C:\ecu\scripts\ue-env.mjs --project "C:\Users\me\Documents\Unreal Projects\MyGame"

@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { antigravityFiles } from '../scripts/lib/targets/antigravity.mjs';
+import { codexBuild } from '../scripts/lib/targets/codex.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (name) => fs.readFileSync(root + name, 'utf8');
 
 test('the compatibility matrix covers every distributed skill and each client-specific exception', () => {
   const source = fs.readdirSync(root + 'skills');
-  const codex = fs.readdirSync(root + '.codex-build/skills');
+  const codex = codexBuild(root).filter((f) => f.path.endsWith('/SKILL.md')).map((f) => f.path.split('/').at(-2));
   const agy = antigravityFiles(root).flatMap(({ path }) => {
     const match = /^skills\/ecu-([^/]+)\/SKILL.md$/.exec(path);
     return match ? [match[1]] : [];
@@ -21,7 +22,7 @@ test('the compatibility matrix covers every distributed skill and each client-sp
   assert.deepEqual(names, expected, 'one row per skill, sorted by name');
   for (const [i, [link, claude, cx, ag, win, linux, mac, ue]] of rows.entries()) {
     const name = names[i];
-    const file = (source.includes(name) ? '' : '.codex-build/') + 'skills/' + name + '/SKILL.md';
+    const file = name === 'install-agents' ? 'scripts/install-codex-agents.mjs' : 'skills/' + name + '/SKILL.md';
     assert.equal(link, '[' + name + '](' + file + ')');
     assert.ok(fs.existsSync(root + file), file);
     assert.deepEqual([claude, cx, ag], [source, codex, agy].map((list) => list.includes(name) ? 'Yes' : '—'), name);

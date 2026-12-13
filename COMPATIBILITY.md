@@ -53,7 +53,7 @@ The [portable clients](docs/installation.md#portable-skills) receive shared skil
 | [editor-script](skills/editor-script/SKILL.md) | Yes | Yes | Yes | Preview | Pending | Pending | Preview |
 | [fix-bug](skills/fix-bug/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [fix-crash](skills/fix-crash/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
-| [install-agents](.codex-build/skills/install-agents/SKILL.md) | — | Yes | — | Fixture | Pending | Pending | N/A |
+| [install-agents](scripts/install-codex-agents.mjs) | — | Yes | — | Fixture | Pending | Pending | N/A |
 | [install-rules](skills/install-rules/SKILL.md) | Yes | — | — | Fixture | Pending | Pending | N/A |
 | [new-editor-plugin](skills/new-editor-plugin/SKILL.md) | Yes | Yes | Yes | Helper | Pending | Pending | Build |
 | [plan](skills/plan/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |

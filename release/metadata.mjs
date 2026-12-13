@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { codexFiles } from '../scripts/lib/targets/codex.mjs';
+import { codexMetadata } from '../scripts/lib/targets/codex.mjs';
 import { antigravityFiles, antigravityMetadata } from '../scripts/lib/targets/antigravity.mjs';
 import { atomic, json, readJson, sourceVersion, safe } from '../cli/files.mjs';
 import { newer, REPO, version } from '../cli/version.mjs';
@@ -41,7 +41,7 @@ export function check(root) {
     throw new Error('Keep the repository private to npm and dependency-free');
   if (!read(root, 'README.md').includes(badge(v))) throw new Error('README version badge drift');
   if (!read(root, 'CHANGELOG.md').includes('## [' + v + '] - ')) throw new Error('Missing changelog version');
-  for (const file of [...codexFiles(root), ...antigravityMetadata(root)]) {
+  for (const file of [...codexMetadata(root), ...antigravityMetadata(root)]) {
     if (!fs.readFileSync(safe(root, file.path)).equals(Buffer.from(file.content)))
       throw new Error('Generated file drift ' + file.path);
   }
@@ -93,7 +93,7 @@ export function prepare(root, v, dryRun, fallback = '') {
     write('README.md', read(root, 'README.md').replace(badge(old), badge(v)));
     write('CHANGELOG.md', changelog);
     write(note, notes);
-    for (const file of [...codexFiles(root), ...antigravityMetadata(root)]) write(file.path, file.content);
+    for (const file of [...codexMetadata(root), ...antigravityMetadata(root)]) write(file.path, file.content);
     return { from: old, to: check(root), note, dryRun };
   } catch (error) {
     for (const [file, bytes] of [...saved].reverse()) {

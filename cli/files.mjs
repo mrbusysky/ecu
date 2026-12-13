@@ -3,6 +3,8 @@ import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { antigravityFiles } from '../scripts/lib/targets/antigravity.mjs';
 import { portableFiles } from '../scripts/lib/targets/portable.mjs';
+import { codexBuild } from '../scripts/lib/targets/codex.mjs';
+import { CODEX_DIR } from '../scripts/lib/targets/common.mjs';
 import { isPortable, skillDir } from './targets.mjs';
 import { bundleDir, isBundle, nativeFiles, nativePaths } from './native.mjs';
 import { version } from './version.mjs';
@@ -108,7 +110,6 @@ export function payload(root, includeCli = false) {
     '.agents/plugins',
     '.claude-plugin',
     '.codex-plugin',
-    '.codex-build',
     'agents',
     'hooks',
     'scripts',
@@ -116,6 +117,7 @@ export function payload(root, includeCli = false) {
     'templates',
   ];
   if (includeCli) folders.push('cli');
+  if (!readJson(safe(root, 'package.json')).private) folders.push(CODEX_DIR);
   for (const folder of folders) {
     for (const p of fs.readdirSync(safe(root, folder), { recursive: true })) {
       const key = folder + '/' + p.split(path.sep).join('/');
@@ -128,6 +130,16 @@ export function payload(root, includeCli = false) {
   }
   return names.sort();
 }
+
+// Both managed marketplaces share one tree. Preserve the exact build from published archives,
+// but render a checkout from source without trusting or writing any local build products.
+export function* distribution(root, names) {
+  for (const name of names) yield [name, fs.readFileSync(safe(root, name))];
+  if (readJson(safe(root, 'package.json')).private) {
+    for (const { path, content } of codexBuild(root)) yield [path, Buffer.from(content)];
+  }
+}
+
 export function sourceVersion(root) {
   const v = version(readJson(safe(root, 'package.json')).version);
   const manifests = ['.claude-plugin/plugin.json', '.codex-plugin/plugin.json'];
@@ -145,8 +157,8 @@ export function snapshot(root, selected, native = []) {
   const files = {};
   const names = new Set(payload(root, fs.existsSync(path.join(root, 'cli/ecu.mjs'))));
   if (selected.includes('codex') || selected.includes('claude')) {
-    for (const n of names) {
-      let bytes = fs.readFileSync(safe(root, n));
+    for (const [n, content] of distribution(root, names)) {
+      let bytes = content;
       if (n.endsWith('/marketplace.json')) {
         const market = JSON.parse(bytes);
         market.name = 'ecu-managed';

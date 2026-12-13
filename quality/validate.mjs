@@ -3,6 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { antigravityFiles } from '../scripts/lib/targets/antigravity.mjs';
 import { portableFiles } from '../scripts/lib/targets/portable.mjs';
+import { codexBuild } from '../scripts/lib/targets/codex.mjs';
+import { checkoutFiles, isCheckoutFile } from '../scripts/lib/targets/checkout.mjs';
 import { sourceSkills } from '../scripts/lib/targets/common.mjs';
 import { commandFor, parseFrontmatter } from '../scripts/lib/targets/text.mjs';
 
@@ -42,7 +44,18 @@ export function registryErrors(expected, actual) {
 export function* inventory(dir = '') {
   for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
     const rel = path.posix.join(dir, entry.name);
-    if (['.git', '.tools', 'coverage', 'dist', 'node_modules', 'ECU-handoff.md', 'ECU-scope.md'].includes(rel))
+    if (
+      [
+        '.git',
+        '.tools',
+        '.codex-build',
+        'coverage',
+        'dist',
+        'node_modules',
+        'ECU-handoff.md',
+        'ECU-scope.md',
+      ].includes(rel)
+    )
       continue;
     if (entry.isDirectory()) yield* inventory(rel);
     else if (
@@ -68,20 +81,16 @@ export function skillErrors(name, text, generated = false) {
 function checkSkills(generated) {
   const errors = [];
   for (const name of sourceSkills(root)) errors.push(...skillErrors(name, read('skills/' + name + '/SKILL.md')));
-  for (const name of fs.readdirSync(path.join(root, '.codex-build/skills')))
-    errors.push(...skillErrors(name, read('.codex-build/skills/' + name + '/SKILL.md'), true));
   for (const { name, content } of generated) errors.push(...skillErrors(name, content, true));
   return errors;
 }
 
-function checkCommands(antigravity) {
+function checkCommands(antigravity, codexSkills) {
   const common = sourceSkills(root).filter(
     (n) => !['unreal-mcp', 'unreal-standards', 'install-rules'].includes(n),
   );
   const docs = [...read('README.md').matchAll(/^\| `(\/ecu:[\w-]+)/gm)].map((m) => m[1]);
-  const codex = fs
-    .readdirSync(path.join(root, '.codex-build/skills'))
-    .filter((n) => !['unreal-mcp', 'unreal-standards'].includes(n));
+  const codex = codexSkills.map((f) => f.name).filter((n) => !['unreal-mcp', 'unreal-standards'].includes(n));
   const agy = antigravity
     .map((f) => f.name)
     .filter((n) => n && !['ecu-unreal-mcp', 'ecu-unreal-standards'].includes(n));
@@ -132,29 +141,36 @@ function checkHooks() {
 
 function skillInventory(files) {
   return files
-    .filter((f) => /^skills\/[^/]+\/SKILL\.md$/.test(f.path))
-    .map((f) => ({ name: f.path.split('/')[1], content: f.content }));
+    .filter((f) => /(?:^|\/)skills\/[^/]+\/SKILL\.md$/.test(f.path))
+    .map((f) => ({ name: f.path.split('/').at(-2), content: f.content }));
 }
 
 export function validateRepository() {
+  const codex = skillInventory(codexBuild(root));
   const antigravity = skillInventory(antigravityFiles(root));
   const portable = skillInventory(portableFiles(root));
   const errors = [
-    ...checkSkills([...antigravity, ...portable]),
+    ...checkSkills([...codex, ...antigravity, ...portable]),
     ...registryErrors(
       antigravity.map((s) => s.name),
       portable.map((s) => s.name),
     ),
-    ...checkCommands(antigravity),
+    ...checkCommands(antigravity, codex),
     ...checkHooks(),
   ];
+  const checkout = new Map(checkoutFiles().map((file) => [file.path, file.content]));
   for (const name of inventory()) {
     const text = read(name);
+    if (checkout.has(name)) {
+      if (text !== checkout.get(name)) errors.push('Run pnpm run build:targets to refresh ' + name);
+      checkout.delete(name);
+    } else if (isCheckoutFile(name, text)) errors.push('Stale generated checkout file ' + name);
     for (const item of problems(text)) errors.push(name + ' contains ' + item);
     if (name.endsWith('.json')) JSON.parse(text);
     if (/\.(mjs|ts)$/.test(name) && text.trimEnd().split('\n').length > 800)
       errors.push(name + ' exceeds 800 lines');
   }
+  for (const name of checkout.keys()) errors.push('Missing checkout file ' + name);
   return errors;
 }
 

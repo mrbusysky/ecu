@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { atomic, digest, json, payload, readJson } from '../cli/files.mjs';
+import { atomic, digest, distribution, json, payload, readJson, safe } from '../cli/files.mjs';
 import { PACKAGE, REPO } from '../cli/version.mjs';
 import { npmCommand } from '../cli/registry.mjs';
 import { archiveName, check } from './metadata.mjs';
@@ -46,13 +46,16 @@ export function pack(root, out) {
   const dir = path.join(temp, 'package');
   const dest = path.resolve(out);
   try {
-    const files = payload(root, true);
+    const files = [];
+    for (const [name, bytes] of distribution(root, payload(root, true))) {
+      const file = safe(dir, name);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, bytes, { flag: 'wx' });
+      files.push(name);
+    }
+    files.sort();
     if (files.some((f) => /(^|\/)(?:tests|quality|release|\.github|\.tools|node_modules|coverage)\//.test(f)))
       throw new Error('Development files in archive');
-    for (const name of files) {
-      fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
-      fs.copyFileSync(path.join(root, name), path.join(dir, name));
-    }
     fs.writeFileSync(path.join(dir, 'package.json'), json(releaseManifest(root)));
     for (const name of ['cli/ecu.mjs', 'install.sh']) fs.chmodSync(path.join(dir, name), 0o755);
     if (!files.includes('install.ps1')) throw new Error('Missing PowerShell installer');

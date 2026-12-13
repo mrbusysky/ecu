@@ -1,0 +1,9 @@
+{
+  "name": "ecu-checkout",
+  "description": "ECU project setup for Qoder",
+  "skills": "./.qoder/skills/",
+  "agents": [],
+  "hooks": {
+    "hooks": {}
+  }
+}

@@ -23,13 +23,14 @@ const clients = {
 };
 
 export const portable = Object.keys(clients);
+export const clientName = (id) => clients[id][0];
 export const targets = [...plugins, ...portable];
 export const isPortable = (name) => Object.hasOwn(clients, name);
 const groups = { all: plugins, portable };
 
 export function clientMenu(project) {
   const lines = project ? [] : ['Plugins (all)      ' + plugins.join(', ')];
-  const names = portable.map((id) => id + ' (' + clients[id][0] + ')');
+  const names = portable.map((id) => id + ' (' + clientName(id) + ')');
   lines.push('Skills (portable)  ' + names.join('\n                   '));
   lines.push('portable includes the shared ' + skillDir('zed', project) + ' folder.');
   return lines.join('\n');

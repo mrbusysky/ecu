@@ -27,7 +27,7 @@
     "lint:commit": "commitlint",
     "lint:title": "node quality/title.mjs",
     "lint": "pnpm run lint:js && pnpm run lint:markdown && pnpm run lint:shell && pnpm run lint:powershell && pnpm run lint:workflows",
-    "format:files": "prettier \"quality/**/*.{mjs,ts}\" tsconfig.json \"*.config.mjs\" \"cli/**/*.mjs\" \"release/**/*.mjs\" \"scripts/lib/targets/**/*.mjs\" \"tests/{quality,recommend,automation,promotion,native,portable}.test.mjs\"",
+    "format:files": "prettier \"quality/**/*.{mjs,ts}\" tsconfig.json \"*.config.mjs\" \"cli/**/*.mjs\" \"release/**/*.mjs\" scripts/build-targets.mjs \"scripts/lib/targets/**/*.mjs\" \"tests/{quality,recommend,automation,promotion,native,portable,checkout}.test.mjs\"",
     "format:check": "pnpm run format:files --check",
     "format": "pnpm run format:files --write",
     "validate:repo": "node quality/validate.mjs && pnpm run release:check",

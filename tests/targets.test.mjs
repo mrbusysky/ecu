@@ -6,12 +6,13 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseFrontmatter, convertText } from '../scripts/lib/targets/text.mjs';
 import { makeTempDir, makeUnrealProject, removeDir } from './helpers.mjs';
+import { snapshot } from '../cli/files.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const node = (args, options = {}) => spawnSync(process.execPath, args, { encoding: 'utf8', ...options });
 let out;
 let fresh;
-const codex = ROOT;
+let codex;
 let antigravity;
 
 before(() => {
@@ -19,6 +20,12 @@ before(() => {
   fresh = path.join(out, 'codex');
   const built = node([path.join(ROOT, 'scripts/build-targets.mjs'), '--out', fresh]);
   assert.equal(built.status, 0, built.stderr);
+  codex = path.join(out, 'managed', 'current');
+  for (const [rel, content] of Object.entries(snapshot(ROOT, ['codex']).files)) {
+    const file = path.join(out, 'managed', rel);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, Buffer.from(content, 'base64'));
+  }
   antigravity = path.join(out, 'antigravity', 'ecu');
   const installed = node([path.join(ROOT, 'scripts/install-antigravity.mjs'), '--out', antigravity]);
   assert.equal(installed.status, 0, installed.stderr);
@@ -40,10 +47,11 @@ const textFiles = (dir) => filesUnder(dir).filter((f) => /\.(md|json|toml|yaml)$
 test('the generated plugin files match the source (run scripts/build-targets.mjs after edits)', () => {
   const generated = filesUnder(fresh).map((f) => path.relative(fresh, f)).sort();
   for (const rel of generated) {
-    assert.deepEqual(fs.readFileSync(path.join(ROOT, rel)), fs.readFileSync(path.join(fresh, rel)), `${rel} is out of date`);
+    const base = rel.startsWith('.codex-build') ? codex : ROOT;
+    assert.deepEqual(fs.readFileSync(path.join(base, rel)), fs.readFileSync(path.join(fresh, rel)), `${rel} is out of date`);
   }
-  const committed = filesUnder(path.join(ROOT, '.codex-build')).map((f) => path.relative(ROOT, f)).sort();
-  assert.deepEqual(committed, generated.filter((rel) => rel.startsWith('.codex-build')), 'no stale files in .codex-build');
+  const installed = filesUnder(path.join(codex, '.codex-build')).map((f) => path.relative(codex, f)).sort();
+  assert.deepEqual(installed, generated.filter((rel) => rel.startsWith('.codex-build')), 'managed and manual builds match');
 });
 
 test('Antigravity metadata sits beside the other manifests and matches the converted install', () => {
@@ -189,13 +197,13 @@ test('install-codex-agents writes the agents with the real ECU folder and protec
   const project = makeTempDir();
   const home = makeTempDir('home-');
   t.after(() => { removeDir(project); removeDir(home); });
-  const script = path.join(ROOT, 'scripts', 'install-codex-agents.mjs');
+  const script = path.join(codex, 'scripts', 'install-codex-agents.mjs');
   const dry = JSON.parse(node([script, '--project', project, '--dry-run']).stdout);
   assert.deepEqual(dry.files, ['ue_build_resolver.toml', 'ue_cpp_reviewer.toml', 'ue_planner.toml', 'ue_test_writer.toml']);
   assert.equal(node([script, '--project', project]).status, 0);
   const planner = path.join(project, '.codex', 'agents', 'ue_planner.toml');
   const text = fs.readFileSync(planner, 'utf8');
-  assert.ok(text.includes(`${ROOT}/.codex-build/skills/unreal-standards/SKILL.md`) || text.includes(`${ROOT}${path.sep}`));
+  assert.ok(text.includes(`${codex}/.codex-build/skills/unreal-standards/SKILL.md`) || text.includes(`${codex}${path.sep}`));
   assert.doesNotMatch(text, /<ecu>/);
   fs.writeFileSync(planner, 'name = "mine"\n');
   const refused = node([script, '--project', project]);

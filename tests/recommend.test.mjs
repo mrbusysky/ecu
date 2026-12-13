@@ -187,7 +187,6 @@ function fixture(t) {
     'hooks.json',
     'assets',
     '.codex-plugin',
-    '.codex-build',
     '.agents',
     'LICENSE',
     'README.md',
