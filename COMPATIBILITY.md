@@ -28,9 +28,9 @@ Two generated module tests passed in a disposable UE project. This verifies the 
 
 ## Portable client coverage
 
-The [portable clients](docs/installation.md#portable-skills) receive shared skills and role guides. Plugin installers, hooks and automatic delegation are excluded.
+The [portable clients](docs/installation.md#portable-skills) receive shared skills and role guides by default. [Native hooks and plugins](docs/installation.md#native-hooks-and-plugins) are opt-in per project. They do not enable automatic delegation.
 
-[Installer tests](tests/portable.test.mjs) cover files and helpers. Live discovery, MCP and editor sessions still need client testing.
+[Installer tests](tests/portable.test.mjs) cover files and helpers. [Adapter tests](tests/native.test.mjs) simulate client events. Live discovery, MCP and editor sessions still need client testing.
 
 ## Skill inventory
 

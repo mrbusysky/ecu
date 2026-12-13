@@ -10,11 +10,12 @@ import { download, lookup, notice, settings } from './registry.mjs';
 import { clientSteps, environment, register } from './clients.mjs';
 import { compare, version } from './version.mjs';
 import { clientMenu, isPortable, selectTargets, targets } from './targets.mjs';
+import { isBundle, nativeTargets } from './native.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const commands = {
-  setup: 'target register checks channel',
-  install: 'target register version',
+  setup: 'target register checks channel native',
+  install: 'target register version native',
   migrate: 'target register from',
   update: 'version register channel',
   rollback: 'register',
@@ -37,7 +38,9 @@ const help = `ECU · Engine Control Unit
   config [--checks on|off] [--channel stable|beta] [--skip VERSION|none] [--remind-days N]
 
 ${clientMenu()}
-Global options     --dry-run  --offline  --json  --project FOLDER (skills only)
+Global options     --dry-run  --offline  --json  --project FOLDER
+Project opt-in     install or setup --target LIST --native (executable hooks or local plugin bundles)
+Native clients     ${nativeTargets.join(', ')}
 Install or update  --version X.Y.Z
 Client changes     --register also runs the displayed client commands
 Use a dry run before changing clients. Offline mode never invokes client registration.`;
@@ -58,7 +61,8 @@ function parse(argv) {
     const flag = rest.shift();
     if (!allowed.delete(flag) || flag === '--') throw new Error('Invalid or duplicate option ' + flag);
     const key = flag.slice(2).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
-    if (['json', 'dryRun', 'offline', 'register', 'replaceModified', 'refresh'].includes(key)) options[key] = true;
+    if (['json', 'dryRun', 'offline', 'register', 'replaceModified', 'refresh', 'native'].includes(key))
+      options[key] = true;
     else {
       if (!rest[0] || rest[0].startsWith('--')) throw new Error('Missing value for ' + flag);
       options[key] = rest.shift();
@@ -67,6 +71,8 @@ function parse(argv) {
   if (options.register && options.offline) throw new Error('Registration requires a separate online client step');
   if (options.version) version(options.version);
   if (options.target) options.target = selectTargets(options.target, options.project);
+  if (options.native && (!options.project || !options.target?.every((id) => nativeTargets.includes(id))))
+    throw new Error('Use --native with --project and explicit supported --target IDs. See ecu help.');
   return options;
 }
 async function guided(paths, options) {
@@ -112,6 +118,12 @@ async function requestedVersion(paths, options, local) {
   return options.version ?? local;
 }
 
+function nativeSelection(options, installed, selected) {
+  const previous = ['update', 'install'].includes(options.command) ? (installed?.native ?? []) : [];
+  const requested = options.native ? options.target : [];
+  return selected.filter((id) => requested.includes(id) || previous.includes(id));
+}
+
 async function candidate(paths, options, prior, source) {
   const installed = prior.data;
   const cmd = options.command;
@@ -124,6 +136,7 @@ async function candidate(paths, options, prior, source) {
   if (cmd === 'repair') return installed;
   if (cmd === 'uninstall') return null;
   const selected = selectedTargets(options, installed);
+  const native = nativeSelection(options, installed, selected);
   const folder = options.from ? path.resolve(options.from) : source;
   const local = sourceVersion(folder);
   const requested = await requestedVersion(paths, options, local);
@@ -131,12 +144,12 @@ async function candidate(paths, options, prior, source) {
     throw new Error('Downgrade requires --version or rollback');
   }
   if (local === requested) {
-    const data = snapshot(folder, selected);
+    const data = snapshot(folder, selected, native);
     if (options.from) data.source = 'migration';
     return data;
   }
   if (options.offline) throw new Error('Offline mode requires the selected version of the CLI');
-  return download(requested, selected);
+  return download(requested, selected, undefined, native);
 }
 
 function configure(paths, options) {
@@ -169,8 +182,12 @@ function registrationPlan(paths, prior, next) {
   ];
 }
 
-function skillRoots(paths, selected) {
-  return Object.fromEntries(selected.filter(isPortable).map((id) => [id, skillLocation(paths, id)]));
+function skillRoots(paths, selected, native = []) {
+  return Object.fromEntries(
+    selected
+      .filter(isPortable)
+      .map((id) => [id, skillLocation(paths, id, [], native.includes(id) && isBundle(id))]),
+  );
 }
 
 async function mutate(paths, options, source) {
@@ -192,8 +209,8 @@ async function mutate(paths, options, source) {
       migrate: options.command === 'migrate',
       replace: options.replaceModified,
     });
-    const result = { ...outcome, clientCommands: steps, registered: false };
-    if (outcome.targets.some(isPortable)) result.skillRoots = skillRoots(paths, outcome.targets);
+    const result = { ...outcome, clientCommands: steps, registered: false, native: next?.native ?? [] };
+    if (outcome.targets.some(isPortable)) result.skillRoots = skillRoots(paths, outcome.targets, result.native);
     if (options.dryRun) return result;
     if (options.command === 'setup') atomic(paths.config, json(settings(paths, options)));
     if (options.register && steps.length) {
@@ -212,18 +229,20 @@ async function mutate(paths, options, source) {
 async function status(paths, options, config) {
   const cmd = options.command;
   const { data, problems, state } = inspect(paths);
+  const { targets = [], native = [] } = data ?? {};
   const interrupted = fs.existsSync(paths.journal);
   if (interrupted) problems.push({ issue: 'interrupted operation', action: 'repair' });
   const report = {
     installed: data?.version ?? null,
-    targets: data?.targets ?? [],
+    targets,
     source: data?.source ?? null,
     managedFiles: Object.keys(state.checksums ?? {}).length,
     previous: load(paths, state.previous)?.version ?? null,
     problems,
     root: paths.project ?? paths.current,
     antigravity: paths.project ? undefined : paths.agy,
-    skillRoots: skillRoots(paths, data?.targets ?? []),
+    native,
+    skillRoots: skillRoots(paths, targets, native),
   };
   if (cmd === 'doctor') report.environment = environment(paths);
   if (data && cmd !== 'list-installed' && config.checks === 'on') {
@@ -261,6 +280,9 @@ function render(result) {
     'Version · ' + (result.version ?? 'removed'),
   ];
   if (result.dryRun) lines.push(...result.changes);
+  if (result.native?.length) lines.push('Native · ' + result.native.join(', '));
+  for (const id of result.native?.filter(isBundle) ?? [])
+    lines.push('Load ' + id + ' plugin from ' + path.dirname(result.skillRoots[id]));
   for (const [id, dir] of Object.entries(result.skillRoots ?? {})) lines.push(id + ' skills · ' + dir);
   for (const name of result.preserved) lines.push('Preserved ' + name);
   if (result.error) lines.push(result.error);

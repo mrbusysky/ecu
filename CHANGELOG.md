@@ -13,6 +13,7 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 - Install 27 portable Unreal skills and four role guides for 18 additional clients, including Kimi Code, Grok Build (editor and terminal), OpenCode, Gemini CLI and GitHub Copilot. Use `--dry-run` to review user-wide or project destinations before writing files.
 - Keep project updates, repair, rollback and removal separate from user-wide installations. Existing Claude Code, Codex and Antigravity installations retain their registration paths and the `all` shortcut.
+- Opt into project hooks, extensions or local plugin bundles with `--native` for supported clients. ECU refuses to overwrite existing unmanaged settings.
 
 ## [0.2.2] - 2026-12-13
 

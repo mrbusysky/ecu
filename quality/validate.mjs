@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { antigravityFiles } from '../scripts/lib/targets/antigravity.mjs';
+import { portableFiles } from '../scripts/lib/targets/portable.mjs';
 import { sourceSkills } from '../scripts/lib/targets/common.mjs';
 import { commandFor, parseFrontmatter } from '../scripts/lib/targets/text.mjs';
 
@@ -64,12 +65,12 @@ export function skillErrors(name, text, generated = false) {
   return errors;
 }
 
-function checkSkills(antigravity) {
+function checkSkills(generated) {
   const errors = [];
   for (const name of sourceSkills(root)) errors.push(...skillErrors(name, read('skills/' + name + '/SKILL.md')));
   for (const name of fs.readdirSync(path.join(root, '.codex-build/skills')))
     errors.push(...skillErrors(name, read('.codex-build/skills/' + name + '/SKILL.md'), true));
-  for (const { name, content } of antigravity) errors.push(...skillErrors(name, content, true));
+  for (const { name, content } of generated) errors.push(...skillErrors(name, content, true));
   return errors;
 }
 
@@ -129,11 +130,24 @@ function checkHooks() {
   return registryErrors(files, [...new Set(mapped)]);
 }
 
-export function validateRepository() {
-  const antigravity = antigravityFiles(root)
+function skillInventory(files) {
+  return files
     .filter((f) => /^skills\/[^/]+\/SKILL\.md$/.test(f.path))
     .map((f) => ({ name: f.path.split('/')[1], content: f.content }));
-  const errors = [...checkSkills(antigravity), ...checkCommands(antigravity), ...checkHooks()];
+}
+
+export function validateRepository() {
+  const antigravity = skillInventory(antigravityFiles(root));
+  const portable = skillInventory(portableFiles(root));
+  const errors = [
+    ...checkSkills([...antigravity, ...portable]),
+    ...registryErrors(
+      antigravity.map((s) => s.name),
+      portable.map((s) => s.name),
+    ),
+    ...checkCommands(antigravity),
+    ...checkHooks(),
+  ];
   for (const name of inventory()) {
     const text = read(name);
     for (const item of problems(text)) errors.push(name + ' contains ' + item);

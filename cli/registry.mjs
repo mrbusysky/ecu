@@ -20,7 +20,7 @@ export function npmCommand() {
 }
 
 // Unpack a verified, dependency-free tarball with npm lifecycle scripts disabled.
-export function fromArchive(bytes, integrity, v, selected) {
+export function fromArchive(bytes, integrity, v, selected, native) {
   const hash = 'sha512-' + createHash('sha512').update(bytes).digest('base64');
   if (integrity !== hash) throw new Error('Package integrity mismatch');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ecu unpack '));
@@ -57,12 +57,12 @@ export function fromArchive(bytes, integrity, v, selected) {
     if (readJson(path.join(root, 'package.json')).name !== PACKAGE || sourceVersion(root) !== v) {
       throw new Error('Wrong package version');
     }
-    return snapshot(root, selected);
+    return snapshot(root, selected, native);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 4 });
   }
 }
-export async function download(v, selected, fetcher = fetch) {
+export async function download(v, selected, fetcher = fetch, native) {
   const url = registry + '/' + version(v);
   const res = await fetcher(url, { signal: AbortSignal.timeout(5000), redirect: 'error' });
   if (!res.ok) throw new Error('Registry version unavailable');
@@ -72,5 +72,5 @@ export async function download(v, selected, fetcher = fetch) {
     throw new Error('Invalid release metadata');
   const archive = await fetcher(expected, { signal: AbortSignal.timeout(20000), redirect: 'error' });
   if (!archive.ok) throw new Error('Download failed');
-  return fromArchive(Buffer.from(await archive.arrayBuffer()), meta.dist.integrity, v, selected);
+  return fromArchive(Buffer.from(await archive.arrayBuffer()), meta.dist.integrity, v, selected, native);
 }

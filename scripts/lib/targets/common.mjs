@@ -47,7 +47,7 @@ export function sourceAgents(root) {
 const portableNote = [
   '`<skills>` is this skill folder’s parent. `<ecu>` is `<skills>/' + skillDirFor('portable', 'unreal-standards') + '`.',
   'Run helpers by absolute path from the project. Follow `<ecu>/agents/<role>.md` in a separate pass.',
-  'No hooks. On resume, check `.agents/plans/ecu-handoff.md`.',
+  'Check `.agents/plans/ecu-handoff.md` on resume. Verify edits manually even when hooks are enabled.',
   'Never close the editor from Unreal Assistant or if the host is unclear.',
 ].join(' ');
 

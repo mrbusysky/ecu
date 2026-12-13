@@ -8,6 +8,7 @@ import { npmCommand } from '../cli/registry.mjs';
 import { digest, readJson } from '../cli/files.mjs';
 import { PACKAGE } from '../cli/version.mjs';
 import { portable } from '../cli/targets.mjs';
+import { nativeTargets, nativePaths } from '../cli/native.mjs';
 
 const v = readJson('package.json').version;
 const dir = path.resolve(process.argv[2] ?? 'dist');
@@ -102,6 +103,13 @@ try {
   }
   scoped('uninstall');
   assert.equal(scoped('status').installed, null);
+  const native = scoped('install', '--target', nativeTargets.join(','), '--native');
+  assert.deepEqual(native.native, nativeTargets);
+  for (const id of nativeTargets) {
+    for (const file of nativePaths(id)) assert.ok(fs.existsSync(path.join(project, file)), file);
+  }
+  assert.deepEqual(scoped('doctor').problems, []);
+  scoped('uninstall');
   process.stdout.write('Verified packaged ECU ' + v + ' on ' + process.platform + '\n');
 } finally {
   fs.rmSync(home, { recursive: true, force: true, maxRetries: 4 });

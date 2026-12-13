@@ -125,6 +125,41 @@ Use the root your client scans. Kimi uses the Git repository root and OpenClaw u
 - Keep `ecu-unreal-standards` for helpers, templates and role guides. Portable installs add no hooks or native subagents.
 - Restart the client and run `ecu-doctor`. Installer checks cover files only. Test `list_toolsets` separately if your client supports Unreal MCP.
 
+## Native hooks and plugins
+
+Use only in a trusted project. Hooks run code with your permissions. Check the [client matrix](#native-client-matrix), select explicit IDs and review the files before removing `--dry-run`.
+
+```sh
+node cli/ecu.mjs install --target cursor,opencode --native --project "/path/to/project" --dry-run
+```
+
+Restart your client and review its trust prompts. ECU leaves existing unmanaged files alone and stops if a destination is occupied. A bundle needs a separate client-side install or link from the printed folder. Refresh copied bundles after updates and disable them in the client before removal.
+
+`update` and `install` keep the current native choices. To return to skills only, run `setup --project "/path/to/project" --target LIST --dry-run` with **every** client you want to keep, then repeat without `--dry-run`. Use `rollback` with the same project path to restore the previous selection.
+
+### Native client matrix
+
+Context means a project reminder. Edit guards check recognized file tools for generated paths and weakened checks. Shell commands and arbitrary patches are outside that coverage. Formatting requires clang-format and a project config. These adapters use simulated event tests. Confirm discovery and behavior in your client.
+
+| Client ID | Installation | Behavior |
+| --- | --- | --- |
+| [cursor](https://docs.grok.com/build/agents-window/hooks) | `.cursor/hooks.json` | Context, edit guard, C++ formatting |
+| [grok](https://docs.grok.com/build/features/hooks) | `.grok/hooks/ecu.json` | Edit guard. The terminal can also load Cursor hooks. |
+| [opencode](https://opencode.ai/docs/build/plugins/migrate-v1) | `.opencode/plugins/ecu.js` | Edit guard and C++ formatting. V2 needs the host’s `@opencode/plugin` SDK. |
+| [pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md) | `.pi/extensions/ecu.js` | Context, edit guard, C++ formatting |
+| [kiro](https://kiro.dev/docs/chat/diagnostics/) | `.kiro/hooks/ecu.json` | IDE 1.x C++ save formatting |
+| [copilot](https://docs.github.com/en/copilot/reference/hooks-reference) | `.github/hooks/ecu.json` | CLI edit guard |
+| [qwen](https://qwenlm.github.io/qwen-code-docs/) | `.qwen/settings.json` | Context and edit guard |
+| [mistral-vibe](https://docs.mistral.ai/vibe/code/cli/hooks) | `.vibe/hooks.toml` | Context and edit guard |
+| [hermes](https://hermesagent.com/docs/developer-guide/plugins) | `.hermes/plugins/ecu/` | First-turn context. Requires project plugin discovery and activation. |
+| [openclaw](https://docs.openclaw.ai/automation/hooks/writing-hooks) | `hooks/ecu/` | Workspace bootstrap context. Review and enable the hook in OpenClaw. |
+| [kimi](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/plugins.html) | `.ecu-plugins/kimi/` | Context and edit guard. Load with `/plugins install <folder>`. |
+| [gemini](https://geminicli.com/docs/extensions/reference/) | `.ecu-plugins/gemini/` | Context and edit guard. Link as a Gemini extension. |
+| [qoder](https://docs.qoder.com/cli/plugins-reference) | `.ecu-plugins/qoder/` | Session context. Use Qoder CLI’s `--plugin-dir <folder>`. |
+| [codebuddy](https://www.codebuddy.ai/docs/cli/plugins) | `.ecu-plugins/codebuddy/` | Context and edit guard. Load as a local plugin. |
+
+Zed, JoyCode, AdaL and Trae retain skills only. ECU does not change global hook settings, including [AdaL’s user-only hooks](https://docs.sylph.ai/features/lifecycle-hooks/).
+
 ## Manage the installation
 
 Prefix each command with `npx @mrbusysky/ecu@latest`, `node cli/ecu.mjs` from a checkout, or the [local archive command](#preview-and-install). Run `status --offline` first if you are unsure which clients are managed.

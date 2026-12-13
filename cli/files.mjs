@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { antigravityFiles } from '../scripts/lib/targets/antigravity.mjs';
 import { portableFiles } from '../scripts/lib/targets/portable.mjs';
 import { isPortable, skillDir } from './targets.mjs';
+import { bundleDir, isBundle, nativeFiles, nativePaths } from './native.mjs';
 import { version } from './version.mjs';
 
 export const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -64,15 +65,22 @@ export function layout(home, folder) {
     cache: safe(dir, 'cache/releases.json'),
   };
 }
-export function skillLocation(paths, id, parts = []) {
-  return safe(paths.project ?? paths.home, [skillDir(id, paths.project), ...parts].join('/'));
+export function skillLocation(paths, id, parts = [], bundled = false) {
+  const root = bundled ? bundleDir(id) + '/skills' : skillDir(id, paths.project);
+  return safe(paths.project ?? paths.home, [root, ...parts].join('/'));
 }
 export function location(paths, key) {
   const [group, ...parts] = key.split('/');
   if (isPortable(group)) {
-    if (parts[0] !== 'skills' || !/^ecu-[a-z0-9-]+$/.test(parts[1]) || parts.length < 3)
+    if (paths.project && parts[0] === 'native') {
+      const file = parts.slice(1).join('/');
+      if (!nativePaths(group).includes(file)) throw new Error('Invalid native path');
+      return safe(paths.project, file);
+    }
+    const bundled = paths.project && isBundle(group) && parts[0] === 'bundle';
+    if ((!bundled && parts[0] !== 'skills') || !/^ecu-[a-z0-9-]+$/.test(parts[1]) || parts.length < 3)
       throw new Error('Invalid skill path');
-    return skillLocation(paths, group, parts.slice(1));
+    return skillLocation(paths, group, parts.slice(1), bundled);
   }
   if (paths.project) throw new Error('Invalid project target');
   if (!['current', 'agy'].includes(group)) throw new Error('Invalid managed root');
@@ -126,7 +134,7 @@ export function sourceVersion(root) {
     throw new Error('Marketplace version mismatch');
   return v;
 }
-export function snapshot(root, selected) {
+export function snapshot(root, selected, native = []) {
   const v = sourceVersion(root);
   const files = {};
   const names = new Set(payload(root, fs.existsSync(path.join(root, 'cli/ecu.mjs'))));
@@ -146,12 +154,19 @@ export function snapshot(root, selected) {
       if (item.from && !names.has(item.from)) throw new Error('Unexpected runtime file ' + item.from);
       const bytes = item.from ? fs.readFileSync(safe(root, item.from)) : Buffer.from(item.content);
       const encoded = bytes.toString('base64');
-      for (const group of groups) files[group + '/' + item.path] = encoded;
+      for (const group of groups) {
+        const rel = native.includes(group) && isBundle(group) ? item.path.replace(/^skills\//, 'bundle/') : item.path;
+        files[group + '/' + rel] = encoded;
+      }
     }
   }
   if (selected.includes('antigravity')) include(antigravityFiles(root), ['agy']);
   const clients = selected.filter(isPortable);
   if (clients.length) include(portableFiles(root), clients);
+  for (const id of native) {
+    if (!clients.includes(id)) throw new Error('Native target is not selected');
+    include(nativeFiles(id, v, (file) => fs.readFileSync(safe(root, file), 'utf8')), [id]);
+  }
   const source = readJson(path.join(root, 'package.json')).private ? 'checkout' : 'package';
-  return { version: v, source, targets: selected, files };
+  return { version: v, source, targets: selected, ...(native.length && { native }), files };
 }

@@ -179,6 +179,8 @@ node cli/ecu.mjs install --target kimi,cursor,grok,opencode --offline --dry-run
 
 Remove `--dry-run` to install. Restart the client and ask it to run `ecu-doctor`. For one project, add `--project "/path/to/project"` to each command.
 
+**Optional [native hooks and plugins](docs/installation.md#native-hooks-and-plugins)** run code in trusted projects. Preview with `install --target cursor,opencode --project . --native --dry-run`. Existing skills-only installs stay that way on update.
+
 ### Connect the Unreal MCP
 
 - **Inside the Assistant panel:** nothing to do. The editor connects the agent itself.
