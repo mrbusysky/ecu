@@ -38,6 +38,22 @@ async function latestCI(sha, api) {
 export async function requireCI(sha, api) {
   validateCI(sha, await latestCI(sha, api));
 }
+// A push has no PR payload. Identify the exact merge, regardless of title or actor.
+export async function mergedPull(revision, branch, api = github) {
+  if (!/^[a-f0-9]{40}$/.test(revision)) throw new Error('Invalid merge revision');
+  const pulls = await api('commits/' + revision + '/pulls?per_page=100');
+  const matches = pulls.filter(
+    (pr) =>
+      pr.merged_at &&
+      pr.merge_commit_sha === revision &&
+      pr.base?.repo?.full_name === REPO &&
+      pr.base.ref === branch,
+  );
+  const [pr] = matches;
+  if (matches.length !== 1 || !pr.head?.ref || !pr.head.repo?.full_name)
+    throw new Error('Cannot identify the merged ' + branch + ' PR. Retry when GitHub shows the merge.');
+  return pr;
+}
 export function registryState(status, meta, integrity) {
   if (status === 404) return 'publish';
   if (status === 200 && meta?.dist?.integrity === integrity) return 'resume';

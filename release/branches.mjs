@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { REPO } from '../cli/version.mjs';
-import { github } from './gates.mjs';
+import { github, mergedPull } from './gates.mjs';
 import { releasePaths } from './metadata.mjs';
 import { ensureCurrent, promotionDetails, request } from './promotion.mjs';
 import { finishSync } from './sync.mjs';
@@ -49,20 +49,8 @@ export async function verifyPromotion(pr, api = github) {
   await ensureCurrent(api, dev, pr.base.sha);
 }
 
-// A dev push has no PR payload. Match the exact merge, regardless of title, actor or file count.
 export async function isReturnSync(revision, api = github) {
-  if (!sha.test(revision)) throw new Error('Invalid dev revision');
-  const pulls = await api('commits/' + revision + '/pulls?per_page=100');
-  const matches = pulls.filter(
-    (pr) =>
-      pr.merged_at &&
-      pr.merge_commit_sha === revision &&
-      pr.base?.repo?.full_name === REPO &&
-      pr.base.ref === 'dev',
-  );
-  const source = matches[0]?.head;
-  if (matches.length !== 1 || !source?.ref || !source.repo?.full_name)
-    throw new Error('Cannot identify the merged dev PR. Retry this push before planning a release.');
+  const { head: source } = await mergedPull(revision, 'dev', api);
   return source.repo.full_name === REPO && source.ref === 'main';
 }
 
