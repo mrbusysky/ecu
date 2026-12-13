@@ -1,6 +1,10 @@
 name: Test release archive
 on:
   workflow_call:
+    inputs:
+      reuse:
+        type: boolean
+        default: false
     outputs:
       sha:
         description: SHA-256 of the tested archive
@@ -11,6 +15,7 @@ permissions:
 
 jobs:
   pack:
+    if: "!inputs.reuse"
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.archive.outputs.sha }}
@@ -39,29 +44,38 @@ jobs:
           retention-days: 14
   lifecycle:
     needs: pack
+    # Expand the required check names even when the tested archive is reused.
+    if: "!cancelled() && (inputs.reuse || needs.pack.result == 'success')"
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ inputs.reuse && 'ubuntu-slim' || matrix.os }}
     steps:
+      - name: Reuse tested main for this platform
+        if: inputs.reuse
+        run: echo "Identical tree verified by the sync job. Reusing main package checks."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: "!inputs.reuse"
         with:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: "!inputs.reuse"
         with:
           node-version: '24'
           package-manager-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: "!inputs.reuse"
         with:
           name: ecu-package-${{ needs.pack.outputs.sha }}
           path: dist
       - name: Exercise installed CLI with isolated client homes
+        if: "!inputs.reuse"
         env:
           ARCHIVE_SHA: ${{ needs.pack.outputs.sha }}
         run: node release/lifecycle.mjs
       - name: Verify Windows PowerShell 5.1 lint fallback
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && !inputs.reuse
         shell: powershell
         run: |
           node quality/setup.mjs PSScriptAnalyzer
@@ -72,9 +86,9 @@ jobs:
           & $node quality/native.mjs powershell
           exit $LASTEXITCODE
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && !inputs.reuse
       - name: Exercise npx and pnpm dlx against the tested archive
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && !inputs.reuse
         run: |
           archive=("$GITHUB_WORKSPACE"/dist/*.tgz)
           test "${#archive[@]}" -eq 1

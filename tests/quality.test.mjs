@@ -7,6 +7,8 @@ import { payload } from '../cli/files.mjs';
 import { releaseManifest } from '../release/pack.mjs';
 import { markdownInputs } from '../quality/markdown.mjs';
 import { checkoutFiles } from '../scripts/lib/targets/checkout.mjs';
+import { REPO } from '../cli/version.mjs';
+import { reuseMain } from '../quality/sync.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
@@ -74,10 +76,102 @@ test('PowerShell lint reuses the Linux quality and Windows lifecycle jobs', () =
   assert.match(quality, /pnpm run lint\b/);
   assert.match(JSON.parse(read('package.json')).scripts.lint, /lint:powershell/);
   assert.match(lifecycle, /windows-latest/);
-  assert.match(lifecycle, /if: runner.os == 'Windows'\s+shell: powershell/);
+  assert.match(lifecycle, /if: runner.os == 'Windows' && !inputs.reuse\s+shell: powershell/);
   assert.match(lifecycle, /node quality\/setup\.mjs PSScriptAnalyzer/);
   assert.match(lifecycle, /\$env:Path = [^\n]+[\s\S]*quality\/native\.mjs powershell/);
   assert.doesNotMatch(lifecycle, /pnpm install|pnpm run tools:setup/);
+});
+
+function syncFixture() {
+  const main = 'a'.repeat(40);
+  const dev = 'b'.repeat(40);
+  const merge = 'c'.repeat(40);
+  const tree = { sha: 'd'.repeat(40) };
+  const repo = { full_name: REPO };
+  const pr = { head: { ref: 'main', repo, sha: main }, base: { ref: 'dev', repo, sha: dev } };
+  const run = {
+    head_sha: main,
+    head_branch: 'main',
+    event: 'push',
+    path: '.github/workflows/ci.yml',
+    conclusion: 'success',
+    run_number: 1,
+  };
+  const candidate = { sha: merge, parents: [{ sha: dev }, { sha: main }], tree };
+  const runs = [run];
+  const routes = {
+    ['git/commits/' + main]: { sha: main, tree },
+    ['git/commits/' + merge]: candidate,
+    ['actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=' + main]: { workflow_runs: runs },
+    'branches/main': { commit: { sha: main } },
+    'branches/dev': { commit: { sha: dev } },
+  };
+  return { pr, candidate, runs, routes, check: () => reuseMain(pr, merge, async (route) => routes[route]) };
+}
+
+test('sync reuses only the tested main tree with the expected dev and main parents', async () => {
+  assert.equal(await syncFixture().check(), true);
+  for (const change of [
+    { tree: { sha: 'e'.repeat(40) } },
+    { tree: undefined },
+    { parents: [] },
+    { parents: syncFixture().candidate.parents.reverse() },
+    { sha: 'f'.repeat(40) },
+  ]) {
+    const { candidate, check } = syncFixture();
+    Object.assign(candidate, change);
+    assert.equal(await check(), false);
+  }
+  for (const side of ['head', 'base']) {
+    for (const change of [{ ref: 'feature' }, { repo: { full_name: 'other/ecu' } }, { sha: 'short' }]) {
+      const { pr, check } = syncFixture();
+      Object.assign(pr[side], change);
+      assert.equal(await check(), false);
+    }
+  }
+});
+
+test('missing evidence, a newer unsuccessful run or a moved branch cannot authorize reuse', async () => {
+  for (const change of [
+    { conclusion: null },
+    { conclusion: 'failure' },
+    { head_sha: 'e'.repeat(40) },
+    { event: 'pull_request' },
+    { path: '.github/workflows/other.yml' },
+  ]) {
+    const { runs, check } = syncFixture();
+    runs.push({ ...runs[0], run_number: 2, ...change });
+    await assert.rejects(check(), /main CI/);
+  }
+  for (const branch of ['dev', 'main']) {
+    const { routes, check } = syncFixture();
+    routes['branches/' + branch].commit.sha = 'e'.repeat(40);
+    await assert.rejects(check(), /Branches changed/);
+  }
+  const { runs, check } = syncFixture();
+  runs.length = 0;
+  await assert.rejects(check(), /main CI/);
+});
+
+test('release workflows default to full validation and verified syncs skip every expensive matrix step', () => {
+  const workflow = (name) => read('.github/workflows/' + name + '.yml');
+  assert.doesNotMatch(workflow('release'), /\breuse:/);
+  for (const name of ['quality', 'package']) {
+    assert.match(workflow(name), /reuse:\s+type: boolean\s+default: false/);
+    assert.match(workflow(name), /(?:quality|pack):\s+if: "!inputs.reuse"/);
+  }
+  const tests = workflow('ci').split('\n  test:')[1].split('\n  release-plan:')[0];
+  const lifecycle = workflow('package').split('\n  lifecycle:')[1];
+  for (const [job, guard] of [
+    [tests, "needs.sync.outputs.reuse != 'true'"],
+    [lifecycle, '!inputs.reuse'],
+  ]) {
+    assert.match(job, /'ubuntu-slim' \|\| matrix.os/);
+    const steps = job.split(/\n {6}- /).slice(1);
+    assert.match(steps.shift(), /^name: Reuse tested main/);
+    assert.ok(steps.length > 0);
+    for (const step of steps) assert.ok(step.includes(guard), step);
+  }
 });
 
 test('development tools are excluded from the public installer', () => {

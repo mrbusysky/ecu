@@ -51,7 +51,7 @@ With a regular version and no qualifying changes, these previews propose no rele
 
 ## Promote dev and approve a release
 
-Merge each contributor PR into `dev`. Promote the batch to `main` in one PR, then review the sync PR back to `dev`. The [CI planner](../.github/workflows/ci.yml) runs on each dev push. PRs and main pushes retain the full quality, platform and package checks.
+Merge each contributor PR into `dev`. Promote the batch to `main` in one PR, then review the sync PR back to `dev`. The [CI planner](../.github/workflows/ci.yml) runs on each dev push. Main pushes and ordinary PRs run the full quality, platform and package checks.
 
 - **Release recommended.** [The promotion writer](../release/promotion.mjs) prepares one ready PR from `automation/ecu-release` to `main`. It starts with the dev commit, then adds a GitHub-signed commit with the eight version and notes files. New eligible pushes update the same PR. Keep the generated title and source revisions intact.
 - **No bump.** Maintenance can wait for the next feature. To promote it independently, use a normal `dev` to `main` PR and bring main back into dev afterwards. This path never signs a release.
@@ -64,6 +64,8 @@ Enable **Allow GitHub Actions to create and approve pull requests** in Settings 
 Both branches require a PR, resolved conversations and the required GitHub Actions checks. The separate review rule requires one approval and dismisses stale approvals. Repository admins can bypass that review rule on a PR. The other protections still apply. Review workflow changes carefully, including the [required title job](../.github/workflows/submissions.yml). It also checks the source of PRs into `main`. Only this repository’s `dev` branch and the verified bot promotion qualify. A branch named `dev` in a fork goes through the normal contributor process.
 
 ### Keep dev current
+
+Only a same-repository `main` → `dev` PR can reuse checks. The [sync verifier](../quality/sync.mjs) confirms both branch tips, the proposed merge's parents and Git tree, and successful main CI for that exact commit. If the merged files differ from tested main or verification is unavailable, CI runs in full. A verified sync keeps the required platform check names with short Linux jobs and skips rebuilding the archive. Title and template checks still run.
 
 Before approving a promotion, check that `dev` contains the latest `main` commit. After successful main CI for maintenance or GitHub publication for a release, [sync-dev](../release/branches.mjs) opens or reuses a `main` → `dev` PR when release automation is enabled and dev is missing commits. Approve workflows if prompted. Check both revisions and any conflicts, then use **Create a merge commit** to preserve ancestry, even when file contents match. If automation is off or no PR appears, open that comparison manually. Never push directly to either branch. The writer checks commit ancestry and runs code from main against the dev checkout. Land compatible generation support on main before relying on a change to how the eight release files are produced.
 
