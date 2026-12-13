@@ -2,11 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { antigravityFiles } from '../scripts/lib/targets/antigravity.mjs';
+import { portableFiles } from '../scripts/lib/targets/portable.mjs';
+import { isPortable, plugins, portable, skillDir } from './targets.mjs';
 import { version } from './version.mjs';
 
 export const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 export const json = (data) => JSON.stringify(data, null, 2) + '\n';
-export const targets = ['claude', 'codex', 'antigravity'];
+export const targets = [...plugins, ...portable];
 export const read = (file) => {
   try {
     return fs.readFileSync(file);
@@ -41,10 +43,19 @@ export function atomic(file, data) {
   }
 }
 
-export function layout(home) {
-  const dir = safe(home, '.ecu');
+export function layout(home, folder) {
+  // Keep rollback data outside the project. Never trust a checkout's installation journal.
+  let project;
+  if (folder) {
+    if (!fs.lstatSync(folder).isDirectory()) throw new Error('Use an existing, unlinked project directory');
+    project = fs.realpathSync(folder);
+    if (project === fs.realpathSync(home) || project === path.parse(project).root)
+      throw new Error('Choose a project folder outside the home or filesystem root itself');
+  }
+  const dir = safe(home, project ? '.ecu/projects/' + digest(project) : '.ecu');
   return {
     home,
+    project,
     dir,
     current: safe(home, '.ecu/current'),
     agy: safe(home, '.gemini/config/plugins/ecu'),
@@ -56,6 +67,12 @@ export function layout(home) {
 }
 export function location(paths, key) {
   const [group, ...parts] = key.split('/');
+  if (isPortable(group)) {
+    if (parts[0] !== 'skills' || !/^ecu-[a-z0-9-]+$/.test(parts[1]) || parts.length < 3)
+      throw new Error('Invalid skill path');
+    return safe(paths.project ?? paths.home, [skillDir(group, paths.project), ...parts.slice(1)].join('/'));
+  }
+  if (paths.project) throw new Error('Invalid project target');
   if (!['current', 'agy'].includes(group)) throw new Error('Invalid managed root');
   return safe(paths[group], parts.join('/'));
 }
@@ -122,13 +139,17 @@ export function snapshot(root, selected) {
       files['current/' + n] = bytes.toString('base64');
     }
   }
-  if (selected.includes('antigravity')) {
-    for (const item of antigravityFiles(root)) {
+  function include(items, groups) {
+    for (const item of items) {
       if (item.from && !names.has(item.from)) throw new Error('Unexpected runtime file ' + item.from);
       const bytes = item.from ? fs.readFileSync(safe(root, item.from)) : Buffer.from(item.content);
-      files['agy/' + item.path] = bytes.toString('base64');
+      const encoded = bytes.toString('base64');
+      for (const group of groups) files[group + '/' + item.path] = encoded;
     }
   }
+  if (selected.includes('antigravity')) include(antigravityFiles(root), ['agy']);
+  const clients = selected.filter(isPortable);
+  if (clients.length) include(portableFiles(root), clients);
   const source = readJson(path.join(root, 'package.json')).private ? 'checkout' : 'package';
   return { version: v, source, targets: selected, files };
 }

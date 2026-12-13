@@ -5,7 +5,7 @@
  */
 import { overridesFor } from './overrides.mjs';
 
-export const TOOL_NAMES = Object.freeze({ codex: 'Codex', antigravity: 'Antigravity' });
+export const TOOL_NAMES = Object.freeze({ codex: 'Codex', antigravity: 'Antigravity', portable: 'your client' });
 const ROOT_VAR = '$' + '{CLAUDE_PLUGIN_ROOT}';
 /** Plain words YAML 1.1 reads as booleans or null, so they must be quoted. */
 const YAML_KEYWORDS = /^(?:y|n|yes|no|on|off|true|false|null|~)$/i;
@@ -59,6 +59,7 @@ export function skillRefFor(harness, name) {
 
 /** How a user runs ECU skill `name`: `$ecu:plan` in Codex, `/ecu-plan` in Antigravity. */
 export function commandFor(harness, name) {
+  if (harness === 'portable') return skillRefFor(harness, name);
   return `${harness === 'codex' ? '$' : '/'}${skillRefFor(harness, name)}`;
 }
 
@@ -94,6 +95,7 @@ export function convertText(text, { harness, file, skills }) {
       (match) => match.replace(new RegExp(`\`(${names})\``, 'g'), (_, name) => `\`${skillRefFor(harness, name)}\``))
     .replace(new RegExp(`\\bthe (${names}) skill\\b`, 'g'), (_, name) => `the \`${skillRefFor(harness, name)}\` skill`)
     .replace(/\.claude\/plans\//g, '.agents/plans/')
+    .replaceAll('<ecu>/skills/', harness === 'portable' ? '<skills>/' : '<ecu>/skills/')
     .replace(/\bClaude Code\b/g, tool)
     .replace(/\bClaude\b/g, tool)
     .replace(/`mcp__unreal-mcp__(\w+)`/g, (match, name) => (harness === 'antigravity' ? `the Unreal MCP \`${name}\` tool` : match))

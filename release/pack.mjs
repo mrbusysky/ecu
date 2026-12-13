@@ -15,7 +15,7 @@ export function releaseManifest(root) {
     version,
     license,
     type: 'module',
-    description: 'Install and maintain ECU Unreal Engine workflows for Claude Code, Codex and Antigravity.',
+    description: 'Unreal Engine workflows for Claude Code, Codex, Antigravity and clients that load Agent Skills.',
     engines: { node: '>=22' },
     repository: { type: 'git', url: 'git+https://github.com/' + REPO + '.git' },
     bin: { ecu: 'cli/ecu.mjs' },

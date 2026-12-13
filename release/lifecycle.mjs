@@ -84,6 +84,23 @@ try {
   assert.equal(cli('migrate', '--from', installed, '--target', 'all').version, v);
   assert.equal(cli('status').source, 'migration');
   cli('uninstall');
+  const project = path.join(home, 'Game project');
+  fs.mkdirSync(project);
+  const scoped = (...args) => cli(...args, '--project', project);
+  const preview = scoped('install', '--target', 'portable', '--dry-run');
+  assert.equal(preview.targets.length, 18);
+  assert.deepEqual(preview.clientCommands, []);
+  assert.deepEqual(fs.readdirSync(project), []);
+  assert.deepEqual(scoped('install', '--target', 'portable').changes, preview.changes);
+  const report = scoped('status');
+  assert.deepEqual(report.problems, []);
+  assert.equal(cli('status').installed, null);
+  for (const id of preview.targets) {
+    const skill = path.join(report.skillRoots[id], 'ecu-doctor/SKILL.md');
+    assert.ok(fs.readFileSync(skill, 'utf8').includes('name: ecu-doctor'));
+  }
+  scoped('uninstall');
+  assert.equal(scoped('status').installed, null);
   process.stdout.write('Verified packaged ECU ' + v + ' on ' + process.platform + '\n');
 } finally {
   fs.rmSync(home, { recursive: true, force: true, maxRetries: 4 });

@@ -9,6 +9,7 @@ import { activate, inspect, load, lock, recover } from './storage.mjs';
 import { download, lookup, notice, settings } from './registry.mjs';
 import { clientSteps, environment, register } from './clients.mjs';
 import { compare, version } from './version.mjs';
+import { clientList, isPortable, plugins, portable, skillDir } from './targets.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const commands = {
@@ -29,13 +30,16 @@ const commands = {
 };
 const help = `ECU · Engine Control Unit
   setup                         Guided setup, or use --target
-  install --target LIST         claude,codex,antigravity or all
+  install --target LIST         Comma-separated client IDs
   migrate --from FOLDER --target LIST
   update | rollback | repair [--replace-modified] | uninstall
   status | list-installed | doctor | versions | check [--refresh]
   config [--checks on|off] [--channel stable|beta] [--skip VERSION|none] [--remind-days N]
 
-Global options     --dry-run  --offline  --json
+Plugin clients     ${plugins.join(', ')} (all)
+Skills only        ${clientList}
+                   portable selects all skill clients, including shared .agents/skills
+Global options     --dry-run  --offline  --json  --project FOLDER (skills only)
 Install or update  --version X.Y.Z
 Client changes     --register also runs the displayed client commands
 Use a dry run before changing clients. Offline mode never invokes client registration.`;
@@ -49,6 +53,7 @@ function parse(argv) {
     '--json',
     '--offline',
     '--dry-run',
+    '--project',
     ...commands[command].split(' ').map((v) => '--' + v),
   ]);
   while (rest.length) {
@@ -65,10 +70,15 @@ function parse(argv) {
   if (options.version) version(options.version);
   return options;
 }
-function select(value) {
-  const names = value === 'all' ? targets : value?.split(',');
+function select(value, project) {
+  const names = value?.split(',').flatMap((id) => {
+    if (id === 'all') return plugins;
+    if (id === 'portable') return portable;
+    return id;
+  });
   if (!names?.length || !names.every((t) => targets.includes(t)))
-    throw new Error('Use --target claude,codex,antigravity or all');
+    throw new Error('Use --target with client IDs from ecu help');
+  if (project && !names.every(isPortable)) throw new Error('Only skill clients support --project');
   return targets.filter((t) => names.includes(t));
 }
 async function guided(paths, options) {
@@ -76,10 +86,15 @@ async function guided(paths, options) {
   const ui = createInterface({ input: process.stdin, output: process.stdout });
   try {
     process.stdout.write(json(environment(paths)));
-    options.target = await ui.question('Clients (claude,codex,antigravity or all) > ');
+    if (!paths.project) process.stdout.write('Plugin clients (all): ' + plugins.join(', ') + '\n');
+    process.stdout.write('Skills only        ' + clientList + '\n');
+    process.stdout.write(
+      'portable includes shared .agents/skills. Setup replaces the client list in this scope.\n',
+    );
+    options.target = await ui.question('Client IDs, comma-separated > ');
     options.channel = (await ui.question('Channel [stable] or beta > ')) || 'stable';
     options.checks = (await ui.question('Update checks on or off [off] > ')) || 'off';
-    if (!options.offline)
+    if (!options.offline && select(options.target, paths.project).some((id) => !isPortable(id)))
       options.register = (await ui.question('Run client registration commands? [y/N] > ')) === 'y';
     settings(paths, options);
     const preview = await mutate(paths, { ...options, dryRun: true }, root);
@@ -94,7 +109,7 @@ async function guided(paths, options) {
 
 function selectedTargets(options, installed) {
   const cmd = options.command;
-  let selected = options.target ? select(options.target) : installed?.targets;
+  let selected = options.target ? select(options.target, options.project) : installed?.targets;
   if (cmd === 'install' && installed && selected)
     selected = targets.filter((t) => selected.includes(t) || installed.targets.includes(t));
   if (!selected) throw new Error('Use --target for the first install');
@@ -170,6 +185,14 @@ function registrationPlan(paths, prior, next) {
   ];
 }
 
+function skillRoots(paths, selected) {
+  return Object.fromEntries(
+    selected
+      .filter(isPortable)
+      .map((id) => [id, path.join(paths.project ?? paths.home, skillDir(id, paths.project))]),
+  );
+}
+
 async function mutate(paths, options, source) {
   if (fs.existsSync(paths.journal)) {
     if (options.dryRun) throw new Error('Pending recovery. Run repair before preview.');
@@ -177,7 +200,10 @@ async function mutate(paths, options, source) {
   }
   const prior = inspect(paths);
   const next = await candidate(paths, options, prior, source);
-  const steps = registrationPlan(paths, prior, next);
+  // Adding skills must never trigger a plugin reinstall, even with --register.
+  const skillsOnly =
+    options.command === 'install' && options.target && select(options.target, paths.project).every(isPortable);
+  const steps = skillsOnly ? [] : registrationPlan(paths, prior, next);
   const apply = () => {
     if (readJson(paths.state)?.transaction !== prior.state.transaction || fs.existsSync(paths.journal)) {
       throw new Error('Installation changed during planning. Retry.');
@@ -188,9 +214,10 @@ async function mutate(paths, options, source) {
       replace: options.replaceModified,
     });
     const result = { ...outcome, clientCommands: steps, registered: false };
+    if (outcome.targets.some(isPortable)) result.skillRoots = skillRoots(paths, outcome.targets);
     if (options.dryRun) return result;
     if (options.command === 'setup') atomic(paths.config, json(settings(paths, options)));
-    if (options.register) {
+    if (options.register && steps.length) {
       try {
         register(steps);
         result.registered = true;
@@ -215,8 +242,9 @@ async function status(paths, options, config) {
     managedFiles: Object.keys(state.checksums ?? {}).length,
     previous: load(paths, state.previous)?.version ?? null,
     problems,
-    root: paths.current,
-    antigravity: paths.agy,
+    root: paths.project ?? paths.current,
+    antigravity: paths.project ? undefined : paths.agy,
+    skillRoots: skillRoots(paths, data?.targets ?? []),
   };
   if (cmd === 'doctor') report.environment = environment(paths);
   if (data && cmd !== 'list-installed' && config.checks === 'on') {
@@ -230,7 +258,7 @@ export async function execute(argv, { home = os.homedir(), source = root } = {})
   const options = parse(argv);
   const cmd = options.command;
   if (cmd === 'help') return { help };
-  const paths = layout(home);
+  const paths = layout(home, options.project);
   const config = settings(paths, options);
   if (cmd === 'config') return configure(paths, options);
   if (['check', 'versions'].includes(cmd)) {
@@ -254,6 +282,7 @@ function render(result) {
     'Version · ' + (result.version ?? 'removed'),
   ];
   if (result.dryRun) lines.push(...result.changes);
+  for (const [id, dir] of Object.entries(result.skillRoots ?? {})) lines.push(id + ' skills · ' + dir);
   for (const name of result.preserved) lines.push('Preserved ' + name);
   if (result.error) lines.push(result.error);
   if (!result.registered && result.clientCommands.length) {

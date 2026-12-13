@@ -47,6 +47,14 @@ export function sourceAgents(root) {
   return fs.readdirSync(path.join(root, 'agents')).filter((n) => n.endsWith('.md')).map((n) => n.slice(0, -3)).sort();
 }
 
+const portableNote = [
+  'Resolve `<skills>` to the parent of this skill directory and `<ecu>` to `<skills>/ecu-unreal-standards`.',
+  'Use absolute paths and run helpers from the Unreal project. Read sibling skills by their SKILL.md path.',
+  'For any ECU agent role, read `<ecu>/agents/<role>.md` and perform a separate pass yourself.',
+  'No ECU hooks are installed. Check for `.agents/plans/ecu-handoff.md` when resuming.',
+  'Never close the editor from Unreal Assistant. If the host is uncertain, treat it as in-editor.',
+].join(' ');
+
 function pathNote(harness, agents) {
   const tool = TOOL_NAMES[harness];
   const agentLine = harness === 'codex'
@@ -78,6 +86,15 @@ export function convertSkill(root, name, harness, ctx) {
   let converted = convertText(body, { harness, file: rel, skills: ctx.skills });
   converted = converted.replace(/^(# .+\n)/m, (h1) => `${h1}${usageLine(harness, name, data['argument-hint'])}`);
   const frontmatter = { name: skillDirFor(harness, name), description: data.description };
+  if (harness === 'portable') {
+    const manual = data['disable-model-invocation'] === true;
+    const guard = manual ? 'Only run on an explicit request from the user. ' : '';
+    if (manual) {
+      frontmatter['disable-model-invocation'] = true;
+      frontmatter.description = guard + frontmatter.description;
+    }
+    return { text: withFrontmatter(frontmatter, guard + portableNote + '\n\n' + converted.trim() + '\n'), implicit: !manual };
+  }
   if (harness === 'antigravity' && data['disable-model-invocation'] === true) frontmatter['disable-model-invocation'] = true;
   return {
     text: withFrontmatter(frontmatter, `${converted.trimEnd()}\n${pathNote(harness, ctx.agents)}`),

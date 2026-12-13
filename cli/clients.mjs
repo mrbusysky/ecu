@@ -4,6 +4,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { findOnPath } from '../scripts/lib/which.mjs';
 import { resolveEngineDir } from '../scripts/lib/engine.mjs';
+import { isPortable } from './targets.mjs';
 
 function findClient(name, home = os.homedir()) {
   const bin = findOnPath(name);
@@ -92,6 +93,7 @@ export function environment(paths) {
 export function clientSteps(paths, selected, operation) {
   const steps = [];
   for (const name of selected) {
+    if (isPortable(name)) continue;
     if (name === 'antigravity') {
       if (operation !== 'uninstall') steps.push(['agy', 'plugin', 'validate', paths.agy, '--strict']);
       continue;

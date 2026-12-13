@@ -10,7 +10,7 @@ Run the [official ECU package](https://www.npmjs.com/package/@mrbusysky/ecu) fro
 npx @mrbusysky/ecu@latest setup
 ```
 
-To preview all three clients without changing your installation, run the following instead. For a specific release, replace `@latest` with a published version such as `@0.2.1`.
+To preview the three original plugins without changing your installation, run the following instead. For a specific release, replace `@latest` with a published version.
 
 ```sh
 npx @mrbusysky/ecu@latest setup --target all --dry-run
@@ -85,7 +85,45 @@ bash install.sh --target all --offline --dry-run
 | Codex | Uses the same permanent folder. A refresh reinstalls the cached `ecu@ecu-managed` entry from that marketplace. Review changed hooks and refresh any project agents separately. |
 | Antigravity | Writes converted plugin files under `~/.gemini/config/plugins/ecu`. The registration step runs strict validation. |
 
-On Windows, `~` denotes the user profile. The CLI never edits a game project. Client registration is a separate step. By default the CLI prints the client commands. Use `--register` to execute them after the local files have been verified. Registration requires the client executables. An offline run cannot invoke them. Restart affected sessions at a convenient time.
+On Windows, `~` denotes the user profile. The three plugins use user-wide installation. By default the CLI prints the client commands. Use `--register` to execute them after the local files have been verified. Registration requires the client executables. An offline run cannot invoke them.
+
+## Portable skills
+
+Available from ECU 0.3.0. Before publication, use `node cli/ecu.mjs` from this checkout in place of the npm runner. Start with a preview. Omit `--project` for your user profile.
+
+```sh
+npx @mrbusysky/ecu@latest install --target kimi,opencode --project "/path/to/project" --dry-run
+npx @mrbusysky/ecu@latest install --target kimi,opencode --project "/path/to/project"
+npx @mrbusysky/ecu@latest status --project "/path/to/project" --offline
+```
+
+Choose the existing project root your client scans. Kimi uses the repository root when the project is in Git. OpenClaw uses the workspace root. The table shows default local discovery folders. Check the preview against your client if you use custom profiles, remote workspaces or nondefault configuration paths.
+
+| Target | Client | User folder | Project folder |
+| --- | --- | --- | --- |
+| `kimi` | [Kimi Code](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/skills.html) | `~/.kimi-code/skills/` | `.kimi-code/skills/` |
+| `cursor` | [Grok Build editor / Cursor](https://docs.grok.com/build/agents-window/skills) | `~/.cursor/skills/` | `.cursor/skills/` |
+| `opencode` | [OpenCode](https://opencode.ai/docs/skills/) | `~/.config/opencode/skills/` | `.opencode/skills/` |
+| `gemini` | [Gemini CLI](https://geminicli.com/docs/cli/tutorials/skills-getting-started/) | `~/.gemini/skills/` | `.gemini/skills/` |
+| `copilot` | [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills) | `~/.copilot/skills/` | `.github/skills/` |
+| `grok` | [Grok Build terminal](https://docs.grok.com/build/whats-new) | `~/.grok/skills/` | `.grok/skills/` |
+| `qwen` | [Qwen Code](https://qwenlm.github.io/qwen-code-docs/) | `~/.qwen/skills/` | `.qwen/skills/` |
+| `mistral-vibe` | [Mistral Vibe](https://docs.mistral.ai/vibe/code/cli/skills) | `~/.vibe/skills/` | `.vibe/skills/` |
+| `zed` | [Zed](https://zed.dev/docs/ai/skills) | `~/.agents/skills/` | `.agents/skills/` |
+| `codebuddy` | [CodeBuddy](https://github.com/affaan-m/ECC/tree/main/.codebuddy) | `~/.codebuddy/skills/` | `.codebuddy/skills/` |
+| `joycode` | [JoyCode](https://github.com/affaan-m/ECC/blob/main/docs/JOYCODE-GUIDE.md) | `~/.joycode/skills/` | `.joycode/skills/` |
+| `hermes` | Hermes Agent | `~/.hermes/skills/` | `.hermes/skills/` |
+| `openclaw` | [OpenClaw](https://docs.openclaw.ai/tools/skills) | `~/.openclaw/skills/` | `skills/` |
+| `adal` | [AdaL](https://docs.sylph.ai/customize/plugins-and-skills/) | `~/.adal/skills/` | `.adal/skills/` |
+| `kiro` | [Kiro](https://kiro.dev/docs/skills/) | `~/.kiro/skills/` | `.kiro/skills/` |
+| `qoder` | [Qoder](https://docs.qoder.com/cli/Skills) | `~/.qoder/skills/` | `.qoder/skills/` |
+| `trae` | [Trae](https://github.com/affaan-m/ECC/tree/main/.trae) | `~/.trae/skills/` | `.trae/skills/` |
+| `pi` | [Pi Coding Agent](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/skills.md) | `~/.pi/agent/skills/` | `.pi/skills/` |
+
+- `install` adds clients. `setup` replaces the selection within the chosen scope. Keep using `--project` with the same directory for status, update, repair, rollback or uninstall. Uninstall before moving a project. Project records and recovery files stay under `~/.ecu/projects/`, keyed by the resolved project path.
+- `all` retains the three original plugins. `portable` selects all 18 skill destinations. Prefer individual IDs. Zed uses the shared `.agents/skills/` folder, which other clients can also read. Installing both shared and native skills can show duplicate entries.
+- Each selected folder receives `ecu-*` skills. Keep `ecu-unreal-standards` with them because it contains the runtime helpers, templates and four role guides. No client registration is required. No native subagents or hooks are installed. Review builds and file changes yourself.
+- Start a new session and ask the client to load `ecu-doctor` from the listed folder. Check project discovery first. If the client exposes Unreal MCP, confirm `list_toolsets` works. A clean installer report verifies files only. Tool access and Unreal Assistant support depend on the host.
 
 ## Manage the installation
 

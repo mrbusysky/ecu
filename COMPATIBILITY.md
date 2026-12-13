@@ -26,6 +26,12 @@ Two generated module tests passed in a disposable UE project. This verifies the 
 - **Helper** means an underlying ECU script ran on the disposable project. **Fixture** means an isolated test exercised an example or installer. **Build** means the generated code compiled for the Win64 Development Editor target. **Headless** means UnrealEditor-Cmd ran the automation tests successfully. **Preview** means the editor Python commandlet completed a read-only metadata query.
 - **Pending** means this pass has no direct execution evidence. **N/A** means the installer needs no running engine. The OS and engine columns record skill-specific checks. A passing package install alone does not change those columns. They do not imply that every substep or client was exercised.
 
+## Portable client coverage
+
+The [18 portable targets](docs/installation.md#portable-skills) each receive the 25 shared workflows and two supporting skills in the inventory below. The plugin-only installers are excluded. Four role guides support manual review passes. Client hooks, automatic delegation, provider configuration and new Unreal Assistant entries are outside this installation.
+
+[Installer tests](tests/portable.test.mjs) exercise default user and project paths, skill metadata, references, runtime helpers and removal. Live skill discovery, command menus, MCP connections and editor sessions still need verification in each client.
+
 ## Skill inventory
 
 | Skill | Claude Code | Codex | Antigravity | Windows | Linux | macOS | UE 5.9 |
