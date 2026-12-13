@@ -359,7 +359,14 @@ test('workflow limits automated release writes to checked pushes and keeps npm s
   assert.match(sync, /needs\.automatic\.result == 'success' \|\| needs\.candidate\.outputs\.tag == ''/);
   assert.match(sync, /pull-requests: write/);
   assert.match(sync, /node release\/branches\.mjs sync/);
-  assert.doesNotMatch(sync, /contents: write|git push|git\/refs/);
+  assert.doesNotMatch(sync, /^\s*contents: write|git push|git\/refs/m);
+  assert.match(sync, /environment: ecu-sync/);
+  assert.match(sync, /permissions:\s+contents: read\s+actions: read\s+pull-requests: write\s+steps:/);
+  assert.match(sync, /uses: actions\/create-github-app-token@[a-f0-9]{40}/);
+  assert.match(sync, /repositories: ecu\s+permission-contents: write\s+permission-pull-requests: write/);
+  assert.match(sync, /steps\.app\.outcome == 'success' && steps\.app\.outputs\.token/);
+  assert.ok(sync.includes('private-key: ${{ secrets.ECU_SYNC_PRIVATE_KEY }}'));
+  assert.doesNotMatch(release.replace(sync, ''), /ECU_SYNC_|environment: ecu-sync/);
   assert.match(release, /github.event_name == 'workflow_dispatch'\s*$/m);
   assert.doesNotMatch(section, /npm publish|id-token: write|--force/);
   const order = [

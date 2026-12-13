@@ -69,6 +69,14 @@ Only a same-repository `main` → `dev` PR can reuse checks. The [sync verifier]
 
 Before approving a promotion, check that `dev` contains the latest `main` commit. After successful main CI for maintenance or GitHub publication for a release, [sync-dev](../release/branches.mjs) opens or reuses a `main` → `dev` PR when release automation is enabled and dev is missing commits. Approve workflows if prompted. Check both revisions and any conflicts, then use **Create a merge commit** to preserve ancestry, even when file contents match. If automation is off or no PR appears, open that comparison manually. Never push directly to either branch. The writer checks commit ancestry and runs code from main against the dev checkout. Land compatible generation support on main before relying on a change to how the eight release files are produced.
 
+### Optional automatic sync for identical branches
+
+The [sync job](../release/sync.mjs) considers only the PR its private GitHub App just opened. Both branch tips must have identical Git trees, the PR must change zero files, and the proposed merge must match tested main. CI and Submission feedback must succeed for the current PR revisions. GitHub Actions then reviews that commit. The App rechecks the branches and checks before requesting an immediate merge commit under normal branch protection.
+
+Keep the App installed only on ECU, with Contents and Pull requests read/write, required Metadata read and no branch bypass. In the main-only `ecu-sync` environment, set variable `ECU_SYNC_CLIENT_ID` and secret `ECU_SYNC_PRIVATE_KEY`. Enable GitHub Actions PR creation and approval. Remove the client ID to return to manual syncs on subsequent runs.
+
+Existing PRs, file changes (including version updates), conflicts, missing evidence and unsuccessful checks require manual review. If the App token is unavailable, the workflow uses the existing manual PR path. Release signing and npm approval stay separate.
+
 ## Automatic GitHub releases
 
 The GitHub release title and signed tag message match the tag, for example `v0.2.1`. The publisher omits the standalone document title from the release body. Older releases keep their original titles and notes.

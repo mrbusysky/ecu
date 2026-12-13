@@ -10,24 +10,31 @@ function matchesBranch(branch, ref) {
   return branch?.repo?.full_name === REPO && branch.ref === ref && sha.test(branch.sha);
 }
 
+function matchesTree(commit, revision, tree) {
+  return commit.sha === revision && sha.test(tree) && commit.tree?.sha === tree;
+}
+
 // A release sync normally changes dev's version files. The proposed merge
 // should still produce exactly the tree that passed CI on main.
-export async function reuseMain(pr, merge, api = github) {
+export async function reuseMain(pr, merge, api = github, { identicalBranches = false } = {}) {
   const { base, head } = pr;
   if (!matchesBranch(base, 'dev') || !matchesBranch(head, 'main') || !sha.test(merge)) return false;
 
   const [candidate, tested] = await Promise.all([api('git/commits/' + merge), api('git/commits/' + head.sha)]);
   if (
-    candidate.sha !== merge ||
+    !matchesTree(candidate, merge, tested.tree?.sha) ||
     candidate.parents?.length !== 2 ||
     candidate.parents[0].sha !== base.sha ||
     candidate.parents[1].sha !== head.sha ||
-    tested.sha !== head.sha ||
-    !sha.test(tested.tree?.sha) ||
-    candidate.tree?.sha !== tested.tree.sha
+    tested.sha !== head.sha
   )
     return false;
 
+  // Auto-merge is stricter than test reuse. Even version-only changes need a reviewer.
+  if (identicalBranches) {
+    const dev = await api('git/commits/' + base.sha);
+    if (!matchesTree(dev, base.sha, tested.tree.sha)) return false;
+  }
   await requireCI(head.sha, api);
   await ensureCurrent(api, base.sha, head.sha);
   return true;

@@ -61,11 +61,11 @@ async function signedCommit(temp, dev, title, files, request) {
   return head;
 }
 
-export async function request(route, data, method = 'POST') {
+export async function request(route, data, method = 'POST', token = process.env.GH_TOKEN) {
   const url = 'https://api.github.com/' + (route === 'graphql' ? route : 'repos/' + REPO + '/' + route);
   const response = await fetch(url, {
     method,
-    headers: { Authorization: 'Bearer ' + process.env.GH_TOKEN, 'Content-Type': 'application/json' },
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
     signal: AbortSignal.timeout(30000),
     redirect: 'error',
