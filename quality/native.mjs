@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { parse } from 'yaml';
 import { inventory } from './validate.mjs';
 import { findOnPath } from '../scripts/lib/which.mjs';
 import { windowsPowerShell } from '../scripts/lib/editor-host.mjs';
@@ -37,7 +36,9 @@ function run(exe, args) {
   if (result.status !== 0) throw new Error(path.basename(exe) + ' failed');
 }
 
-function workflows() {
+async function workflows() {
+  // The Windows lifecycle runner needs only Node and the pinned analyzer.
+  const { parse } = await import('yaml');
   const files = [...inventory()].filter((f) => /\.ya?ml$/.test(f));
   for (const file of files) {
     // The two-document pnpm lockfile has a dedicated validator in quality/lockfile.ts.
@@ -65,7 +66,7 @@ switch (process.argv[2]) {
     ]);
     break;
   case 'workflows':
-    workflows();
+    await workflows();
     break;
   default:
     throw new Error('Expected shell, powershell or workflows');

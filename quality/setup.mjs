@@ -48,5 +48,10 @@ async function install(name, { base, files }) {
     fs.rmSync(tmp, { force: true, recursive: true });
   }
 }
+const requested = process.argv.slice(2);
+const tools = requested.length ? [...new Set(requested)] : Object.keys(pins);
+for (const name of tools) {
+  if (!Object.hasOwn(pins, name)) throw new Error('Unknown quality tool ' + name);
+}
 fs.mkdirSync(dir, { recursive: true });
-for (const [name, tool] of Object.entries(pins)) await install(name, tool);
+for (const name of tools) await install(name, pins[name]);
