@@ -42,13 +42,15 @@ test('ACP sends only initialize and distinguishes incompatible versions, failure
 test('doctor only checks configured MCP endpoints on request and omits URL details', async (t) => {
   const home = makeTempDir();
   t.after(() => removeDir(home));
-  const project = path.join(home, 'Project');
-  fs.mkdirSync(project);
+  const project = path.join(home, 'private', 'Project');
+  fs.mkdirSync(project, { recursive: true });
   fs.writeFileSync(path.join(project, 'Demo.uproject'), '{}');
-  fs.writeFileSync(path.join(project, '.mcp.json'), JSON.stringify({ 'unreal-mcp': { url: 'http://127.0.0.1:1/mcp?test=private' } }));
+  const marker = 'ecu-mcp-query-marker';
+  const url = 'http://127.0.0.1:1/mcp?test=' + marker;
+  fs.writeFileSync(path.join(project, '.mcp.json'), JSON.stringify({ 'unreal-mcp': { url } }));
   const report = await execute(['doctor', '--project', project, '--probe-mcp'], { home });
   assert.ok(['down', 'unknown'].includes(report.environment.mcp.claude));
   assert.equal(report.environment.mcp.codex, 'unconfigured');
-  assert.doesNotMatch(JSON.stringify(report), /private/);
+  assert.ok(!JSON.stringify(report).includes(marker));
   await assert.rejects(execute(['doctor', '--probe-mcp'], { home }), /project/i);
 });
