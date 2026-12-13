@@ -89,7 +89,7 @@ On Windows, `~` denotes the user profile. The three plugins use user-wide instal
 
 ## Portable skills
 
-Available from ECU 0.3.0. Before publication, use `node cli/ecu.mjs` from this checkout in place of the npm runner. Start with a preview. Omit `--project` for your user profile.
+Requires ECU 0.3.0 or later. From a checkout, replace `npx @mrbusysky/ecu@latest` with `node cli/ecu.mjs`. Omit `--project` for a user-wide install.
 
 ```sh
 npx @mrbusysky/ecu@latest install --target kimi,opencode --project "/path/to/project" --dry-run
@@ -97,7 +97,7 @@ npx @mrbusysky/ecu@latest install --target kimi,opencode --project "/path/to/pro
 npx @mrbusysky/ecu@latest status --project "/path/to/project" --offline
 ```
 
-Choose the existing project root your client scans. Kimi uses the repository root when the project is in Git. OpenClaw uses the workspace root. The table shows default local discovery folders. Check the preview against your client if you use custom profiles, remote workspaces or nondefault configuration paths.
+Use the root your client scans. Kimi uses the Git repository root and OpenClaw uses the workspace root. Check these defaults against any custom profile.
 
 | Target | Client | User folder | Project folder |
 | --- | --- | --- | --- |
@@ -120,10 +120,10 @@ Choose the existing project root your client scans. Kimi uses the repository roo
 | `trae` | [Trae](https://github.com/affaan-m/ECC/tree/main/.trae) | `~/.trae/skills/` | `.trae/skills/` |
 | `pi` | [Pi Coding Agent](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/skills.md) | `~/.pi/agent/skills/` | `.pi/skills/` |
 
-- `install` adds clients. `setup` replaces the selection within the chosen scope. Keep using `--project` with the same directory for status, update, repair, rollback or uninstall. Uninstall before moving a project. Project records and recovery files stay under `~/.ecu/projects/`, keyed by the resolved project path.
-- `all` retains the three original plugins. `portable` selects all 18 skill destinations. Prefer individual IDs. Zed uses the shared `.agents/skills/` folder, which other clients can also read. Installing both shared and native skills can show duplicate entries.
-- Each selected folder receives `ecu-*` skills. Keep `ecu-unreal-standards` with them because it contains the runtime helpers, templates and four role guides. No client registration is required. No native subagents or hooks are installed. Review builds and file changes yourself.
-- Start a new session and ask the client to load `ecu-doctor` from the listed folder. Check project discovery first. If the client exposes Unreal MCP, confirm `list_toolsets` works. A clean installer report verifies files only. Tool access and Unreal Assistant support depend on the host.
+- `install` adds clients. `setup` replaces your selection. Use the same `--project` path for maintenance. Uninstall before moving a project because `~/.ecu/projects/` stores recovery records by path.
+- `all` selects the three plugins. `portable` selects every row above. Zed’s shared `.agents/skills/` folder can cause duplicate entries in other clients.
+- Keep `ecu-unreal-standards` for helpers, templates and role guides. Portable installs add no hooks or native subagents.
+- Restart the client and run `ecu-doctor`. Installer checks cover files only. Test `list_toolsets` separately if your client supports Unreal MCP.
 
 ## Manage the installation
 

@@ -19,6 +19,8 @@ const RECONNECT = Object.freeze({
   antigravity: 'Antigravity may need to reconnect. Ask the user to refresh `unreal-mcp` in Manage MCP Servers',
 });
 
+const TIMEOUT = ['Claude Code gives up on a call after about 120 seconds.', 'Long calls can time out.'];
+
 const OVERRIDES = {
   'skills/doctor/SKILL.md': (h) => [
     ['run `ModelContextProtocol.GenerateClientConfig All` in the editor console, then restart Claude Code in the project folder', MCP_SETUP[h]],
@@ -27,7 +29,7 @@ const OVERRIDES = {
   ],
   'skills/unreal-mcp/SKILL.md': (h) => [
     [CLAUDE_MCP_LINE, MCP_CONFIG_LINE[h]],
-    ['Claude Code gives up on a call after about 120 seconds.', 'Long calls can time out.'],
+    TIMEOUT,
     ['Claude Code may need to reconnect. Ask the user to run `/mcp` and reconnect `unreal-mcp`', RECONNECT[h]],
   ],
 };
@@ -43,7 +45,7 @@ const PORTABLE = {
   'skills/unreal-mcp/SKILL.md': [
     [CLAUDE_MCP_LINE, 'Check whether the client supports HTTP MCP. Confirm the editor endpoint (usually `http://127.0.0.1:8000/mcp`) with the user before connecting. Leave existing settings intact.'],
     ['Its tools show up as `mcp__unreal-mcp__...`. If they aren\'t there, or calls fail to connect, the editor is closed or the server is off. Then:', 'Look for `list_toolsets` using the names exposed by this client. If unavailable or disconnected:'],
-    ['Claude Code gives up on a call after about 120 seconds.', 'Long calls can time out.'],
+    TIMEOUT,
     ['the `mcp__unreal-mcp__` tools still fail, Claude Code may need to reconnect. Ask the user to run `/mcp` and reconnect `unreal-mcp`', 'the Unreal MCP tools still fail, ask the user to reconnect the client to the editor'],
   ],
   'skills/build/SKILL.md': [
@@ -66,7 +68,8 @@ const PORTABLE = {
 
 /** [[from, to]] replacements for `file` (relative to the ECU root) in `harness`. */
 export function overridesFor(file, harness) {
-  if (harness === 'portable') return PORTABLE[file] ?? [];
-  const make = OVERRIDES[file.split('\\').join('/')];
+  const key = file.replaceAll('\\', '/');
+  if (harness === 'portable') return PORTABLE[key] ?? [];
+  const make = OVERRIDES[key];
   return make ? make(harness) : [];
 }

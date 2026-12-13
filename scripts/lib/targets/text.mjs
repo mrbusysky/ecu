@@ -49,12 +49,13 @@ export function skillDirFor(harness, name) {
 /** Where ECU skill `name` lives, relative to the ECU folder, in each tool's build. */
 export const CODEX_DIR = '.codex-build';
 export function skillPathFor(harness, name) {
-  return harness === 'codex' ? `${CODEX_DIR}/skills/${name}` : `skills/ecu-${name}`;
+  const prefix = harness === 'codex' ? CODEX_DIR + '/' : '';
+  return prefix + 'skills/' + skillDirFor(harness, name);
 }
 
 /** How the text refers to ECU skill `name`: `ecu:plan` in Codex, `ecu-plan` in Antigravity. */
 export function skillRefFor(harness, name) {
-  return harness === 'codex' ? `ecu:${name}` : `ecu-${name}`;
+  return harness === 'codex' ? `ecu:${name}` : skillDirFor(harness, name);
 }
 
 /** How a user runs ECU skill `name`: `$ecu:plan` in Codex, `/ecu-plan` in Antigravity. */
@@ -84,7 +85,7 @@ function applyOverrides(text, harness, file) {
 export function convertText(text, { harness, file, skills }) {
   const tool = TOOL_NAMES[harness];
   const names = [...skills].sort((a, b) => b.length - a.length).join('|');
-  return applyOverrides(text, harness, file)
+  const converted = applyOverrides(text, harness, file)
     .replaceAll(ROOT_VAR, '<ecu>')
     .replace(/`\$ARGUMENTS`/g, 'the text given after the skill name')
     .replace(/"\$ARGUMENTS"/g, '"<folder>"')
@@ -95,9 +96,9 @@ export function convertText(text, { harness, file, skills }) {
       (match) => match.replace(new RegExp(`\`(${names})\``, 'g'), (_, name) => `\`${skillRefFor(harness, name)}\``))
     .replace(new RegExp(`\\bthe (${names}) skill\\b`, 'g'), (_, name) => `the \`${skillRefFor(harness, name)}\` skill`)
     .replace(/\.claude\/plans\//g, '.agents/plans/')
-    .replaceAll('<ecu>/skills/', harness === 'portable' ? '<skills>/' : '<ecu>/skills/')
     .replace(/\bClaude Code\b/g, tool)
     .replace(/\bClaude\b/g, tool)
     .replace(/`mcp__unreal-mcp__(\w+)`/g, (match, name) => (harness === 'antigravity' ? `the Unreal MCP \`${name}\` tool` : match))
     .replace(/`mcp__unreal-mcp__(?:\.\.\.)?`/g, (match) => (harness === 'antigravity' ? 'Unreal MCP' : match));
+  return harness === 'portable' ? converted.replaceAll('<ecu>/skills/', '<skills>/') : converted;
 }

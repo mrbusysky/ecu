@@ -28,9 +28,9 @@ Two generated module tests passed in a disposable UE project. This verifies the 
 
 ## Portable client coverage
 
-The [18 portable targets](docs/installation.md#portable-skills) each receive the 25 shared workflows and two supporting skills in the inventory below. The plugin-only installers are excluded. Four role guides support manual review passes. Client hooks, automatic delegation, provider configuration and new Unreal Assistant entries are outside this installation.
+The [portable clients](docs/installation.md#portable-skills) receive shared skills and role guides. Plugin installers, hooks and automatic delegation are excluded.
 
-[Installer tests](tests/portable.test.mjs) exercise default user and project paths, skill metadata, references, runtime helpers and removal. Live skill discovery, command menus, MCP connections and editor sessions still need verification in each client.
+[Installer tests](tests/portable.test.mjs) cover files and helpers. Live discovery, MCP and editor sessions still need client testing.
 
 ## Skill inventory
 

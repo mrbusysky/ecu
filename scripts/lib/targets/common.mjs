@@ -1,7 +1,4 @@
-/**
- * What the Codex and Antigravity builds share: the runtime files copied as they are, the skills and
- * agents converted from the Claude Code source, and the notes added for each tool.
- */
+/** Shared runtime files and converters for plugin and portable builds. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { convertText, parseFrontmatter, withFrontmatter, commandFor, agentFor, skillDirFor, skillPathFor, CODEX_DIR, TOOL_NAMES } from './text.mjs';
@@ -48,11 +45,10 @@ export function sourceAgents(root) {
 }
 
 const portableNote = [
-  'Resolve `<skills>` to the parent of this skill directory and `<ecu>` to `<skills>/ecu-unreal-standards`.',
-  'Use absolute paths and run helpers from the Unreal project. Read sibling skills by their SKILL.md path.',
-  'For any ECU agent role, read `<ecu>/agents/<role>.md` and perform a separate pass yourself.',
-  'No ECU hooks are installed. Check for `.agents/plans/ecu-handoff.md` when resuming.',
-  'Never close the editor from Unreal Assistant. If the host is uncertain, treat it as in-editor.',
+  '`<skills>` is this skill folder’s parent. `<ecu>` is `<skills>/' + skillDirFor('portable', 'unreal-standards') + '`.',
+  'Run helpers by absolute path from the project. Follow `<ecu>/agents/<role>.md` in a separate pass.',
+  'No hooks. On resume, check `.agents/plans/ecu-handoff.md`.',
+  'Never close the editor from Unreal Assistant or if the host is unclear.',
 ].join(' ');
 
 function pathNote(harness, agents) {
@@ -86,20 +82,16 @@ export function convertSkill(root, name, harness, ctx) {
   let converted = convertText(body, { harness, file: rel, skills: ctx.skills });
   converted = converted.replace(/^(# .+\n)/m, (h1) => `${h1}${usageLine(harness, name, data['argument-hint'])}`);
   const frontmatter = { name: skillDirFor(harness, name), description: data.description };
+  const manual = data['disable-model-invocation'] === true;
+  if (manual && harness !== 'codex') frontmatter['disable-model-invocation'] = true;
   if (harness === 'portable') {
-    const manual = data['disable-model-invocation'] === true;
-    const guard = manual ? 'Only run on an explicit request from the user. ' : '';
-    if (manual) {
-      frontmatter['disable-model-invocation'] = true;
-      frontmatter.description = guard + frontmatter.description;
-    }
-    return { text: withFrontmatter(frontmatter, guard + portableNote + '\n\n' + converted.trim() + '\n'), implicit: !manual };
+    const guard = manual ? 'Run only on explicit request. ' : '';
+    frontmatter.description = guard + frontmatter.description;
+    converted = guard + portableNote + '\n\n' + converted.trim() + '\n';
+  } else {
+    converted = `${converted.trimEnd()}\n${pathNote(harness, ctx.agents)}`;
   }
-  if (harness === 'antigravity' && data['disable-model-invocation'] === true) frontmatter['disable-model-invocation'] = true;
-  return {
-    text: withFrontmatter(frontmatter, `${converted.trimEnd()}\n${pathNote(harness, ctx.agents)}`),
-    implicit: data['disable-model-invocation'] !== true,
-  };
+  return { text: withFrontmatter(frontmatter, converted), implicit: !manual };
 }
 
 /** [{ path, content }] for every skill folder: SKILL.md plus converted reference files. */

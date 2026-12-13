@@ -3,12 +3,11 @@ import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { antigravityFiles } from '../scripts/lib/targets/antigravity.mjs';
 import { portableFiles } from '../scripts/lib/targets/portable.mjs';
-import { isPortable, plugins, portable, skillDir } from './targets.mjs';
+import { isPortable, skillDir } from './targets.mjs';
 import { version } from './version.mjs';
 
 export const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 export const json = (data) => JSON.stringify(data, null, 2) + '\n';
-export const targets = [...plugins, ...portable];
 export const read = (file) => {
   try {
     return fs.readFileSync(file);
@@ -65,12 +64,15 @@ export function layout(home, folder) {
     cache: safe(dir, 'cache/releases.json'),
   };
 }
+export function skillLocation(paths, id, parts = []) {
+  return safe(paths.project ?? paths.home, [skillDir(id, paths.project), ...parts].join('/'));
+}
 export function location(paths, key) {
   const [group, ...parts] = key.split('/');
   if (isPortable(group)) {
     if (parts[0] !== 'skills' || !/^ecu-[a-z0-9-]+$/.test(parts[1]) || parts.length < 3)
       throw new Error('Invalid skill path');
-    return safe(paths.project ?? paths.home, [skillDir(group, paths.project), ...parts.slice(1)].join('/'));
+    return skillLocation(paths, group, parts.slice(1));
   }
   if (paths.project) throw new Error('Invalid project target');
   if (!['current', 'agy'].includes(group)) throw new Error('Invalid managed root');

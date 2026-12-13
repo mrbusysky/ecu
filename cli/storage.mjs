@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { atomic, digest, json, location, read, readJson, safe, targets } from './files.mjs';
+import { atomic, digest, json, location, read, readJson, safe } from './files.mjs';
 import { version } from './version.mjs';
-import { isPortable } from './targets.mjs';
+import { isPortable, targets } from './targets.mjs';
 
 export function lock(paths, fn) {
   fs.mkdirSync(paths.dir, { recursive: true, mode: 0o700 });

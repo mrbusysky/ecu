@@ -1,97 +1,95 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { execute } from '../cli/ecu.mjs';
+import { portable } from '../cli/targets.mjs';
+import { sourceAgents, sourceSkills } from '../scripts/lib/targets/common.mjs';
 import { parseFrontmatter } from '../scripts/lib/targets/text.mjs';
+import { makeTempDir, makeUnrealProject, removeDir } from './helpers.mjs';
 
-const clients = {
-  kimi: ['.kimi-code', '.kimi-code'],
-  cursor: ['.cursor', '.cursor'],
-  opencode: ['.config/opencode', '.opencode'],
-  gemini: ['.gemini', '.gemini'],
-  copilot: ['.copilot', '.github'],
-  grok: ['.grok', '.grok'],
-  qwen: ['.qwen', '.qwen'],
-  'mistral-vibe': ['.vibe', '.vibe'],
-  zed: ['.agents', '.agents'],
-  codebuddy: ['.codebuddy', '.codebuddy'],
-  joycode: ['.joycode', '.joycode'],
-  hermes: ['.hermes', '.hermes'],
-  openclaw: ['.openclaw', '.'],
-  adal: ['.adal', '.adal'],
-  kiro: ['.kiro', '.kiro'],
-  qoder: ['.qoder', '.qoder'],
-  trae: ['.trae', '.trae'],
-  pi: ['.pi/agent', '.pi'],
-};
+// Test the public paths independently of the installer's path resolver.
+const guide = fs.readFileSync(new URL('../docs/installation.md', import.meta.url), 'utf8');
+const clients = [...guide.matchAll(/^\| `([\w-]+)` \| [^|]+ \| `~\/(.+?skills)\/` \| `(.*?skills)\/` \|/gm)];
+
+test('the guide covers every portable client once', () => {
+  assert.deepEqual(clients.map(([, id]) => id).sort(), [...portable].sort());
+});
 
 function lab(t) {
-  const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ecu skill user ')));
-  t.after(() => fs.rmSync(home, { recursive: true, force: true, maxRetries: 4 }));
+  const home = fs.realpathSync(makeTempDir('ecu skill user '));
+  t.after(() => removeDir(home));
   const project = path.join(home, 'Game project');
-  fs.mkdirSync(project);
-  fs.writeFileSync(path.join(project, 'Game.uproject'), '{"EngineAssociation":"5.9"}');
+  makeUnrealProject(project);
   const run = (...args) => execute([...args, '--offline'], { home });
   const local = (...args) => run(...args, '--project', project);
   return { home, project, run, local };
 }
 
-for (const [target, [globalDir, projectDir]] of Object.entries(clients)) {
-  test(target + ' receives self-contained skills and role guides in both scopes', async (t) => {
+const root = path.resolve(import.meta.dirname, '..');
+const skills = sourceSkills(root).filter((name) => name !== 'install-rules').map((name) => 'ecu-' + name);
+
+for (const [, target, userDir, projectDir] of clients) {
+  test(target + ' installs and removes skills in both scopes', async (t) => {
     const { home, project, run, local } = lab(t);
-    const folder = path.join(home, globalDir, 'skills');
+    const folder = path.join(home, userDir);
+    const localFolder = path.join(project, projectDir);
     const preview = await run('install', '--target', target, '--dry-run');
     assert.deepEqual(preview.clientCommands, []);
     assert.deepEqual(fs.readdirSync(home), ['Game project']);
     assert.deepEqual((await run('install', '--target', target)).changes, preview.changes);
-    const skills = fs.readdirSync(folder);
-    assert.equal(skills.length, 27);
-    assert.ok(!skills.includes('ecu-install-rules'));
-    const runtime = path.join(folder, 'ecu-unreal-standards');
-    assert.equal(fs.readdirSync(path.join(runtime, 'agents')).length, 4);
-    for (const name of skills) {
-      const { data } = parseFrontmatter(fs.readFileSync(path.join(folder, name, 'SKILL.md'), 'utf8'));
-      assert.equal(data.name, name);
-      assert.match(name, /^ecu-[a-z0-9-]+$/);
-      assert.ok(data.description.length > 0 && data.description.length <= 1024);
-    }
-    for (const file of fs.readdirSync(folder, { recursive: true }).filter((f) => f.endsWith('.md'))) {
-      const body = fs.readFileSync(path.join(folder, file), 'utf8');
-      assert.doesNotMatch(
-        body,
-        /CLAUDE_PLUGIN_ROOT|\$ARGUMENTS|ecu:|\.claude\/|mcp__unreal-mcp__|Antigravity|undefined|Manage MCP Servers/,
-        file,
-      );
-      for (const [, base, rel] of body.matchAll(/<(ecu|skills)>\/([a-z0-9./_-]+\.(?:mjs|md))/gi))
-        assert.ok(fs.existsSync(path.join(base === 'ecu' ? runtime : folder, rel)), file + ' -> ' + rel);
-    }
-    const build = fs.readFileSync(path.join(folder, 'ecu-build/SKILL.md'), 'utf8');
-    assert.match(build, /explicit request/);
-    assert.match(build, /Never close, restart or exit the editor/);
-    const result = spawnSync(process.execPath, [path.join(runtime, 'scripts/ue-env.mjs')], {
-      cwd: project,
-      env: { ...process.env, ECU_IN_EDITOR: '1' },
-      encoding: 'utf8',
-      timeout: 15000,
-    });
-    assert.equal(result.status, 0, result.stderr);
-    assert.equal(JSON.parse(result.stdout).inEditor, true);
+    assert.deepEqual(fs.readdirSync(folder).sort(), skills);
     const status = await run('doctor');
     assert.equal(status.skillRoots[target], folder);
     assert.deepEqual(status.problems, []);
     assert.deepEqual((await run('update')).changes, []);
     await local('setup', '--target', target);
-    assert.equal((await local('status')).skillRoots[target], path.join(project, projectDir, 'skills'));
+    assert.equal((await local('status')).skillRoots[target], localFolder);
+    assert.deepEqual(fs.readdirSync(localFolder).sort(), skills);
     await local('uninstall');
     assert.ok(fs.existsSync(path.join(folder, 'ecu-plan/SKILL.md')));
-    assert.ok(!fs.existsSync(path.join(project, projectDir, 'skills/ecu-plan/SKILL.md')));
+    assert.ok(!fs.existsSync(path.join(localFolder, 'ecu-plan/SKILL.md')));
     await run('uninstall');
     assert.ok(!fs.existsSync(path.join(folder, 'ecu-plan/SKILL.md')));
   });
 }
+
+test('the shared skill bundle has valid references, role guides and editor safeguards', async (t) => {
+  const { run, project } = lab(t);
+  const { skillRoots } = await run('install', '--target', 'kimi');
+  const folder = skillRoots.kimi;
+  const runtime = path.join(folder, 'ecu-unreal-standards');
+  const agents = sourceAgents(root).map((name) => name + '.md');
+  assert.deepEqual(fs.readdirSync(path.join(runtime, 'agents')).sort(), agents);
+  for (const name of skills) {
+    const { data } = parseFrontmatter(fs.readFileSync(path.join(folder, name, 'SKILL.md'), 'utf8'));
+    assert.equal(data.name, name);
+    assert.match(name, /^ecu-[a-z0-9-]+$/);
+    assert.ok(data.description.length > 0 && data.description.length <= 1024);
+  }
+  for (const file of fs.readdirSync(folder, { recursive: true }).filter((f) => f.endsWith('.md'))) {
+    const body = fs.readFileSync(path.join(folder, file), 'utf8');
+    assert.doesNotMatch(
+      body,
+      /CLAUDE_PLUGIN_ROOT|\$ARGUMENTS|ecu:|\.claude\/|mcp__unreal-mcp__|Antigravity|undefined|Manage MCP Servers/,
+      file,
+    );
+    for (const [, base, rel] of body.matchAll(/<(ecu|skills)>\/([a-z0-9./_-]+\.(?:mjs|md))/gi))
+      assert.ok(fs.existsSync(path.join(base === 'ecu' ? runtime : folder, rel)), file + ' -> ' + rel);
+  }
+  const build = fs.readFileSync(path.join(folder, 'ecu-build/SKILL.md'), 'utf8');
+  assert.match(build, /explicit request/);
+  assert.match(build, /Never close, restart or exit the editor/);
+  const result = spawnSync(process.execPath, [path.join(runtime, 'scripts/ue-env.mjs')], {
+    cwd: project,
+    env: { ...process.env, ECU_IN_EDITOR: '1' },
+    encoding: 'utf8',
+    timeout: 15000,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).inEditor, true);
+});
 
 test('project installs reject plugin targets, links and unowned files before writing', async (t) => {
   const { home, project, local, run } = lab(t);
@@ -107,9 +105,10 @@ test('project installs reject plugin targets, links and unowned files before wri
   const file = path.join(dir, 'skills/ecu-plan/SKILL.md');
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, 'owned by user');
+  const before = fs.readdirSync(project, { recursive: true }).sort();
   await assert.rejects(local('install', '--target', 'portable'), /unmanaged/);
   assert.equal(fs.readFileSync(file, 'utf8'), 'owned by user');
-  assert.deepEqual(fs.readdirSync(project).sort(), ['.kimi-code', 'Game.uproject']);
+  assert.deepEqual(fs.readdirSync(project, { recursive: true }).sort(), before);
 });
 
 test('adding skills keeps the legacy clients intact and rollback restores that selection', async (t) => {
@@ -118,9 +117,9 @@ test('adding skills keeps the legacy clients intact and rollback restores that s
   const original = await run('install', '--target', existing.join(','));
   assert.deepEqual((await run('setup', '--target', 'all', '--dry-run')).targets, existing);
   const extra = await run('install', '--target', 'portable');
-  assert.deepEqual(extra.targets, [...existing, ...Object.keys(clients)]);
+  assert.deepEqual(extra.targets, [...existing, ...portable]);
   assert.deepEqual((await run('install', '--target', 'portable', '--dry-run')).changes, []);
-  assert.ok(extra.changes.every((key) => Object.hasOwn(clients, key.split('/')[0])));
+  assert.ok(extra.changes.every((key) => portable.includes(key.split('/')[0])));
   assert.deepEqual(extra.clientCommands, []);
   assert.deepEqual((await run('rollback')).targets, original.targets);
   // 0.2.2 validates every target in the previous snapshot even for a read-only status check.
@@ -146,7 +145,7 @@ test('a project keeps separate settings and rollback history without writing con
   const config = path.join(project, '.cursor/mcp.json');
   fs.mkdirSync(path.dirname(config));
   fs.writeFileSync(config, 'personal settings');
-  await local('setup', '--target', 'cursor,cursor', '--checks', 'off');
+  await local('setup', '--target', 'cursor, cursor', '--checks', 'off');
   assert.deepEqual((await local('status')).targets, ['cursor']);
   await local('install', '--target', 'grok');
   assert.deepEqual((await local('rollback')).targets, ['cursor']);

@@ -1,5 +1,5 @@
 // Fixed, relative discovery roots. Keep Claude, Codex and Antigravity on their own registration paths.
-export const plugins = ['claude', 'codex', 'antigravity'];
+const plugins = ['claude', 'codex', 'antigravity'];
 
 const clients = {
   kimi: ['Kimi Code', '.kimi-code'],
@@ -23,8 +23,27 @@ const clients = {
 };
 
 export const portable = Object.keys(clients);
+export const targets = [...plugins, ...portable];
 export const isPortable = (name) => Object.hasOwn(clients, name);
-export const clientList = portable.map((key) => key + ' (' + clients[key][0] + ')').join('\n                   ');
+const groups = { all: plugins, portable };
+
+export function clientMenu(project) {
+  const lines = project ? [] : ['Plugins (all)      ' + plugins.join(', ')];
+  const names = portable.map((id) => id + ' (' + clients[id][0] + ')');
+  lines.push('Skills (portable)  ' + names.join('\n                   '));
+  lines.push('portable includes the shared ' + skillDir('zed', project) + ' folder.');
+  return lines.join('\n');
+}
+
+export function selectTargets(value, project) {
+  const names = value.split(',').flatMap((name) => {
+    const id = name.trim();
+    return Object.hasOwn(groups, id) ? groups[id] : id;
+  });
+  if (!names.every((id) => targets.includes(id))) throw new Error('Use --target with client IDs from ecu help');
+  if (project && !names.every(isPortable)) throw new Error('Only skill clients support --project');
+  return targets.filter((id) => names.includes(id));
+}
 
 export function skillDir(name, project) {
   const [, homeDir, projectDir = homeDir] = clients[name];

@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { npmCommand } from '../cli/registry.mjs';
 import { digest, readJson } from '../cli/files.mjs';
 import { PACKAGE } from '../cli/version.mjs';
+import { portable } from '../cli/targets.mjs';
 
 const v = readJson('package.json').version;
 const dir = path.resolve(process.argv[2] ?? 'dist');
@@ -88,7 +89,7 @@ try {
   fs.mkdirSync(project);
   const scoped = (...args) => cli(...args, '--project', project);
   const preview = scoped('install', '--target', 'portable', '--dry-run');
-  assert.equal(preview.targets.length, 18);
+  assert.deepEqual(preview.targets, portable);
   assert.deepEqual(preview.clientCommands, []);
   assert.deepEqual(fs.readdirSync(project), []);
   assert.deepEqual(scoped('install', '--target', 'portable').changes, preview.changes);

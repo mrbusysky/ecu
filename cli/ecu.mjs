@@ -4,12 +4,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline/promises';
-import { atomic, json, layout, readJson, snapshot, sourceVersion, targets } from './files.mjs';
+import { atomic, json, layout, readJson, skillLocation, snapshot, sourceVersion } from './files.mjs';
 import { activate, inspect, load, lock, recover } from './storage.mjs';
 import { download, lookup, notice, settings } from './registry.mjs';
 import { clientSteps, environment, register } from './clients.mjs';
 import { compare, version } from './version.mjs';
-import { clientList, isPortable, plugins, portable, skillDir } from './targets.mjs';
+import { clientMenu, isPortable, selectTargets, targets } from './targets.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const commands = {
@@ -36,9 +36,7 @@ const help = `ECU · Engine Control Unit
   status | list-installed | doctor | versions | check [--refresh]
   config [--checks on|off] [--channel stable|beta] [--skip VERSION|none] [--remind-days N]
 
-Plugin clients     ${plugins.join(', ')} (all)
-Skills only        ${clientList}
-                   portable selects all skill clients, including shared .agents/skills
+${clientMenu()}
 Global options     --dry-run  --offline  --json  --project FOLDER (skills only)
 Install or update  --version X.Y.Z
 Client changes     --register also runs the displayed client commands
@@ -68,33 +66,19 @@ function parse(argv) {
   }
   if (options.register && options.offline) throw new Error('Registration requires a separate online client step');
   if (options.version) version(options.version);
+  if (options.target) options.target = selectTargets(options.target, options.project);
   return options;
-}
-function select(value, project) {
-  const names = value?.split(',').flatMap((id) => {
-    if (id === 'all') return plugins;
-    if (id === 'portable') return portable;
-    return id;
-  });
-  if (!names?.length || !names.every((t) => targets.includes(t)))
-    throw new Error('Use --target with client IDs from ecu help');
-  if (project && !names.every(isPortable)) throw new Error('Only skill clients support --project');
-  return targets.filter((t) => names.includes(t));
 }
 async function guided(paths, options) {
   if (!process.stdin.isTTY || options.json) throw new Error('Non-interactive setup requires --target');
   const ui = createInterface({ input: process.stdin, output: process.stdout });
   try {
     process.stdout.write(json(environment(paths)));
-    if (!paths.project) process.stdout.write('Plugin clients (all): ' + plugins.join(', ') + '\n');
-    process.stdout.write('Skills only        ' + clientList + '\n');
-    process.stdout.write(
-      'portable includes shared .agents/skills. Setup replaces the client list in this scope.\n',
-    );
-    options.target = await ui.question('Client IDs, comma-separated > ');
+    process.stdout.write(clientMenu(paths.project) + '\nSetup replaces the client list in this scope.\n');
+    options.target = selectTargets(await ui.question('Client IDs, comma-separated > '), paths.project);
     options.channel = (await ui.question('Channel [stable] or beta > ')) || 'stable';
     options.checks = (await ui.question('Update checks on or off [off] > ')) || 'off';
-    if (!options.offline && select(options.target, paths.project).some((id) => !isPortable(id)))
+    if (!options.offline && !options.target.every(isPortable))
       options.register = (await ui.question('Run client registration commands? [y/N] > ')) === 'y';
     settings(paths, options);
     const preview = await mutate(paths, { ...options, dryRun: true }, root);
@@ -109,7 +93,7 @@ async function guided(paths, options) {
 
 function selectedTargets(options, installed) {
   const cmd = options.command;
-  let selected = options.target ? select(options.target, options.project) : installed?.targets;
+  let selected = options.target ?? installed?.targets;
   if (cmd === 'install' && installed && selected)
     selected = targets.filter((t) => selected.includes(t) || installed.targets.includes(t));
   if (!selected) throw new Error('Use --target for the first install');
@@ -186,11 +170,7 @@ function registrationPlan(paths, prior, next) {
 }
 
 function skillRoots(paths, selected) {
-  return Object.fromEntries(
-    selected
-      .filter(isPortable)
-      .map((id) => [id, path.join(paths.project ?? paths.home, skillDir(id, paths.project))]),
-  );
+  return Object.fromEntries(selected.filter(isPortable).map((id) => [id, skillLocation(paths, id)]));
 }
 
 async function mutate(paths, options, source) {
@@ -201,8 +181,7 @@ async function mutate(paths, options, source) {
   const prior = inspect(paths);
   const next = await candidate(paths, options, prior, source);
   // Adding skills must never trigger a plugin reinstall, even with --register.
-  const skillsOnly =
-    options.command === 'install' && options.target && select(options.target, paths.project).every(isPortable);
+  const skillsOnly = options.command === 'install' && options.target?.every(isPortable);
   const steps = skillsOnly ? [] : registrationPlan(paths, prior, next);
   const apply = () => {
     if (readJson(paths.state)?.transaction !== prior.state.transaction || fs.existsSync(paths.journal)) {

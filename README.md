@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Plan, build, test and review Unreal Engine 5.9 C++ with your coding agent.</strong><br />
-  Plugins for Claude Code, Codex and Antigravity, plus portable Unreal skills for 18 more clients.
+  Plugins for Claude Code, Codex and Antigravity, plus portable Unreal skills.
 </p>
 
 <p align="center">
@@ -33,11 +33,11 @@ npx @mrbusysky/ecu@latest setup
 
 [Installation options](#install) · [npm package](https://www.npmjs.com/package/@mrbusysky/ecu) · [GitHub releases](https://github.com/mrbusysky/ecu/releases/latest) · [Try a command](#start-here) · [See what changed](https://github.com/mrbusysky/ecu/blob/main/CHANGELOG.md)
 
-**Kimi Code, Cursor, Grok Build or OpenCode?** See the [18 portable skill targets](docs/installation.md#portable-skills). To keep existing clients, use `install --target` when adding skills. The `all` shortcut still selects just the three original plugins.
+**Adding another client?** Use `install --target` to keep your existing selection. [Find your client ID](docs/installation.md#portable-skills).
 
 ## What is ECU?
 
-ECU gives Claude Code, Codex and Antigravity a common workflow for Unreal C++. For example, ask for an editor tab and ECU guides the agent through planning the module, writing a test, building the tab and checking it in the editor.
+ECU guides coding agents through Unreal C++ tasks, from planning a module to testing it in the editor.
 
 - **Plan before editing.** Review the proposed files, module boundaries and tests before work starts.
 - **Build for Unreal.** Skills cover Epic's C++ conventions, module dependencies, CoreRedirects and automation tests. Gameplay stays in C++. Python is for editor tasks.
@@ -171,13 +171,13 @@ Back up local edits because the installer replaces an existing ECU plugin folder
 
 ### Portable skills
 
-Preview a user-wide install from this checkout. Replace the client IDs with the ones you use. Remove `--dry-run` to apply it.
+Choose [client IDs](docs/installation.md#portable-skills) and preview the install from your checkout.
 
 ```sh
 node cli/ecu.mjs install --target kimi,cursor,grok,opencode --offline --dry-run
 ```
 
-For a single project, add `--project "/path/to/project"` and repeat that option for updates and removal. Restart the client and ask it to use `ecu-doctor`. These targets include 27 skills and four role guides. They leave hooks, model selection, credentials and MCP registration to the client. See [paths and limitations](docs/installation.md#portable-skills).
+Remove `--dry-run` to install. Restart the client and ask it to run `ecu-doctor`. For one project, add `--project "/path/to/project"` to each command.
 
 ### Connect the Unreal MCP
 
