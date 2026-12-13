@@ -9,35 +9,78 @@ permissions:
   contents: read
 
 jobs:
+  sync:
+    if: >-
+      github.event_name == 'pull_request' && github.repository == 'mrbusysky/ecu' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'main' && github.base_ref == 'dev'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      reuse: ${{ steps.verify.outcome == 'success' && steps.verify.outputs.reuse == 'true' }}
+    steps:
+      # Only run the verifier from the protected main revision.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+        continue-on-error: true
+        id: checkout
+      - name: Compare the proposed merge with tested main
+        id: verify
+        if: steps.checkout.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node quality/sync.mjs
+
+  # A skipped verifier or missing output selects full CI, including on main pushes.
   quality:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    needs: sync
+    if: "!cancelled() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')"
     uses: ./.github/workflows/quality.yml
+    with:
+      reuse: ${{ needs.sync.outputs.reuse == 'true' }}
   distribution:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    needs: sync
+    if: "!cancelled() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')"
     uses: ./.github/workflows/package.yml
+    with:
+      reuse: ${{ needs.sync.outputs.reuse == 'true' }}
   test:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    needs: sync
+    if: "!cancelled() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')"
     name: Tests (${{ matrix.os }}, Node ${{ matrix.node }})
-    runs-on: ${{ matrix.os }}
+    # Keep each required matrix check, without reserving Windows or macOS for a sync.
+    runs-on: ${{ needs.sync.outputs.reuse == 'true' && 'ubuntu-slim' || matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         node: [22, 24]
     steps:
+      - name: Reuse tested main for this platform
+        if: needs.sync.outputs.reuse == 'true'
+        run: echo "Identical tree verified by the sync job. Reusing main CI."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.sync.outputs.reuse != 'true'
         with:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: needs.sync.outputs.reuse != 'true'
         with:
           package-manager-cache: false
           node-version: ${{ matrix.node }}
       - name: Validate version metadata and generated files
+        if: needs.sync.outputs.reuse != 'true'
         run: node release/metadata.mjs
       - name: Run the tests
+        if: needs.sync.outputs.reuse != 'true'
         run: node --test
       - name: Check client discovery files and the local Codex build
-        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        if: needs.sync.outputs.reuse != 'true' && matrix.os == 'ubuntu-latest' && matrix.node == 24
         run: |
           node scripts/build-targets.mjs
           test -f .codex-build/skills/doctor/SKILL.md
