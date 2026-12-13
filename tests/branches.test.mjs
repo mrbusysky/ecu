@@ -6,6 +6,7 @@ import path from 'node:path';
 import { findOnPath } from '../scripts/lib/which.mjs';
 import { REPO } from '../cli/version.mjs';
 import { syncDev, verifyPromotion } from '../release/branches.mjs';
+import { finishSync } from '../release/sync.mjs';
 import { promotionDetails } from '../release/promotion.mjs';
 import { releasePaths } from '../release/metadata.mjs';
 
@@ -104,6 +105,169 @@ test('sync retries reuse the PR and stop on stale or unexpected data', async () 
     /Branches changed/,
   );
   await assert.rejects(syncDev(main, client({ ['compare/' + dev + '...' + main]: {} }), write), /Unknown branch/);
+});
+
+function automaticSync() {
+  const sync = { number: 42, author: 'ecu-sync[bot]', dev, main };
+  const pull = {
+    number: 42,
+    created_at: '2026-01-01T00:00:00Z',
+    state: 'open',
+    draft: false,
+    changed_files: 0,
+    head: { repo, ref: 'main', sha: main },
+    base: { repo, ref: 'dev', sha: dev },
+    user: { login: sync.author, type: 'Bot' },
+    mergeable: true,
+    mergeable_state: 'blocked',
+    merge_commit_sha: head,
+  };
+  const runs = ['ci', 'submissions'].map((name) => ({
+    path: '.github/workflows/' + name + '.yml',
+    event: 'pull_request',
+    pull_requests: [{ number: 42, head: { sha: main }, base: { sha: dev } }],
+    head_sha: main,
+    head_branch: 'main',
+    head_repository: repo,
+    created_at: pull.created_at,
+    status: 'completed',
+    conclusion: 'success',
+  }));
+  const tree = { sha: 'd'.repeat(40) };
+  const push = { ...runs[0], event: 'push' };
+  const routes = {
+    'pulls/42': pull,
+    ['actions/runs?event=pull_request&head_sha=' + main + '&per_page=100']: {
+      total_count: 2,
+      workflow_runs: runs,
+    },
+    ['actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=' + main]: { workflow_runs: [push] },
+    ['git/commits/' + main]: { sha: main, tree },
+    ['git/commits/' + dev]: { sha: dev, tree },
+    ['git/commits/' + head]: { sha: head, tree, parents: [{ sha: dev }, { sha: main }] },
+  };
+  const calls = [];
+  const io = {
+    api: client(routes),
+    wait: async () => {},
+    review: async (route, data) => {
+      calls.push(['actions', route, data.event, data.commit_id]);
+      pull.mergeable_state = 'clean';
+      return { state: 'APPROVED', commit_id: main };
+    },
+    app: async (route, data, method) => {
+      calls.push(['app', route, data.merge_method, data.sha, method]);
+      return { merged: true };
+    },
+  };
+  return { calls, routes, pull, runs, push, io, run: () => finishSync(sync, io) };
+}
+
+test('only a new, identical sync gets an independent review and a revision-bound merge', async () => {
+  const f = automaticSync();
+  f.runs[0].status = 'in_progress';
+  f.io.wait = async () => {
+    f.runs[0].status = 'completed';
+  };
+  assert.match(await f.run(), /Merged identical/);
+  assert.deepEqual(f.calls, [
+    ['actions', 'pulls/42/reviews', 'APPROVE', main],
+    ['app', 'pulls/42/merge', 'merge', main, 'PUT'],
+  ]);
+  const existing = { number: 42, head: { repo, sha: main } };
+  const api = client({ 'pulls?state=open&base=dev&head=mrbusysky:main': [existing] });
+  const fail = () => assert.fail('existing PR must remain manual');
+  assert.match(await syncDev(main, api, fail, fail), /existing/);
+});
+
+test('changed files, unrelated PRs, missing checks and mismatched trees cannot earn approval', async () => {
+  for (const change of [
+    (f) => {
+      f.pull.changed_files = 1;
+    },
+    (f) => {
+      f.pull.draft = true;
+    },
+    (f) => {
+      f.pull.user.login = 'other[bot]';
+    },
+    (f) => {
+      f.pull.head.repo = { full_name: 'someone/ecu' };
+    },
+    (f) => {
+      f.pull.base.ref = 'main';
+    },
+    (f) => {
+      f.pull.mergeable = false;
+    },
+    (f) => {
+      f.runs[1].pull_requests = [];
+    },
+    (f) => {
+      f.runs[0].pull_requests[0].number = 43;
+    },
+    (f) => {
+      f.runs[0].status = 'queued';
+    },
+    (f) => {
+      f.routes['git/commits/' + dev].tree = { sha: head };
+    },
+    (f) => {
+      f.routes['git/commits/' + head].tree = { sha: dev };
+    },
+  ]) {
+    const f = automaticSync();
+    change(f);
+    assert.match(await f.run(), /manually/);
+    assert.deepEqual(f.calls, []);
+  }
+});
+
+test('failed checks and verification errors stop the sync before writing', async () => {
+  for (const change of [
+    (f) => {
+      f.runs[1].conclusion = 'failure';
+    },
+    (f) => {
+      f.push.conclusion = 'failure';
+    },
+    (f) => {
+      f.io.api = async () => {
+        throw new Error('API unavailable');
+      };
+    },
+  ]) {
+    const f = automaticSync();
+    change(f);
+    await assert.rejects(f.run(), /checks|main CI|API unavailable/);
+    assert.deepEqual(f.calls, []);
+  }
+});
+
+test('a moved tip, a new pending check or a blocked merge after approval leaves the PR open', async () => {
+  for (const change of [
+    (f) => {
+      f.pull.base.sha = head;
+    },
+    (f) => {
+      f.pull.head.sha = head;
+    },
+    (f) => {
+      f.runs[1].status = 'queued';
+    },
+    (f) => {
+      f.pull.mergeable_state = 'blocked';
+    },
+    (f) => {
+      f.routes['git/commits/' + dev].tree = { sha: head };
+    },
+  ]) {
+    const f = automaticSync();
+    f.io.wait = async () => change(f);
+    assert.match(await f.run(), /manually/);
+    assert.equal(f.calls.length, 1);
+    assert.equal(f.calls[0][0], 'actions');
+  }
 });
 
 const workflow = readFileSync(new URL('../.github/workflows/submissions.yml', import.meta.url), 'utf8').replaceAll(
