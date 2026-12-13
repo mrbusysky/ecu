@@ -51,7 +51,7 @@ With a regular version and no qualifying changes, these previews propose no rele
 
 ## Promote dev and approve a release
 
-Merge each contributor PR into `dev`. Promote the batch to `main` in one reviewed PR. Main pushes and ordinary PRs run the full quality, platform and package checks.
+Merge each contributor PR into `dev`. Promote the batch to `main` in one human-reviewed PR. Contributor and generated release PRs run the full quality, platform and package checks.
 
 On each `dev` push, [CI](../.github/workflows/ci.yml) checks which PR produced the exact merge commit. A sync from this repository's `main` skips release planning and drafting, even when it updates version files. Other merged PRs run the planner. If GitHub cannot identify the merge, planning stops. Check the PR and rerun the dev push once GitHub shows the merge.
 
@@ -65,9 +65,17 @@ Enable **Allow GitHub Actions to create and approve pull requests** in Settings 
 
 Both branches require a PR, resolved conversations and the required GitHub Actions checks. The separate review rule requires one approval and dismisses stale approvals. Repository admins can bypass that review rule on a PR. The other protections still apply. Review workflow changes carefully, including the [required title job](../.github/workflows/submissions.yml). It also checks the source of PRs into `main`. Only this repository’s `dev` branch and the verified bot promotion qualify. A branch named `dev` in a fork goes through the normal contributor process.
 
+### Reuse verified CI
+
+The [CI verifier](../quality/sync.mjs) reads GitHub's run and job records. Each platform test records the PR and the exact merge commit it checked out. The verifier compares both merge parents and the Git tree, including file modes. Missing records, changed files, moved branches, incomplete checks or API failures select full CI.
+
+- **Dev to main.** A maintenance PR can reuse full checks from the PR merged at the tip of `dev` when it includes current `main` and the proposed merge has the same files. The verifier runs from protected `main`. Required platform checks still appear, and submission checks and human review still apply.
+- **After the main merge.** CI verifies the merged PR again. If the PR reused checks, CI traces them back to the original full run. An exact match skips repeated quality checks and unit tests. Main always builds its own archive, verifies the checksum and tests installation on all three platforms. Only that main run supplies the archive for automatic publication.
+- **Rollout.** Older runs without the tested merge revision require full CI. The first promotion of this verifier also runs full CI because the base branch still has the previous verifier.
+
 ### Keep dev current
 
-Only a same-repository `main` → `dev` PR can reuse checks. The [sync verifier](../quality/sync.mjs) confirms both branch tips, the proposed merge's parents and Git tree, and successful main CI for that exact commit. If the merged files differ from tested main or verification is unavailable, CI runs in full. A verified sync keeps the required platform check names with short Linux jobs and skips rebuilding the archive. Title and template checks still run.
+For a same-repository `main` → `dev` sync, the verifier confirms both branch tips, the proposed merge's parents and Git tree, and successful main CI for that exact commit. If the merged files differ from tested main or verification is unavailable, CI runs in full. A verified sync keeps the required platform check names with short Linux jobs and skips rebuilding the archive. Title and template checks still run.
 
 Before approving a promotion, check that `dev` contains the latest `main` commit. After successful main CI for maintenance or GitHub publication for a release, [sync-dev](../release/branches.mjs) opens or reuses a `main` → `dev` PR when release automation is enabled and dev is missing commits. Approve workflows if prompted. Check both revisions and any conflicts, then use **Create a merge commit** to preserve ancestry, even when file contents match. If automation is off or no PR appears, open that comparison manually. Never push directly to either branch. The writer checks commit ancestry and runs code from main against the dev checkout. Land compatible generation support on main before relying on a change to how the eight release files are produced.
 

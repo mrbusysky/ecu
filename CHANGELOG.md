@@ -11,6 +11,7 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ### Changed
 
+- Reuse verified test results for unchanged promotions into `main`. Main still builds its own archive and tests installation on Linux, macOS and Windows.
 - Skip release planning when syncing `main` back to `dev`. After GitHub publication, ECU can merge the sync automatically if only verified release metadata changed and all checks pass.
 
 ## [0.3.0] - 2026-12-13

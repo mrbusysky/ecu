@@ -52,9 +52,9 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ inputs.reuse && 'ubuntu-slim' || matrix.os }}
     steps:
-      - name: Reuse tested main for this platform
+      - name: Reuse verified package checks for this platform
         if: inputs.reuse
-        run: echo "Identical tree verified by the sync job. Reusing main package checks."
+        run: echo "Reusing verified package checks for the identical tree."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: "!inputs.reuse"
         with:
