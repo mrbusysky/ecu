@@ -22,8 +22,7 @@ function urlFromJson(text) {
   const config = JSON.parse(text);
   const servers = config?.mcpServers ?? config;
   const entry = servers?.[UNREAL_MCP_SERVER];
-  const url = entry?.url ?? entry?.serverUrl;
-  return typeof url === 'string' ? url : null;
+  return entry?.url ?? entry?.serverUrl ?? null;
 }
 
 /** The `url` in a Codex `[mcp_servers.unreal-mcp]` table, or null. */
@@ -36,30 +35,53 @@ export function urlFromCodexToml(text) {
   return url ? url[1] : null;
 }
 
-function candidates(projectDir, homeDir) {
-  return [
-    { file: path.join(projectDir, '.mcp.json'), read: urlFromJson, fix: 'regenerate it with `ModelContextProtocol.GenerateClientConfig ClaudeCode` in the editor' },
-    { file: path.join(projectDir, '.codex', 'config.toml'), read: urlFromCodexToml, fix: 'fix the [mcp_servers.unreal-mcp] entry' },
-    { file: path.join(projectDir, '.agents', 'mcp_config.json'), read: urlFromJson, fix: 'fix the unreal-mcp entry' },
-    { file: path.join(homeDir, '.gemini', 'config', 'mcp_config.json'), read: urlFromJson, fix: 'fix the unreal-mcp entry' },
-    { file: path.join(homeDir, '.gemini', 'antigravity-ide', 'mcp_config.json'), read: urlFromJson, fix: 'fix the unreal-mcp entry' },
-  ];
+export const harnesses = ['claude', 'codex', 'antigravity'];
+
+export function isLoopbackHttpUrl(value) {
+  if (typeof value !== 'string') return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' && !url.username && !url.password &&
+      ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname);
+  } catch {
+    return false;
+  }
 }
 
-/**
- * { url, problem, source } for the first config with an `unreal-mcp` entry. All null when none has
- * one. A broken file stops the search, and `problem` says which file and how to fix it.
- */
-export function readUnrealMcpConfig(projectDir, { homeDir = os.homedir() } = {}) {
-  for (const { file, read, fix } of candidates(projectDir, homeDir)) {
+function candidates(projectDir, homeDir, harness) {
+  return [
+    ['claude', path.join(projectDir, '.mcp.json')],
+    ['codex', path.join(projectDir, '.codex', 'config.toml')],
+    ['antigravity', path.join(projectDir, '.agents', 'mcp_config.json')],
+    ['antigravity', path.join(homeDir, '.gemini', 'config', 'mcp_config.json')],
+    ['antigravity', path.join(homeDir, '.gemini', 'antigravity-ide', 'mcp_config.json')],
+  ].filter(([id]) => !harness || id === harness);
+}
+
+/** Keep the first actionable error if no usable endpoint wins. Do not echo config contents. */
+export function readUnrealMcpConfig(projectDir, { homeDir = os.homedir(), harness } = {}) {
+  const warnings = [];
+  for (const [id, file] of candidates(projectDir, homeDir, harness)) {
     const text = readText(file);
     if (text === null) continue;
+    if (!text.trim()) {
+      warnings.push({ file, problem: file + ' is empty.' });
+      continue;
+    }
     try {
-      const url = read(text);
-      if (url) return { url, problem: null, source: file };
-    } catch (error) {
-      return { url: null, problem: `${file} is not valid JSON: ${error.message}. Fix the file, or ${fix}.`, source: file };
+      const url = id === 'codex' ? urlFromCodexToml(text) : urlFromJson(text);
+      if (url === null) continue;
+      if (!isLoopbackHttpUrl(url)) {
+        warnings.push({ file, problem: file + ' needs a local HTTP unreal-mcp URL.' });
+        continue;
+      }
+      return { url, problem: null, source: file, ...(warnings.length && { warnings }) };
+    } catch {
+      warnings.push({ file, problem: file + ' is not valid JSON.' });
     }
   }
-  return { url: null, problem: null, source: null };
+  return {
+    url: null, problem: warnings[0]?.problem ?? null, source: warnings[0]?.file ?? null,
+    ...(warnings.length && { warnings }),
+  };
 }

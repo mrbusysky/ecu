@@ -90,8 +90,16 @@ export function looksLikeEngineDir(dir) {
   return fs.existsSync(path.join(dir, 'Engine', 'Build', 'Build.version'));
 }
 
-function checked(found, isEngineDir, platform) {
-  if (isEngineDir(found.engineDir)) return found;
+function checked(found, isEngineDir, platform, version, readBuild) {
+  if (isEngineDir(found.engineDir)) {
+    if (!version) return found;
+    const build = readBuild(found.engineDir);
+    if (build && build.MajorVersion + '.' + build.MinorVersion === version) return found;
+    return {
+      engineDir: null,
+      reason: found.engineDir + ' has invalid or mismatched Build.version. Expected UE ' + version + '. ' + howToSetEngineDir(platform),
+    };
+  }
   return {
     engineDir: null,
     reason: `${found.engineDir} (from ${found.source}) is not an engine folder: Engine/Build/Build.version is missing. ${howToSetEngineDir(platform)}`,
@@ -109,15 +117,44 @@ function fromRegistry(regQuery, key, valueName, source) {
   return value ? { engineDir: value, source } : null;
 }
 
-function lookUpVersion(association, platform, regQuery) {
-  if (platform === 'win32') {
-    const key = `${LAUNCHER_KEY}\\${association}`;
-    return fromRegistry(regQuery, key, 'InstalledDirectory', 'launcher registry');
-  }
-  if (platform === 'darwin') {
-    return { engineDir: `${MAC_LAUNCHER_ROOT}/UE_${association}`, source: 'default macOS launcher folder' };
+export function launcherDirectory(platform, env) {
+  if (platform === 'darwin') return MAC_LAUNCHER_ROOT;
+  if (platform === 'win32' && env.ProgramFiles && path.isAbsolute(env.ProgramFiles)) {
+    return path.join(env.ProgramFiles, 'Epic Games');
   }
   return null;
+}
+
+function readJson(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+  } catch {
+    return null;
+  }
+}
+
+// Stop as soon as a validated candidate wins. Never infer a version from the newest install.
+function* launcherCandidates(version, platform, env, regQuery) {
+  const name = 'UE_' + version;
+  if (platform === 'win32') {
+    const registered = fromRegistry(regQuery, LAUNCHER_KEY + '\\' + version, 'InstalledDirectory', 'launcher registry');
+    if (registered && path.win32.isAbsolute(registered.engineDir)) yield registered;
+    if (env.ProgramData && path.isAbsolute(env.ProgramData)) {
+      const file = path.join(env.ProgramData, 'Epic', 'UnrealEngineLauncher', 'LauncherInstalled.dat');
+      const entries = readJson(file)?.InstallationList;
+      for (const item of Array.isArray(entries) ? entries : []) {
+        const dir = item?.InstallLocation;
+        if (item?.AppName === name && typeof dir === 'string' && path.isAbsolute(dir)) {
+          yield { engineDir: dir, source: 'LauncherInstalled.dat' };
+        }
+      }
+    }
+  }
+  const base = launcherDirectory(platform, env);
+  if (base) {
+    const source = platform === 'darwin' ? 'default macOS launcher folder' : 'default Windows launcher folder';
+    yield { engineDir: platform === 'darwin' ? path.posix.join(base, name) : path.join(base, name), source };
+  }
 }
 
 /**
@@ -132,13 +169,24 @@ export function resolveEngineDir({
   regQuery = windowsRegQuery,
   isEngineDir = looksLikeEngineDir,
   readInstallIni = readTextOrNull,
+  readBuild = (dir) => readJson(path.join(dir, 'Engine/Build/Build.version')),
 }) {
-  if (env.UE_ENGINE_DIR) return checked({ engineDir: env.UE_ENGINE_DIR, source: 'UE_ENGINE_DIR' }, isEngineDir, platform);
-
   const kind = classifyAssociation(association);
+  const version = kind === 'version' ? association : null;
+  if (env.UE_ENGINE_DIR) {
+    return checked({ engineDir: env.UE_ENGINE_DIR, source: 'UE_ENGINE_DIR' }, isEngineDir, platform, version, readBuild);
+  }
+  if (version) {
+    let firstFailure;
+    for (const candidate of launcherCandidates(version, platform, env, regQuery)) {
+      const result = checked(candidate, isEngineDir, platform, version, readBuild);
+      if (result.engineDir) return result;
+      firstFailure ??= result;
+    }
+    if (firstFailure) return firstFailure;
+  }
   let found = null;
   if (kind === 'path') found = { engineDir: path.resolve(uprojectDir, association), source: 'EngineAssociation path' };
-  if (kind === 'version') found = lookUpVersion(association, platform, regQuery);
   if (kind === 'guid') found = lookUpSourceBuild(association, platform, regQuery, readInstallIni);
   if (found) return checked(found, isEngineDir, platform);
 

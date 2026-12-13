@@ -181,7 +181,6 @@ test('launcher discovery recognizes 5.9 and preserves an explicit engine selecti
   const { p } = fixture(t);
   const dir = path.join(p.home, 'UE_5.9');
   atomic(path.join(dir, 'Engine/Build/Build.version'), '{}');
-  assert.equal(discoverEngines(null, p.home).root, dir);
+  assert.deepEqual(discoverEngines(null, p.home), { root: null, engines: [dir] });
   assert.equal(discoverEngines('/selected', p.home).root, '/selected');
-  assert.ok(!discoverEngines(null, p.home, 'invalid').root);
 });

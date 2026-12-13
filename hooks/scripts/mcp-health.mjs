@@ -20,7 +20,7 @@ async function check(harness) {
   if (event.sessionId && readSessionHost({ dataDir: dataDirOf(), sessionId: event.sessionId }) === true) return null;
   const uproject = findUProject(event.projectDir);
   if (!uproject) return null;
-  const { url } = readUnrealMcpConfig(path.dirname(uproject));
+  const { url } = readUnrealMcpConfig(path.dirname(uproject), { harness });
   if ((await probeServer(url, { timeoutMs: PROBE_TIMEOUT_MS })) !== 'down') return null;
   return `The Unreal Editor isn't running: nothing is listening at ${shownUrl(url)}. Don't retry this call. ` +
     'Tell the user, or open the editor with the open-editor script and wait for the MCP to answer, as the unreal-mcp skill says.';

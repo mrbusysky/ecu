@@ -12,13 +12,14 @@ function associationOf(uproject) {
 }
 
 /** Null outside an Unreal project; otherwise the project, engine and MCP facts. Never throws for bad files. */
-export function describeProject(startDir, { env = process.env, platform = process.platform } = {}) {
-  const uproject = findUProject(startDir);
+export function describeProject(startDir, {
+  env = process.env, platform = process.platform, harness, inEditor = false, uproject = findUProject(startDir),
+} = {}) {
   if (!uproject) return null;
   const projectDir = path.dirname(uproject);
   const { association, problem: uprojectProblem } = associationOf(uproject);
   const engine = resolveEngineDir({ association, uprojectDir: projectDir, env, platform });
-  const mcp = readUnrealMcpConfig(projectDir);
+  const mcp = inEditor ? { url: null, source: null, problem: null } : readUnrealMcpConfig(projectDir, { harness });
   return {
     uproject,
     projectDir,
@@ -32,6 +33,7 @@ export function describeProject(startDir, { env = process.env, platform = proces
     mcpUrl: mcp.url,
     mcpProblem: mcp.problem,
     mcpSource: mcp.source,
+    ...(mcp.warnings && { mcpWarnings: mcp.warnings }),
     platform,
   };
 }
