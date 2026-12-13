@@ -168,17 +168,34 @@ jobs:
       !cancelled() && needs.candidate.result == 'success' &&
       (needs.automatic.result == 'success' || needs.candidate.outputs.tag == '')
     runs-on: ubuntu-latest
+    environment: ecu-sync
+    timeout-minutes: 12
+    concurrency: ecu-sync-dev
     permissions:
       contents: read
+      actions: read
       pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Open a reviewed sync from main back to dev
+      - name: Get a repository-scoped sync identity
+        id: app
+        if: vars.ECU_SYNC_CLIENT_ID != ''
+        continue-on-error: true
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.ECU_SYNC_CLIENT_ID }}
+          private-key: ${{ secrets.ECU_SYNC_PRIVATE_KEY }}
+          repositories: ecu
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Open a sync and merge only verified identical branches
         env:
           GH_TOKEN: ${{ github.token }}
+          ECU_SYNC_TOKEN: ${{ steps.app.outcome == 'success' && steps.app.outputs.token || '' }}
+          ECU_SYNC_SLUG: ${{ steps.app.outputs.app-slug }}
         run: node release/branches.mjs sync
   publish:
     needs: [candidate, package, automatic]

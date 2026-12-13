@@ -4,6 +4,7 @@ import { REPO } from '../cli/version.mjs';
 import { github } from './gates.mjs';
 import { releasePaths } from './metadata.mjs';
 import { ensureCurrent, promotionDetails, request } from './promotion.mjs';
+import { finishSync } from './sync.mjs';
 
 const bot = 'github-actions[bot]';
 const sha = /^[a-f0-9]{40}$/;
@@ -48,7 +49,7 @@ export async function verifyPromotion(pr, api = github) {
   await ensureCurrent(api, dev, pr.base.sha);
 }
 
-export async function syncDev(main, api = github, write = request) {
+export async function syncDev(main, api = github, write = request, finish) {
   if (!sha.test(main)) throw new Error('Invalid main revision');
   const dev = (await api('branches/dev')).commit.sha;
   if (!sha.test(dev)) throw new Error('Invalid dev revision');
@@ -70,13 +71,14 @@ export async function syncDev(main, api = github, write = request) {
       '## What this changes',
       '',
       'Bring main ' + main + ' into dev. Use **Create a merge commit** to preserve release history.',
-      'Check for independent dev changes and resolve any conflicts before merging.',
+      'Only an unchanged, identical branch tree is eligible for automatic review and merge.',
       '',
       '## Tested with',
       '',
-      'Main CI passed. Approve workflows if prompted, then review the diff and wait for PR checks.',
+      'Main CI passed. For manual syncs, approve workflows if prompted and review the diff and checks.',
     ].join('\n'),
   });
+  if (finish) return finish({ number: pr.number, main, dev });
   return 'Review sync PR #' + pr.number;
 }
 
@@ -90,6 +92,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     event === 'workflow_run' &&
     process.env.GITHUB_REF === 'refs/heads/main'
   ) {
-    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, (await syncDev(revision)) + '\n');
+    const { ECU_SYNC_TOKEN: token, ECU_SYNC_SLUG: slug } = process.env;
+    const app = (route, data, method) => request(route, data, method, token);
+    const result =
+      token && slug
+        ? await syncDev(revision, github, app, (sync) =>
+            finishSync({ ...sync, author: slug + '[bot]' }, { api: github, review: request, app }),
+          )
+        : await syncDev(revision);
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, result + '\n');
   } else throw new Error('Unexpected branch workflow invocation');
 }
