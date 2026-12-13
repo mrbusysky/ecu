@@ -72,7 +72,7 @@ function fakeEngine(t) {
   const engine = makeTempDir('ue-engine-');
   t.after(() => fs.rmSync(engine, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 }));
   fs.mkdirSync(path.join(engine, 'Engine', 'Build'), { recursive: true });
-  fs.writeFileSync(path.join(engine, 'Engine', 'Build', 'Build.version'), '{}');
+  fs.writeFileSync(path.join(engine, 'Engine', 'Build', 'Build.version'), '{"MajorVersion":5,"MinorVersion":9}');
   return engine;
 }
 
@@ -167,7 +167,7 @@ test('open-editor refuses when the editor program is missing', (t) => {
   const engine = makeTempDir('ue-engine-');
   t.after(() => removeDir(engine));
   fs.mkdirSync(path.join(engine, 'Engine', 'Build'), { recursive: true });
-  fs.writeFileSync(path.join(engine, 'Engine', 'Build', 'Build.version'), '{}');
+  fs.writeFileSync(path.join(engine, 'Engine', 'Build', 'Build.version'), '{"MajorVersion":5,"MinorVersion":9}');
   const project = makeTempDir();
   t.after(() => removeDir(project));
   makeUnrealProject(project);

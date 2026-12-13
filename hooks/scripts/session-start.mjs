@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { harnessOf, readEvent, replySessionContext, replyNothing } from './lib/harness.mjs';
 import { buildSessionContext, isServerUp } from './lib/session.mjs';
 import { describeProject } from '../../scripts/lib/project.mjs';
+import { findUProject } from '../../scripts/lib/uproject.mjs';
 import { detectEditorHost } from '../../scripts/lib/editor-host.mjs';
 import { pruneOldSessions, dataDirOf, writeSessionHost } from './lib/session-files.mjs';
 
@@ -41,13 +42,14 @@ function rememberHost(sessionId, inEditor) {
 async function contextFor(harness) {
   pruneOldSessions(dataDirOf());
   const event = readEvent(harness);
-  const project = describeProject(event.projectDir);
-  if (!project && harness === 'claude') return '';
+  const uproject = findUProject(event.projectDir);
+  if (!uproject && harness === 'claude') return '';
   const lines = harness === 'claude'
     ? [`ECU plugin folder: ${ECU_ROOT}. Substitute this path for \`\${ECU_ROOT}\` in checkout instructions before using paths or commands. Pass the folder to ECU agents.`]
     : [`ECU plugin folder: ${ECU_ROOT}. In ECU skills, \`<ecu>\` means this folder.`];
-  if (!project) return lines.join('\n');
+  if (!uproject) return lines.join('\n');
   const { inEditor } = detectEditorHost();
+  const project = describeProject(event.projectDir, { uproject, harness, inEditor });
   const [handoff, other] = pendingHandoffs(project.projectDir, harness);
   rememberHost(event.sessionId, inEditor);
   lines.push(buildSessionContext({

@@ -8,7 +8,7 @@ argument-hint: "[project folder]"
 Check each item, then report a table: **Check · Result · Fix**. Use ✅, ⚠️ or ❌ for the result. Don't change anything; this only reports.
 
 1. **Node**: run `node --version`. Version 18.17 or later is needed for ECU's scripts and hooks.
-2. **Project and engine**: run `node "${ECU_ROOT}/scripts/ue-env.mjs"`, adding `--project "$ARGUMENTS"` if a folder was given.
+2. **Project and engine**: run `node "${ECU_ROOT}/scripts/ue-env.mjs" --harness claude`. Pass the supplied project folder or `.uproject` file with `--project "$ARGUMENTS"`. Reuse matching session results.
    - No `.uproject`: say Claude Code must be started in, or pointed at, the Unreal project folder.
    - `engineDir` is null: show `problem`. It already says how to set `UE_ENGINE_DIR` in the shells of the user's system.
 3. **Engine tools exist**: check that `tools.build`, `tools.runUat`, `tools.editorCmd` and `tools.editor` are files. A launcher install without "Engine Source" can still build plugins. A missing `Build.bat` means the engine path is wrong.
@@ -23,7 +23,7 @@ Check each item, then report a table: **Check · Result · Fix**. Use ✅, ⚠�
 4b. **Engine build**: `engineBuild` from `ue-env` is `installed` (the Epic Games Launcher, or a team installed build) or `source`. Both build editor plugins and games. Only a source build, or an installed build made with server support, can build dedicated `Server` and `Client` targets. Report it as information, not a problem.
 5. **Project type**: does `Source/<ProjectName>Editor.Target.cs` exist? If not, the project has no C++ of its own yet. Say that code plugins still work (the build uses the `UnrealEditor` target), and the editor may ask to rebuild them on first launch.
 6. **Where ECU runs**: from `ue-env`, `inEditor` true means inside the Unreal Editor (the Assistant panel). There, the editor connects the session to its MCP itself: skip the config checks in the next step, and check only that the `list_toolsets` tool answers.
-7. **Unreal MCP** (terminal sessions):
+7. **Unreal MCP** (terminal sessions). Report any `mcpWarnings` without printing config contents. A supplied path selects the project. It does not start the editor.
    - `mcpUrl` is null: give the setup steps. Enable the **Unreal MCP** and **All Toolsets** plugins, run `ModelContextProtocol.GenerateClientConfig All` in the editor console, then restart Claude Code in the project folder.
    - `mcpProblem` is set: show it, because the `.mcp.json` file is broken.
    - `mcpUrl` is set: if `mcp__unreal-mcp__list_toolsets` is available, call it once and report the toolset count. If it isn't available or doesn't connect, report the editor as closed, or say that `/mcp` may need to reconnect if the editor is open.

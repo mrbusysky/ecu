@@ -19,6 +19,9 @@ function uprojectIn(dir) {
 /** The .uproject in `startDir` or one of its parents, or null. */
 export function findUProject(startDir) {
   let dir = path.resolve(startDir);
+  if (dir.toLowerCase().endsWith('.uproject')) {
+    return fs.statSync(dir, { throwIfNoEntry: false })?.isFile() ? dir : null;
+  }
   for (let level = 0; level <= MAX_PARENT_LEVELS; level += 1) {
     const found = uprojectIn(dir);
     if (found) return found;

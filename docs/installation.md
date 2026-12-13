@@ -138,6 +138,22 @@ Context means a project reminder. Edit guards check recognized file tools for ge
 
 Zed, JoyCode, AdaL and Trae retain skills only. ECU does not change global hook settings, including [AdaL’s user-only hooks](https://docs.sylph.ai/features/lifecycle-hooks/).
 
+## Check an Unreal project
+
+In Unreal Assistant, ECU uses the editor's MCP tools directly. Run the ECU doctor skill there to check `list_toolsets`. The editor can ask for approval the first time it starts an external agent.
+
+In a standalone client, give the ECU doctor skill the project folder or the exact `.uproject` path. The project can be closed for engine and build checks. Live MCP tools require a running editor. Claude Code uses `.mcp.json`, Codex uses `.codex/config.toml` and Antigravity checks `.agents/mcp_config.json` before its user settings. ECU skips blank or malformed JSON files, reports warnings and leaves the files untouched.
+
+For a versioned Windows project, ECU checks the registry, Epic's `LauncherInstalled.dat` and the matching folder under `%ProgramFiles%\Epic Games`. The major and minor numbers in `Engine/Build/Build.version` must match the project. An explicit `UE_ENGINE_DIR` overrides discovery. Fix or clear a mismatched override before retrying.
+
+```sh
+npx @mrbusysky/ecu@latest doctor --offline
+npx @mrbusysky/ecu@latest doctor --probe-acp
+npx @mrbusysky/ecu@latest doctor --project "/path/to/Game.uproject" --probe-mcp
+```
+
+The first command inspects files and launcher paths. `--probe-acp` starts the available adapters on PATH and requests ACP initialization only. On Windows, ECU uses the npm package entry point for supported adapter shims. Run it only with trusted local tools. `--probe-mcp` checks HTTP reachability once per distinct loopback endpoint, without following redirects. A response alone does not verify a tool call. Both probes require an explicit request and reject offline or dry runs.
+
 ## Manage the installation
 
 Prefix each command with `npx @mrbusysky/ecu@latest`, `node cli/ecu.mjs` from a checkout, or the [local archive command](#preview-and-install). Run `status --offline` first if you are unsure which clients are managed.
