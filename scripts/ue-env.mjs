@@ -8,11 +8,14 @@ import path from 'node:path';
 import { runCli, optionalArg } from './lib/cli.mjs';
 import { describeProject } from './lib/project.mjs';
 import { detectEditorHost } from './lib/editor-host.mjs';
+import { harnesses } from './lib/mcp-config.mjs';
 
 runCli((args) => {
   const start = optionalArg(args, 'project', process.cwd());
-  const project = describeProject(start);
-  if (!project) throw new Error(`No .uproject found in ${path.resolve(start)} or its parents.`);
+  const harness = args.harness;
+  if (harness !== undefined && !harnesses.includes(harness)) throw new Error('Use --harness claude, codex or antigravity.');
   const host = detectEditorHost();
+  const project = describeProject(start, { harness, inEditor: host.inEditor });
+  if (!project) throw new Error(`No .uproject found in ${path.resolve(start)} or its parents.`);
   return { ...project, inEditor: host.inEditor, editorHost: host };
 });

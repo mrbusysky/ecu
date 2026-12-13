@@ -9,6 +9,12 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+### Fixed
+
+- Resolve matching Windows Unreal installs through Epic Launcher metadata and standard install folders when the registry is missing or stale. Check the project version before using a discovered engine.
+- Keep Unreal Assistant sessions independent of terminal MCP settings. In external clients, respect the selected project and client, and report invalid settings without hiding valid fallbacks.
+- Distinguish ACP adapters from client executables in Doctor. Add opt-in ACP and local MCP checks and remove the ignored Claude manifest field.
+
 ## [0.3.1] - 2026-12-13
 
 ### Changed

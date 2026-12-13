@@ -1,9 +1,10 @@
 /** Builds the context ECU adds when a session starts inside an Unreal project. */
 import path from 'node:path';
+import { isLoopbackHttpUrl } from '../../../scripts/lib/mcp-config.mjs';
+export { isLoopbackHttpUrl };
 
 const PING_TIMEOUT_MS = 1500;
 const MAX_SHOWN_LENGTH = 260;
-const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const PRINTABLE = /^[\x20-\x7E]+$/;
 const HIDDEN = '(unusual value, not shown)';
 const MAX_URL_PATH_LENGTH = 64;
@@ -19,15 +20,6 @@ export function setupHint(harness = 'claude') {
   return SETUP_HINTS[harness] ?? SETUP_HINTS.claude;
 }
 
-/** True for http:// URLs on 127.0.0.1, localhost or ::1: the only place the editor's MCP listens. */
-export function isLoopbackHttpUrl(url) {
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === 'http:' && LOOPBACK_HOSTS.has(parsed.hostname);
-  } catch {
-    return false;
-  }
-}
 
 /** EngineAssociation as it may be shown to the agent: short, printable, one line. Anything else is hidden. */
 export function safeAssociation(association) {
@@ -49,7 +41,7 @@ export async function probeServer(url, { fetchImpl = globalThis.fetch, timeoutMs
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    await fetchImpl(url, { method: 'GET', signal: controller.signal });
+    await fetchImpl(url, { method: 'GET', signal: controller.signal, redirect: 'error' });
     return 'up';
   } catch (error) {
     // A refused "localhost" may only mean IPv6 vs IPv4 (the editor listens on 127.0.0.1), so it stays unclear.
@@ -88,7 +80,10 @@ function mcpLine({ mcpUrl, mcpUp, mcpProblem, mcpSource, harness, inEditor }) {
   if (inEditor) return null;
   const file = mcpSource ? path.basename(mcpSource) : '.mcp.json';
   if (mcpProblem) {
-    return `Unreal MCP: the ${file} that configures it is not valid JSON. Fix it, or set it up again: ${setupHint(harness)}`;
+    const issue = mcpProblem.includes('is empty') ? 'is empty' :
+      mcpProblem.includes('local HTTP') ? 'needs a local HTTP address' :
+      file.endsWith('.toml') ? 'needs a valid URL' : 'is not valid JSON';
+    return `Unreal MCP: the ${file} that configures it ${issue}. Fix it, or set it up again: ${setupHint(harness)}`;
   }
   if (!mcpUrl) return `Unreal MCP: not configured for this project. ${setupHint(harness)}`;
   if (!isLoopbackHttpUrl(mcpUrl)) {

@@ -159,7 +159,11 @@ test('Antigravity and Codex: session start gives the ECU folder; the MCP check d
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();
   await new Promise((resolve) => server.close(resolve));
-  fs.writeFileSync(path.join(root, '.mcp.json'), JSON.stringify({ mcpServers: { 'unreal-mcp': { url: `http://127.0.0.1:${port}/mcp` } } }));
+  const url = `http://127.0.0.1:${port}/mcp`;
+  fs.mkdirSync(path.join(root, '.agents'));
+  fs.mkdirSync(path.join(root, '.codex'));
+  fs.writeFileSync(path.join(root, '.agents/mcp_config.json'), JSON.stringify({ mcpServers: { 'unreal-mcp': { serverUrl: url } } }));
+  fs.writeFileSync(path.join(root, '.codex/config.toml'), '[mcp_servers.unreal-mcp]\nurl = "' + url + '"');
 
   const start = JSON.parse(hook('session-start.mjs', 'antigravity', { conversationId: 'a', workspacePaths: [root] }, { env }).stdout);
   const text = start.injectSteps[0].systemMessage;
@@ -192,7 +196,9 @@ test('readUnrealMcpConfig finds Codex and Antigravity configs, in order', (t) =>
   fs.mkdirSync(path.join(root, '.agents'));
   fs.writeFileSync(path.join(root, '.agents', 'mcp_config.json'), '{ broken');
   fs.rmSync(path.join(root, '.codex'), { recursive: true });
-  assert.match(readUnrealMcpConfig(root, { homeDir: home }).problem, /mcp_config\.json is not valid JSON/);
+  const fallback = readUnrealMcpConfig(root, { homeDir: home });
+  assert.equal(fallback.url, 'http://127.0.0.1:8001/mcp');
+  assert.match(fallback.warnings[0].problem, /mcp_config\.json is not valid JSON/);
   assert.equal(urlFromCodexToml('[mcp_servers."unreal-mcp"]\nurl = \'http://127.0.0.1:9/mcp\''), 'http://127.0.0.1:9/mcp');
   assert.equal(urlFromCodexToml('[mcp_servers.unreal-mcp]\ncommand = "x"\n[other]\nurl = "http://no"'), null);
 });

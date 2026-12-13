@@ -28,6 +28,7 @@ const TIMEOUT = ['Claude Code gives up on a call after about 120 seconds.', 'Lon
 
 const OVERRIDES = {
   'skills/doctor/SKILL.md': (h) => [
+    ['--harness claude', '--harness ' + h],
     [
       'run `ModelContextProtocol.GenerateClientConfig All` in the editor console, then restart Claude Code in the project folder',
       MCP_SETUP[h],
@@ -50,6 +51,7 @@ const OVERRIDES = {
 // Portable installs carry reference material, with no registration, MCP configuration or lifecycle hooks.
 const PORTABLE = {
   'skills/doctor/SKILL.md': [
+    [' --harness claude', ''],
     ['scripts and hooks', 'scripts'],
     [
       '`mcpUrl` is null: give the setup steps. Enable the **Unreal MCP** and **All Toolsets** plugins, run `ModelContextProtocol.GenerateClientConfig All` in the editor console, then restart Claude Code in the project folder.',

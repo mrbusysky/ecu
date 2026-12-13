@@ -7,7 +7,7 @@ import { createInterface } from 'node:readline/promises';
 import { atomic, json, layout, readJson, skillLocation, snapshot, sourceVersion } from './files.mjs';
 import { activate, inspect, load, lock, recover } from './storage.mjs';
 import { download, lookup, notice, settings } from './registry.mjs';
-import { clientSteps, environment, register } from './clients.mjs';
+import { clientSteps, diagnostics, environment, register } from './clients.mjs';
 import { compare, version } from './version.mjs';
 import { clientMenu, isPortable, selectTargets, targets } from './targets.mjs';
 import { isBundle, nativeTargets } from './native.mjs';
@@ -24,7 +24,7 @@ const commands = {
   config: 'checks channel skip remind-days',
   versions: 'channel refresh',
   check: 'channel refresh',
-  doctor: '',
+  doctor: 'probe-acp probe-mcp',
   status: '',
   'list-installed': '',
   help: '',
@@ -34,7 +34,8 @@ const help = `ECU · Engine Control Unit
   install --target LIST         Comma-separated client IDs
   migrate --from FOLDER --target LIST
   update | rollback | repair [--replace-modified] | uninstall
-  status | list-installed | doctor | versions | check [--refresh]
+  status | list-installed | versions | check [--refresh]
+  doctor [--probe-acp] [--probe-mcp --project FOLDER]
   config [--checks on|off] [--channel stable|beta] [--skip VERSION|none] [--remind-days N]
 
 ${clientMenu()}
@@ -44,6 +45,12 @@ Native clients     ${nativeTargets.join(', ')}
 Install or update  --version X.Y.Z
 Client changes     --register also runs the displayed client commands
 Use a dry run before changing clients. Offline mode never invokes client registration.`;
+
+function validateProbes(options) {
+  if ((options.probeAcp || options.probeMcp) && (options.offline || options.dryRun))
+    throw new Error('Active probes are unavailable offline or during a dry run');
+  if (options.probeMcp && !options.project) throw new Error('Use --probe-mcp with --project FOLDER');
+}
 
 function parse(argv) {
   const [command = 'help', ...rest] = argv;
@@ -61,7 +68,19 @@ function parse(argv) {
     const flag = rest.shift();
     if (!allowed.delete(flag) || flag === '--') throw new Error('Invalid or duplicate option ' + flag);
     const key = flag.slice(2).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
-    if (['json', 'dryRun', 'offline', 'register', 'replaceModified', 'refresh', 'native'].includes(key))
+    if (
+      [
+        'json',
+        'dryRun',
+        'offline',
+        'register',
+        'replaceModified',
+        'refresh',
+        'native',
+        'probeAcp',
+        'probeMcp',
+      ].includes(key)
+    )
       options[key] = true;
     else {
       if (!rest[0] || rest[0].startsWith('--')) throw new Error('Missing value for ' + flag);
@@ -69,6 +88,7 @@ function parse(argv) {
     }
   }
   if (options.register && options.offline) throw new Error('Registration requires a separate online client step');
+  validateProbes(options);
   if (options.version) version(options.version);
   if (options.target) options.target = selectTargets(options.target, options.project);
   if (options.native && (!options.project || !options.target?.every((id) => nativeTargets.includes(id))))
@@ -252,7 +272,7 @@ async function status(paths, options, config) {
     native,
     skillRoots: skillRoots(paths, targets, native),
   };
-  if (cmd === 'doctor') report.environment = environment(paths);
+  if (cmd === 'doctor') report.environment = await diagnostics(paths, options, data?.version);
   if (data && cmd !== 'list-installed' && config.checks === 'on') {
     const info = await lookup(paths, options);
     report.update = notice(info, data.version, config);
@@ -264,6 +284,11 @@ export async function execute(argv, { home = os.homedir(), source = root } = {})
   const options = parse(argv);
   const cmd = options.command;
   if (cmd === 'help') return { help };
+  if (cmd === 'doctor' && options.project?.toLowerCase().endsWith('.uproject')) {
+    if (!fs.statSync(options.project).isFile()) throw new Error('Expected a .uproject file');
+    options.uproject = path.resolve(options.project);
+    options.project = path.dirname(options.uproject);
+  }
   const paths = layout(home, options.project);
   const config = settings(paths, options);
   if (cmd === 'config') return configure(paths, options);

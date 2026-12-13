@@ -45,6 +45,7 @@ test('classifies EngineAssociation values', () => {
 
 test('an explicit UE_ENGINE_DIR wins over everything else', () => {
   const result = resolveEngineDir({
+    readBuild: () => ({ MajorVersion: 5, MinorVersion: 9 }),
     association: '5.9',
     uprojectDir: '/p',
     env: { UE_ENGINE_DIR: '/custom/UE' },
@@ -60,6 +61,7 @@ test('an explicit UE_ENGINE_DIR wins over everything else', () => {
 test('a launcher version is looked up in HKLM on Windows', () => {
   const calls = [];
   const result = resolveEngineDir({
+    readBuild: () => ({ MajorVersion: 5, MinorVersion: 9 }),
     association: '5.9',
     uprojectDir: 'C:/p',
     env: {},
@@ -107,6 +109,7 @@ test('a path association resolves against the project folder', () => {
 
 test('a launcher version on macOS uses the default Epic Games folder', () => {
   const result = resolveEngineDir({
+    readBuild: () => ({ MajorVersion: 5, MinorVersion: 9 }),
     association: '5.9',
     uprojectDir: '/p',
     env: {},
