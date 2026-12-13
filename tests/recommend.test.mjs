@@ -161,9 +161,18 @@ test('a plan is read-only by default and requires unambiguous commits to apply',
   assert.throws(() => planRelease(process.cwd(), ['--push'], fake('')), /option/);
 });
 
-test('dev prepares one promotion while main and PRs run full CI', () => {
+test('dev prepares one promotion while main and ordinary PRs run full CI', () => {
   const ci = fs.readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
   assert.match(ci, /branches: \[main, dev\]/);
+  assert.match(ci, /github\.head_ref == 'main' && github\.base_ref == 'dev'/);
+  assert.match(ci, /steps\.verify\.outcome == 'success' && steps\.verify\.outputs\.reuse == 'true'/);
+  const full = "!cancelled() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')";
+  for (const job of ['quality', 'distribution', 'test']) {
+    const block = ci.split('\n  ' + job + ':')[1].split(/\n {2}\w/)[0];
+    assert.ok(block.includes('needs: sync') && block.includes(full), job);
+    assert.ok(block.includes("needs.sync.outputs.reuse == 'true'"), job);
+  }
+  assert.doesNotMatch(ci.split('\n  release-plan:')[1], /needs: sync|outputs\.reuse/);
   assert.match(ci, /github\.ref == 'refs\/heads\/dev'/);
   assert.match(ci, /vars\.ECU_RELEASE_PR_ENABLED == 'true'/);
   assert.match(ci, /fetch-depth: 0/);
