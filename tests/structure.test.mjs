@@ -57,9 +57,10 @@ test('every agent has a name matching its file, a description and a tool list', 
 });
 
 test('every plugin path mentioned in skills, agents and the README exists', () => {
-  const pattern = /\$\{CLAUDE_PLUGIN_ROOT\}\/([\w./-]+)/g;
+  const pattern = /\$\{ECU_ROOT\}\/([\w./-]+)/g;
   for (const rel of contentFiles) {
     const text = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    if (rel !== 'README.md') assert.doesNotMatch(text, /CLAUDE_PLUGIN_ROOT/, rel);
     for (const [, target] of text.matchAll(pattern)) {
       const clean = target.replace(/[.`)]+$/, '');
       assert.ok(fs.existsSync(path.join(ROOT, clean)), `${rel} points at missing ${clean}`);

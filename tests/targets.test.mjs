@@ -99,7 +99,7 @@ test('no Claude Code names or variables are left in the generated text', () => {
   const codexText = [...textFiles(path.join(codex, '.codex-build')), path.join(codex, '.codex-plugin', 'plugin.json'), path.join(codex, 'hooks', 'codex-hooks.json')];
   for (const file of [...codexText, ...textFiles(antigravity)]) {
     const text = fs.readFileSync(file, 'utf8');
-    assert.doesNotMatch(text, /CLAUDE_PLUGIN_ROOT|\$ARGUMENTS|\/ecu:|ecu:ue-|\.claude\/|\bClaude\b/, file);
+    assert.doesNotMatch(text, /ECU_ROOT|CLAUDE_PLUGIN_ROOT|\$ARGUMENTS|\/ecu:|ecu:ue-|\.claude\/|\bClaude\b/, file);
   }
 });
 
@@ -193,7 +193,7 @@ test('convertText renames commands, agents and skill paths, and fails when an ov
   assert.throws(() => convertText('nothing here', { harness: 'codex', file: 'skills/doctor/SKILL.md', skills }), /no longer matches/);
 });
 
-test('install-codex-agents writes the agents with the real ECU folder and protects changed files', (t) => {
+test('Codex agent installs are relocatable and protect changed files', (t) => {
   const project = makeTempDir();
   const home = makeTempDir('home-');
   t.after(() => { removeDir(project); removeDir(home); });
@@ -203,8 +203,26 @@ test('install-codex-agents writes the agents with the real ECU folder and protec
   assert.equal(node([script, '--project', project]).status, 0);
   const planner = path.join(project, '.codex', 'agents', 'ue_planner.toml');
   const text = fs.readFileSync(planner, 'utf8');
-  assert.ok(text.includes(`${codex}/.codex-build/skills/unreal-standards/SKILL.md`) || text.includes(`${codex}${path.sep}`));
-  assert.doesNotMatch(text, /<ecu>/);
+  assert.ok(text.includes('<ecu>/.codex-build/skills/unreal-standards/SKILL.md'));
+  assert.ok(!text.includes(codex));
+  assert.match(text, /session.start/i);
+  const relocated = path.join(out, 'relocated ECU');
+  fs.cpSync(codex, relocated, { recursive: true });
+  const again = node([path.join(relocated, 'scripts', 'install-codex-agents.mjs'), '--project', project]);
+  assert.equal(again.status, 0, again.stderr);
+  assert.deepEqual(JSON.parse(again.stdout).written, []);
+  assert.equal(fs.readFileSync(planner, 'utf8'), text);
+  const start = node([path.join(relocated, 'hooks/scripts/session-start.mjs'), '--harness', 'codex'], {
+    input: JSON.stringify({ cwd: project }), env: { ...process.env, CLAUDE_PLUGIN_DATA: home },
+  });
+  assert.ok(JSON.parse(start.stdout).hookSpecificOutput.additionalContext.includes(relocated));
+  for (const file of dry.files) {
+    const agent = fs.readFileSync(path.join(project, '.codex', 'agents', file), 'utf8');
+    assert.ok(!agent.includes(codex) && !agent.includes(relocated), file);
+    for (const [, rel] of agent.matchAll(/<ecu>\/([\w./-]+[\w])/g)) {
+      assert.ok(fs.existsSync(path.join(relocated, rel)), file + ' -> ' + rel);
+    }
+  }
   fs.writeFileSync(planner, 'name = "mine"\n');
   const refused = node([script, '--project', project]);
   assert.equal(refused.status, 1);
@@ -212,7 +230,7 @@ test('install-codex-agents writes the agents with the real ECU folder and protec
   assert.equal(node([script, '--project', project, '--force']).status, 0);
   const user = node([script, '--user'], { env: { ...process.env, HOME: home, USERPROFILE: home } });
   assert.equal(user.status, 0, user.stderr);
-  assert.ok(fs.existsSync(path.join(home, '.codex', 'agents', 'ue_test_writer.toml')));
+  assert.equal(fs.readFileSync(path.join(home, '.codex', 'agents', 'ue_planner.toml'), 'utf8'), text);
 });
 
 test('install-antigravity replaces an earlier ECU install but never another folder', (t) => {
@@ -229,4 +247,38 @@ test('install-antigravity replaces an earlier ECU install but never another fold
   const dry = JSON.parse(node([path.join(ROOT, 'scripts/install-antigravity.mjs'), '--dry-run'], { env: { ...process.env, HOME: mine, USERPROFILE: mine } }).stdout);
   assert.equal(dry.dir, path.join(mine, '.gemini', 'config', 'plugins', 'ecu'));
   assert.ok(!fs.existsSync(dry.dir));
+});
+
+test('Claude resolves the neutral root in a checkout and receives native variables in distributions', (t) => {
+  const project = makeTempDir();
+  t.after(() => removeDir(project));
+  makeUnrealProject(project);
+  const start = node([path.join(ROOT, 'hooks/scripts/session-start.mjs')], {
+    input: JSON.stringify({ cwd: project }),
+    env: { ...process.env, CLAUDE_PROJECT_DIR: project, CLAUDE_PLUGIN_DATA: project, ECU_IN_EDITOR: '1' },
+  });
+  const context = JSON.parse(start.stdout).hookSpecificOutput.additionalContext;
+  assert.ok(context.includes('${ECU_ROOT}') && context.includes(ROOT));
+  for (const dir of ['skills', 'agents']) {
+    for (const source of textFiles(path.join(ROOT, dir))) {
+      const rel = path.relative(ROOT, source);
+      const shared = fs.readFileSync(source, 'utf8');
+      const installed = fs.readFileSync(path.join(codex, rel), 'utf8');
+      assert.equal(installed, shared.replaceAll('${ECU_ROOT}', '${CLAUDE_PLUGIN_ROOT}'), rel);
+      assert.doesNotMatch(installed, /\$\{ECU_ROOT\}/);
+    }
+  }
+});
+
+test('Claude distribution remains a valid source for rules and converted clients', (t) => {
+  const root = makeTempDir();
+  t.after(() => removeDir(root));
+  makeUnrealProject(root);
+  const rules = node([path.join(codex, 'scripts/install-rules.mjs'), '--project', root]);
+  assert.equal(rules.status, 0, rules.stderr);
+  for (const file of textFiles(path.join(root, '.claude', 'rules'))) {
+    assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /\$\{(?:ECU_ROOT|CLAUDE_PLUGIN_ROOT)\}/, file);
+  }
+  const targets = ['antigravity', 'zed'];
+  assert.deepEqual(snapshot(codex, targets).files, snapshot(ROOT, targets).files);
 });

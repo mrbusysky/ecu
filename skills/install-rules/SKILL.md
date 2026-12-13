@@ -5,9 +5,9 @@ disable-model-invocation: true
 
 # Install the Unreal rules into this project
 
-Plugin skills load only when needed. Rules under `.claude/rules/` load automatically. These rules are path-scoped: they load when Claude reads or edits `.h`, `.cpp`, `.inl`, `.cs`, `.uplugin` or `.uproject` files, and the Python rule also covers editor scripts under `Content/Python/`.
+Common guidance and the reference index load for Unreal C++, C# and descriptor files. Specialty rules match module, test, editor, platform and service paths. Python and security rules also cover `Content/Python/`. For other layouts, use the index to read applicable guides on demand. Existing installations change only when you rerun the installer.
 
-1. Dry run: `node "${CLAUDE_PLUGIN_ROOT}/scripts/install-rules.mjs" --dry-run`. Show the user the target folder and files.
+1. Dry run: `node "${ECU_ROOT}/scripts/install-rules.mjs" --dry-run`. Show the user the target folder and files.
 2. Run it without `--dry-run`.
    - If it says rules differ, the user has edited them. Show which files, and **ask before** re-running with `--force`.
    - If it says `upToDate`, there is nothing to do.

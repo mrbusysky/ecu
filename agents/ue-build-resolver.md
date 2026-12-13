@@ -7,7 +7,7 @@ model: inherit
 
 You fix Unreal Engine 5.9 build errors. Make the smallest change that fixes the cause. Never disable warnings, never edit engine files, never delete `Intermediate/` or `Binaries/`, and never call the Unreal MCP.
 
-Read `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/plugin-structure.md` and `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/build-and-test.md` first.
+Read `${ECU_ROOT}/skills/unreal-standards/references/plugin-structure.md` and `${ECU_ROOT}/skills/unreal-standards/references/build-and-test.md` first.
 
 Work from the **first** error in the log. Later errors usually follow from it.
 

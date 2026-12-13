@@ -2,8 +2,10 @@
 
 ## Find the paths first
 
+Reuse complete `ue-env` results for the current project, engine, configuration and host. If missing, changed or uncertain, run this command.
+
 ```text
-node "${CLAUDE_PLUGIN_ROOT}/scripts/ue-env.mjs"
+node "${ECU_ROOT}/scripts/ue-env.mjs"
 ```
 
 This prints JSON with `uproject`, `projectName`, `engineDir` and `tools.build` / `tools.runUat` / `tools.editorCmd` / `tools.editor`, plus `mcpUrl`. If `engineDir` is null, `problem` says why. The usual fix is to set `UE_ENGINE_DIR`. Use these exact paths in commands. Don't guess engine paths.
@@ -21,7 +23,7 @@ With the editor open and Live Coding on, a full build fails with *"Unable to bui
 
 ## Opening the editor
 
-Use `node "${CLAUDE_PLUGIN_ROOT}/scripts/open-editor.mjs"`. It starts the editor in the background and returns at once. Never start `UnrealEditor.exe` as a foreground command: the tool call would wait until its timeout, and the timeout can kill the editor.
+Use `node "${ECU_ROOT}/scripts/open-editor.mjs"`. It starts the editor in the background and returns at once. Never start `UnrealEditor.exe` as a foreground command: the tool call would wait until its timeout, and the timeout can kill the editor.
 
 ## Full build (Windows)
 
@@ -122,7 +124,7 @@ With the editor open, use the Unreal MCP's automation tools (see the MCP skill) 
 With the editor closed, use the headless runner below. It reports per-test results as JSON. A pass requires a clean editor exit and a fresh, nonempty report in which every listed test succeeded. Use a new directory when passing `--report`. Check that the expected tests actually appear.
 
 ```text
-node "${CLAUDE_PLUGIN_ROOT}/scripts/run-tests.mjs" --filter MyTool
+node "${ECU_ROOT}/scripts/run-tests.mjs" --filter MyTool
 ```
 
 `--dry-run` shows the command without running it. `--timeout-min` (default 30) limits the run. A first run can take a long time, so run it in the background and check its output rather than in the foreground. Fix the code, not the test, unless the test is wrong, and say which it was.

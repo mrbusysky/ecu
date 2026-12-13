@@ -7,11 +7,11 @@ argument-hint: "<what to restructure, and why>"
 
 Goal: `$ARGUMENTS`
 
-1. **Plan it first.** Follow `${CLAUDE_PLUGIN_ROOT}/skills/plan/SKILL.md`, and wait for the user's OK. The plan lists every rename and move.
+1. **Plan it first.** Follow `${ECU_ROOT}/skills/plan/SKILL.md`, and wait for the user's OK. The plan lists every rename and move.
 2. **Get a safety net.**
    - Build, and run all of the plugin's tests. **They must pass before you start.** If some fail already, stop and report them, because a refactor can't be judged against a broken base.
    - If the code you will touch has no tests, add characterization tests that pin what it does today (`ecu:ue-test-writer`). See them pass.
-3. **Check what depends on it.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/reflected-symbols.mjs" --path <module folder>`. For every reflected symbol you will rename, move or remove, note its "used outside C++" reasons:
+3. **Check what depends on it.** Run `node "${ECU_ROOT}/scripts/reflected-symbols.mjs" --path <module folder>`. For every reflected symbol you will rename, move or remove, note its "used outside C++" reasons:
    - **Saved in assets**, or **Blueprint**: renaming needs a CoreRedirect. Removing it needs proof that no asset uses it (see the `refactor-clean` skill).
    - **Config**: also update the matching `.ini` keys.
    - **Console command**: tell the user the command name changes.
@@ -22,7 +22,7 @@ Goal: `$ARGUMENTS`
    1. Get the redirect line, **before** any build, test run or editor launch:
 
       ```text
-      node "${CLAUDE_PLUGIN_ROOT}/scripts/core-redirect.mjs" --kind <kind> --module <Module> --old <Old> --new <New> [--owner <Class|Struct|Enum>] [--new-module <Module>] [--plugin <PluginName>]
+      node "${ECU_ROOT}/scripts/core-redirect.mjs" --kind <kind> --module <Module> --old <Old> --new <New> [--owner <Class|Struct|Enum>] [--new-module <Module>] [--plugin <PluginName>]
       ```
 
    2. Ask the user where it goes:
@@ -35,17 +35,17 @@ Goal: `$ARGUMENTS`
    5. **Don't save any assets until that check passes.** Tell the user the same.
 
    The kinds are `class`, `interface`, `struct`, `enum`, `enum-value`, `property` and `function`. For a dynamic delegate (kind `delegate` in the symbol list), there is no ready-made redirect. Ask the user before renaming it.
-6. **Typical moves toward UE6-friendly code** (`${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/ue6-readiness.md`):
+6. **Typical moves toward UE6-friendly code** (`${ECU_ROOT}/skills/unreal-standards/references/ue6-readiness.md`):
    - Move computation out of Actors, Components and widgets into a namespace, an `F` class or a subsystem.
    - Leave the adapter calling the new code.
    - Point the tests at the new code.
 
-   **Typical moves toward modular code** (`${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/modularity.md`):
+   **Typical moves toward modular code** (`${ECU_ROOT}/skills/unreal-standards/references/modularity.md`):
    - split a class that does several jobs;
    - break up `Utils`/`Helpers` files by what each piece does;
    - regroup files into feature folders;
    - break a module cycle by moving shared code down a layer, or by replacing one direction with a delegate or interface. Run `module-graph.mjs` before and after.
-7. **Review** (`${CLAUDE_PLUGIN_ROOT}/skills/review/SKILL.md`), and tell the reviewer that behavior must not change.
+7. **Review** (`${ECU_ROOT}/skills/review/SKILL.md`), and tell the reviewer that behavior must not change.
 8. **Report:**
    - what moved where;
    - the redirects added;

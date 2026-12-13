@@ -2,8 +2,7 @@
 /**
  * SessionStart hook: inside an Unreal project, tells the agent the project, engine and MCP state,
  * whether it runs inside the Unreal Editor (in-editor mode: never close the editor), and whether a
- * full-build handoff from an earlier session is waiting. In Codex and Antigravity it also gives
- * ECU's own folder, which ECU's skills call `<ecu>`. Usage: session-start.mjs [--harness codex|antigravity]
+ * full-build handoff is waiting. Derive the plugin path from this hook so it follows moves.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -42,8 +41,11 @@ function rememberHost(sessionId, inEditor) {
 async function contextFor(harness) {
   pruneOldSessions(dataDirOf());
   const event = readEvent(harness);
-  const lines = harness === 'claude' ? [] : [`ECU plugin folder: ${ECU_ROOT}. In ECU skills, \`<ecu>\` means this folder.`];
   const project = describeProject(event.projectDir);
+  if (!project && harness === 'claude') return '';
+  const lines = harness === 'claude'
+    ? [`ECU plugin folder: ${ECU_ROOT}. Substitute this path for \`\${ECU_ROOT}\` in checkout instructions before using paths or commands. Pass the folder to ECU agents.`]
+    : [`ECU plugin folder: ${ECU_ROOT}. In ECU skills, \`<ecu>\` means this folder.`];
   if (!project) return lines.join('\n');
   const { inEditor } = detectEditorHost();
   const [handoff, other] = pendingHandoffs(project.projectDir, harness);

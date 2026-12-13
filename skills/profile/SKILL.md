@@ -7,7 +7,7 @@ argument-hint: "<scenario and metric> [target or capture]"
 
 Scenario — `$ARGUMENTS`
 
-Read `${CLAUDE_PLUGIN_ROOT}/skills/unreal-standards/references/engine-practices.md` and [Epic's Timing Insights guide](https://dev.epicgames.com/documentation/unreal-engine/timing-insights-in-unreal-engine).
+Read `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md` and [Epic's Timing Insights guide](https://dev.epicgames.com/documentation/unreal-engine/timing-insights-in-unreal-engine).
 
 1. Agree on a metric, units, budget and workload. Record platform, hardware, resolution, scalability, build, map, player count, camera path, frame cap and warm-up. Keep editor and packaged samples separate.
 2. Inspect an existing trace first. Otherwise discover supported counters or tracing tools in this build. Collect a short bounded capture with permission, stop any capture you start and restore settings. If no trace reader is available, request an exported timing table or report exactly what is missing. Avoid conclusions from binary filenames.

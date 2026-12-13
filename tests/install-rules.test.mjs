@@ -30,7 +30,7 @@ test('installs path-scoped rules with working links and no plugin variables', (t
   for (const name of names.filter((n) => n.endsWith('.md'))) {
     const text = fs.readFileSync(path.join(dir, name), 'utf8');
     assert.match(text, /^---\npaths:\n/, `${name} is path-scoped`);
-    assert.doesNotMatch(text, /\$\{CLAUDE_PLUGIN_ROOT\}/, `${name} has no plugin variable`);
+    assert.doesNotMatch(text, /\$\{(?:CLAUDE_PLUGIN_ROOT|ECU_ROOT)\}/, `${name} has no plugin variable`);
     assert.doesNotMatch(text, /\/home\/|[A-Z]:\\Users/, `${name} has no machine-specific path`);
     for (const [, link] of text.matchAll(/`\.\/([\w.-]+\.md)`/g)) {
       assert.ok(fs.existsSync(path.join(dir, link)), `${name} links to missing ${link}`);
@@ -71,4 +71,47 @@ test('--dry-run lists the files without writing', (t) => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(JSON.parse(result.stdout).files.length, 17);
   assert.equal(fs.existsSync(path.join(root, '.claude')), false);
+});
+
+test('ordinary C++ keeps core and security guidance without loading specialty guides', (t) => {
+  const root = project(t);
+  assert.equal(install(['--project', root]).status, 0);
+  const dir = path.join(root, '.claude', 'rules', 'ecu');
+  const read = (name) => fs.readFileSync(path.join(dir, name + '.md'), 'utf8');
+  const paths = (name) => read(name).split('---')[1];
+  for (const name of ['README', 'security', 'coding-standard']) assert.match(paths(name), /"\*\*\/\*\.\{h,hpp,cpp,inl/);
+  for (const name of ['backend-services', 'networking', 'online-services', 'editor-extensions', 'python']) {
+    assert.doesNotMatch(paths(name), /"\*\*\/\*\.\{h,hpp,cpp,inl/);
+    assert.ok(read('README').includes('./' + name + '.md'));
+  }
+  assert.match(paths('plugin-structure'), /uplugin,uproject/);
+  assert.match(paths('plugin-structure'), /Build\.cs/);
+  assert.match(paths('build-and-test'), /Tests/);
+  assert.match(paths('editor-extensions'), /Editor/);
+  assert.match(paths('security'), /Content\/Python/);
+  assert.match(paths('python'), /Content\/Python/);
+});
+
+test('specialty paths match common project layouts', { skip: !path.matchesGlob }, (t) => {
+  const root = project(t);
+  assert.equal(install(['--project', root]).status, 0);
+  const dir = path.join(root, '.claude', 'rules', 'ecu');
+  const rulesFor = (file) => fs.readdirSync(dir).filter((name) => {
+    if (!name.endsWith('.md')) return false;
+    const header = fs.readFileSync(path.join(dir, name), 'utf8').split('---')[1];
+    return [...header.matchAll(/^ {2}- "(.+)"/gm)].some(([, glob]) => path.posix.matchesGlob(file, glob));
+  });
+  for (const [file, expected] of [
+    ['Source/Game/Player.cpp', ['README.md', 'security.md', 'coding-standard.md']],
+    ['Source/Game/Networking/State.cpp', ['networking.md']],
+    ['Plugins/Tools/Source/ToolsEditor/Tab.cpp', ['editor-extensions.md']],
+    ['Source/Game/Game.Build.cs', ['plugin-structure.md', 'modularity.md']],
+    ['Demo.uproject', ['plugin-structure.md', 'security.md']],
+    ['Source/Game/Private/Tests/Name.cpp', ['build-and-test.md']],
+    ['Content/Python/check.py', ['python.md', 'security.md']],
+  ]) {
+    const rules = rulesFor(file);
+    for (const name of expected) assert.ok(rules.includes(name), file + ' needs ' + name);
+  }
+  assert.deepEqual(rulesFor('Docs/Overview.md'), []);
 });

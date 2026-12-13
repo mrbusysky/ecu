@@ -78,20 +78,31 @@ const portableNote = [
 
 function pathNote(harness, agents) {
   const tool = TOOL_NAMES[harness];
-  const agentLine =
-    harness === 'codex'
-      ? `- ECU's agents (${agents.map((a) => `\`${agentFor(harness, a)}\``).join(', ')}) are Codex custom agents, added to a project by ${commandFor(harness, 'install-agents')}. If one isn't installed, start a subagent with \`<ecu>/${CODEX_DIR}/agents/<agent>.md\` as its instructions. If subagents aren't available, follow that file yourself, in a separate pass.`
-      : `- ECU's agents (${agents.map((a) => `\`${a}\``).join(', ')}) are subagents bundled with the ECU plugin.`;
+  if (harness === 'codex') {
+    const lines = [
+      '',
+      '---',
+      '',
+      `**Using ECU in ${tool}:**`,
+      '',
+      '- Use the session-start plugin root for `<ecu>`, or resolve `../../..` from the directory containing this SKILL.md.',
+    ];
+    if (agents.length) {
+      const guides = agents.map((role) => `\`<ecu>/${CODEX_DIR}/agents/${role}.md\``).join(', ');
+      lines.push(
+        `- Pass the plugin root to agents. For roles missing from ${commandFor(harness, 'install-agents')}, give a subagent the matching guide or follow it in a separate pass. Use ${guides}.`,
+      );
+    }
+    return [...lines, ''].join('\n');
+  }
   return [
     '',
     '---',
     '',
     `**Using ECU in ${tool}:**`,
     '',
-    harness === 'codex'
-      ? '- `<ecu>` is the ECU plugin folder. The ECU session-start message gives its path. Without that message, it is three folders above this SKILL.md: the folder that holds `.codex-plugin/`, `scripts/` and `hooks/`.'
-      : '- `<ecu>` is the ECU plugin folder. The ECU session-start message gives its path. Without that message, it is two folders above this SKILL.md: the folder that holds `skills/`, `scripts/` and `agents/`.',
-    agentLine,
+    '- `<ecu>` is the ECU plugin folder. The ECU session-start message gives its path. Without that message, it is two folders above this SKILL.md: the folder that holds `skills/`, `scripts/` and `agents/`.',
+    `- ECU's agents (${agents.map((a) => `\`${a}\``).join(', ')}) are subagents bundled with the ECU plugin.`,
     "- When you start an ECU agent, put the ECU plugin folder's path in its task.",
     '',
   ].join('\n');
@@ -115,7 +126,8 @@ export function convertSkill(root, name, harness, ctx) {
     frontmatter.description = guard + frontmatter.description;
     converted = guard + portableNote + '\n\n' + converted.trim() + '\n';
   } else {
-    converted = `${converted.trimEnd()}\n${pathNote(harness, ctx.agents)}`;
+    const roles = harness === 'codex' ? ctx.agents.filter((role) => body.includes('ecu:' + role)) : ctx.agents;
+    converted = `${converted.trimEnd()}\n${pathNote(harness, roles)}`;
   }
   return { text: withFrontmatter(frontmatter, converted), implicit: !manual };
 }
@@ -151,7 +163,7 @@ export function convertAgent(root, name, harness, ctx, { pathNote: withNote = tr
   const rel = `agents/${name}.md`;
   const { data, body } = parseFrontmatter(fs.readFileSync(path.join(root, rel), 'utf8'));
   const note =
-    "`<ecu>` below is the ECU plugin folder. Its path is in your task; if it isn't, ask for it rather than guessing.";
+    'Replace `<ecu>` with the active ECU plugin folder from the parent task or session-start message. If missing or conflicting, request it from the parent before reading files.';
   const converted = convertText(body, { harness, file: rel, skills: ctx.skills }).replace(/^\n+/, '');
   return { data, body: withNote ? `${note}\n\n${converted}` : converted };
 }
