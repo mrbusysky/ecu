@@ -9,6 +9,8 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
 ### Added
 
 - Install 27 portable Unreal skills and four role guides for 18 additional clients, including Kimi Code, Grok Build (editor and terminal), OpenCode, Gemini CLI and GitHub Copilot. Use `--dry-run` to review user-wide or project destinations before writing files.
@@ -192,7 +194,8 @@ The first versioned release. Earlier builds (0.1.0 to 0.1.2) were internal; thei
 - The Antigravity plugin follows Antigravity's documentation, but hasn't been checked with `agy plugin validate` yet.
 - UE 5.9's Unreal MCP and Toolset Registry are experimental, so their names may change.
 
-[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/mrbusysky/ecu/releases/tag/v0.3.0
 [0.2.2]: https://github.com/mrbusysky/ecu/releases/tag/v0.2.2
 [0.2.1]: https://github.com/mrbusysky/ecu/releases/tag/v0.2.1
 [0.2.0-beta.3]: docs/releases/0.2.0-beta.3.md
