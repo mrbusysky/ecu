@@ -1,10 +1,17 @@
 # ECU maintainer release guide
 
-For a normal release, merge the feature PR into `dev`, then review the generated promotion PR into `main`. Use **Create a merge commit** for the promotion. Main CI tests the archive. After those checks pass, the release workflow signs the Git tag and publishes the tested archive to [GitHub Releases](https://github.com/mrbusysky/ecu/releases). A separate npm publication is optional.
+For a normal release, merge the feature PR into `dev`, then review the generated promotion PR into `main`. Use **Create a merge commit** for the promotion. Main CI tests the archive. After those checks pass, the release workflow signs the Git tag and publishes the tested archive to [GitHub Releases](https://github.com/mrbusysky/ecu/releases). Approve the `release` deployment to publish that same archive to [npm](https://www.npmjs.com/package/@mrbusysky/ecu).
 
 For installation, see [the download guide](installation.md#install-from-a-github-release). The root package is private to npm. Only the allowlisted archive built by [the packer](../release/pack.mjs) is intended for distribution. Local planning, preparation, packaging and lifecycle tests leave Git refs and public releases unchanged. The [release workflow](../.github/workflows/release.yml) defaults to rehearsal for manual runs and supports opt-in automation after successful main CI.
 
 Follow the [contributor setup](../CONTRIBUTING.md#run-the-full-checks) and run `pnpm run verify` before release preparation. CI and release rehearsal share the [quality checks](../.github/workflows/quality.yml). The [archive job](../.github/workflows/package.yml) compares offline ECU setup previews from `npx` and `pnpm dlx` using the downloaded tarball. CI reads the pinned pnpm version from the checkout. The packer uses npm locally even when registry publication is disabled. A public ECU package is unnecessary for this check.
+
+## Keep GitHub and npm in sync
+
+- Keep all four [release switches](#automatic-github-releases) enabled. Restrict the `release` environment to the `main` branch and require a maintainer to review each deployment.
+- In the **ECU release** run, compare the signed tag and main commit with the approved promotion before approving the npm job. While approval is pending, GitHub can be one version ahead. Finish publication before merging another change into main.
+- Confirm the `publish` job succeeded and `npm view @mrbusysky/ecu@latest version` matches the stable GitHub release. Use `next` for prereleases. If publication fails, [recover the same version](#publish-and-recover). Run **Distribution health** to compare stable archives on demand.
+- [npm updates its README](https://docs.npmjs.com/about-package-readme-files/) when a version ships. Documentation-only merges normally wait for the next release. To publish a documentation correction sooner, use the [version override](#choose-a-pr-title) on the merge into dev.
 
 ## Preview the next version
 
