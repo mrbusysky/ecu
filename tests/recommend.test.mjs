@@ -223,6 +223,10 @@ test('applying a plan fills an empty changelog and syncs only release files', (t
   assert.doesNotMatch(read(plan.note), /private body/);
   assert.ok(read('CHANGELOG.md').includes('## [' + plan.next + ']'));
   assert.ok(read('README.md').includes('Version ' + plan.next));
+  const examples = read('README.md').split('### Install from a GitHub release')[1];
+  assert.ok(examples.includes('/releases/tag/v' + plan.next));
+  assert.ok(examples.includes('ecu-' + plan.next + '.tgz'));
+  assert.ok(!examples.includes('ecu-' + current + '.tgz'));
 });
 
 test('a reviewed changelog wins and CI exports only validated fields', (t) => {

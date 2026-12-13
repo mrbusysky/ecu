@@ -20,7 +20,7 @@
     "release:test": "node release/lifecycle.mjs",
     "tools:setup": "node quality/setup.mjs",
     "lint:js": "eslint --max-warnings 0 \"cli/**/*.mjs\" \"hooks/**/*.mjs\" \"release/**/*.mjs\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\" \"quality/**/*.{mjs,ts}\" \"*.config.mjs\"",
-    "lint:markdown": "markdownlint \"*.md\" \"docs/**/*.md\" \".github/**/*.md\" \"skills/**/*.md\" \"agents/**/*.md\" --ignore ECU-handoff.md --ignore ECU-scope.md",
+    "lint:markdown": "node quality/markdown.mjs",
     "lint:shell": "node quality/native.mjs shell",
     "lint:powershell": "node quality/native.mjs powershell",
     "lint:workflows": "node quality/native.mjs workflows",

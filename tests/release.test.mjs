@@ -36,6 +36,11 @@ test('version consistency and preparation preserve the private working package',
   const lockPath = path.join(dir, 'pnpm-lock.yaml');
   const lock = fs.readFileSync(lockPath, 'utf8');
   const current = check(dir);
+  const guide = path.join(dir, 'README.md');
+  const examples = fs.readFileSync(guide, 'utf8');
+  fs.writeFileSync(guide, examples.replace('ecu-' + current + '.tgz', 'ecu-0.0.1.tgz'));
+  assert.throws(() => check(dir), /archive version drift/);
+  fs.writeFileSync(guide, examples);
   const hooks = path.join(dir, '.antigravity-plugin/hooks.json');
   const original = fs.readFileSync(hooks, 'utf8');
   fs.writeFileSync(hooks, '{}');
@@ -62,6 +67,7 @@ test('version consistency and preparation preserve the private working package',
   fs.unlinkSync(path.join(dir, 'docs'));
   prepare(dir, v, false);
   assert.equal(check(dir), v);
+  assert.ok(fs.readFileSync(guide, 'utf8').includes('ecu-' + v + '.tgz'));
   assert.equal(JSON.parse(fs.readFileSync(path.join(dir, '.antigravity-plugin/plugin.json'))).version, v);
   assert.equal(fs.readFileSync(hooks, 'utf8'), original);
   assert.ok(JSON.parse(fs.readFileSync(path.join(dir, 'package.json'))).private);

@@ -128,6 +128,38 @@ The preview writes no client files. In the wizard, select only the clients you w
 
 For updates, use the [installation guide](docs/installation.md#update-a-managed-installation). Automatic update checks default to off. For recovery, see [troubleshooting](docs/troubleshooting.md).
 
+### Install from a GitHub release
+
+<details>
+<summary>Verify and preview the downloaded archive</summary>
+
+Download `ecu-0.2.2.tgz` and `SHA256SUMS` from [v0.2.2](https://github.com/mrbusysky/ecu/releases/tag/v0.2.2). Open the download folder and [verify the checksum](docs/installation.md#install-from-a-github-release) before running either installer.
+
+On Windows, compare the hash with the matching entry in `SHA256SUMS`.
+
+```powershell
+Get-FileHash .\ecu-0.2.2.tgz -Algorithm SHA256
+Get-Content .\SHA256SUMS
+```
+
+Choose one preview. Replace `all` with your client IDs. **Setup replaces your current selection.** To add clients, use `install` instead.
+
+```sh
+npx --yes --offline --ignore-scripts --package=./ecu-0.2.2.tgz -- ecu setup --target all --offline --dry-run
+```
+
+```sh
+pnpm dlx ./ecu-0.2.2.tgz setup --target all --offline --dry-run
+```
+
+Review the changes, repeat without `--dry-run`, then follow the printed client registration steps. Check that `problems` is empty.
+
+```sh
+npx --yes --offline --ignore-scripts --package=./ecu-0.2.2.tgz -- ecu status --offline
+```
+
+</details>
+
 ### Manual checkout
 
 Use a permanent checkout. The following examples assume Windows and `C:\ecu`. On macOS and Linux, substitute the absolute path to your checkout. The manual marketplace is `ecu-local`.
