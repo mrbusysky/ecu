@@ -358,6 +358,10 @@ test('release workflows default to full validation and verified syncs skip every
   for (const action of ['Test', 'Reuse'])
     assert.ok(tests.includes('name: ' + action + ' ${{ github.ref }} at ${{ github.sha }}'));
   assert.ok(tests.includes('test "$(git rev-parse HEAD)" = "$GITHUB_SHA"'));
+  // Git Bash changes the Windows Git executable path used by the branch gate tests.
+  const suite = tests.split('      - name: Test ${{ github.ref }}')[1].split('      - name:')[0];
+  assert.match(suite, /run: node --test/);
+  assert.doesNotMatch(suite, /shell:/);
 });
 
 test('development tools are excluded from the public installer', () => {

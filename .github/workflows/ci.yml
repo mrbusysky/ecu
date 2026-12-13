@@ -81,14 +81,14 @@ jobs:
           node-version: ${{ matrix.node }}
       - name: Validate version metadata and generated files
         if: needs.sync.outputs.reuse != 'true'
-        run: node release/metadata.mjs
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node release/metadata.mjs
       # The run's head_sha identifies the PR branch, not the merge that checkout tested.
       - name: Test ${{ github.ref }} at ${{ github.sha }}
         if: needs.sync.outputs.reuse != 'true'
-        run: |
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          node --test
-        shell: bash
+        run: node --test
       - name: Check client discovery files and the local Codex build
         if: needs.sync.outputs.reuse != 'true' && matrix.os == 'ubuntu-latest' && matrix.node == 24
         run: |
