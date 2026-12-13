@@ -9,6 +9,10 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+### Changed
+
+- Skip release planning when syncing `main` back to `dev`. After GitHub publication, ECU can merge the sync automatically if only verified release metadata changed and all checks pass.
+
 ## [0.3.0] - 2026-12-13
 
 ### Added

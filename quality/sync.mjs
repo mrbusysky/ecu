@@ -30,7 +30,7 @@ export async function reuseMain(pr, merge, api = github, { identicalBranches = f
   )
     return false;
 
-  // Auto-merge is stricter than test reuse. Even version-only changes need a reviewer.
+  // Maintenance auto-merges also require equal tips. Releases use the verified promotion base.
   if (identicalBranches) {
     const dev = await api('git/commits/' + base.sha);
     if (!matchesTree(dev, base.sha, tested.tree.sha)) return false;

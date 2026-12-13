@@ -37,6 +37,10 @@ export function releasePaths(v) {
   ]);
 }
 
+export function generatedMetadata(root) {
+  return [...codexMetadata(root), ...antigravityMetadata(root)];
+}
+
 export function check(root) {
   const v = sourceVersion(root);
   const marketplace = readJson(path.join(root, '.claude-plugin/marketplace.json'));
@@ -55,7 +59,7 @@ export function check(root) {
   if (!readme.includes(badge(v))) throw new Error('README version badge drift');
   if (archiveExamples(readme, v) !== readme) throw new Error('README archive version drift');
   if (!read(root, 'CHANGELOG.md').includes('## [' + v + '] - ')) throw new Error('Missing changelog version');
-  for (const file of [...codexMetadata(root), ...antigravityMetadata(root)]) {
+  for (const file of generatedMetadata(root)) {
     if (!fs.readFileSync(safe(root, file.path)).equals(Buffer.from(file.content)))
       throw new Error('Generated file drift ' + file.path);
   }
@@ -64,13 +68,12 @@ export function check(root) {
   return v;
 }
 
-function changes(text, old, v, fallback) {
+function changes(text, old, v, fallback, date) {
   const [prefix, sections] = text.split('## [Unreleased]\n');
   if (!sections) throw new Error('Missing Unreleased heading');
   const index = sections.search(/^## \[/m);
   const body = sections.slice(0, index).trim() || fallback;
   if (index < 0 || !/^- /m.test(body)) throw new Error('Add release notes under Unreleased first');
-  const date = new Date().toISOString().slice(0, 10);
   const base = 'https://github.com/' + REPO;
   const links =
     '[Unreleased]: ' + base + '/compare/v' + v + '...HEAD\n[' + v + ']: ' + base + '/releases/tag/v' + v;
@@ -85,10 +88,23 @@ function changes(text, old, v, fallback) {
   };
 }
 
+// Use the same renderer when preparing a release and replaying it from the approved dev revision.
+export function releaseEdits(readSource, old, v, fallback, date = new Date().toISOString().slice(0, 10)) {
+  const { changelog, notes } = changes(readSource('CHANGELOG.md'), old, v, fallback, date);
+  const edits = new Map();
+  for (const name of ['package.json', '.claude-plugin/plugin.json']) {
+    edits.set(name, json({ ...JSON.parse(readSource(name)), version: v }));
+  }
+  edits.set('README.md', archiveExamples(readSource('README.md').replace(badge(old), badge(v)), v));
+  edits.set('CHANGELOG.md', changelog);
+  edits.set('docs/releases/' + v + '.md', notes);
+  return edits;
+}
+
 export function prepare(root, v, dryRun, fallback = '') {
   const old = check(root);
   if (!newer(version(v), old)) throw new Error('Choose a newer release version');
-  const { changelog, notes } = changes(read(root, 'CHANGELOG.md'), old, v, fallback);
+  const edits = releaseEdits((name) => read(root, name), old, v, fallback);
   const note = 'docs/releases/' + v + '.md';
   if (fs.existsSync(path.join(root, note))) throw new Error('Release notes already exist');
   if (dryRun) return { from: old, to: v, note, dryRun };
@@ -101,13 +117,8 @@ export function prepare(root, v, dryRun, fallback = '') {
     atomic(file, text);
   }
   try {
-    for (const name of ['package.json', '.claude-plugin/plugin.json']) {
-      write(name, json({ ...readJson(path.join(root, name)), version: v }));
-    }
-    write('README.md', archiveExamples(read(root, 'README.md').replace(badge(old), badge(v)), v));
-    write('CHANGELOG.md', changelog);
-    write(note, notes);
-    for (const file of [...codexMetadata(root), ...antigravityMetadata(root)]) write(file.path, file.content);
+    for (const [name, content] of edits) write(name, content);
+    for (const file of generatedMetadata(root)) write(file.path, file.content);
     return { from: old, to: check(root), note, dryRun };
   } catch (error) {
     for (const [file, bytes] of [...saved].reverse()) {

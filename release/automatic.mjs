@@ -1,10 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { digest } from '../cli/files.mjs';
+import { digest, safe } from '../cli/files.mjs';
 import { REPO } from '../cli/version.mjs';
 import { github, verify, reviewNotes, requireCI } from './gates.mjs';
-import { archiveName, check, releasePaths } from './metadata.mjs';
+import { archiveName, check, generatedMetadata, releaseEdits, releasePaths } from './metadata.mjs';
+import { draftNotes } from './plan.mjs';
 import { history, reader } from './history.mjs';
 import { promotionDetails } from './promotion.mjs';
 import { recommend } from './bump.mjs';
@@ -63,7 +64,7 @@ function requirePull(candidates, sha, parent, v, git) {
 }
 
 // A workflow_run receives the default branch tip. Never check out upstream PR code.
-export async function inspect({ env, run, v, root, git, api }) {
+async function inspectPromotion({ env, run, v, root, git, api }) {
   const sha = env.GITHUB_SHA;
   requireRun(env, run, sha);
   if (git('rev-parse', '--verify', 'HEAD').trim() !== sha || (await api('branches/main')).commit.sha !== sha)
@@ -88,7 +89,36 @@ export async function inspect({ env, run, v, root, git, api }) {
   const plan = recommend(previous, commits);
   if (!plan.ready || plan.next !== v) throw new Error('Version differs from the reviewed recommendation');
   reviewNotes(root, v);
-  return 'v' + v;
+  return { tag: 'v' + v, dev, plan };
+}
+
+export async function inspect(input) {
+  return (await inspectPromotion(input))?.tag ?? null;
+}
+
+// Only the read-only candidate job can attest the release delta. Replay the signed
+// commit's UTC date so a later review or rerun produces the same changelog.
+export function matchesReleaseEdits({ root, git, v }, { dev, plan }) {
+  if (!/^[a-f0-9]{40}$/.test(dev) || plan.next !== v) return false;
+  const time = Number(git('show', '-s', '--format=%ct', 'HEAD^2').trim());
+  const date = new Date(time * 1000).toISOString().slice(0, 10);
+  const edits = releaseEdits((name) => git('show', dev + ':' + name), plan.current, v, draftNotes(plan), date);
+  for (const { path, content } of generatedMetadata(root)) edits.set(path, content);
+  const paths = releasePaths(v);
+  const delta = git('diff', '--raw', '--no-renames', dev, 'HEAD', '--').trim().split('\n');
+  if (delta.length !== paths.size) return false;
+  return delta.every((line) => {
+    const [info, name] = line.split('\t');
+    if (!paths.delete(name) || !edits.has(name)) return false;
+    const [from, to, , , status] = info.split(' ');
+    const added = name === 'docs/releases/' + v + '.md';
+    return (
+      from === (added ? ':000000' : ':100644') &&
+      to === '100644' &&
+      status === (added ? 'A' : 'M') &&
+      fs.readFileSync(safe(root, name)).equals(Buffer.from(edits.get(name)))
+    );
+  });
 }
 
 export async function guard(input) {
@@ -133,10 +163,24 @@ export async function runAutomation(mode, input) {
     const state = await guard(input);
     fs.appendFileSync(env.GITHUB_OUTPUT, 'state=' + state + '\n');
   } else if (mode === 'detect') {
-    const tag = await inspect(input);
+    const promotion = await inspectPromotion(input);
+    const tag = promotion?.tag;
     if (tag) {
       const hash = await testedArchive(input.run, input.api);
       fs.appendFileSync(env.GITHUB_OUTPUT, 'sha=' + hash + '\n');
+      // A mismatch keeps the return PR manual without interrupting an approved release.
+      let eligible;
+      try {
+        eligible = matchesReleaseEdits(input, promotion);
+      } catch {
+        eligible = false;
+      }
+      if (eligible) fs.appendFileSync(env.GITHUB_OUTPUT, 'sync_base=' + promotion.dev + '\n');
+      else
+        fs.appendFileSync(
+          env.GITHUB_STEP_SUMMARY,
+          'Release metadata could not be reproduced. Review the return sync manually.\n',
+        );
     }
     fs.appendFileSync(env.GITHUB_OUTPUT, 'tag=' + (tag ?? '') + '\n');
     fs.appendFileSync(
