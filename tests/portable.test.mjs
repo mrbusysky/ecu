@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { execute } from '../cli/ecu.mjs';
-import { portable } from '../cli/targets.mjs';
+import { portable, targets, clients as registry } from '../cli/targets.mjs';
+import { detectClient } from '../cli/clients.mjs';
 import { sourceAgents, sourceSkills } from '../scripts/lib/targets/common.mjs';
 import { parseFrontmatter } from '../scripts/lib/targets/text.mjs';
 import { makeTempDir, makeUnrealProject, removeDir } from './helpers.mjs';
@@ -28,6 +29,30 @@ function lab(t) {
 }
 
 const root = path.resolve(import.meta.dirname, '..');
+test('doctor and checkout docs cover every capability without claiming client activation', async (t) => {
+  const { run } = lab(t);
+  const report = await run('doctor');
+  const index = fs.readFileSync(path.join(root, 'docs/client-folders.md'), 'utf8');
+  for (const id of targets) {
+    assert.ok(Object.hasOwn(report.environment.programs, id === 'antigravity' ? 'agy' : id), id);
+    const entry = registry[id];
+    assert.ok(entry.executables.length > 0);
+    assert.ok(index.includes('| `' + id + '` |'), id);
+    assert.equal(entry.mcp, 'manual');
+    assert.deepEqual(entry.scopes, portable.includes(id) ? ['user', 'project'] : ['user']);
+    assert.ok(entry.agents);
+  }
+});
+
+test('client detection handles aliases and Windows launchers without running them', (t) => {
+  const { home } = lab(t);
+  const exe = path.join(home, process.platform === 'win32' ? 'vibe.cmd' : 'vibe');
+  fs.writeFileSync(exe, 'fixture', { mode: 0o755 });
+  assert.equal(detectClient('mistral-vibe', home, { PATH: home }), exe);
+  assert.equal(detectClient('kimi', home, { PATH: home }), null);
+  assert.equal(detectClient('mistral-vibe', home, { PATH: '.' }), null);
+});
+
 const skills = sourceSkills(root)
   .filter((name) => name !== 'install-rules')
   .map((name) => 'ecu-' + name);

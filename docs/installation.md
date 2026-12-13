@@ -170,7 +170,7 @@ Prefix each command with `npx @mrbusysky/ecu@latest`, `node cli/ecu.mjs` from a 
 | `install --target antigravity` | Add a target while retaining current selections. Uses the bundled version unless pinned. |
 | `list-installed` | Show the selected integrations and stored versions. |
 | `status` | Compare files with the managed snapshot and show pending recovery. |
-| `doctor --offline` | Inspect Node, npm, client executables, cached installations, UE 5.9, plugin descriptors and toolchain hints. File presence alone cannot establish editor activation. |
+| `doctor --offline` | Inspect Node, npm, [client launchers](https://github.com/mrbusysky/ecu/blob/main/docs/client-folders.md), plugin caches, UE 5.9 and toolchain hints. A missing launcher can mean a GUI-only install. A path does not confirm activation. |
 | `versions` or `check --refresh` | Query npm for published versions or compare with a registry channel. GitHub releases are separate. |
 | `update --dry-run` | Preview an update from npm. For GitHub releases use `update --offline --dry-run` with the newer archive. |
 | `update --register` | Update managed files and refresh client registrations. |

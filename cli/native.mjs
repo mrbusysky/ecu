@@ -1,34 +1,14 @@
-import { portable, skillDir } from './targets.mjs';
+import { clients, isBundle, nativeTargets, skillDir } from './targets.mjs';
 import { skillDirFor } from '../scripts/lib/targets/text.mjs';
 import { guidance } from './native/runtime.mjs';
 
-// Exact output names are also the allowlist for repair and rollback.
-const projects = {
-  cursor: '.cursor/hooks.json',
-  grok: '.grok/hooks/ecu.json',
-  copilot: '.github/hooks/ecu.json',
-  qwen: '.qwen/settings.json',
-  'mistral-vibe': '.vibe/hooks.toml',
-  kiro: '.kiro/hooks/ecu.json',
-  opencode: '.opencode/plugins/ecu.js',
-  pi: '.pi/extensions/ecu.js',
-  hermes: ['.hermes/plugins/ecu/plugin.yaml', '.hermes/plugins/ecu/__init__.py'],
-  openclaw: ['hooks/ecu/HOOK.md', 'hooks/ecu/handler.js'],
-};
-const bundles = {
-  kimi: 'kimi.plugin.json',
-  gemini: 'gemini-extension.json',
-  codebuddy: '.codebuddy-plugin/plugin.json',
-  qoder: '.qoder-plugin/plugin.json',
-};
-export const isBundle = (id) => Object.hasOwn(bundles, id);
-export const nativeTargets = portable.filter((id) => isBundle(id) || Object.hasOwn(projects, id));
+export { isBundle, nativeTargets };
 export const bundleDir = (id) => '.ecu-plugins/' + id;
 
 export function nativePaths(id) {
   if (!nativeTargets.includes(id)) throw new Error('Unsupported native target ' + id);
-  if (!isBundle(id)) return [projects[id]].flat();
-  const paths = [bundles[id]];
+  if (!isBundle(id)) return [...clients[id].files];
+  const paths = [clients[id].bundle];
   if (id !== 'kimi') paths.push('hooks/hooks.json');
   return paths.map((p) => bundleDir(id) + '/' + p);
 }

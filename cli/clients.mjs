@@ -4,13 +4,28 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { findOnPath } from '../scripts/lib/which.mjs';
 import { resolveEngineDir } from '../scripts/lib/engine.mjs';
-import { isPortable } from './targets.mjs';
+import { clients, isPortable, targets } from './targets.mjs';
 
-function findClient(name, home = os.homedir()) {
-  const bin = findOnPath(name);
+function findClient(name, home = os.homedir(), env = process.env) {
+  const bin = findOnPath(name, { env });
   if (bin || name !== 'claude') return bin;
   const local = path.join(home, '.local/bin', process.platform === 'win32' ? 'claude.exe' : 'claude');
   return fs.statSync(local, { throwIfNoEntry: false })?.isFile() ? local : null;
+}
+
+// Detection may report a Windows launcher. Registration only uses findClient's real executables.
+export function detectClient(id, home, env = process.env) {
+  for (const name of clients[id].executables) {
+    const exe = findClient(name, home, env);
+    if (exe) return exe;
+    if (process.platform !== 'win32') continue;
+    for (const dir of (env.PATH ?? env.Path ?? '').split(path.delimiter)) {
+      if (!path.isAbsolute(dir)) continue;
+      const shim = path.join(dir, name + '.cmd');
+      if (fs.statSync(shim, { throwIfNoEntry: false })?.isFile()) return shim;
+    }
+  }
+  return null;
 }
 
 export function discoverEngines(engineDir, launcher, override) {
@@ -46,11 +61,9 @@ function engineReport(paths) {
 
 export function environment(paths) {
   const programs = Object.fromEntries(
-    ['claude', 'codex', 'agy', 'clang-format', 'clang++', 'g++', 'cl', 'npm'].map((name) => [
-      name,
-      findClient(name, paths.home),
-    ]),
+    ['clang-format', 'clang++', 'g++', 'cl', 'npm'].map((name) => [name, findClient(name, paths.home)]),
   );
+  for (const id of targets) programs[id === 'antigravity' ? 'agy' : id] = detectClient(id, paths.home);
   const { engines, root, engine } = engineReport(paths);
   const vs =
     process.env['ProgramFiles'] && path.join(process.env['ProgramFiles'], 'Microsoft Visual Studio', '2022');
