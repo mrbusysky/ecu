@@ -259,3 +259,40 @@ test('automation requires a successful process and a complete non-empty result',
   assert.match(timed.problem, /timed out/i);
   assert.match(automationResult({ status: null, error: { code: 'ENOENT' } }, null).problem, /ENOENT/);
 });
+
+test('an explicit manifest rejects incomplete, duplicate, unnamed and unrelated successes', async () => {
+  const { automationResult } = await import('../scripts/lib/editor.mjs');
+  const check = (names) => automationResult({status: 0}, {
+    tests: names.map(fullTestPath => ({ state: 'Success', fullTestPath, testDisplayName: 'Demo.A' })),
+    succeeded: names.length,
+  }, ['Demo.A', 'Demo.B']);
+  assert.equal(check(['Demo.B','Demo.A']).problem, undefined);
+  assert.deepEqual(check(['Demo.A']).coverage.missing, ['Demo.B']);
+  assert.deepEqual(check(['Demo.A','Demo.A']).coverage.duplicates, ['Demo.A']);
+  assert.deepEqual(check(['Demo.A','Other']).coverage.unexpected, ['Other']);
+  for (const names of [['Demo.A'], ['Demo.A','Demo.A'], ['Other'], [undefined,'Demo.B'], ['Demo.A','Demo.B','Demo.C']])
+    assert.ok(check(names).problem);
+});
+
+test('run-tests validates --expected before launch and checks full test paths against it', (t) => {
+  const engine = fakeEngine(t);
+  makeUnrealProject(engine);
+  const manifest = path.join(engine, 'expected tests.json');
+  const env = fakeProgram(engine, 'editorCmd', FAKE_TEST_RUN.replace("state: 'Fail'", "state: 'Success'").replace("type: 'Error'", "type: 'Info'"));
+  const run = (dir, extra = []) => runScript('scripts/run-tests.mjs', [
+    '--project', engine, '--filter', 'MyTool', '--report', path.join(engine, dir), '--expected', manifest, ...extra,
+  ], env);
+  for (const data of ['bad', 'null', '{}', '[]', '[42]', '["  "]', '["A","A"]']) {
+    fs.writeFileSync(manifest, data);
+    assert.match(run('invalid').stderr, /expected/i);
+    assert.equal(fs.existsSync(path.join(engine, 'invalid')), false);
+  }
+  fs.writeFileSync(manifest, JSON.stringify(['MyTool.A', 'MyTool.B', 'MyTool.C']));
+  const partial = run('partial');
+  assert.equal(partial.status, 1);
+  assert.deepEqual(JSON.parse(partial.stdout).coverage.missing, ['MyTool.C']);
+  fs.writeFileSync(manifest, JSON.stringify(['MyTool.B', 'MyTool.A']));
+  const result = run('full');
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).passed, 2);
+});
