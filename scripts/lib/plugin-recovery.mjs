@@ -41,7 +41,8 @@ function checkWindowsPaths(ctx) {
 }
 
 export function rejectTracked(tree) {
-  for (const cwd of ancestors(tree)) {
+  const start = fs.lstatSync(tree).isDirectory() ? tree : path.dirname(tree);
+  for (const cwd of ancestors(start)) {
     const present = key => fs.lstatSync(path.join(cwd, key), { throwIfNoEntry: false });
     if (['.svn', '.hg', '.p4config'].some(present)) throw new Error('Cannot verify tracked files at ' + cwd);
     if (!present('.git')) continue;

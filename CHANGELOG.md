@@ -19,6 +19,10 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 - Only ECU’s `dev` branch can merge into `main`. The release bot submits version files and notes to `dev` first. Automatic return syncs require identical files on both branches.
 
+### Fixed
+
+- Check the containing directory of individual build files on Linux and macOS so a clean preview can verify source control without treating a binary as a folder.
+
 ## [0.4.0] - 2026-12-14
 
 ### Added
