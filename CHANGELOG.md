@@ -9,6 +9,11 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+### Fixed
+
+- List all 21 installer targets on npm and explain portable skills, optional project integrations and client-specific update checks.
+- Correct the README command and helper counts, repair package links and document client refresh checks, plugin recovery, build handoffs and expected automation tests.
+
 ## [0.4.1] - 2026-12-14
 
 ### Added

@@ -25,15 +25,15 @@ The version in [package.json](../package.json) is the source for the planner and
 
 Use the Conventional Commit title on the PR **into dev**. The title check previews that title alone. After merge, the planner follows the first parent of dev and takes the largest impact since the baseline. With GitHub’s default merge message, it reads the PR title below the merge header. With a squash merge, it reads the final subject. Keep the title in that message. Direct or rebased commits count individually. The generated PR into main carries the reviewed version. Leave its title unchanged.
 
-| Merged title or footer | From `0.2.1` | From `1.2.3` |
+| Merged title or footer | Before 1.0 | From 1.0 onward |
 | --- | --- | --- |
-| `fix:` or `perf:` | `0.2.2` | `1.2.4` |
-| `feat:` | `0.3.0` | `1.3.0` |
-| `feat!:`, `fix(cli)!:`, `BREAKING CHANGE:` or `BREAKING-CHANGE:` | `0.3.0` | `2.0.0` |
+| `fix:` or `perf:` | Patch | Patch |
+| `feat:` | Minor | Minor |
+| `feat!:`, `fix(cli)!:`, `BREAKING CHANGE:` or `BREAKING-CHANGE:` | Minor | Major |
 | `docs`, `test`, `ci`, `chore`, `refactor`, `build` or `style` without breaking changes | No bump | No bump |
 | Unrecognized message | Manual review | Manual review |
 
-From `0.2.1`, a fix and a feature in one batch produce a single `0.3.0` proposal. Before 1.0, breaking changes also advance the minor version. A qualifying change on a 0.x prerelease advances the numeric version and drops the suffix by default. After 1.0, a prerelease stays on its channel by default.
+A fix and a feature in the same batch produce one minor release proposal. A qualifying change on a 0.x prerelease advances the numeric version and drops the suffix by default. After 1.0, a prerelease stays on its channel by default.
 
 To deliberately select a version such as `1.0.0`, put a single `Release-As: 1.0.0` footer after a blank line at the end of the final merge or squash message. A PR description alone may be discarded by GitHub. Check the resulting proposal before approval. The override must be a newer regular version. Malformed or multiple requests stop planning, and unclassified commits still require review.
 
@@ -71,7 +71,7 @@ The [CI verifier](../quality/sync.mjs) reads GitHub's run and job records. Each 
 
 - **Dev to main.** A promotion PR can reuse full checks from the PR merged at the tip of `dev` when it includes current `main` and the proposed merge has the same files. The verifier runs from protected `main`. Required platform checks still appear, and submission checks and human review still apply.
 - **After the main merge.** CI verifies the merged PR again. If the PR reused checks, CI traces them back to the original full run. An exact match skips repeated quality checks and unit tests. Main always builds its own archive, verifies the checksum and tests installation on all three platforms. Only that main run supplies the archive for automatic publication.
-- **Rollout.** Older runs without the tested merge revision require full CI. The first promotion of this verifier also runs full CI because the base branch still has the previous verifier.
+- **Missing evidence.** CI runs the full checks when it cannot verify the tested merge revision.
 
 ### Keep dev current
 
@@ -94,7 +94,7 @@ Existing PRs, unexpected changes, conflicts, missing evidence and unsuccessful c
 
 ## Automatic GitHub releases
 
-The GitHub release title and signed tag message match the tag, for example `v0.2.1`. The publisher omits the standalone document title from the release body. Older releases keep their original titles and notes.
+The GitHub release title and signed tag message match the tag (`vX.Y.Z` for a stable release). The publisher omits the standalone document title from the release body.
 
 The promotion PR merge is the approval point for automatic GitHub distribution. All write switches default to off. Review the [release workflow](../.github/workflows/release.yml) and [eligibility checks](../release/automatic.mjs) before enabling them. Use repository Actions variables for the switches so workflow conditions can read them before a job starts.
 
@@ -129,22 +129,22 @@ The promotion PR merge is the approval point for automatic GitHub distribution. 
 
 ## Prepare a version
 
-Use this manual path only for an explicitly chosen version. Normal promotion writes these files automatically. The commands below illustrate a patch from `0.2.1`. Substitute your reviewed target version.
+Use this manual path only for an explicitly chosen version. Normal promotion writes these files automatically. Replace `VERSION` in both commands with the same reviewed target version.
 
-1. Start with a clean feature branch based on current dev. Update [Unreleased](../CHANGELOG.md) as work lands. Keep a single numeric version with optional prerelease identifiers, such as `0.2.2` or `0.2.0-rc.1`. Build metadata is unsupported.
+1. Start with a clean feature branch based on current dev. Update [Unreleased](../CHANGELOG.md) as work lands. Use a numeric version (`X.Y.Z`) with an optional prerelease suffix. Build metadata is unsupported.
 2. Run the commands below. Preview preparation reports the next version. The explicit write synchronizes the package, Claude Code, Codex and Antigravity manifests, the local Codex marketplace, README badge, changelog and draft notes. The [lockfile check](../quality/lockfile.ts) validates the pnpm pin and development dependencies. Version-only preparation leaves `pnpm-lock.yaml`, hooks and the icon unchanged.
 3. Review `docs/releases/<version>.md` and edit it for readers. Include compatibility changes, migrations, known limits and rollback guidance. Remove stale statements from earlier previews.
 4. Submit the reviewed diff to dev, then promote dev to main. Wait for CI on the exact merged main commit. For this manual path, the owner creates a signed annotated tag for that commit, pushes only that tag and verifies its signature on GitHub. A tag alone does not publish anything.
 
 ```sh
 pnpm run release:check
-pnpm run release:prepare 0.2.2
-pnpm run release:prepare 0.2.2 --write
+pnpm run release:prepare VERSION
+pnpm run release:prepare VERSION --write
 pnpm run build:targets
 pnpm run verify
 ```
 
-The packer writes `dist/ecu-<version>.tgz` and `dist/SHA256SUMS`. GitHub uses the same archive name, for example `ecu-0.2.2.tgz`. The package inside retains its npm identity `@mrbusysky/ecu`. The lifecycle test uses isolated client homes. Use the workflow's rehearsal mode for a three-platform check. A single Ubuntu build produces the artifact used by Windows, macOS and Linux. Compare its SHA-256 digest with the one in the workflow summary before approval.
+The packer writes `dist/ecu-<version>.tgz` and `dist/SHA256SUMS`. GitHub uses the same archive name. The package inside retains its npm identity `@mrbusysky/ecu`. The lifecycle test uses isolated client homes. Use the workflow's rehearsal mode for a three-platform check. A single Ubuntu build produces the artifact used by Windows, macOS and Linux. Compare its SHA-256 digest with the one in the workflow summary before approval.
 
 ## One-time publishing setup
 
