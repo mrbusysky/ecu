@@ -9,6 +9,8 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-14
+
 ### Added
 
 - Package a precompiled UE 5.9 plugin with `/ecu:build --plugin OrbitCheck --package --binary-only`. The standard package still includes source. Binary-only packages retain public headers, module rules, generated headers and link inputs. Keep the complete output and test it in a fresh project on the same engine build and platform.
@@ -267,7 +269,8 @@ The first versioned release. Earlier builds (0.1.0 to 0.1.2) were internal; thei
 - The Antigravity plugin follows Antigravity's documentation, but hasn't been checked with `agy plugin validate` yet.
 - UE 5.9's Unreal MCP and Toolset Registry are experimental, so their names may change.
 
-[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/mrbusysky/ecu/releases/tag/v0.4.3
 [0.4.2]: https://github.com/mrbusysky/ecu/releases/tag/v0.4.2
 [0.4.1]: https://github.com/mrbusysky/ecu/releases/tag/v0.4.1
 [0.4.0]: https://github.com/mrbusysky/ecu/releases/tag/v0.4.0
