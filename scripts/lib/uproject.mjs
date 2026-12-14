@@ -32,6 +32,22 @@ export function findUProject(startDir) {
   return null;
 }
 
+/** Only discovery from cwd may search a parent project. Explicit paths must identify exactly one. */
+export function uniqueProject(input) {
+  if (input !== undefined && (typeof input !== 'string' || !input.trim())) throw new Error('Expected --project <path>.');
+  const selected = input === undefined ? findUProject(process.cwd()) : path.resolve(input);
+  if (!selected) throw new Error('No .uproject found in this directory or its parents.');
+  let file = selected;
+  if (input === undefined || !/\.uproject$/i.test(selected)) {
+    const dir = input === undefined ? path.dirname(selected) : selected;
+    const projects = fs.readdirSync(dir).filter(name => /\.uproject$/i.test(name));
+    if (projects.length !== 1) throw new Error('Missing or multiple .uproject files. Specify one .uproject.');
+    file = path.join(dir, projects[0]);
+  }
+  if (!fs.lstatSync(file).isFile()) throw new Error('Expected a regular .uproject file.');
+  return file;
+}
+
 /** Parses a JSON file; the error names the file. */
 export function readJsonFile(file) {
   const text = fs.readFileSync(file, 'utf8');

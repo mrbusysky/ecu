@@ -259,3 +259,71 @@ test('automation requires a successful process and a complete non-empty result',
   assert.match(timed.problem, /timed out/i);
   assert.match(automationResult({ status: null, error: { code: 'ENOENT' } }, null).problem, /ENOENT/);
 });
+
+test('an explicit manifest rejects incomplete, duplicate, unnamed and unrelated successes', async () => {
+  const { automationResult } = await import('../scripts/lib/editor.mjs');
+  const check = (names) => automationResult({ status: 0 }, {
+    tests: names.map(fullTestPath => ({ state: 'Success', fullTestPath, testDisplayName: 'Demo.A' })),
+    succeeded: names.length,
+  }, ['Demo.A', 'Demo.B']);
+  assert.equal(check(['Demo.B', 'Demo.A']).problem, undefined);
+  assert.deepEqual(check(['Demo.A']).coverage.missing, ['Demo.B']);
+  assert.deepEqual(check(['Demo.A', 'Demo.A']).coverage.duplicates, ['Demo.A']);
+  assert.deepEqual(check(['Demo.A', 'Other']).coverage.unexpected, ['Other']);
+  for (const names of [['Demo.A'], ['Demo.A', 'Demo.A'], ['Other'], [undefined, 'Demo.B'], ['Demo.A', 'Demo.B', 'Demo.C']]) {
+    assert.ok(check(names).problem);
+  }
+  const suite = Array.from({ length: 19 }, (_, i) => 'Demo.Test' + i);
+  const tests = suite.slice(0, 4).map(fullTestPath => ({ state: 'Success', fullTestPath }));
+  const subset = automationResult({ status: 0 }, { succeeded: 4, tests }, suite);
+  assert.ok(subset.problem);
+  assert.equal(subset.coverage.missing.length, 15);
+  assert.ok(automationResult({ status: 7 }, { tests }, suite.slice(0, 4)).problem);
+  assert.ok(automationResult({ status: 0 }, { tests, succeeded: 3.5, succeededWithWarnings: 0.5 }, suite.slice(0, 4)).problem);
+});
+
+test('success with an error event or a nonzero error count is contradictory evidence', async () => {
+  const { automationResult } = await import('../scripts/lib/editor.mjs');
+  const row = { fullTestPath: 'Demo.One', state: 'Success' };
+  for (const evidence of [{ entries: [{ event: { type: 'Error', message: 'unexpected' } }] }, { errors: 1 }]) {
+    const report = { tests: [{ ...row, ...evidence }], succeeded: 1 };
+    assert.match(automationResult({ status: 0 }, report, ['Demo.One']).problem ?? '', /error/i);
+  }
+  const warnings = { tests: [{ ...row, warnings: 1, errors: 0 }], succeeded: 0, succeededWithWarnings: 1 };
+  assert.equal(automationResult({ status: 0 }, warnings, ['Demo.One']).problem, undefined);
+});
+
+test('test previews reject misspelled manifest options and ambiguous project folders', (t) => {
+  const engine = fakeEngine(t);
+  const project = makeUnrealProject(engine);
+  const env = { UE_ENGINE_DIR: engine };
+  const preview = (where, ...args) => runScript('scripts/run-tests.mjs',
+    ['--project', where, '--filter', 'Demo', '--dry-run', ...args], env);
+  assert.match(preview(project, '--expect', 'list.json').stderr, /--expect/);
+  makeUnrealProject(engine, { name: 'Second' });
+  assert.match(preview(engine).stderr, /multiple|ambiguous/i);
+  assert.equal(preview(project).status, 0);
+});
+
+test('run-tests validates --expected before launch and checks full test paths against it', (t) => {
+  const engine = fakeEngine(t);
+  makeUnrealProject(engine);
+  const manifest = path.join(engine, 'expected tests.json');
+  const env = fakeProgram(engine, 'editorCmd', FAKE_TEST_RUN.replace("state: 'Fail'", "state: 'Success'").replace("type: 'Error'", "type: 'Info'"));
+  const run = (dir) => runScript('scripts/run-tests.mjs', [
+    '--project', engine, '--filter', 'MyTool', '--report', path.join(engine, dir), '--expected', manifest,
+  ], env);
+  for (const data of ['bad', 'null', '{}', '[]', '[42]', '["  "]', '["A","A"]']) {
+    fs.writeFileSync(manifest, data);
+    assert.match(run('invalid').stderr, /expected/i);
+    assert.equal(fs.existsSync(path.join(engine, 'invalid')), false);
+  }
+  fs.writeFileSync(manifest, JSON.stringify(['MyTool.A', 'MyTool.B', 'MyTool.C']));
+  const partial = run('partial');
+  assert.equal(partial.status, 1);
+  assert.deepEqual(JSON.parse(partial.stdout).coverage.missing, ['MyTool.C']);
+  fs.writeFileSync(manifest, JSON.stringify(['MyTool.B', 'MyTool.A']));
+  const result = run('full');
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).passed, 2);
+});

@@ -70,7 +70,7 @@ Follow `/ecu:build` for eligibility, timeouts and handoff. Never issue another M
 
 Run applicable checks in order, one call at a time. Reuse evidence from this task only for unchanged code, loaded build, test coverage and editor state. Recheck after restart.
 
-1. **The plugin loaded.** Use a console or object tool to confirm the module is loaded. Otherwise search `Saved/Logs/<Project>.log` for the module name, `LogPluginManager` errors, and `Log<Module>` lines.
+1. **The plugin loaded.** Use a console or object tool to confirm the module is loaded. Otherwise search `Saved/Logs/<Project>.log` for the module name, `LogPluginManager` errors, and `Log<Module>` lines. After restart, match the new process, host project and loaded binary paths to the verified build. A prior connection or plugin discovery alone cannot prove this.
 2. **The UI exists.** For UI changes, use Slate inspection to find the menu entry, button, tab or details row by its label.
 3. **The tests pass.** Run automation tests filtered to `<PluginName>.` and report each result.
 4. **The log is clean.** Look for new `Error` and `Warning` lines from the plugin's log category since the editor started.

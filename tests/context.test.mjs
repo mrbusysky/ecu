@@ -41,7 +41,8 @@ test('audit counts the generated catalog and attributes shared reads once per re
   const { skills, agents, guides, current, perReader } = auditContext(files);
   assert.equal(Object.keys(skills).length, files.filter((f) => f.path.endsWith('/SKILL.md')).length);
   assert.equal(Object.keys(agents).length, 4);
-  assert.equal(Object.keys(guides).length, 15);
+  assert.equal(Object.keys(guides).length, 16);
+  assert.ok(skills.build.guides.includes('plugin-packaging.md'));
   assert.ok(skills['new-editor-plugin'].skills.includes('plan'));
   assert.ok(agents['agents/ue-planner.md'].scripts.includes('module-graph.mjs'));
   assert.ok(current.coreCharacters > current.repeatedCoreCharacters);
@@ -85,6 +86,16 @@ for (const [target, generate, prefix] of [
     const docs = new Map(generate(root).map((f) => [f.path, f.content]));
     const skill = (name) => docs.get(prefix + name + '/SKILL.md');
     assert.match(skill('plan'), /return the plan to the caller/i);
+    assert.match(skill('build'), /build-project\.mjs/);
+    assert.match(skill('build'), /--prepare/);
+    assert.match(skill('build'), /--status/);
+    assert.match(skill('build'), /plugin-packaging\.md/);
+    assert.match(skill('test'), /--expected/);
+    assert.match(skill('doctor'), /--mode query/);
+    const ref = docs.get(prefix + 'unreal-standards/references/build-and-test.md');
+    assert.match(ref, /Plugins\/MyTool\/Intermediate\/Build\/Win64\/x64/);
+    assert.match(ref, /--mode preview-clean/);
+    assert.match(ref, /package-plugin\.mjs/);
     assert.match(skill('review'), /uncommitted|working tree/i);
     assert.match(skill('review'), /missing or stale/i);
     assert.match(skill('review'), /caller owns the handoff/i);

@@ -3,10 +3,20 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateUnrealName, validateModuleType, validateLoadingPhase } from './names.mjs';
+export { writeNewFiles } from './scaffold-write.mjs';
 
 const TEMPLATE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../templates');
 const PLACEHOLDER = /\{\{(\w+)\}\}/g;
 const DEPENDENCY_INDENT = '\t\t\t';
+
+/** Fail closed on misspelled preview flags and missing option values. */
+export function validateScaffoldArgs(args, options, flags = []) {
+  for (const [key, value] of Object.entries(args)) {
+    if (flags.includes(key) ? value !== true : !options.includes(key) || typeof value !== 'string' || !value.trim()) {
+      throw new Error('Unknown or invalid option --' + key);
+    }
+  }
+}
 
 /** Editor modules may use editor APIs; every other host type gets the runtime set. */
 const EDITOR_TYPES = new Set(['Editor', 'EditorNoCommandlet', 'EditorAndProgram']);
@@ -36,11 +46,12 @@ function friendlyNameOf(name) {
 }
 
 function authorOf(pluginName, author) {
+  if (/[\p{Cc}\p{Zl}\p{Zp}]/u.test(author)) throw new Error('Author must fit on one line.');
   return author && author.trim() ? author.trim() : `${pluginName} authors`;
 }
 
 /** The source files of one module, relative to the plugin folder. */
-export function planModuleFiles({ pluginName, moduleName, moduleType, author }) {
+export function planModuleFiles({ pluginName, moduleName, moduleType, author, runtimeDependency }) {
   validateUnrealName(pluginName);
   validateUnrealName(moduleName);
   validateModuleType(moduleType);
@@ -50,7 +61,8 @@ export function planModuleFiles({ pluginName, moduleName, moduleType, author }) 
     PluginName: pluginName,
     ModuleName: moduleName,
     PublicDependencies: dependencyList(deps.public),
-    PrivateDependencies: dependencyList(deps.private),
+    PrivateDependencies: dependencyList(runtimeDependency
+      ? [...deps.private, validateUnrealName(runtimeDependency)] : deps.private),
   };
   const base = `Source/${moduleName}`;
   const plan = [
@@ -63,34 +75,46 @@ export function planModuleFiles({ pluginName, moduleName, moduleType, author }) 
   return plan.map(([relPath, template]) => ({ relPath, content: renderTemplate(readTemplate(template), vars) }));
 }
 
-function descriptorFor({ pluginName, moduleName, moduleType, author, friendlyName, category }) {
+function descriptorFor({ pluginName, moduleType, author, friendlyName, category, content }) {
   return {
     FileVersion: 3,
     Version: 1,
     VersionName: '0.1.0',
     FriendlyName: friendlyName || friendlyNameOf(pluginName),
     Description: '',
-    Category: category || 'Editor',
+    Category: category || (EDITOR_TYPES.has(moduleType) || moduleType === 'Mixed' ? 'Editor' : 'Runtime'),
     CreatedBy: authorOf(pluginName, author),
     CreatedByURL: '',
     DocsURL: '',
     MarketplaceURL: '',
     SupportURL: '',
-    CanContainContent: false,
+    CanContainContent: content === true,
     IsBetaVersion: true,
     IsExperimentalVersion: false,
     Installed: false,
-    Modules: [{ Name: moduleName, Type: moduleType, LoadingPhase: 'Default' }],
+    Modules: [],
   };
 }
 
-/** Every file of a new plugin with one module, relative to the plugin folder. */
+/** Mixed is a layout choice. Unreal receives two ordinary module descriptors. */
 export function planPluginFiles(options) {
-  const { pluginName } = options;
+  const { pluginName, author, moduleType = 'Editor', phase = 'Default', runtimeModule, runtimePhase } = options;
   validateUnrealName(pluginName);
-  const moduleFiles = planModuleFiles(options);
-  const descriptor = `${JSON.stringify(descriptorFor(options), null, '\t')}\n`;
-  return [{ relPath: `${pluginName}.uplugin`, content: descriptor }, ...moduleFiles];
+  const mixed = moduleType === 'Mixed';
+  if (!mixed && (runtimeModule || runtimePhase)) throw new Error('Runtime overrides require --type Mixed.');
+  const primaryType = mixed ? 'Editor' : moduleType;
+  const moduleName = options.moduleName || pluginName + (EDITOR_TYPES.has(primaryType) ? 'Editor' : 'Runtime');
+  const runtime = mixed ? runtimeModule || pluginName + 'Runtime' : undefined;
+  if (runtime?.toLowerCase() === moduleName.toLowerCase()) throw new Error('Duplicate module name.');
+  let descriptor = descriptorFor({ ...options, moduleType });
+  const files = [];
+  function append(name, type, loadingPhase, runtimeDependency) {
+    descriptor = addModuleToDescriptor(descriptor, { name, type, loadingPhase });
+    files.push(...planModuleFiles({ pluginName, author, moduleName: name, moduleType: type, runtimeDependency }));
+  }
+  if (mixed) append(runtime, 'Runtime', runtimePhase || 'Default');
+  append(moduleName, primaryType, phase, runtime);
+  return [{ relPath: `${pluginName}.uplugin`, content: `${JSON.stringify(descriptor, null, '\t')}\n` }, ...files];
 }
 
 /** A copy of the plugin descriptor with one more module. */
@@ -98,30 +122,26 @@ export function addModuleToDescriptor(descriptor, { name, type, loadingPhase }) 
   validateUnrealName(name);
   validateModuleType(type);
   validateLoadingPhase(loadingPhase);
-  const modules = Array.isArray(descriptor.Modules) ? descriptor.Modules : [];
-  if (modules.some((module) => module.Name === name)) {
+  const { Modules: modules = [] } = descriptor;
+  if (!Array.isArray(modules) || modules.some((entry) => typeof entry?.Name !== 'string' || !entry.Name)) {
+    throw new Error('Invalid Modules in plugin descriptor.');
+  }
+  if (descriptor.NoCode) throw new Error('Plugin descriptor explicitly prohibits code.');
+  const names = new Set(modules.map((entry) => entry.Name.toLowerCase()));
+  if (names.size !== modules.length) throw new Error('Duplicate names in plugin descriptor.');
+  if (names.has(name.toLowerCase())) {
     throw new Error(`Module "${name}" is already in this plugin.`);
   }
   return { ...descriptor, Modules: [...modules, { Name: name, Type: type, LoadingPhase: loadingPhase }] };
 }
 
-function targetPath(rootDir, relPath) {
-  const root = path.resolve(rootDir);
-  const target = path.resolve(root, relPath);
-  if (target !== root && !target.startsWith(root + path.sep)) {
-    throw new Error(`Refusing to write ${relPath}: it is outside ${root}.`);
-  }
-  return target;
-}
-
-/** Writes all files, or none if any path escapes the folder or already exists. */
-export function writeNewFiles(rootDir, files) {
-  const targets = files.map((file) => ({ ...file, target: targetPath(rootDir, file.relPath) }));
-  const existing = targets.find((file) => fs.existsSync(file.target));
-  if (existing) throw new Error(`${existing.target} already exists; nothing was written.`);
-  for (const file of targets) {
-    fs.mkdirSync(path.dirname(file.target), { recursive: true });
-    fs.writeFileSync(file.target, file.content, { flag: 'wx' });
-  }
-  return targets.map((file) => file.target);
+export function scaffoldPreview(pluginName, descriptor, files) {
+  const rules = files.filter((file) => file.relPath.endsWith('.Build.cs'));
+  return {
+    dryRun: true,
+    files: files.map((file) => file.relPath),
+    descriptor,
+    buildRules: Object.fromEntries(rules.map((file) => [file.relPath, file.content])),
+    tests: rules.map((file) => `${pluginName}.${file.relPath.split('/')[1]}.Module.IsLoaded`),
+  };
 }

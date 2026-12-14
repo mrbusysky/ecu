@@ -9,9 +9,19 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+### Added
+
+- Preview Unreal Editor and Game builds, prepare closed-editor launchers, regenerate IDE files, and check results against the current inputs and outputs.
+- Support opt-in recovery for one source plugin’s Win64 x64 intermediates, a separate target clean dry run, staged plugin packaging and expected automation test names.
+- Preview Editor, Runtime and mixed plugin layouts and verify plugin and game version metadata before building.
+
 ### Changed
 
 - Only ECU’s `dev` branch can merge into `main`. The release bot submits version files and notes to `dev` first. Automatic return syncs require identical files on both branches.
+
+### Fixed
+
+- Fix Linux and macOS clean dry runs that treated a binary as a folder when checking source control.
 
 ## [0.4.0] - 2026-12-14
 

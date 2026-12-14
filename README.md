@@ -43,6 +43,7 @@ ECU guides coding agents through Unreal C++ tasks, from planning a module to tes
 - **Plan before editing.** Review the proposed files, module boundaries and tests before work starts.
 - **Build for Unreal.** Skills cover Epic's C++ conventions, module dependencies, CoreRedirects and automation tests. Gameplay stays in C++. Python is for editor tasks.
 - **Work in the editor or a terminal.** The Unreal Assistant workflow uses Live Coding for eligible changes and hands off builds that require closing the editor.
+- **Build with the project's Unreal tools.** [Preview a target, prepare a launcher or refresh IDE files](skills/unreal-standards/references/build-and-test.md). [Package a plugin](skills/unreal-standards/references/plugin-packaging.md) from an isolated copy.
 - **Review the result.** Hooks check supported edits and flag issues such as debug output. A separate review agent can inspect the diff.
 
 > [!NOTE]
@@ -54,7 +55,7 @@ The name is a pun. A car’s ECU runs the engine, and this one helps you work in
 | --- | --- |
 | **28 commands** in Claude Code and Codex, 27 in Antigravity | Plan, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, add multiplayer features, online services and dedicated servers, build, validate content, package games, test, review, fix bugs, refactor, clean up, plan backends, automate editor batches, investigate crashes, profile and assess upgrades |
 | **4 agents** | Planner, test writer, build-error fixer, and an independent C++ reviewer |
-| **15 rule files** | Epic's coding standard, engine practices, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, security, UE6 readiness |
+| **16 rule files** | Epic's coding standard, engine practices, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, plugin packaging, security, UE6 readiness |
 | **Hooks** | Session context, path and clean-code guards, an editor-closed check, clang-format, and end-of-turn checks |
 | **13 helper scripts** | Engine discovery, scaffolding, headless tests, run evidence, module checks, CoreRedirects and installers with no third-party runtime dependencies |
 
@@ -386,6 +387,7 @@ General C++ advice (`std::` containers, RAII everywhere, GoogleTest, CMake) is o
 | `asset-naming.md` | Epic's asset prefixes, and rules for tools that create assets |
 | `git-workflow.md` | When to commit, commit messages, what never goes in git |
 | `build-and-test.md` | Live Coding or a full build, packaging checks, automation tests |
+| `plugin-packaging.md` | Staged BuildPlugin verification, dependency handling and fresh consumer checks |
 | `security.md` | The MCP server, files, processes and secrets in editor tools |
 | `ue6-readiness.md` | Engine version checks, compatibility evidence and thin adapters |
 
@@ -466,7 +468,10 @@ The commands call these, and you can run them yourself. Each one prints JSON, an
 | Script | What it does |
 | --- | --- |
 | `ue-env.mjs` | Finds the project, engine, build tools, MCP address, and whether it's running inside the editor |
-| `scaffold-plugin.mjs`, `add-module.mjs` | Create a plugin or module. They never overwrite anything |
+| `scaffold-plugin.mjs`, `add-module.mjs` | Preview or create a plugin or extend its descriptor with a new module |
+| `check-version.mjs` | Check plugin or game version metadata without writing it |
+| `build-project.mjs` | Preview, prepare, run and verify native project builds |
+| `package-plugin.mjs` | Stage and verify a plugin outside its source tree |
 | `run-tests.mjs` | Runs automation tests headless and reports each result |
 | `open-editor.mjs` | Starts the editor in the background |
 | `module-graph.mjs` | Checks module dependencies: Runtime → Editor, cycles, missing plugin entries (`--strict` for CI, `--affected <Module>` for downstream consumers) |
