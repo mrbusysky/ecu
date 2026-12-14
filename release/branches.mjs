@@ -4,21 +4,23 @@ import { REPO } from '../cli/version.mjs';
 import { github, mergedPull } from './gates.mjs';
 import { releasePaths } from './metadata.mjs';
 import { ensureCurrent, promotionDetails, request } from './promotion.mjs';
+import { reader } from './history.mjs';
 import { finishSync } from './sync.mjs';
 
 const bot = 'github-actions[bot]';
 const sha = /^[a-f0-9]{40}$/;
 
-function requireBotPull(pr) {
+function requireBotPull(pr, head, base) {
   if (
     pr.base?.repo?.full_name !== REPO ||
-    pr.base.ref !== 'main' ||
+    pr.base.ref !== base ||
     pr.head?.repo?.full_name !== REPO ||
-    pr.head.ref !== 'automation/ecu-release' ||
+    pr.head.ref !== head ||
     pr.user?.login !== bot ||
-    !sha.test(pr.head.sha)
+    !sha.test(pr.head.sha) ||
+    !sha.test(pr.base.sha)
   )
-    throw new Error('Expected an ECU release bot PR into main');
+    throw new Error('Expected an ECU release bot PR from ' + head + ' into ' + base);
 }
 
 function matchesPaths(files, next) {
@@ -29,29 +31,96 @@ function matchesPaths(files, next) {
   );
 }
 
-// Only the trusted base checkout runs this check. Publication repeats the checks after merge.
-export async function verifyPromotion(pr, api = github) {
-  requireBotPull(pr);
+async function verifyMetadata(pr, main, api) {
+  requireBotPull(pr, 'automation/ecu-release', 'dev');
   const commit = await api('commits/' + pr.head.sha);
-  const dev = commit.parents?.[0]?.sha;
+  const source = pr.base.sha;
   const next = /^chore: release ECU (\S+)$/.exec(pr.title)?.[1];
-  const { title, marker } = promotionDetails(next, dev, pr.base.sha);
+  const { title, marker } = promotionDetails(next, source, main);
   if (
     commit.sha !== pr.head.sha ||
     commit.author?.login !== bot ||
     commit.commit?.verification?.verified !== true ||
-    commit.parents.length !== 1 ||
+    !sha.test(commit.commit.tree?.sha) ||
+    commit.parents?.length !== 1 ||
+    commit.parents[0].sha !== source ||
     commit.commit.message !== title ||
     !pr.body?.includes(marker) ||
     !matchesPaths(commit.files, next)
   )
     throw new Error('Expected one verified release commit with the planned metadata and PR marker');
-  await ensureCurrent(api, dev, pr.base.sha);
+  return { next, source, metadata: commit.sha, tree: commit.commit.tree.sha };
 }
 
-export async function isReturnSync(revision, api = github) {
-  const { head: source } = await mergedPull(revision, 'dev', api);
-  return source.repo.full_name === REPO && source.ref === 'main';
+// The dev merge must preserve the exact signed tree, including file modes.
+export async function verifiedPreparation(dev, main, api) {
+  // After promotion the commit is also on main. Look up the metadata PR by
+  // its own branches and exact merge SHA, independently of the main PR.
+  if (!sha.test(dev) || !sha.test(main)) throw new Error('Invalid promotion revisions');
+  const pulls = await api('pulls?state=closed&base=dev&head=mrbusysky:automation/ecu-release&per_page=100');
+  const matches = pulls.filter((pr) => pr.merged_at && pr.merge_commit_sha === dev);
+  if (matches.length !== 1) throw new Error('Cannot identify the merged metadata PR into dev');
+  const [pr] = matches;
+  const prepared = await verifyMetadata(pr, main, api);
+  const merge = await api('git/commits/' + dev);
+  if (
+    merge.sha !== dev ||
+    merge.parents?.length !== 2 ||
+    merge.parents[0].sha !== prepared.source ||
+    merge.parents[1].sha !== prepared.metadata ||
+    merge.tree?.sha !== prepared.tree
+  )
+    throw new Error('Expected a merge commit into dev preserving the signed metadata tree');
+  return prepared;
+}
+
+export function checkPromotion(pr, dev, main, details) {
+  requireBotPull(pr, 'dev', 'main');
+  if (
+    pr.head.sha !== dev ||
+    pr.base.sha !== main ||
+    pr.title !== details.title ||
+    !pr.body?.includes(details.marker)
+  )
+    throw new Error('Stale or unexpected dev to main release PR');
+}
+
+export async function verifyPromotion(pr, api = github) {
+  const main = (await api('branches/main')).commit.sha;
+  if (pr.base.ref === 'dev') {
+    await verifyMetadata(pr, main, api);
+    await ensureCurrent(api, pr.base.sha, main);
+  } else {
+    requireBotPull(pr, 'dev', 'main');
+    const dev = pr.head.sha;
+    const { next } = await verifiedPreparation(dev, main, api);
+    checkPromotion(pr, dev, main, promotionDetails(next, dev, main, 'main'));
+    await ensureCurrent(api, dev, main);
+  }
+}
+
+export async function openMainPromotion(dev, main, api = github, write = request) {
+  const { next } = await verifiedPreparation(dev, main, api);
+  const details = promotionDetails(next, dev, main, 'main');
+  const pulls = await api('pulls?state=open&base=main&head=mrbusysky:dev');
+  await ensureCurrent(api, dev, main);
+  if (pulls.length > 1) throw new Error('Ambiguous dev to main PRs');
+  if (pulls.length) {
+    checkPromotion(pulls[0], dev, main, details);
+    return pulls[0];
+  }
+  return write('pulls', { title: details.title, body: details.body, head: 'dev', base: 'main', draft: false });
+}
+
+export async function devRoute(revision, api = github) {
+  const pr = await mergedPull(revision, 'dev', api);
+  if (pr.head.repo.full_name !== REPO) return 'plan';
+  if (pr.head.ref === 'main') return 'sync';
+  if (pr.head.ref === 'automation/ecu-release') {
+    requireBotPull(pr, 'automation/ecu-release', 'dev');
+    return 'promote';
+  }
+  return 'plan';
 }
 
 export async function syncDev(main, api = github, write = request, finish) {
@@ -76,7 +145,7 @@ export async function syncDev(main, api = github, write = request, finish) {
       '## What this changes',
       '',
       'Bring main ' + main + ' into dev. Use **Create a merge commit** to preserve release history.',
-      'Automatic review requires identical trees or the exact generated metadata of a published release.',
+      'Automatic review requires identical trees and successful CI.',
       '',
       '## Tested with',
       '',
@@ -93,10 +162,23 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv[2] === 'verify' && event === 'pull_request') {
     await verifyPromotion(JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')).pull_request);
   } else if (process.argv[2] === 'source' && event === 'push' && process.env.GITHUB_REF === 'refs/heads/dev') {
-    const sync = await isReturnSync(revision);
-    fs.appendFileSync(process.env.GITHUB_OUTPUT, 'plan=' + !sync + '\n');
-    if (sync)
+    const route = await devRoute(revision);
+    fs.appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      'plan=' + (route === 'plan') + '\npromote=' + (route === 'promote') + '\n',
+    );
+    if (route === 'sync')
       fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, 'Main synced into dev. Release planning skipped.\n');
+  } else if (
+    process.argv[2] === 'promote' &&
+    event === 'push' &&
+    process.env.GITHUB_REF === 'refs/heads/dev' &&
+    process.env.GITHUB_ACTIONS === 'true' &&
+    process.env.ECU_RELEASE_PR_ENABLED === 'true'
+  ) {
+    const main = reader(process.cwd())('rev-parse', 'HEAD').trim();
+    const pr = await openMainPromotion(revision, main);
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, 'Review dev to main PR #' + pr.number + '.\n');
   } else if (
     process.argv[2] === 'sync' &&
     event === 'workflow_run' &&

@@ -108,6 +108,7 @@ jobs:
     outputs:
       ready: ${{ steps.plan.outputs.ready }}
       next: ${{ steps.plan.outputs.next }}
+      promote: ${{ steps.source.outputs.promote }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -136,7 +137,7 @@ jobs:
     if: >-
       github.event_name == 'push' && github.ref == 'refs/heads/dev' &&
       github.repository == 'mrbusysky/ecu' && vars.ECU_RELEASE_PR_ENABLED == 'true' &&
-      needs.release-plan.outputs.ready == 'true'
+      (needs.release-plan.outputs.ready == 'true' || needs.release-plan.outputs.promote == 'true')
     runs-on: ubuntu-latest
     concurrency:
       group: ecu-release-draft
@@ -152,6 +153,7 @@ jobs:
           path: trusted
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.release-plan.outputs.promote != 'true'
         with:
           ref: ${{ github.sha }}
           path: source
@@ -161,10 +163,18 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Prepare one promotion from the latest dev revision
+      - name: Prepare signed release metadata for review into dev
+        if: needs.release-plan.outputs.promote != 'true'
         working-directory: trusted
         env:
           GH_TOKEN: ${{ github.token }}
           ECU_RELEASE_PR_ENABLED: ${{ vars.ECU_RELEASE_PR_ENABLED }}
           EXPECTED_VERSION: ${{ needs.release-plan.outputs.next }}
         run: node release/promotion.mjs ../source
+      - name: Open dev to main after the signed metadata merges
+        if: needs.release-plan.outputs.promote == 'true'
+        working-directory: trusted
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ECU_RELEASE_PR_ENABLED: ${{ vars.ECU_RELEASE_PR_ENABLED }}
+        run: node release/branches.mjs promote

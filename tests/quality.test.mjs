@@ -306,7 +306,8 @@ test('missing, stale, mixed or incomplete checks select full CI on the promotion
 test('only exact main merges reuse successful PR tests, including a fully tested release promotion', async () => {
   const f = promotionFixture({ full: true, branch: 'automation/ecu-release' });
   assert.equal(await f.check(), false);
-  assert.equal(await f.check(true), true);
+  assert.equal(await f.check(true), false);
+  assert.equal(await promotionFixture({ full: true }).check(true), true);
   assert.equal(await promotionFixture({ branch: 'automation/ecu-release' }).check(true), false);
   assert.equal(await promotionFixture({ full: true, branch: 'other' }).check(true), false);
   for (const change of [

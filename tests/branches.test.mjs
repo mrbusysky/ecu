@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { findOnPath } from '../scripts/lib/which.mjs';
 import { REPO } from '../cli/version.mjs';
-import { isReturnSync, syncDev, verifyPromotion } from '../release/branches.mjs';
+import { openMainPromotion, devRoute, syncDev, verifyPromotion } from '../release/branches.mjs';
 import { finishSync } from '../release/sync.mjs';
 import { promotionDetails } from '../release/promotion.mjs';
 import { releasePaths } from '../release/metadata.mjs';
@@ -18,7 +18,7 @@ const bot = { login: 'github-actions[bot]' };
 const next = '0.2.2';
 const { title, body } = promotionDetails(next, dev, main);
 const pr = {
-  base: { repo, ref: 'main', sha: main },
+  base: { repo, ref: 'dev', sha: dev },
   head: { repo, ref: 'automation/ecu-release', sha: head },
   user: bot,
   title,
@@ -28,7 +28,7 @@ const commit = {
   sha: head,
   author: bot,
   parents: [{ sha: dev }],
-  commit: { message: title, verification: { verified: true } },
+  commit: { tree: { sha: 'd'.repeat(40) }, message: title, verification: { verified: true } },
   files: [...releasePaths(next)].map((filename) => ({ filename, status: 'modified' })),
 };
 
@@ -54,11 +54,13 @@ test('only a merged local main to dev PR suppresses release planning, regardless
     base: { repo, ref: 'dev' },
     head: { repo, ref: 'main' },
   };
-  const check = (...pulls) => isReturnSync(dev, client({ ['commits/' + dev + '/pulls?per_page=100']: pulls }));
+  const check = (...pulls) => devRoute(dev, client({ ['commits/' + dev + '/pulls?per_page=100']: pulls }));
   for (const changed_files of [0, 8, 12])
-    assert.equal(await check({ ...merge, changed_files }, { ...merge, merge_commit_sha: head }), true);
-  assert.equal(await check({ ...merge, head: { repo, ref: 'feature/example' } }), false);
-  assert.equal(await check({ ...merge, head: { repo: { full_name: 'fork/ecu' }, ref: 'main' } }), false);
+    assert.equal(await check({ ...merge, changed_files }, { ...merge, merge_commit_sha: head }), 'sync');
+  assert.equal(await check({ ...merge, head: { repo, ref: 'feature/example' } }), 'plan');
+  assert.equal(await check({ ...merge, head: { repo: { full_name: 'fork/ecu' }, ref: 'main' } }), 'plan');
+  assert.equal(await check({ ...merge, ...pr }), 'promote');
+  await assert.rejects(check({ ...merge, ...pr, user: { login: 'owner' } }), /release bot/);
   for (const pulls of [
     [],
     [merge, merge],
@@ -69,7 +71,7 @@ test('only a merged local main to dev PR suppresses release planning, regardless
   ])
     await assert.rejects(check(...pulls), /Cannot identify/);
   await assert.rejects(
-    isReturnSync(dev, async () => Promise.reject(new Error('API unavailable'))),
+    devRoute(dev, async () => Promise.reject(new Error('API unavailable'))),
     /API unavailable/,
   );
 });
@@ -98,7 +100,59 @@ test('only a verified bot promotion on the current dev and main revisions passes
   for (const branch of ['dev', 'main'])
     await assert.rejects(
       verifyPromotion(pr, client({ ['branches/' + branch]: { commit: { sha: head } } })),
-      /Branches changed/,
+      /Branches changed|verified release/,
+    );
+});
+
+test('only the exact signed merge into dev opens or reuses a dev to main release PR', async () => {
+  const merged = 'e'.repeat(40);
+  const merge = { sha: merged, parents: [{ sha: dev }, { sha: head }], tree: commit.commit.tree };
+  const prepared = { ...pr, merged_at: '2026-12-14', merge_commit_sha: merged };
+  const history = 'pulls?state=closed&base=dev&head=mrbusysky:automation/ecu-release&per_page=100';
+  const route = 'pulls?state=open&base=main&head=mrbusysky:dev';
+  const api = (extra = {}) =>
+    client({
+      [history]: [{ ...prepared, merge_commit_sha: main }, prepared],
+      ['git/commits/' + merged]: merge,
+      'branches/dev': { commit: { sha: merged } },
+      [route]: [],
+      ...extra,
+    });
+  const data = await openMainPromotion(merged, main, api(), (key, input) => {
+    assert.equal(key, 'pulls');
+    return input;
+  });
+  assert.equal(data.head, 'dev');
+  assert.equal(data.base, 'main');
+  assert.equal(data.title, title);
+  assert.ok(data.body.includes(promotionDetails(next, merged, main).marker));
+  const existing = {
+    ...data,
+    user: bot,
+    base: { repo, ref: 'main', sha: main },
+    head: { repo, ref: 'dev', sha: merged },
+  };
+  await verifyPromotion(existing, api());
+  await assert.rejects(verifyPromotion({ ...existing, body: pr.body }, api()), /Stale/);
+  const noWrite = () => assert.fail('unexpected write');
+  assert.equal(await openMainPromotion(merged, main, api({ [route]: [existing] }), noWrite), existing);
+  for (const change of [
+    { [route]: [{ ...existing, user: { login: 'owner' } }] },
+    { [route]: [existing, existing] },
+    { [route]: [{ ...existing, body: pr.body }] },
+    { ['git/commits/' + merged]: { ...merge, parents: [{ sha: dev }] } },
+    { ['git/commits/' + merged]: { ...merge, parents: [...merge.parents].reverse() } },
+    { ['git/commits/' + merged]: { ...merge, tree: { sha: dev } } },
+    { [history]: [] },
+    { [history]: [prepared, prepared] },
+    { [history]: [{ ...prepared, merged_at: null }] },
+    { [history]: [{ ...prepared, base: { ...prepared.base, ref: 'main' } }] },
+    { 'branches/dev': { commit: { sha: head } } },
+    { 'branches/main': { commit: { sha: dev } } },
+  ])
+    await assert.rejects(
+      openMainPromotion(merged, main, api(change), noWrite),
+      /Unexpected|Expected|Stale|Ambiguous|Cannot identify|Branches changed/,
     );
 });
 
@@ -142,7 +196,7 @@ function automaticSync(release = false) {
     created_at: '2026-01-01T00:00:00Z',
     state: 'open',
     draft: false,
-    changed_files: release ? releasePaths(next).size : 0,
+    changed_files: 0,
     head: { repo, ref: 'main', sha: main },
     base: { repo, ref: 'dev', sha: dev },
     user: { login: sync.author, type: 'Bot' },
@@ -171,7 +225,7 @@ function automaticSync(release = false) {
     },
     ['actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=' + main]: { workflow_runs: [push] },
     ['git/commits/' + main]: { sha: main, tree },
-    ['git/commits/' + dev]: { sha: dev, tree: release ? { sha: head } : tree },
+    ['git/commits/' + dev]: { sha: dev, tree },
     ['releases/tags/v' + next]: { tag_name: 'v' + next, draft: false, published_at: pull.created_at },
     ['git/commits/' + head]: { sha: head, tree, parents: [{ sha: dev }, { sha: main }] },
   };
@@ -194,7 +248,7 @@ function automaticSync(release = false) {
 
 test('published release metadata can sync only from the exact verified dev base into the tested tree', async () => {
   const f = automaticSync(true);
-  assert.match(await f.run(), /Merged .*generated metadata/);
+  assert.match(await f.run(), /Merged .*identical trees for/);
   assert.deepEqual(f.calls, [
     ['actions', 'pulls/42/reviews', 'APPROVE', main],
     ['app', 'pulls/42/merge', 'merge', main, 'PUT'],
@@ -208,6 +262,9 @@ test('published release metadata can sync only from the exact verified dev base 
     },
     (f) => {
       f.sync.releaseTag = '';
+    },
+    (f) => {
+      f.routes['git/commits/' + dev].tree = { sha: head };
     },
     (f) => {
       f.pull.changed_files++;
@@ -365,15 +422,15 @@ test('the required title job reads bot verification code from the trusted base b
   assert.match(workflow, /permissions:\s+contents: read\s+jobs:/);
   assert.match(titleJob, /if: github.base_ref == 'main'\s+env:/);
   assert.ok(titleJob.includes('SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name }}'));
-  assert.ok(titleJob.includes('PR_AUTHOR: ${{ github.event.pull_request.user.login }}'));
-  const condition = "if: github.base_ref == 'main' && github.head_ref == 'automation/ecu-release'";
+  assert.doesNotMatch(titleJob, /PR_AUTHOR/);
+  const condition = "github.base_ref == 'dev' && github.head_ref == 'automation/ecu-release'";
   assert.equal(titleJob.split(condition).length, 3);
   const base = titleJob.indexOf('ref: ${{ github.event.pull_request.base.sha }}');
   const verify = titleJob.indexOf('run: node release/branches.mjs verify');
   assert.ok(base > 0 && base < verify && verify < titleJob.indexOf('pnpm install'));
 });
 
-test('the main branch gate accepts only local dev and the local bot promotion', () => {
+test('the main branch gate accepts only local dev, including for bots', () => {
   const bash =
     process.platform === 'win32' ? path.resolve(path.dirname(findOnPath('git')), '../bin/bash.exe') : 'bash';
   const script = titleJob.match(/run: \|\n((?: {10}[^\n]*\n)+)/)[1];
@@ -381,7 +438,8 @@ test('the main branch gate accepts only local dev and the local bot promotion', 
     [REPO, 'dev', 'owner', 0],
     ['other/ecu', 'dev', 'owner', 1],
     [REPO, 'feature/example', 'owner', 1],
-    [REPO, 'automation/ecu-release', bot.login, 0],
+    [REPO, 'dev', bot.login, 0],
+    [REPO, 'automation/ecu-release', bot.login, 1],
     [REPO, 'automation/ecu-release', 'owner', 1],
     ['other/ecu', 'automation/ecu-release', bot.login, 1],
   ]) {

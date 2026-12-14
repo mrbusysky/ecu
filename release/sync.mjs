@@ -1,7 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { REPO, version } from '../cli/version.mjs';
 import { reuseMain } from '../quality/sync.mjs';
-import { releasePaths } from './metadata.mjs';
 
 const workflows = ['.github/workflows/ci.yml', '.github/workflows/submissions.yml'];
 
@@ -18,11 +17,10 @@ function expectedPull(pr, sync) {
     pr.base.ref === 'dev' &&
     pr.head.sha === sync.main &&
     pr.base.sha === sync.dev &&
+    pr.changed_files === 0 &&
     (sync.releaseTag
-      ? sync.releaseBase === sync.dev &&
-        sync.releaseTag.startsWith('v') &&
-        pr.changed_files === releasePaths(version(sync.releaseTag.slice(1))).size
-      : pr.changed_files === 0)
+      ? sync.releaseBase === sync.dev && sync.releaseTag === 'v' + version(sync.releaseTag.slice(1))
+      : !sync.releaseBase)
   );
 }
 
@@ -53,7 +51,7 @@ async function verified(pr, sync, api) {
     const release = await api('releases/tags/' + sync.releaseTag);
     if (release.tag_name !== sync.releaseTag || release.draft !== false || !release.published_at) return false;
   }
-  return reuseMain(pr, pr.merge_commit_sha, api, { identicalBranches: !sync.releaseTag });
+  return reuseMain(pr, pr.merge_commit_sha, api, { identicalBranches: true });
 }
 
 // Only the PR created by this invocation reaches this function. Never enable
@@ -61,7 +59,7 @@ async function verified(pr, sync, api) {
 export async function finishSync(sync, { api, review, app, wait = delay }) {
   const route = 'pulls/' + sync.number;
   const manual = 'Review sync PR #' + sync.number + ' manually.';
-  const evidence = sync.releaseTag ? 'generated metadata for ' + sync.releaseTag : 'identical branch trees';
+  const evidence = sync.releaseTag ? 'identical trees for ' + sync.releaseTag : 'identical branch trees';
   let approved = false;
   for (let attempt = 0; attempt < 45; attempt++) {
     const pr = await api(route);

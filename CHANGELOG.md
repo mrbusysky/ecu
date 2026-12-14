@@ -9,6 +9,10 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+### Changed
+
+- Only ECU’s `dev` branch can merge into `main`. The release bot submits version files and notes to `dev` first. Automatic return syncs require identical files on both branches.
+
 ## [0.4.0] - 2026-12-14
 
 ### Added

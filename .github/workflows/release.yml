@@ -192,7 +192,7 @@ jobs:
           repositories: ecu
           permission-contents: write
           permission-pull-requests: write
-      - name: Open a sync and merge only identical trees or verified release metadata
+      - name: Sync main into dev and automatically merge only identical trees
         env:
           GH_TOKEN: ${{ github.token }}
           ECU_SYNC_RELEASE_TAG: ${{ needs.candidate.outputs.tag }}
