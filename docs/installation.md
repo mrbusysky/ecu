@@ -158,7 +158,7 @@ Context means a project reminder. Edit guards check recognized file tools for ge
 | [qoder](https://docs.qoder.com/cli/plugins-reference) | `.ecu-plugins/qoder/` | Session context. Use Qoder CLI’s `--plugin-dir <folder>`. |
 | [codebuddy](https://www.codebuddy.ai/docs/cli/plugins) | `.ecu-plugins/codebuddy/` | Context and edit guard. Load as a local plugin. |
 
-Zed, JoyCode, AdaL and Trae retain skills only. ECU does not change global hook settings, including [AdaL’s user-only hooks](https://docs.sylph.ai/features/lifecycle-hooks/).
+Zed, JoyCode, AdaL, Trae and [DeepSeek Harness](#deepseek-harness) receive skills only. ECU does not change global hook settings, including [AdaL’s user-only hooks](https://docs.sylph.ai/features/lifecycle-hooks/).
 
 ## Check an Unreal project
 
