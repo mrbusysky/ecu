@@ -2,7 +2,7 @@
   <img src="../ecu-overview.svg" width="100%" alt="ECU · Engine Control Unit · Unreal Engine C++" />
 </h1>
 
-<p align="center" lang="pl"><strong>Z pomocą agenta AI planuj, kompiluj, testuj i sprawdzaj wtyczki oraz kod rozgrywki w C++ dla Unreal Engine 5.9. ECU obsługuje 21 klientów.</strong></p>
+<p align="center" lang="pl"><strong>Z pomocą agenta AI planuj, kompiluj, testuj i sprawdzaj wtyczki oraz kod rozgrywki w C++ dla Unreal Engine 5.9. ECU obsługuje 22 klientów.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -69,7 +69,7 @@ Dzięki wsparciu sponsorów testujemy zgodność ECU na rzeczywistych projektach
 | Wtyczki zarządzane przez instalator | Claude Code (`claude`), Codex (`codex`), Antigravity (`antigravity`) |
 | Opcjonalne pakiety | Kimi Code (`kimi`), Gemini CLI (`gemini`), CodeBuddy (`codebuddy`), Qoder (`qoder`) |
 | Opcjonalne hooki | Grok Build editor / Cursor (`cursor`), OpenCode (`opencode`), GitHub Copilot (`copilot`), Grok Build terminal (`grok`), Qwen Code (`qwen`), Mistral Vibe (`mistral-vibe`), Hermes Agent (`hermes`), OpenClaw (`openclaw`), Kiro (`kiro`), Pi Coding Agent (`pi`) |
-| Tylko umiejętności | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`) |
+| Tylko umiejętności | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`), DeepSeek Harness (`deepseek`) |
 
 Dla każdego klienta wybierz jedną metodę instalacji. Kreator zastępuje dotychczasową listę klientów nowym wyborem. Aby dodać klientów i zachować obecnych, uruchom poniższe polecenie w katalogu głównym projektu i sprawdź plan zmian.
 
@@ -77,7 +77,7 @@ Dla każdego klienta wybierz jedną metodę instalacji. Kreator zastępuje dotyc
 npx @mrbusysky/ecu@latest install --target cursor,opencode --project . --dry-run
 ```
 
-Usuń `--dry-run` dopiero po sprawdzeniu planu. Aby zainstalować ECU dla konta użytkownika, pomiń `--project .`. Opcja `--target all` wybiera trzy zarządzane wtyczki, a `--target portable` wszystkich 18 klientów obsługujących przenośne umiejętności. Używaj `--native` tylko w zaufanych projektach i dla klientów obsługujących tę opcję.
+Usuń `--dry-run` dopiero po sprawdzeniu planu. Aby zainstalować ECU dla konta użytkownika, pomiń `--project .`. Opcja `--target all` wybiera trzy zarządzane wtyczki, a `--target portable` wszystkich 19 klientów obsługujących przenośne umiejętności. Używaj `--native` tylko w zaufanych projektach i dla klientów obsługujących tę opcję.
 
 <a name="installation"></a>
 
@@ -100,7 +100,7 @@ Przed instalacją z archiwum wydania porównaj jego sumę kontrolną z wartości
 
 Domyślnie ECU nie sprawdza automatycznie dostępności aktualizacji. Przejrzyj plan aktualizacji, zabezpiecz lokalne zmiany i odśwież klienta zgodnie z instrukcjami. Jeśli nadal widzisz stare umiejętności, sprawdź, czy nie masz drugiej instalacji.
 
-[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Przenośne umiejętności](../installation.md#portable-skills) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
+[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Przenośne umiejętności](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
 <a name="mcp"></a>
 

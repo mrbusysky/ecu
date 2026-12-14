@@ -2,7 +2,7 @@
   <img src="../ecu-overview.svg" width="100%" alt="ECU · Engine Control Unit · Unreal Engine C++" />
 </h1>
 
-<p align="center" lang="es"><strong>Usa tu agente de programación con IA para planificar, compilar, probar y revisar plugins y código de juego en C++ para Unreal Engine 5.9. ECU es compatible con 21 clientes.</strong></p>
+<p align="center" lang="es"><strong>Usa tu agente de programación con IA para planificar, compilar, probar y revisar plugins y código de juego en C++ para Unreal Engine 5.9. ECU es compatible con 22 clientes.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -69,7 +69,7 @@ El patrocinio financia pruebas de compatibilidad con proyectos reales de Unreal.
 | Plugins administrados | Claude Code (`claude`), Codex (`codex`), Antigravity (`antigravity`) |
 | Paquetes opcionales | Kimi Code (`kimi`), Gemini CLI (`gemini`), CodeBuddy (`codebuddy`), Qoder (`qoder`) |
 | Hooks opcionales | Grok Build editor / Cursor (`cursor`), OpenCode (`opencode`), GitHub Copilot (`copilot`), Grok Build terminal (`grok`), Qwen Code (`qwen`), Mistral Vibe (`mistral-vibe`), Hermes Agent (`hermes`), OpenClaw (`openclaw`), Kiro (`kiro`), Pi Coding Agent (`pi`) |
-| Solo skills | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`) |
+| Solo skills | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`), DeepSeek Harness (`deepseek`) |
 
 Elige un único método de instalación por cliente. La instalación guiada sustituye la selección anterior. Para añadir clientes sin perder los actuales, ejecuta esta simulación desde la raíz del proyecto.
 
@@ -77,7 +77,7 @@ Elige un único método de instalación por cliente. La instalación guiada sust
 npx @mrbusysky/ecu@latest install --target cursor,opencode --project . --dry-run
 ```
 
-Quita `--dry-run` solo después de revisar los cambios. Omite `--project .` para instalar en tu cuenta de usuario. Usa `--target all` para los tres plugins administrados y `--target portable` para los 18 destinos portátiles. Activa `--native` solo en proyectos de confianza y con clientes compatibles.
+Quita `--dry-run` solo después de revisar los cambios. Omite `--project .` para instalar en tu cuenta de usuario. Usa `--target all` para los tres plugins administrados y `--target portable` para los 19 destinos portátiles. Activa `--native` solo en proyectos de confianza y con clientes compatibles.
 
 <a name="installation"></a>
 
@@ -100,7 +100,7 @@ Si usas el paquete de una versión publicada, compara su suma de verificación c
 
 La búsqueda automática de actualizaciones está desactivada por defecto. Revisa los cambios previstos, guarda una copia de tus modificaciones locales y sigue los pasos para actualizar el cliente. Si todavía ves versiones anteriores de las skills, comprueba si hay otra instalación.
 
-[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Skills portátiles](../installation.md#portable-skills) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
+[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Skills portátiles](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
 <a name="mcp"></a>
 

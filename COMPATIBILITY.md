@@ -52,11 +52,13 @@ Two generated module tests passed in a disposable UE project. This verified the 
 
 ## Portable client coverage
 
-The [21 installer targets](README.md#supported-clients) include three managed plugins and 18 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 27 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
+The [22 installer targets](README.md#supported-clients) include three managed plugins and 19 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 27 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
 
-Ten portable targets support optional project hooks or adapters and four offer optional bundles. Zed, JoyCode, AdaL and Trae receive skills only. See the [native client matrix](docs/installation.md#native-client-matrix) for activation steps.
+Ten portable targets support optional project hooks or adapters and four offer optional bundles. Zed, JoyCode, AdaL, Trae and DeepSeek Harness receive skills only. See the [native client matrix](docs/installation.md#native-client-matrix) for activation steps.
 
 [Installer tests](https://github.com/mrbusysky/ecu/blob/main/tests/portable.test.mjs) cover files and helpers. [Adapter tests](https://github.com/mrbusysky/ecu/blob/main/tests/native.test.mjs) simulate client events. Verify MCP, hook execution and editor behavior separately in each client.
+
+On Windows, the [DeepSeek Harness filesystem provider](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/skills.md) (`@deepseek-ai/dsh-skill-filesystem@0.3.0-rc.2`) discovered and loaded all 29 ECU skills from both default layouts in disposable directories. The check covered a nested project working directory, repeat installation and removal. Live model sessions, desktop profiles, hooks and Unreal MCP were outside its scope.
 
 ### Historical Windows client checks during 0.3.0 development
 
@@ -107,7 +109,7 @@ The historical checks above cover only the listed clients and versions. A launch
 | [upgrade-engine](skills/upgrade-engine/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [validate-content](skills/validate-content/SKILL.md) | Yes | Yes | Yes | Helper | Pending | Pending | Headless |
 
-The table shows the three managed plugins. For the other 18 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 27 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 28 commands. Antigravity exposes the 27 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
+The table shows the three managed plugins. For the other 19 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 27 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 28 commands. Antigravity exposes the 27 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
 
 ## Client evidence
 

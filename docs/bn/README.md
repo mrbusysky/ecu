@@ -2,7 +2,7 @@
   <img src="../ecu-overview.svg" width="100%" alt="ECU · Engine Control Unit · Unreal Engine C++" />
 </h1>
 
-<p align="center" lang="bn"><strong>আপনার এআই কোডিং এজেন্টের সঙ্গে Unreal Engine 5.9-এর জন্য C++ প্লাগইন ও গেমপ্লে কোডের পরিকল্পনা, বিল্ড, পরীক্ষা ও পর্যালোচনা করুন। ECU মোট 21টি ক্লায়েন্ট সমর্থন করে।</strong></p>
+<p align="center" lang="bn"><strong>আপনার এআই কোডিং এজেন্টের সঙ্গে Unreal Engine 5.9-এর জন্য C++ প্লাগইন ও গেমপ্লে কোডের পরিকল্পনা, বিল্ড, পরীক্ষা ও পর্যালোচনা করুন। ECU মোট 22টি ক্লায়েন্ট সমর্থন করে।</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -69,7 +69,7 @@ npx @mrbusysky/ecu@latest status --offline
 | ইনস্টলার পরিচালিত প্লাগইন | Claude Code (`claude`), Codex (`codex`), Antigravity (`antigravity`) |
 | ঐচ্ছিক বান্ডল | Kimi Code (`kimi`), Gemini CLI (`gemini`), CodeBuddy (`codebuddy`), Qoder (`qoder`) |
 | ঐচ্ছিক হুক | Grok Build editor / Cursor (`cursor`), OpenCode (`opencode`), GitHub Copilot (`copilot`), Grok Build terminal (`grok`), Qwen Code (`qwen`), Mistral Vibe (`mistral-vibe`), Hermes Agent (`hermes`), OpenClaw (`openclaw`), Kiro (`kiro`), Pi Coding Agent (`pi`) |
-| শুধু স্কিল | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`) |
+| শুধু স্কিল | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`), DeepSeek Harness (`deepseek`) |
 
 প্রতিটি ক্লায়েন্টের জন্য একটি ইনস্টলেশন পদ্ধতি বেছে নিন। সেটআপ উইজার্ড আগের তালিকার জায়গায় নতুন তালিকা বসায়। আগের ক্লায়েন্টগুলো রেখেই নতুন ক্লায়েন্ট যোগ করতে প্রকল্পের মূল ফোল্ডার থেকে নিচের কমান্ড চালিয়ে পরিবর্তনগুলো দেখে নিন।
 
@@ -77,7 +77,7 @@ npx @mrbusysky/ecu@latest status --offline
 npx @mrbusysky/ecu@latest install --target cursor,opencode --project . --dry-run
 ```
 
-পরিকল্পনা যাচাই করার পরেই `--dry-run` সরান। ব্যবহারকারীর পুরো অ্যাকাউন্টের জন্য ইনস্টল করতে `--project .` বাদ দিন। `--target all` দিয়ে পরিচালিত তিনটি প্লাগইন আর `--target portable` দিয়ে পোর্টেবল স্কিল সমর্থনকারী 18টি ক্লায়েন্টের সবগুলো বেছে নেওয়া যায়। কেবল বিশ্বস্ত প্রকল্পে এবং যে ক্লায়েন্টগুলো এই সুবিধা সমর্থন করে সেগুলোর জন্য `--native` চালু করুন।
+পরিকল্পনা যাচাই করার পরেই `--dry-run` সরান। ব্যবহারকারীর পুরো অ্যাকাউন্টের জন্য ইনস্টল করতে `--project .` বাদ দিন। `--target all` দিয়ে পরিচালিত তিনটি প্লাগইন আর `--target portable` দিয়ে পোর্টেবল স্কিল সমর্থনকারী 19টি ক্লায়েন্টের সবগুলো বেছে নেওয়া যায়। কেবল বিশ্বস্ত প্রকল্পে এবং যে ক্লায়েন্টগুলো এই সুবিধা সমর্থন করে সেগুলোর জন্য `--native` চালু করুন।
 
 <a name="installation"></a>
 
@@ -100,7 +100,7 @@ node cli/ecu.mjs setup
 
 ডিফল্টভাবে স্বয়ংক্রিয় আপডেট পরীক্ষা বন্ধ থাকে। আগে আপডেটের পরিকল্পনা দেখুন, স্থানীয় পরিবর্তনগুলো সংরক্ষণ করুন এবং ক্লায়েন্ট রিফ্রেশ করার ধাপগুলো অনুসরণ করুন। পুরোনো স্কিল দেখা গেলে ECU দ্বিতীয়বার ইনস্টল করা আছে কি না যাচাই করুন।
 
-[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [পোর্টেবল স্কিল](../installation.md#portable-skills) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
+[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [পোর্টেবল স্কিল](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
 <a name="mcp"></a>
 

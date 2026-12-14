@@ -11,6 +11,7 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ### Added
 
+- DeepSeek Harness users can install ECU skills with `--target deepseek` for a project or their user account. The installer detects `dsh` and leaves client profiles and credentials alone.
 - README guides in 17 additional languages, with client setup, Unreal MCP, plugin builds and packaging. The English README now includes an illustrated overview, weekly npm downloads and partner and sponsor links.
 
 ## [0.4.3] - 2026-12-14

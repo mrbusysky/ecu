@@ -2,7 +2,7 @@
   <img src="../ecu-overview.svg" width="100%" alt="ECU · Engine Control Unit · Unreal Engine C++" />
 </h1>
 
-<p align="center" lang="ar"><strong>خطّط مع وكيل البرمجة بالذكاء الاصطناعي لبناء إضافات Unreal Engine 5.9 ومنطق اللعب بلغة C++، ثم اختبر الشفرة وراجعها. يدعم ECU 21 عميلاً.</strong></p>
+<p align="center" lang="ar"><strong>خطّط مع وكيل البرمجة بالذكاء الاصطناعي لبناء إضافات Unreal Engine 5.9 ومنطق اللعب بلغة C++، ثم اختبر الشفرة وراجعها. يدعم ECU 22 عميلاً.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -69,7 +69,7 @@ npx @mrbusysky/ecu@latest status --offline
 | إضافات مُدارة | Claude Code (`claude`), Codex (`codex`), Antigravity (`antigravity`) |
 | حزم اختيارية | Kimi Code (`kimi`), Gemini CLI (`gemini`), CodeBuddy (`codebuddy`), Qoder (`qoder`) |
 | خطافات اختيارية | Grok Build editor / Cursor (`cursor`), OpenCode (`opencode`), GitHub Copilot (`copilot`), Grok Build terminal (`grok`), Qwen Code (`qwen`), Mistral Vibe (`mistral-vibe`), Hermes Agent (`hermes`), OpenClaw (`openclaw`), Kiro (`kiro`), Pi Coding Agent (`pi`) |
-| مهارات فقط | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`) |
+| مهارات فقط | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`), DeepSeek Harness (`deepseek`) |
 
 اختر طريقة تثبيت واحدة لكل عميل. يستبدل معالج التثبيت القائمة الحالية باختياراتك الجديدة. لإضافة عملاء مع الاحتفاظ باختياراتك الحالية، شغّل أمر المعاينة التالي من المجلد الرئيسي للمشروع.
 
@@ -77,7 +77,7 @@ npx @mrbusysky/ecu@latest status --offline
 npx @mrbusysky/ecu@latest install --target cursor,opencode --project . --dry-run
 ```
 
-لا تحذف `--dry-run` إلا بعد مراجعة المعاينة. احذف `--project .` للتثبيت على مستوى حساب المستخدم. يحدد `--target all` الإضافات الثلاث المُدارة، ويحدد `--target portable` جميع العملاء الثمانية عشر الذين يدعمون المهارات المحمولة. لا تفعّل `--native` إلا لعميل مدعوم في مشروع موثوق.
+لا تحذف `--dry-run` إلا بعد مراجعة المعاينة. احذف `--project .` للتثبيت على مستوى حساب المستخدم. يحدد `--target all` الإضافات الثلاث المُدارة، ويحدد `--target portable` جميع العملاء التسعة عشر الذين يدعمون المهارات المحمولة. لا تفعّل `--native` إلا لعميل مدعوم في مشروع موثوق.
 
 <a name="installation"></a>
 
@@ -100,7 +100,7 @@ node cli/ecu.mjs setup
 
 البحث التلقائي عن التحديثات معطّل افتراضياً. عاين التحديث واحفظ تعديلاتك المحلية واتبع خطوات إعادة تحميل الإضافات في العميل. إذا بقيت المهارات القديمة ظاهرة، فتحقق من وجود نسخة أخرى.
 
-[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [المهارات المحمولة](../installation.md#portable-skills) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
+[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [المهارات المحمولة](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
 <a name="mcp"></a>
 
