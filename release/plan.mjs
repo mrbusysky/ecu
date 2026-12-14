@@ -31,7 +31,7 @@ export function draftNotes({ current, changes }) {
   return '### Changes\n\n' + lines.join('\n');
 }
 
-function checkDraft(git, head) {
+export function checkDraft(git, head) {
   const old = git('for-each-ref', '--format=%(objectname)', 'refs/remotes/origin/automation/ecu-release').trim();
   if (!old) return;
   const count = git('rev-list', '--count', head + '..' + old).trim();

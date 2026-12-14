@@ -1,4 +1,7 @@
 name: CI
+run-name: >-
+  CI · ${{ github.event_name == 'pull_request' && format('PR #{0} · {1} → {2}', github.event.pull_request.number, github.head_ref, github.base_ref) || format('push to {0}', github.ref_name) }}
+  · ${{ github.event.pull_request.title || github.event.head_commit.message }}
 
 on:
   push:
@@ -7,6 +10,11 @@ on:
 
 permissions:
   contents: read
+
+# Protect branch pushes from PR cancellations, including a return sync whose head is main.
+concurrency:
+  group: ecu-ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   sync:
@@ -53,6 +61,7 @@ jobs:
     with:
       # Release jobs consume only the archive built and exercised on this main push.
       reuse: ${{ github.event_name == 'pull_request' && needs.sync.outputs.reuse == 'true' }}
+      macos-tests: ${{ needs.sync.outputs.reuse != 'true' }}
   test:
     needs: sync
     if: >-
@@ -64,7 +73,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         node: [22, 24]
     steps:
       - name: Reuse ${{ github.ref }} at ${{ github.sha }}
@@ -97,6 +106,30 @@ jobs:
           test -z "$(git ls-files -- .codex-build)"
           git diff --exit-code
           test -z "$(git ls-files --others --exclude-standard)"
+
+  # Preserve both protected check names. Each suite exports the checked-out
+  # revision only after its metadata validation and complete test run pass.
+  macos-result:
+    needs: [sync, distribution]
+    if: >-
+      !cancelled() && (github.event_name == 'pull_request' ||
+      (github.ref == 'refs/heads/main' && needs.sync.outputs.reuse != 'true'))
+    name: Tests (macos-latest, Node ${{ matrix.node }})
+    runs-on: ubuntu-slim
+    permissions: {}
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - name: Reuse ${{ github.ref }} at ${{ github.sha }}
+        if: needs.sync.outputs.reuse == 'true'
+        run: test "${{ needs.distribution.result }}" = success
+      - name: Test ${{ github.ref }} at ${{ github.sha }}
+        if: needs.sync.outputs.reuse != 'true'
+        env:
+          TESTED_SHA: ${{ needs.distribution.outputs[format('node{0}', matrix.node)] }}
+        run: test "$TESTED_SHA" = "$GITHUB_SHA"
 
   release-plan:
     name: Check dev push

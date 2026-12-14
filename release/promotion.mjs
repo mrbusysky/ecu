@@ -101,11 +101,24 @@ export async function promote({ api, write, git, publish, main, dev, files, next
   if (git('merge-base', main, dev).trim() !== main) throw new Error('Sync main into dev before promotion');
   const old = git('for-each-ref', '--format=%(objectname)', 'refs/remotes/origin/' + branch).trim();
   const pr = await openPromotion(api, old);
-  const { title, body } = promotionDetails(next, dev, main);
+  const { title, body, marker } = promotionDetails(next, dev, main);
   if (old && git('merge-base', main, old).trim() !== old) {
     const commit = await api('commits/' + old);
     if (!commit.commit.verification.verified || commit.author?.login !== 'github-actions[bot]')
       throw new Error('Unexpected promotion branch author');
+    // A retry must not invalidate reviews or restart CI for the same signed proposal.
+    if (
+      pr?.base.sha === dev &&
+      pr.title === title &&
+      pr.body?.includes(marker) &&
+      commit.sha === old &&
+      commit.commit.message === title &&
+      commit.parents?.length === 1 &&
+      commit.parents[0].sha === dev &&
+      files.length === releasePaths(next).size &&
+      files.every((file) => Buffer.from(git('show', old + ':' + file.path)).toString('base64') === file.contents)
+    )
+      return pr;
   }
   await write('git/refs', { ref: 'refs/heads/' + temp, sha: dev });
   let head = dev;
@@ -144,12 +157,9 @@ export function updateRef(git, { temp, head, old, dev, next, cleanup }) {
   git('push', '--force-with-lease=' + ref + ':' + old, 'origin', head + ':' + ref);
 }
 
-async function run(root, env) {
+export async function submitDraft(root, env, git, main, { next, head: dev }) {
   if (env.GITHUB_ACTIONS !== 'true' || !/^\d+$/.test(env.GITHUB_RUN_ID) || !/^\d+$/.test(env.GITHUB_RUN_ATTEMPT))
     throw new Error('Expected a GitHub Actions promotion');
-  const git = reader(root);
-  const main = reader(process.cwd())('rev-parse', 'HEAD').trim();
-  const { next, head: dev } = planRelease(root, ['--ci', '--write'], git, env);
   const pr = await promote({
     api: github,
     write: request,
@@ -164,4 +174,9 @@ async function run(root, env) {
   fs.appendFileSync(env.GITHUB_STEP_SUMMARY, 'Review metadata PR #' + pr.number + ' into dev.\n');
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await run(path.resolve(process.argv[2]), process.env);
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const root = path.resolve(process.argv[2]);
+  const git = reader(root);
+  const main = reader(process.cwd())('rev-parse', 'HEAD').trim();
+  await submitDraft(root, process.env, git, main, planRelease(root, ['--ci', '--write'], git));
+}

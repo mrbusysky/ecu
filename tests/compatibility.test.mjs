@@ -32,10 +32,27 @@ test('the compatibility matrix covers every distributed skill and each client-sp
   }
 });
 
-test('CI covers both Node versions on the three desktop systems', () => {
-  const workflow = read('.github/workflows/ci.yml');
-  for (const name of ['windows-latest', 'ubuntu-latest', 'macos-latest']) {
-    assert.match(workflow, new RegExp('os: \\[[^\\n]*' + name));
+test('CI covers both Node versions and the installed archive with one macOS allocation', () => {
+  const ci = read('.github/workflows/ci.yml');
+  const pkg = read('.github/workflows/package.yml');
+  const mac = pkg.split('\n  macos:')[1].split('\n  lifecycle:')[0];
+  for (const workflow of [ci, pkg]) {
+    assert.match(workflow, /os: \[ubuntu-latest, windows-latest\]/);
+    assert.doesNotMatch(workflow, /os: \[.*macos/);
   }
-  assert.match(workflow, /node: \[22, 24\]/);
+  assert.match(ci, /node: \[22, 24\]/);
+  assert.match(ci, /macos-tests: .*needs.sync.outputs.reuse != 'true'/);
+  assert.match(mac, /name: lifecycle \(macos-latest\)/);
+  assert.match(mac, /runs-on: .*inputs.reuse && 'ubuntu-slim' \|\| 'macos-latest'/);
+  assert.match(mac, /ARCHIVE_SHA: .*needs.pack.outputs.sha/);
+  assert.match(mac, /run: node release\/lifecycle.mjs/);
+  for (const version of [22, 24]) {
+    const suite = mac.split('id: node' + version + '\n')[1].split('\n      - ')[0];
+    assert.ok(mac.includes("node-version: '" + version + "'"));
+    assert.match(suite, /inputs.macos-tests/);
+    assert.match(suite, /git rev-parse HEAD.*GITHUB_SHA/);
+    assert.match(suite, /node release\/metadata.mjs\s+node --test\s+echo "sha=\$GITHUB_SHA" >> "\$GITHUB_OUTPUT"/);
+    assert.ok(mac.includes('steps.node' + version + '.outputs.sha'));
+    assert.ok(pkg.includes('jobs.macos.outputs.node' + version));
+  }
 });

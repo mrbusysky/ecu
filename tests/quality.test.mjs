@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { findOnPath } from '../scripts/lib/which.mjs';
 import { fileURLToPath } from 'node:url';
 import { problems, registryErrors, skillErrors, validateRepository } from '../quality/validate.mjs';
 import { payload } from '../cli/files.mjs';
@@ -194,8 +197,16 @@ function promotionFixture({ full = false, branch = 'dev' } = {}) {
       name,
       conclusion: mode === 'Test' ? 'success' : 'skipped',
     }));
-    for (const os of matrix('os')) {
-      jobs.push({ name: 'distribution / lifecycle (' + os + ')', conclusion: 'success' });
+    for (const os of [...matrix('os'), 'macos-latest']) {
+      const steps =
+        os === 'macos-latest' && mode === 'Test'
+          ? [
+              'Node 22 suite at ' + preview,
+              'Node 24 suite at ' + preview,
+              'Exercise installed CLI with isolated client homes',
+            ].map((name) => ({ name, conclusion: 'success' }))
+          : [];
+      jobs.push({ name: 'distribution / lifecycle (' + os + ')', conclusion: 'success', steps });
       for (const node of matrix('node'))
         jobs.push({
           name: 'Tests (' + os + ', Node ' + node + ')',
@@ -240,6 +251,134 @@ test('an unchanged promotion reuses full dev PR checks and revalidates them afte
   assert.equal(await f.check(true), true);
   f.prior.runs[0].status = 'in_progress';
   assert.equal(await f.check(true), false);
+});
+
+test('macOS result jobs alone cannot prove a full merge was tested', async () => {
+  for (const corrupt of [
+    (job) => {
+      job.steps = [];
+    },
+    (job) => {
+      job.steps[0].conclusion = 'skipped';
+    },
+    (job) => {
+      job.steps[1].name = 'Node 24 suite at ' + '7'.repeat(40);
+    },
+    (job) => {
+      job.steps[2].conclusion = 'failure';
+    },
+    (job) => {
+      job.steps.push(job.steps[0]);
+    },
+  ]) {
+    const f = promotionFixture();
+    corrupt(f.prior.jobs.find((j) => j.name === 'distribution / lifecycle (macos-latest)'));
+    assert.equal(await f.check(), false);
+    assert.equal(await f.check(true), false);
+  }
+});
+
+test('macOS checks accept only their own suite output for the current revision', () => {
+  const ci = read('.github/workflows/ci.yml');
+  const reporter = ci.split('\n  macos-result:')[1].split('\n  release-plan:')[0];
+  assert.match(reporter, /needs: \[sync, distribution\]/);
+  assert.match(reporter, /!cancelled\(\) && \(github.event_name == 'pull_request'/);
+  assert.ok(reporter.includes('name: Tests (macos-latest, Node ${{ matrix.node }})'));
+  assert.match(reporter, /node: \[22, 24\]/);
+  assert.ok(reporter.includes("needs.distribution.outputs[format('node{0}', matrix.node)]"));
+  assert.match(reporter, /runs-on: ubuntu-slim/);
+  assert.doesNotMatch(reporter, /continue-on-error|checks: write/);
+  const gate = reporter.split('      - name: Test ')[1];
+  assert.ok(gate.includes("if: needs.sync.outputs.reuse != 'true'"));
+  const script = gate.match(/run: (.*)/)[1];
+  const bash =
+    process.platform === 'win32' ? path.resolve(path.dirname(findOnPath('git')), '../bin/bash.exe') : 'bash';
+  const sha = 'a'.repeat(40);
+  for (const value of [sha, '', 'b'.repeat(40), 'success']) {
+    const result = spawnSync(bash, ['--noprofile', '--norc', '-ec', script], {
+      env: { ...process.env, TESTED_SHA: value, GITHUB_SHA: sha },
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, value === sha ? 0 : 1);
+  }
+});
+
+function repairFixture() {
+  const { prior, promotion, routes } = promotionFixture();
+  const { base: main, head: dev } = promotion.pr;
+  const pr = { base: dev, head: main };
+  const revision = '5'.repeat(40);
+  const merge = { sha: revision, parents: [{ sha: dev.sha }, { sha: main.sha }], tree: prior.actual.tree };
+  const run = {
+    head_sha: main.sha,
+    head_branch: 'main',
+    event: 'push',
+    path: '.github/workflows/ci.yml',
+    conclusion: 'success',
+  };
+  routes.set('branches/main', { commit: { sha: main.sha } });
+  routes.set('git/commits/' + main.sha, { sha: main.sha, tree: { sha: '6'.repeat(40) } });
+  routes.set('git/commits/' + revision, merge);
+  routes.set('actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=' + main.sha, {
+    workflow_runs: [run],
+  });
+  const api = async (route) => {
+    assert.ok(routes.has(route), route);
+    return routes.get(route);
+  };
+  const check = () => reuseChecks({ repository: main.repo, pull_request: pr }, revision, api);
+  const approve = () => reuseMain(pr, revision, api, { identicalBranches: true });
+  return { prior, merge, routes, run, check, approve };
+}
+
+test('a return sync can reuse the exact fully tested dev tree without qualifying for automatic review', async () => {
+  const f = repairFixture();
+  assert.equal(await f.check(), true);
+  assert.equal(await f.approve(), false);
+  for (const change of [
+    (x) => (x.merge.tree = { sha: '7'.repeat(40) }),
+    (x) => x.merge.parents.reverse(),
+    (x) => (x.prior.tested.tree = { sha: '8'.repeat(40) }),
+    (x) => (x.prior.runs[0].conclusion = 'cancelled'),
+    (x) => (x.prior.jobs[0].conclusion = 'skipped'),
+    (x) => (x.prior.pr.head.ref = 'main'),
+    (x) => (x.prior.pr.head.repo = { full_name: 'other/ecu' }),
+  ]) {
+    const fixture = repairFixture();
+    change(fixture);
+    assert.equal(await fixture.check(), false);
+  }
+  f.run.conclusion = 'failure';
+  await assert.rejects(f.check(), /main CI/);
+  for (const branch of ['dev', 'main']) {
+    const stale = repairFixture();
+    stale.routes.get('branches/' + branch).commit.sha = '9'.repeat(40);
+    await assert.rejects(stale.check(), /Branches changed/);
+  }
+});
+
+test('only CI on the same PR can cancel an older run and marking ready does not repeat feedback', () => {
+  const ci = read('.github/workflows/ci.yml');
+  const feedback = read('.github/workflows/submissions.yml');
+  const release = read('.github/workflows/release.yml');
+  assert.ok(
+    ci.includes(
+      "group: ecu-ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}",
+    ),
+  );
+  assert.ok(ci.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}"));
+  assert.match(ci, /group: ecu-release-draft\s+cancel-in-progress: false/);
+  assert.match(feedback, /pull_request:\s+types: \[opened, edited, reopened, synchronize\]/);
+  assert.doesNotMatch(feedback, /ready_for_review|cancel-in-progress/);
+  const groups = release.split('\nconcurrency:')[1].split('\njobs:')[0];
+  assert.ok(groups.includes("github.event.workflow_run.event == 'push'"));
+  assert.ok(groups.includes("github.event.workflow_run.conclusion == 'success'"));
+  assert.ok(groups.includes("format('ecu-skip-{0}', github.run_id)"));
+  assert.match(groups, /cancel-in-progress: false/);
+  for (const workflow of [ci, feedback, release]) assert.match(workflow, /^run-name:/m);
+  for (const field of ['event', 'run_number', 'run_attempt', 'conclusion']) {
+    assert.ok(release.split('\non:')[0].includes('github.event.workflow_run.' + field));
+  }
 });
 
 test('missing, stale, mixed or incomplete checks select full CI on the promotion and main push', async () => {
@@ -344,7 +483,7 @@ test('release workflows default to full validation and verified syncs skip every
     assert.match(workflow(name), /reuse:\s+type: boolean\s+default: false/);
     assert.match(workflow(name), /(?:quality|pack):\s+if: "!inputs.reuse"/);
   }
-  const tests = workflow('ci').split('\n  test:')[1].split('\n  release-plan:')[0];
+  const tests = workflow('ci').split('\n  test:')[1].split('\n  macos-result:')[0];
   const lifecycle = workflow('package').split('\n  lifecycle:')[1];
   for (const [job, guard] of [
     [tests, "needs.sync.outputs.reuse != 'true'"],
