@@ -43,15 +43,23 @@ const env = {
   ECU_AUTO_RELEASE_ENABLED: 'true',
 };
 const source = 'd'.repeat(40),
-  promotion = 'e'.repeat(40);
+  promotion = 'e'.repeat(40),
+  metadata = 'f'.repeat(40);
 const pr = {
   merged_at: '2026-12-11',
   merge_commit_sha: sha,
-  base: { repo: { full_name: REPO }, ref: 'main' },
-  head: { sha: promotion, repo: { full_name: REPO }, ref: 'automation/ecu-release' },
+  base: { repo: { full_name: REPO }, ref: 'main', sha: parent },
+  head: { sha: promotion, repo: { full_name: REPO }, ref: 'dev' },
   user: { login: 'github-actions[bot]' },
   title: 'chore: release ECU ' + v,
-  body: 'Prepare ECU ' + v + ' from dev ' + source + ' onto main ' + parent + '.',
+  body: 'Prepare ECU ' + v + ' from dev ' + promotion + ' onto main ' + parent + '.',
+};
+const preparation = {
+  ...pr,
+  merge_commit_sha: promotion,
+  base: { ...pr.base, ref: 'dev', sha: source },
+  head: { ...pr.head, ref: 'automation/ecu-release', sha: metadata },
+  body: pr.body.replace(promotion, source),
 };
 function dir(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ecu automation '));
@@ -70,7 +78,7 @@ function fixture(t) {
   const git = (...args) => {
     if (args.includes('HEAD^1')) return parent;
     if (args.includes('HEAD^2')) return promotion;
-    if (args[0] === 'rev-list') return promotion + ' ' + source;
+    if (args[0] === 'rev-list') return [sha, parent, promotion].join(' ');
     if (args.includes('HEAD^{tree}') || args.includes('HEAD^2^{tree}')) return 'tree';
     if (args[0] === 'merge-base' && args[1] === parent) return parent;
     if (args.includes('--is-shallow-repository')) return 'false';
@@ -89,8 +97,23 @@ function fixture(t) {
         total_count: 1,
         artifacts: [{ name: 'ecu-package-' + hash, workflow_run: { id: 123, head_sha: sha }, expired: false }],
       };
-    if (route === 'commits/' + promotion) return { author: pr.user, commit: { verification: { verified: true } } };
-    if (route === 'branches/dev') return { commit: { sha: source } };
+    if (route === 'commits/' + metadata)
+      return {
+        sha: metadata,
+        author: pr.user,
+        parents: [{ sha: source }],
+        commit: { verification: { verified: true }, message: pr.title, tree: { sha: base } },
+        files: paths.map((filename) => ({ filename, status: 'modified' })),
+      };
+    if (route === 'pulls?state=closed&base=dev&head=mrbusysky:automation/ecu-release&per_page=100')
+      return [preparation];
+    if (route === 'git/commits/' + promotion)
+      return {
+        sha: promotion,
+        parents: [{ sha: source }, { sha: metadata }],
+        tree: { sha: base },
+      };
+    if (route === 'branches/dev') return { commit: { sha: promotion } };
     if (route === 'branches/main') return { commit: { sha } };
     if (route === 'commits/' + sha + '/pulls') return [pr];
     if (route.startsWith('actions/workflows/ci.yml/runs?')) return { workflow_runs: [run] };
@@ -103,7 +126,10 @@ test('a merged bot release for verified main can proceed and ordinary changes do
   const { inspect } = await automation();
   const f = fixture(t);
   assert.equal(await inspect(f), tag);
-  for (const other of [[], [{ ...pr, head: { ...pr.head, ref: 'dev' } }]])
+  for (const other of [
+    [],
+    [{ ...pr, user: { login: 'owner' }, title: 'ci: maintenance', body: 'Maintenance only' }],
+  ])
     assert.equal(await inspect({ ...f, api: async (r) => (r.endsWith('/pulls') ? other : f.api(r)) }), null);
 });
 test('require fresh successful upstream CI, explicit opt-in and a same-repository push', async (t) => {
@@ -136,6 +162,8 @@ test('reject forged, stale or ambiguous release pull requests and unexpected fil
   const { inspect } = await automation();
   const f = fixture(t);
   for (const change of [
+    { head: { ...pr.head, ref: 'automation/ecu-release' } },
+    { base: { ...pr.base, sha: source } },
     { merged_at: null },
     { merge_commit_sha: base },
     { title: 'wrong' },
@@ -146,11 +174,11 @@ test('reject forged, stale or ambiguous release pull requests and unexpected fil
   ])
     await assert.rejects(
       inspect({ ...f, api: async (r) => (r.endsWith('/pulls') ? [{ ...pr, ...change }] : f.api(r)) }),
-      /release PR/,
+      /release PR|release bot/,
     );
   await assert.rejects(
     inspect({ ...f, api: async (r) => (r.endsWith('/pulls') ? [pr, pr] : f.api(r)) }),
-    /release PR/,
+    /release PR|release bot/,
   );
   for (const files of [
     paths.slice(1),
@@ -203,11 +231,11 @@ test('promotion must preserve the reviewed tree, dev revision and main ancestry'
     inspect({
       ...f,
       api: async (r) =>
-        r === 'commits/' + promotion
-          ? { author: pr.user, commit: { verification: { verified: false } } }
+        r === 'commits/' + metadata
+          ? { ...(await f.api(r)), commit: { ...(await f.api(r)).commit, verification: { verified: false } } }
           : f.api(r),
     }),
-    /verified bot/,
+    /verified release/,
   );
   await assert.rejects(inspect(withDev(base)), /Stale/);
   for (const [arg, value] of [

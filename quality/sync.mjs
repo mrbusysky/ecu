@@ -24,8 +24,7 @@ function matchesMerge(commit, revision, pr, tree) {
   );
 }
 
-// A release sync normally changes dev's version files. The proposed merge
-// should still produce exactly the tree that passed CI on main.
+// The proposed return sync must produce exactly the tree that passed CI on main.
 export async function reuseMain(pr, merge, api = github, { identicalBranches = false } = {}) {
   const { base, head } = pr;
   if (!matchesBranch(base, 'dev') || !matchesBranch(head, 'main') || !sha.test(merge)) return false;
@@ -33,7 +32,7 @@ export async function reuseMain(pr, merge, api = github, { identicalBranches = f
   const [candidate, tested] = await Promise.all([api('git/commits/' + merge), api('git/commits/' + head.sha)]);
   if (tested.sha !== head.sha || !matchesMerge(candidate, merge, pr, tested.tree?.sha)) return false;
 
-  // Maintenance auto-merges also require equal tips. Releases use the verified promotion base.
+  // Automatic review also requires both branch tips to have identical files.
   if (identicalBranches) {
     const dev = await api('git/commits/' + base.sha);
     if (!matchesTree(dev, base.sha, tested.tree.sha)) return false;
@@ -74,21 +73,14 @@ async function reusePromotion(pr, revision, api) {
 async function reusePush(event, revision, api) {
   if (event.ref !== 'refs/heads/main' || event.after !== revision || event.forced !== false) return false;
   const pr = await mergedPull(revision, 'main', api);
-  if (pr.base.sha !== event.before || !['dev', 'automation/ecu-release'].includes(pr.head.ref)) return false;
+  if (pr.base.sha !== event.before || !matchesBranch(pr.head, 'dev')) return false;
   const commit = await api('git/commits/' + revision);
   const prior = await priorChecks(commit, pr, api);
   if (!prior) return false;
   // A lightweight promotion is never evidence by itself. Recheck the original full run.
-  if (
-    !prior.full &&
-    (pr.head.ref !== 'dev' || !(await testedDev(pr.head.sha, event.before, commit.tree.sha, api)))
-  )
-    return false;
-  if (pr.head.ref === 'dev') {
-    await ensureCurrent(api, pr.head.sha, revision);
-    return true;
-  }
-  return (await api('branches/main')).commit.sha === revision;
+  if (!prior.full && !(await testedDev(pr.head.sha, event.before, commit.tree.sha, api))) return false;
+  await ensureCurrent(api, pr.head.sha, revision);
+  return true;
 }
 
 export async function reuseChecks(event, revision, api = github) {

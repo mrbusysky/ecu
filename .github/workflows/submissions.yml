@@ -8,6 +8,9 @@ permissions:
   contents: read
 jobs:
   title:
+    permissions:
+      contents: read
+      pull-requests: read
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
@@ -15,22 +18,22 @@ jobs:
         if: github.base_ref == 'main'
         env:
           SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
-          if [[ "$SOURCE_REPO" == "$GITHUB_REPOSITORY" ]]; then
-            if [[ "$GITHUB_HEAD_REF" == dev ]]; then exit 0; fi
-            if [[ "$GITHUB_HEAD_REF" == automation/ecu-release && "$PR_AUTHOR" == 'github-actions[bot]' ]]; then exit 0; fi
-          fi
-          echo "::error::Open contributor PRs against dev. Only dev and the ECU release bot can promote to main."
+          if [[ "$SOURCE_REPO" == "$GITHUB_REPOSITORY" && "$GITHUB_HEAD_REF" == dev ]]; then exit 0; fi
+          echo "::error::Open contributor PRs against dev. Only this repository's dev can merge into main."
           exit 1
-      # Check the promotion with main's code before checking out any proposed changes.
+      # Verify both bot PRs from their protected base before checking out proposed changes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.base_ref == 'main' && github.head_ref == 'automation/ecu-release'
+        if: >-
+          (github.base_ref == 'dev' && github.head_ref == 'automation/ecu-release') ||
+          (github.base_ref == 'main' && github.event.pull_request.user.login == 'github-actions[bot]')
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
       - name: Verify the signed release commit and recorded revisions
-        if: github.base_ref == 'main' && github.head_ref == 'automation/ecu-release'
+        if: >-
+          (github.base_ref == 'dev' && github.head_ref == 'automation/ecu-release') ||
+          (github.base_ref == 'main' && github.event.pull_request.user.login == 'github-actions[bot]')
         env:
           GH_TOKEN: ${{ github.token }}
         run: node release/branches.mjs verify

@@ -119,7 +119,7 @@ export function reportCI(report, env) {
   if (ready) {
     lines.push(
       env.ECU_RELEASE_PR_ENABLED === 'true'
-        ? 'Promotion enabled. Check the release-draft job for the PR into main.'
+        ? 'Check the release-draft job for the metadata PR into dev. Merge it to open dev to main.'
         : 'Draft skipped. Set ECU_RELEASE_PR_ENABLED=true and allow Actions to create pull requests.',
     );
   }

@@ -7,6 +7,7 @@ import { github, verify, reviewNotes, requireCI } from './gates.mjs';
 import { archiveName, check, generatedMetadata, releaseEdits, releasePaths } from './metadata.mjs';
 import { draftNotes } from './plan.mjs';
 import { history, reader } from './history.mjs';
+import { checkPromotion, verifiedPreparation } from './branches.mjs';
 import { promotionDetails } from './promotion.mjs';
 import { recommend } from './bump.mjs';
 
@@ -29,38 +30,19 @@ function requireRun(env, run, sha) {
     throw new Error('Expected successful main CI with automation enabled');
 }
 
-function promotionHistory(git, parent) {
+function requirePull(candidates, sha, parent, v, git) {
   const head = git('rev-parse', '--verify', 'HEAD^2').trim();
-  const [tip, dev, extra] = git('rev-list', '--parents', '-1', head).trim().split(' ');
   if (
-    tip !== head ||
-    extra ||
-    !dev ||
-    git('merge-base', parent, dev).trim() !== parent ||
+    git('rev-list', '--parents', '-1', sha).trim() !== [sha, parent, head].join(' ') ||
+    git('merge-base', parent, head).trim() !== parent ||
     git('rev-parse', 'HEAD^{tree}').trim() !== git('rev-parse', 'HEAD^2^{tree}').trim()
   )
     throw new Error('Unexpected promotion history or merge tree');
-  return { head, dev };
-}
-
-function requirePull(candidates, sha, parent, v, git) {
-  const { head, dev } = promotionHistory(git, parent);
-  const { title, marker } = promotionDetails(v, dev, parent);
   const [pr] = candidates;
-  if (
-    candidates.length !== 1 ||
-    !pr.merged_at ||
-    pr.merge_commit_sha !== sha ||
-    pr.base?.ref !== 'main' ||
-    pr.base.repo?.full_name !== REPO ||
-    pr.head.repo?.full_name !== REPO ||
-    pr.user?.login !== 'github-actions[bot]' ||
-    pr.head.sha !== head ||
-    pr.title !== title ||
-    !pr.body?.includes(marker)
-  )
-    throw new Error('Expected the merged bot release PR for the previous main revision');
-  return dev;
+  if (candidates.length !== 1 || !pr.merged_at || pr.merge_commit_sha !== sha)
+    throw new Error('Expected exactly one merged release PR');
+  checkPromotion(pr, head, parent, promotionDetails(v, head, parent, 'main'));
+  return head;
 }
 
 // A workflow_run receives the default branch tip. Never check out upstream PR code.
@@ -70,15 +52,16 @@ async function inspectPromotion({ env, run, v, root, git, api }) {
   if (git('rev-parse', '--verify', 'HEAD').trim() !== sha || (await api('branches/main')).commit.sha !== sha)
     throw new Error('The main tip changed since CI');
   const pulls = await api('commits/' + sha + '/pulls');
-  const candidates = pulls.filter((pr) => pr.head?.ref === 'automation/ecu-release');
+  const candidates = pulls.filter(
+    (pr) => pr.user?.login === 'github-actions[bot]' || pr.body?.includes('Prepare ECU ' + v + ' from dev '),
+  );
   if (!candidates.length) return null;
   const parent = git('rev-parse', '--verify', 'HEAD^1').trim();
-  const dev = requirePull(candidates, sha, parent, v, git);
-  const commit = await api('commits/' + candidates[0].head.sha);
-  if (commit.author?.login !== 'github-actions[bot]' || !commit.commit.verification.verified)
-    throw new Error('Expected verified bot metadata commit');
+  const promoted = requirePull(candidates, sha, parent, v, git);
+  const { source: dev, metadata, next } = await verifiedPreparation(promoted, parent, api);
+  if (next !== v) throw new Error('Prepared version differs from promotion');
   const current = (await api('branches/dev')).commit.sha;
-  if (current !== dev && current !== sha && git('merge-base', sha, current).trim() !== sha)
+  if (current !== promoted && current !== sha && git('merge-base', sha, current).trim() !== sha)
     throw new Error('Stale promotion. Reconcile dev and main before publishing.');
   const paths = git('diff', '--no-renames', '--name-only', dev, sha, '--').trim().split('\n');
   const allowed = releasePaths(v);
@@ -89,7 +72,7 @@ async function inspectPromotion({ env, run, v, root, git, api }) {
   const plan = recommend(previous, commits);
   if (!plan.ready || plan.next !== v) throw new Error('Version differs from the reviewed recommendation');
   reviewNotes(root, v);
-  return { tag: 'v' + v, dev, plan };
+  return { tag: 'v' + v, dev, metadata, promoted, plan };
 }
 
 export async function inspect(input) {
@@ -98,9 +81,9 @@ export async function inspect(input) {
 
 // Only the read-only candidate job can attest the release delta. Replay the signed
 // commit's UTC date so a later review or rerun produces the same changelog.
-export function matchesReleaseEdits({ root, git, v }, { dev, plan }) {
+export function matchesReleaseEdits({ root, git, v }, { dev, metadata, plan }) {
   if (!/^[a-f0-9]{40}$/.test(dev) || plan.next !== v) return false;
-  const time = Number(git('show', '-s', '--format=%ct', 'HEAD^2').trim());
+  const time = Number(git('show', '-s', '--format=%ct', metadata).trim());
   const date = new Date(time * 1000).toISOString().slice(0, 10);
   const edits = releaseEdits((name) => git('show', dev + ':' + name), plan.current, v, draftNotes(plan), date);
   for (const { path, content } of generatedMetadata(root)) edits.set(path, content);
@@ -175,7 +158,7 @@ export async function runAutomation(mode, input) {
       } catch {
         eligible = false;
       }
-      if (eligible) fs.appendFileSync(env.GITHUB_OUTPUT, 'sync_base=' + promotion.dev + '\n');
+      if (eligible) fs.appendFileSync(env.GITHUB_OUTPUT, 'sync_base=' + promotion.promoted + '\n');
       else
         fs.appendFileSync(
           env.GITHUB_STEP_SUMMARY,

@@ -14,7 +14,7 @@ const branch = 'automation/ecu-release';
 const ref = 'refs/heads/' + branch;
 const shaPattern = /^[0-9a-f]{40}$/;
 
-export function promotionDetails(next, dev, main) {
+export function promotionDetails(next, dev, main, target = 'dev') {
   if (!shaPattern.test(dev) || !shaPattern.test(main)) throw new Error('Invalid promotion revisions');
   const title = 'chore: release ECU ' + version(next);
   const marker = 'Prepare ECU ' + next + ' from dev ' + dev + ' onto main ' + main + '.';
@@ -23,9 +23,10 @@ export function promotionDetails(next, dev, main) {
     '',
     marker,
     '',
-    'Review the dev changes, version files and release notes. Check that both branches are current.',
-    'Use **Create a merge commit**. Merging approves signing and publication after main CI when enabled.',
-    'npm publishing has separate controls.',
+    target === 'main'
+      ? 'Review all dev changes. Merging approves signing and publication after main CI when enabled. npm has separate controls.'
+      : 'Review the version files and release notes. Merging into dev opens a separate dev to main PR when enabled.',
+    'Use **Create a merge commit**. Check that both branches are current.',
     '',
     '## Tested with',
     '',
@@ -86,7 +87,8 @@ async function openPromotion(api, old) {
     pulls.length > 1 ||
     (pr &&
       (pr.user?.login !== 'github-actions[bot]' ||
-        pr.base?.ref !== 'main' ||
+        pr.base?.ref !== 'dev' ||
+        pr.head?.ref !== branch ||
         pr.head?.sha !== old ||
         pr.head?.repo?.full_name !== REPO))
   )
@@ -115,7 +117,7 @@ export async function promote({ api, write, git, publish, main, dev, files, next
     publish({ temp, head, cleanup: true });
   }
   if (pr) return write('pulls/' + pr.number, { title, body }, 'PATCH');
-  return write('pulls', { title, body, head: branch, base: 'main', draft: false });
+  return write('pulls', { title, body, head: branch, base: 'dev', draft: false });
 }
 
 function publisher(root) {
@@ -159,7 +161,7 @@ async function run(root, env) {
     next,
     temp: 'automation/prepare-' + env.GITHUB_RUN_ID + '-' + env.GITHUB_RUN_ATTEMPT,
   });
-  fs.appendFileSync(env.GITHUB_STEP_SUMMARY, 'Review promotion PR #' + pr.number + ' before merging.\n');
+  fs.appendFileSync(env.GITHUB_STEP_SUMMARY, 'Review metadata PR #' + pr.number + ' into dev.\n');
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await run(path.resolve(process.argv[2]), process.env);
