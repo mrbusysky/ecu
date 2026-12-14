@@ -1,6 +1,6 @@
 # Install and update ECU
 
-Use Node.js 22 or later with npm. Choose one source for the managed installer per client. You can also [register a checkout directly](../README.md#manual-checkout).
+Use Node.js 22 or later with npm. Check the [21 supported targets](../README.md#supported-clients) and choose one source for the managed installer per client. You can also [register a checkout directly](../README.md#manual-checkout).
 
 ## Install from npm
 
@@ -10,7 +10,7 @@ Run the [official ECU package](https://www.npmjs.com/package/@mrbusysky/ecu) fro
 npx @mrbusysky/ecu@latest setup
 ```
 
-To preview the three original plugins without changing your installation, run the following instead. For a specific release, replace `@latest` with a published version.
+To preview the three managed plugins without changing your installation, run the following instead. For a specific release, replace `@latest` with a published version.
 
 ```sh
 npx @mrbusysky/ecu@latest setup --target all --dry-run
@@ -66,7 +66,7 @@ On Windows, `~` denotes the user profile. The three plugins use user-wide instal
 
 ## Portable skills
 
-Requires ECU 0.3.0 or later. From a checkout, replace `npx @mrbusysky/ecu@latest` with `node cli/ecu.mjs`. Omit `--project` for a user-wide install.
+From a checkout, replace `npx @mrbusysky/ecu@latest` with `node cli/ecu.mjs`. Omit `--project` for a user-wide install.
 
 ```sh
 npx @mrbusysky/ecu@latest install --target kimi,opencode --project "/path/to/project" --dry-run
@@ -100,12 +100,12 @@ Use the root your client scans. Kimi uses the Git repository root and OpenClaw u
 - `install` adds clients. `setup` replaces your selection. Use the same `--project` path for maintenance. Uninstall before moving a project because `~/.ecu/projects/` stores recovery records by path.
 - Adding a user-wide skill client can update existing plugins to the same ECU version. Review the preview and run any printed refresh commands. A skills-only request always leaves registration to you, even with `--register`.
 - `all` selects the three plugins. `portable` selects every row above. Zed’s shared `.agents/skills/` folder can cause duplicate entries in other clients.
-- Keep `ecu-unreal-standards` for helpers, templates and role guides. Portable installs add no hooks or native subagents.
+- Each portable target receives 29 skill folders. The 27 shared workflows include `ecu-validate-content` and `ecu-package-game`. The supporting skills are `ecu-unreal-mcp` and `ecu-unreal-standards`. Keep the latter for helpers, templates and four role guides. The default install adds no hooks or native subagents.
 - Restart the client and run `ecu-doctor`. Installer checks cover files only. Test `list_toolsets` separately if your client supports Unreal MCP.
 
 ## Native hooks and plugins
 
-Use only in a trusted project. Hooks run code with your permissions. Check the [client matrix](#native-client-matrix), select explicit IDs and review the files before removing `--dry-run`.
+Fourteen portable clients offer an opt-in project integration. Ten use hooks or adapters and four use bundles. Enable them only in trusted projects. Hooks run code with your permissions. Check the [client matrix](#native-client-matrix), select explicit IDs and review the files before removing `--dry-run`.
 
 ```sh
 node cli/ecu.mjs install --target cursor,opencode --native --project "/path/to/project" --dry-run
@@ -123,7 +123,7 @@ Context means a project reminder. Edit guards check recognized file tools for ge
 | --- | --- | --- |
 | [cursor](https://docs.grok.com/build/agents-window/hooks) | `.cursor/hooks.json` | Context, edit guard, C++ formatting |
 | [grok](https://docs.grok.com/build/features/hooks) | `.grok/hooks/ecu.json` | Edit guard. The terminal can also load Cursor hooks. |
-| [opencode](https://opencode.ai/docs/build/plugins/migrate-v1) | `.opencode/plugins/ecu.js` | Edit guard and C++ formatting. V2 needs the host’s `@opencode/plugin` SDK. |
+| [opencode](https://opencode.ai/docs/build/plugins/migrate-v1) | `.opencode/plugins/ecu.js` | Edit guard and C++ formatting. ECU uses `Plugin.define` from the host’s `@opencode/plugin` SDK when available. Otherwise it exposes the `tool.execute.before` and `tool.execute.after` hooks. |
 | [pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md) | `.pi/extensions/ecu.js` | Context, edit guard, C++ formatting |
 | [kiro](https://kiro.dev/docs/chat/diagnostics/) | `.kiro/hooks/ecu.json` | IDE 1.x C++ save formatting |
 | [copilot](https://docs.github.com/en/copilot/reference/hooks-reference) | `.github/hooks/ecu.json` | CLI edit guard |
@@ -201,6 +201,27 @@ node cli/ecu.mjs update --offline
 node cli/ecu.mjs status --offline
 ```
 
+### Verify the client refresh
+
+For a managed plugin, check both the installer and the client.
+
+1. Check `status --offline` for the installed version, selected clients and any problems. Run `doctor --offline` to check local tools and engine discovery.
+2. Check the client separately. Run `claude plugin list`, `codex plugin list -m ecu-managed` or `agy plugin list` as applicable. Confirm the enabled version matches the managed install.
+3. Restart the client and open a fresh session. Check for `validate-content`, `package-game`, `build` and `new-editor-plugin` in the [skill inventory](../COMPATIBILITY.md#skill-inventory).
+4. If you installed Codex agents separately, compare the four files under `.codex/agents/` in the project or your home directory with `.codex-build/codex-agents/` in the active ECU folder. Preserve custom edits before refreshing changed agents with `$ecu:install-agents`.
+
+For portable clients, repeat the project path on every maintenance command if you installed with `--project`. From that project root, preview the update and verify the same scope after applying it.
+
+```sh
+npx @mrbusysky/ecu@latest update --project . --dry-run
+npx @mrbusysky/ecu@latest update --project .
+npx @mrbusysky/ecu@latest status --project . --offline
+```
+
+Check the reported skill roots against the [client folders](#portable-skills). Restart the client and check that it finds `ecu-build`, `ecu-validate-content` and `ecu-package-game` once each. If you enabled [native integrations](#native-client-matrix), refresh copied bundles and verify hook activation separately.
+
+If a client still reports the old version, see [client refresh troubleshooting](troubleshooting.md#client-still-shows-an-older-version).
+
 ### Roll back or uninstall
 
 Use `rollback --offline --dry-run` to preview restoring the previous snapshot, if one exists. Use `uninstall --offline --dry-run` to preview removing the managed installation. Repeat the chosen command without `--dry-run` only after review. Run the printed client commands separately to refresh or remove registrations. See [what stays on disk](troubleshooting.md#what-stays-on-disk) before removing backups.
@@ -216,9 +237,11 @@ Use `rollback --offline --dry-run` to preview restoring the previous snapshot, i
 
 These preferences apply to the npm registry. To follow GitHub releases, use the [manual update steps](#update-a-managed-installation). Checks default to off. Explicit `check`, `versions` and online `update` commands can contact npm. The stable channel follows `latest`. Beta also considers `next` when it is newer. A staged version is never selected automatically.
 
+Use the commands below independently from the checkout. Replace `VERSION` with the exact release you want to skip. Use `none` to clear the skipped version.
+
 ```sh
 node cli/ecu.mjs config --checks on --channel stable
-node cli/ecu.mjs config --skip 0.2.2
+node cli/ecu.mjs config --skip VERSION
 node cli/ecu.mjs config --skip none --remind-days 7
 node cli/ecu.mjs config --remind-days 0 --checks off
 ```

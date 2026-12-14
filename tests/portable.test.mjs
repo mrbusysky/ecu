@@ -30,6 +30,30 @@ function lab(t) {
 }
 
 const root = path.resolve(import.meta.dirname, '..');
+test('the npm README lists each installer target once with its supported integration', () => {
+  const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+  const section = readme.replaceAll('\r', '').split('## Supported clients\n')[1]?.split('\n## ')[0] ?? '';
+  const listed = [];
+  for (const line of section.split('\n').filter((row) => row.startsWith('| '))) {
+    const [, group, names] = line.split('|').map((cell) => cell.trim());
+    for (const [, id] of names.matchAll(/\(`([\w-]+)`\)/g)) {
+      const entry = registry[id];
+      assert.ok(entry, id);
+      assert.ok(names.includes(entry.name + ' (`' + id + '`)'), id);
+      const kind = entry.plugin
+        ? 'Managed plugins'
+        : entry.bundle
+          ? 'Optional bundles'
+          : entry.files.length
+            ? 'Optional hooks'
+            : 'Skills only';
+      assert.equal(group, kind, id);
+      listed.push(id);
+    }
+  }
+  assert.deepEqual(listed.sort(), [...targets].sort());
+});
+
 test('doctor and checkout docs cover every capability without claiming client activation', async (t) => {
   const { run } = lab(t);
   const report = await run('doctor');

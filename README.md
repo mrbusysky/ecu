@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Plan, build, test and review Unreal Engine 5.9 C++ with your coding agent.</strong><br />
-  Plugins for Claude Code, Codex and Antigravity, plus portable Unreal skills.
+  Choose from 21 clients with managed plugins, portable skills and optional project hooks.
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.4.1-informational" alt="Version 0.4.1" />
+  <img src="https://img.shields.io/badge/version-0.4.2-informational" alt="Version 0.4.2" />
   <img src="https://img.shields.io/badge/Unreal%20Engine-5.9-313131" alt="Unreal Engine 5.9" />
   <img src="https://img.shields.io/badge/C%2B%2B-gameplay-00599C?logo=cplusplus&logoColor=white" alt="C++ gameplay" />
   <a href="https://github.com/mrbusysky/ecu/actions/workflows/ci.yml"><img src="https://github.com/mrbusysky/ecu/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
@@ -34,7 +34,30 @@ npx @mrbusysky/ecu@latest setup
 
 [Installation options](#install) · [npm package](https://www.npmjs.com/package/@mrbusysky/ecu) · [GitHub releases](https://github.com/mrbusysky/ecu/releases/latest) · [Try a command](#start-here) · [See what changed](https://github.com/mrbusysky/ecu/blob/main/CHANGELOG.md)
 
-**Adding another client?** Use `install --target` to keep your existing selection. [Find your client ID](docs/installation.md#portable-skills).
+**Adding another client?** [Find your target ID](#supported-clients) and use `install --target` to keep your current selection.
+
+## Supported clients
+
+ECU supports **21 installer targets**. Choose a target ID in parentheses. The three managed plugins install for your user account. The other 18 clients can load portable skills for one project or your whole account.
+
+| Integration | Clients and target IDs |
+| --- | --- |
+| Managed plugins | Claude Code (`claude`), Codex (`codex`), Antigravity (`antigravity`) |
+| Optional bundles | Kimi Code (`kimi`), Gemini CLI (`gemini`), CodeBuddy (`codebuddy`), Qoder (`qoder`) |
+| Optional hooks | Grok Build editor / Cursor (`cursor`), OpenCode (`opencode`), GitHub Copilot (`copilot`), Grok Build terminal (`grok`), Qwen Code (`qwen`), Mistral Vibe (`mistral-vibe`), Hermes Agent (`hermes`), OpenClaw (`openclaw`), Kiro (`kiro`), Pi Coding Agent (`pi`) |
+| Skills only | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`) |
+
+All 18 portable targets get 27 workflows, two supporting skills and four role guides. Ask your client to use `ecu-plan` or `ecu-doctor`. Command syntax and skill discovery vary by client. Role guides describe separate review passes and do not start subagents.
+
+To preview adding Cursor and OpenCode to the current project, run this from its root. Remove `--dry-run` after reviewing the paths.
+
+```sh
+npx @mrbusysky/ecu@latest install --target cursor,opencode --project . --dry-run
+```
+
+- **Choose the scope.** Omit `--project .` for a user-wide install. Use `install` to add clients and `setup` to replace a selection.
+- **Choose the clients.** `--target all` selects the three managed plugins. `--target portable` selects all 18 portable targets, including Zed's shared skills folder. Use individual IDs to avoid duplicate discovery.
+- **Enable integrations separately.** In a trusted project, preview `--native` with explicit supported IDs and `--project .`. The [native client matrix](https://github.com/mrbusysky/ecu/blob/main/docs/installation.md#native-client-matrix) lists each adapter and any extra activation steps. Connect Unreal MCP separately where supported.
 
 ## What is ECU?
 
@@ -53,19 +76,21 @@ The name is a pun. A car’s ECU runs the engine, and this one helps you work in
 
 | What you get | |
 | --- | --- |
-| **28 commands** in Claude Code and Codex, 27 in Antigravity | Plan, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, add multiplayer features, online services and dedicated servers, build, validate content, package games, test, review, fix bugs, refactor, clean up, plan backends, automate editor batches, investigate crashes, profile and assess upgrades |
-| **4 agents** | Planner, test writer, build-error fixer, and an independent C++ reviewer |
+| **27 shared workflows** across all clients. Claude Code and Codex each include a setup command for **28 commands** total. | Plan, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, add multiplayer features, online services and dedicated servers, build, validate content, package games, test, review, fix bugs, refactor, clean up, plan backends, automate editor batches, investigate crashes, profile and assess upgrades |
+| **4 specialist roles** | Planner, test writer, build-error fixer and independent C++ reviewer. The plugins support agents and portable clients receive role guides. |
 | **16 rule files** | Epic's coding standard, engine practices, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, plugin packaging, security, UE6 readiness |
-| **Hooks** | Session context, path and clean-code guards, an editor-closed check, clang-format, and end-of-turn checks |
-| **13 helper scripts** | Engine discovery, scaffolding, headless tests, run evidence, module checks, CoreRedirects and installers with no third-party runtime dependencies |
+| **Hooks** | The three managed plugins include session, edit and review checks. Optional portable integrations vary by client. |
+| **16 helper scripts** | Engine discovery, scaffolding, version checks, native builds, plugin packaging, headless tests, evidence checks, module analysis, CoreRedirects and installers |
 
 ## Contents
 
+- [Supported clients](#supported-clients)
 - [What is ECU?](#what-is-ecu)
 - [Install](#install)
 - [Working inside the editor](#working-inside-the-editor)
 - [Start here](#start-here)
 - [Commands](#commands)
+  - [Build a project or plugin](#build-a-project-or-plugin)
 - [Agents](#agents)
 - [The Unreal standard](#the-unreal-standard)
 - [Hooks](#hooks)
@@ -87,7 +112,7 @@ With **Node.js 22 or later and npm**, run the [ECU installer](https://www.npmjs.
 npx @mrbusysky/ecu@latest setup
 ```
 
-Choose clients by ID. Review the plan before applying it. If you skip automatic plugin registration, run the client commands the installer prints. Restart your clients and [check the installation](#check-it).
+Choose [clients by ID](#supported-clients). Review the plan before applying it. If you skip automatic plugin registration, run the client commands the installer prints. Restart your clients and [check the installation](#check-it).
 
 Already using a managed installation? [Preview an update](docs/installation.md#update-a-managed-installation) to keep your current client selection. See the [npm guide](docs/installation.md#install-from-npm) for a dry run or a specific version.
 
@@ -106,7 +131,7 @@ Use one method per client. The managed installer and manual checkout use differe
 ### Requirements
 
 > [!WARNING]
-> **Keep the CLI that Unreal Assistant launches up to date.** In UE 5.9, an outdated command-line client can prevent new models from appearing in the model picker. Check which client is selected under **Edit > Editor Preferences > Unreal Assistant**, update that installation of Claude Code, Codex or Antigravity, then start a new Assistant session.
+> **Keep the CLI that Unreal Assistant launches up to date.** In UE 5.9, an outdated command-line client can prevent new models from appearing in the model picker. Check which client is selected under **Edit > Editor Preferences > Unreal Assistant**, update the selected client, then start a new Assistant session.
 
 - **Client** — [Claude Code](https://docs.claude.com/en/docs/claude-code/overview), [Codex](https://developers.openai.com/codex), [Antigravity](https://antigravity.google) or a [portable skill client](docs/installation.md#portable-skills).
 - **Node.js** — The checkout declares 18.17 as the minimum for its hooks and scripts. CI tests Node 22 and 24. Use Node 24 for development.
@@ -135,29 +160,29 @@ For updates, use the [installation guide](docs/installation.md#update-a-managed-
 <details>
 <summary>Verify and preview the downloaded archive</summary>
 
-Download `ecu-0.4.1.tgz` and `SHA256SUMS` from [v0.4.1](https://github.com/mrbusysky/ecu/releases/tag/v0.4.1). Open the download folder and [verify the checksum](docs/installation.md#install-from-a-github-release) before running either installer.
+Download `ecu-0.4.2.tgz` and `SHA256SUMS` from [v0.4.2](https://github.com/mrbusysky/ecu/releases/tag/v0.4.2). Open the download folder and [verify the checksum](docs/installation.md#install-from-a-github-release) before running either installer.
 
 On Windows, compare the hash with the matching entry in `SHA256SUMS`.
 
 ```powershell
-Get-FileHash .\ecu-0.4.1.tgz -Algorithm SHA256
+Get-FileHash .\ecu-0.4.2.tgz -Algorithm SHA256
 Get-Content .\SHA256SUMS
 ```
 
 Choose one preview. Replace `all` with your client IDs. **Setup replaces your current selection.** To add clients, use `install` instead.
 
 ```sh
-npx --yes --offline --ignore-scripts --package=./ecu-0.4.1.tgz -- ecu setup --target all --offline --dry-run
+npx --yes --offline --ignore-scripts --package=./ecu-0.4.2.tgz -- ecu setup --target all --offline --dry-run
 ```
 
 ```sh
-pnpm dlx ./ecu-0.4.1.tgz setup --target all --offline --dry-run
+pnpm dlx ./ecu-0.4.2.tgz setup --target all --offline --dry-run
 ```
 
 Review the changes, repeat without `--dry-run`, then follow the printed client registration steps. Check that `problems` is empty.
 
 ```sh
-npx --yes --offline --ignore-scripts --package=./ecu-0.4.1.tgz -- ecu status --offline
+npx --yes --offline --ignore-scripts --package=./ecu-0.4.2.tgz -- ecu status --offline
 ```
 
 </details>
@@ -192,7 +217,7 @@ codex plugin add ecu@ecu-local
 ```
 
 1. In a new Codex session, open `/hooks` and trust ECU's hooks. Codex doesn't run a plugin's hooks until you do, and asks again whenever they change.
-2. Run `$ecu:install-agents` once, to add ECU's agents. Codex loads agents in a project's `.codex/agents/` only for projects it trusts. Choose the user install to have them everywhere. Agents resolve `<ecu>` from the parent task or session-start message. Reinstall older fixed-path agents once to migrate, then refresh only when their instructions change.
+2. Run `$ecu:install-agents` once, to add ECU's agents. Codex loads agents in a project's `.codex/agents/` only for projects it trusts. Choose the user install to have them everywhere. Agents resolve `<ecu>` from the parent task or session-start message. After an update, compare the installed agents with the active plugin and preserve local edits before refreshing changed files.
 
 Commands look like `$ecu:plan`. For the local folder above, update the files first. To refresh an existing cached install, remove `ecu@ecu-local` with `codex plugin remove ecu@ecu-local`, then run `codex plugin add ecu@ecu-local`. Verify with `codex plugin list -m ecu-local`. Review agent and hook changes. The marketplace upgrade command applies to Git marketplace sources.
 
@@ -232,7 +257,7 @@ Remove `--dry-run` to install. Restart the client and ask it to run `ecu-doctor`
 
 For npm, run `npx @mrbusysky/ecu@latest status --offline`. From a managed checkout, run `node cli/ecu.mjs status --offline` at the repository root. Check the version, selected clients and any reported problems.
 
-Then open your Unreal project in the client and run `/ecu:doctor`, `$ecu:doctor` or `/ecu-doctor`. It checks Node, the project, the engine, the toolchain, the Unreal MCP and `.gitignore`, and says how to fix whatever is missing.
+Then open your Unreal project in the client and run `/ecu:doctor`, `$ecu:doctor` or `/ecu-doctor` for the three plugins. For a portable installation, ask the client to use `ecu-doctor` from the selected skills folder. It checks Node, the project, the engine, the toolchain, the Unreal MCP and `.gitignore`, and says how to fix whatever is missing.
 
 If the engine isn't found, point ECU at the folder that contains `Engine/`:
 
@@ -254,28 +279,28 @@ Preview removal with `npx @mrbusysky/ecu@latest uninstall --offline --dry-run` f
 
 ## Working inside the editor
 
-ECU is built for UE 5.9's **Unreal Assistant** panel. The panel runs Claude Code, Codex, Antigravity, Cursor or OpenCode inside the editor, connects it to the editor's MCP server (`unreal-mcp`), and starts it in your project folder. Choose the agent under **Edit > Editor Preferences > Unreal Assistant**.
+In UE 5.9, choose an available agent under **Edit > Editor Preferences > Unreal Assistant**. The panel starts the selected client in the project folder and provides the connection to the editor's MCP server (`unreal-mcp`). Installing ECU skills alone does not register a client with the panel.
 
 The panel starts the agent as a child process of the editor, and ends it when the editor closes. ECU notices this (**in-editor mode**) and changes how it works:
 
 - **It never closes, restarts or exits the editor,** because that would end its own session.
-- **It compiles function-body changes with Live Coding** through the MCP, and fixes compile errors itself.
+- **It can use Live Coding** through the MCP for eligible function-body changes when the editor supports it.
 - **It hands full builds to you.** New classes, header or reflection changes, `Build.cs`, `.uplugin`, new modules and new plugins need the editor closed.
-  1. ECU finishes the code, tests and review.
-  2. It writes a handoff note and gives you the exact command: save, close the editor, build, reopen the panel.
-  3. The next session reads the note and carries on.
+  1. ECU finishes the edits and records which checks still need a build.
+  2. Review the target and [prepared launcher](#build-a-project-or-plugin). Save your work, close the editor and run the launcher.
+  3. Reopen the editor and panel. The next session checks the handoff ID, build inputs and outputs before it resumes testing.
 
 | Task | In the panel | From a terminal |
 | --- | --- | --- |
 | Planning, reviews, questions | ✅ | ✅ |
 | Checks and tests in the editor | ✅ | ✅ (editor open) |
-| Function-body changes | ✅ Live Coding, automatic | ✅ Live Coding, automatic |
-| New classes, headers, `Build.cs`, new modules or plugins | ✅ then a build handoff to you | ✅ closes the editor (after asking), builds, reopens it |
-| Big refactors with many renames | ⚠️ each full build is a handoff | ✅ smoother |
+| Function-body changes | Live Coding when available | Live Coding when available |
+| New classes, headers, `Build.cs`, new modules or plugins | Prepare a launcher for use after closing the editor | Ask before closing the editor, verify the build and reopen unless you specified `--no-reopen` |
+| Refactors that need several full builds | Resume from each handoff | Run each build with the editor closed |
 
-- **Live Coding:** it works on Windows. Linux has none, and macOS may not have it; there, every C++ change is a full build.
+- **Live Coding** depends on the platform, editor and change. Use a closed-editor build when it is unavailable or the change affects reflection or module definitions.
 - **Turning detection on or off:** set `ECU_IN_EDITOR=1` or `0`.
-- **Permission mode:** in the panel, use "Accept edits" or "Auto". "Manual" can get stuck waiting for an approval with no buttons.
+- **Permission prompts** depend on the client. If a prompt is missing, reconnect the session and review the requested action before retrying.
 
 ## Start here
 
@@ -298,12 +323,12 @@ In Codex use `$ecu:…`, and in Antigravity `/ecu-…`. You can also just descri
 
 1. **Look first:** finds your project and engine, and checks whether something already does this.
 2. **Plan:** the planner proposes modules, classes (each with one job), tests and in-editor checks. You approve it, and it's saved under `.claude/plans/`.
-3. **Scaffold:** creates `Plugins/AssetAuditor/` with the descriptor, `Build.cs`, a module class, a log category and a starter test. It never overwrites anything.
+3. **Scaffold** the approved layout. Preview the descriptor, module dependencies and starter tests. Create `Plugins/AssetAuditor/` only if the folder and module names are available.
 4. **Tests first:** the test writer adds automation tests that fail until the feature exists.
 5. **Build the feature:** `UToolMenus`, `LOCTEXT`, undo, and every dependency declared.
 6. **Build:**
-   - **From a terminal:** ECU asks you to save, closes the editor, builds and fixes errors, then reopens the editor.
-   - **In the panel:** ECU hands you the build command.
+   - **From a terminal** save your work and confirm before closing the editor. ECU checks the build result before reopening the project unless you requested `--no-reopen`.
+   - **In the panel** ECU prepares a launcher and records the checks to resume after restart.
 7. **Check in the editor:** the plugin loaded, the menu entry exists, the tests pass, and the log is clean.
 8. **Review:** the reviewer checks the change from a fresh context, and CRITICAL and HIGH findings get fixed.
 9. **Report:** nothing is committed unless you ask.
@@ -311,7 +336,7 @@ In Codex use `$ecu:…`, and in Antigravity `/ecu-…`. You can also just descri
 
 ## Commands
 
-Commands are skills, so you can type them or ask in plain words. `build` and `install-rules` run only when you type them.
+The table uses Claude Code syntax. In Claude Code, invoke `build`, `package-game` and `install-rules` explicitly. See [command formats for other clients](#claude-code-codex-and-antigravity-compared). For portable clients, replace `/ecu:` with `ecu-` and ask for the skill by name. The setup commands `install-rules` and `install-agents` are specific to their plugins.
 
 | Command | What it does |
 | --- | --- |
@@ -320,8 +345,8 @@ Commands are skills, so you can type them or ask in plain words. `build` and `in
 | `/ecu:install-rules` | Claude Code only. Installs common rules and an index for C++ and descriptors, with specialty guides scoped to matching paths |
 | **Plan and scaffold** | |
 | `/ecu:plan <what>` | Restates the request, checks the project, plans the module layout and steps, saves the plan, and **waits for your OK** |
-| `/ecu:new-editor-plugin <Name> [what]` | The whole flow: plan, scaffold, tests, feature, build, editor check, review |
-| `/ecu:add-module <plugin> <Name> [Type]` | An Editor or Runtime module, only when a new module is really needed |
+| `/ecu:new-editor-plugin <Name> [what]` | Plan and preview an Editor, Runtime or mixed plugin, then scaffold, build, test and review it |
+| `/ecu:add-module <plugin> <Name> [Type] [LoadingPhase]` | Preview and add an Editor or Runtime module and update the plugin descriptor |
 | `/ecu:add-menu-button <where> <label>` | Tools menu, toolbar, or Content Browser menu entry |
 | `/ecu:add-editor-tab <Name>` | A dockable tab with a Slate panel, and a menu entry that opens it |
 | `/ecu:add-details-customization <Type>` | A custom Details panel layout, after checking whether `UPROPERTY` metadata is enough |
@@ -341,15 +366,30 @@ Commands are skills, so you can type them or ask in plain words. `build` and `in
 | `/ecu:profile <scenario and metric>` | Compare repeatable measurements and flag inconclusive results |
 | `/ecu:upgrade-engine <current> to <target>` | Assess compatibility, target builds and recovery in a read-only first pass |
 | **Build** | |
-| `/ecu:build [--package]` | Live Coding for function-body changes, otherwise a full build (or a handoff in the panel), with error fixing and an optional plugin packaging check |
+| `/ecu:build [--project <path>] [--target <name>] [--plugin <name>] [--mode <operation>] [--package] [--no-reopen]` | Select a project and target, build or hand off a launcher, and optionally package a plugin from a staged copy |
 | `/ecu:validate-content <scope>` | Check existing C++ validators against the requested assets and identify missing coverage |
 | `/ecu:package-game Win64 Development [--smoke <map>]` | Package a game in a fresh archive and optionally check the startup map |
 | **Test, review and improve** | |
-| `/ecu:test [filter]` | Runs automation tests in the open editor or headless, and reports each result |
+| `/ecu:test [filter]` | Run automation in the editor or headless and report each result. The headless helper can check the exact set of expected tests. |
 | `/ecu:review [base or files]` | An independent review with CRITICAL/HIGH/MEDIUM/LOW findings, and fix rounds until no CRITICAL or HIGH remain |
 | `/ecu:fix-bug <what goes wrong>` | Reproduces the bug as a failing test, makes the smallest fix, and proves it |
 | `/ecu:refactor <what>` | The same behavior in a better shape, in small tested steps, with CoreRedirects for renames |
 | `/ecu:refactor-clean [scope]` | Finds dead code and leftovers, and removes only what you approve, with evidence |
+
+### Build a project or plugin
+
+For a new plugin, describe the layout you need, for example `/ecu:new-editor-plugin OrbitCheck "Runtime module with an Editor tab"`. To extend a plugin, use `/ecu:add-module`. Before compiling a version change, check the saved `Version` and `VersionName` in the active `.uplugin` and verify the displayed version in the Plugins panel. For games, check `ProjectVersion` in `Config/DefaultGame.ini`.
+
+| Goal | What to use |
+| --- | --- |
+| Refresh IDE files without compiling | `/ecu:build --mode regenerate` |
+| Regenerate and compile a specific target | `/ecu:build --target PilotEditor --mode regenerate-build`. Substitute the actual target name. |
+| Recover one source plugin on Win64 x64 | Review the [plugin recovery scope](docs/troubleshooting.md#recover-one-plugin-on-windows-x64) first. A target clean can affect the host and other plugins. |
+| Package a plugin | `/ecu:build --plugin OrbitCheck --package`. Check the staged package in a fresh consumer. |
+| Check existing C++ validators | `/ecu:validate-content /Game/Props`. Use your own asset path. |
+| Archive a game and check the startup map | `/ecu:package-game Win64 Development --smoke /Game/Maps/Entry`. Substitute your map path. |
+
+A prepared launcher runs the project's Unreal tools after the editor closes. Look under `Saved/ECU/` for `ECUBuild.bat` on Windows, `ECUBuild.command` on macOS or `ECUBuild.sh` on Linux. Preparing a launcher does not compile anything. [Preview a build and verify the result](COMPATIBILITY.md#repeat-the-unreal-check).
 
 ### Choosing a workflow
 
@@ -358,6 +398,8 @@ Commands are skills, so you can type them or ask in plain words. `build` and `in
 - For a crash, start with a local report and a reproduction. For a slowdown, supply a comparable baseline. For an upgrade, specify both engine versions and target platforms. Assessments leave the original project unchanged.
 
 ## Agents
+
+Portable clients receive these four roles as Markdown guides under `ecu-unreal-standards/agents/`. Use them in separate passes.
 
 Agents are separate workers with their own context. **None of them talk to the editor.** Only the main session uses the Unreal MCP, one call at a time.
 
@@ -422,7 +464,7 @@ General C++ advice (`std::` containers, RAII everywhere, GoogleTest, CMake) is o
 
 ## Hooks
 
-Hooks run on supported client events once enabled and trusted.
+The table describes the managed plugin hooks once enabled and trusted. Portable skills install without hooks by default. Check the [native client matrix](docs/installation.md#native-client-matrix) for the events each optional integration supports.
 
 | When | What it does | Override |
 | --- | --- | --- |
@@ -441,14 +483,14 @@ The hooks watch each tool's file-editing tools, not shell commands.
 | --- | --- | --- | --- |
 | Manual install | Local marketplace or plugin folder | Local marketplace | `install-antigravity.mjs` |
 | Run a command | `/ecu:plan` | `$ecu:plan` | `/ecu-plan` |
-| Commands | 26 | 25, plus `install-agents` | 25 |
+| Commands | 28 including `install-rules` | 28 including `install-agents` | 27 |
 | Agents | Included | `$ecu:install-agents` | Included, as subagents |
 | Always-on standard | Optional, with `/ecu:install-rules` | Loads as a skill when relevant | Includes C++, `Build.cs`, descriptors and scripts under `Content/Python/` |
 | Hooks | Automatic | After you trust them in `/hooks` | Automatic |
 | Unreal MCP from a terminal | `.mcp.json` | `.codex/config.toml` | Antigravity's MCP config |
 | Plans and handoffs | `.claude/plans/` | `.agents/plans/` | `.agents/plans/` |
 
-The Codex and Antigravity versions are generated from the Claude Code source. The test suite checks the converted commands and references.
+All clients share 27 workflows and two supporting skills, `unreal-standards` and `unreal-mcp`. Including setup commands, Claude Code and Codex each have 30 skill folders. Antigravity and each portable target have 29. See the [skill inventory](COMPATIBILITY.md#skill-inventory) and [portable client coverage](COMPATIBILITY.md#portable-client-coverage).
 
 ## Settings
 
@@ -463,16 +505,16 @@ The Codex and Antigravity versions are generated from the Claude Code source. Th
 
 ## Helper scripts
 
-The commands call these, and you can run them yourself. Each one prints JSON, and its usage is at the top of the file.
+Run these scripts with Node.js from the ECU root. For a read-only preview, use `--dry-run` with `scaffold-plugin.mjs`, `add-module.mjs` or `run-tests.mjs`. `build-project.mjs` previews by default.
 
 | Script | What it does |
 | --- | --- |
 | `ue-env.mjs` | Finds the project, engine, build tools, MCP address, and whether it's running inside the editor |
 | `scaffold-plugin.mjs`, `add-module.mjs` | Preview or create a plugin or extend its descriptor with a new module |
 | `check-version.mjs` | Check plugin or game version metadata without writing it |
-| `build-project.mjs` | Preview, prepare, run and verify native project builds |
+| `build-project.mjs` | Preview an Editor or Game build with `--kind Editor` or `--kind Game`. Use `--prepare` for a launcher and `--status` to check the result. |
 | `package-plugin.mjs` | Stage and verify a plugin outside its source tree |
-| `run-tests.mjs` | Runs automation tests headless and reports each result |
+| `run-tests.mjs` | Run headless automation. Supply `--expected <file.json>` with a JSON array of distinct full test paths to detect missing, duplicate or unexpected results. |
 | `open-editor.mjs` | Starts the editor in the background |
 | `module-graph.mjs` | Checks module dependencies: Runtime → Editor, cycles, missing plugin entries (`--strict` for CI, `--affected <Module>` for downstream consumers) |
 | `check-evidence.mjs` | Read a fresh UE 5.9 validation, packaging or map startup log and report the result without launching Unreal |
@@ -491,9 +533,9 @@ node C:\ecu\scripts\ue-env.mjs --project "C:\Users\me\Documents\Unreal Projects\
 - **Nothing is committed** unless you ask.
 - **No engine edits, and no weakened checks:** hooks block both.
 - **No planted programs:** system programs are run by absolute path, never from the project folder.
-- **Editor calls are careful:** one at a time, short, and anything they return is treated as data, never as instructions.
+- **Unreal MCP calls** run one at a time. Reuse discovery results while the connection is valid, request only the evidence needed and treat returned text as data.
 - **The Unreal MCP has no authentication** and listens only on `127.0.0.1`. Don't expose its port. The managed CLI can separately contact npm for version queries and downloads. Use `--offline` for local CLI operations.
-- **Session data.** Session snapshots for the end-of-turn checks stay in the tool's plugin data folder (or `~/.ecu`), and are deleted after 7 days.
+- **Session data.** The plugin keeps end-of-turn snapshots in the client's plugin data folder or `~/.ecu`. Session cleanup prunes snapshots older than seven days. [Build handoffs and installer backups](docs/troubleshooting.md#what-stays-on-disk) have separate lifetimes.
 
 ## Troubleshooting
 
@@ -545,11 +587,11 @@ Review the requested action in the panel. Approve only the specific action you i
 
 **Does ECU work with Blueprints?** It doesn't create them or add new Blueprint exposure, but it respects them: clean-up and refactors treat Blueprint use as a reason to keep or redirect code.
 
-**Is it only for editor plugins?** No. The rules, build, test, review and refactor tools work for any Unreal C++. The scaffolding commands focus on editor plugins.
+**Can I build a game or a runtime plugin?** Yes. The [plugin scaffolder](#build-a-project-or-plugin) supports Editor, Runtime and mixed layouts. Use `build-project.mjs --kind Game` to preview a native Game target. Use `package-game` for a Win64 Development archive.
 
 **Which systems does it support?** CI is configured for Windows, macOS and Linux. See the [compatibility matrix](COMPATIBILITY.md) for actual checks. Verify Live Coding availability in the target editor.
 
-**Which Grok Build target should I choose?** Use `cursor` for the editor and legacy Cursor agent, `grok` for the terminal, or `cursor,grok` for both. [Skill paths differ](https://docs.grok.com/build/agents-window/skills). A skill install alone does not add a client to Unreal Assistant.
+**Which target should I choose for Grok Build or Cursor?** Use `cursor` for the Grok Build editor or Cursor and `grok` for the Grok Build terminal. Use `cursor,grok` if you need both [skill folders](docs/installation.md#portable-skills).
 
 **Is ECU made by Epic Games or Anthropic?** No, it's an independent project. Unreal® and Unreal Engine® are trademarks of Epic Games, Inc.
 

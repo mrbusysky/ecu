@@ -1,8 +1,18 @@
 # ECU compatibility and validation
 
+For current setup, use the [installer guide](docs/installation.md), [client coverage](#portable-client-coverage) and [skill inventory](#skill-inventory). The dated results below record what was tested for each version. They do not set installation requirements.
+
 ## Release validation
 
-[ECU v0.2.1](https://github.com/mrbusysky/ecu/releases/tag/v0.2.1) is a regular GitHub release. The [main CI run](https://github.com/mrbusysky/ecu/actions/runs/48948924775) passed the following checks at commit `48d8fb9`.
+### Verified upgrade to ECU 0.4.1
+
+The [GitHub release](https://github.com/mrbusysky/ecu/releases/tag/v0.4.1) points to [e336b4d](https://github.com/mrbusysky/ecu/commit/e336b4d6afd5c54790cca61991c3e267d670c5cf). The [npm package](https://www.npmjs.com/package/@mrbusysky/ecu/v/0.4.1) matched the GitHub archive SHA-256, `4a0994769acdaf134813b8a07cfe7f0d6f94d3c35608536a18ee2c51f212f92a`.
+
+A Windows x64 upgrade from 0.3.2 retained the three selected clients and update preferences. All 330 managed files matched the package after conversion. The [client checks](#client-evidence) cover registration and installed files. Live skill invocation remains a separate check.
+
+### Historical release checks for ECU 0.2.1
+
+[ECU v0.2.1](https://github.com/mrbusysky/ecu/releases/tag/v0.2.1) was published as a regular GitHub release. The [main CI run](https://github.com/mrbusysky/ecu/actions/runs/48948924775) passed the following checks at commit `48d8fb9`.
 
 - Node.js 22 and 24 tests on Windows, macOS and Linux.
 - Installation and lifecycle checks of the same archive on all three systems. Linux also compared `npx` and `pnpm dlx` previews.
@@ -14,11 +24,17 @@ The [release workflow](https://github.com/mrbusysky/ecu/actions/runs/48949001013
 
 ## Unreal validation
 
+**14 December 2026 · Windows x64 · Unreal Engine 5.9.0, changelist 61469031**
+
+During 0.4.1 development, a disposable C++ project generated Visual Studio files and built a custom Editor target and a Game executable. A changed target invalidated the earlier build result. A clean dry run left all 15 candidate paths in place. Plugin recovery moved 46 intermediate files from one mixed plugin, preserved the host directory, regenerated the workspace and rebuilt the plugin.
+
+Both module tests passed after restart and in a fresh consumer of the staged plugin package. The loaded DLL paths and hashes matched the expected products. These checks did not launch the native game, run a target clean, exercise Live Coding or test native builds on macOS or Linux.
+
 **13 December 2026 · Windows x64 · Unreal Engine 5.9.0, changelist 61469031**
 
 In disposable projects, an invalid C++ data asset produced process exit 1 despite an internal commandlet result of 0. Correcting the fixture produced exit 0 with both assets valid. Neither validation pass changed the asset hashes. The evidence checker identified the failing asset, accepted the corrected run and rejected a wrong map expectation.
 
-BuildCookRun cooked, staged, packaged and archived a content-only Win64 Development game using the installed engine. The archive launched with NullRHI and loaded `/Engine/Maps/Entry`. There was no native build marker. Evidence checks used the captured logs with reconstructed start bounds. This covers the helper and headless process. Live skill invocation, rendered output, native game compilation and other platforms remain unverified.
+BuildCookRun cooked, staged, packaged and archived a content-only Win64 Development game using the installed engine. The archive launched with NullRHI and loaded `/Engine/Maps/Entry`. Evidence checks used captured logs with reconstructed start bounds. This run covered headless startup only.
 
 **11 December 2026 · Windows x64 · Unreal Engine 5.9.0, changelist 61469031**
 
@@ -34,11 +50,13 @@ Two generated module tests passed in a disposable UE project. This verified the 
 
 ## Portable client coverage
 
-The [portable clients](docs/installation.md#portable-skills) receive shared skills and role guides by default. [Native hooks and plugins](docs/installation.md#native-hooks-and-plugins) are opt-in per project. They do not enable automatic delegation.
+The [21 installer targets](README.md#supported-clients) include three managed plugins and 18 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 27 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
 
-[Installer tests](tests/portable.test.mjs) cover files and helpers. [Adapter tests](tests/native.test.mjs) simulate client events. Verify MCP, hook execution and editor behavior separately in each client.
+Ten portable targets support optional project hooks or adapters and four offer optional bundles. Zed, JoyCode, AdaL and Trae receive skills only. See the [native client matrix](docs/installation.md#native-client-matrix) for activation steps.
 
-### Windows client checks for 0.3.0 development
+[Installer tests](https://github.com/mrbusysky/ecu/blob/main/tests/portable.test.mjs) cover files and helpers. [Adapter tests](https://github.com/mrbusysky/ecu/blob/main/tests/native.test.mjs) simulate client events. Verify MCP, hook execution and editor behavior separately in each client.
+
+### Historical Windows client checks during 0.3.0 development
 
 These checks used disposable profiles and a temporary project on Windows x64.
 
@@ -49,7 +67,7 @@ These checks used disposable profiles and a temporary project on Windows x64.
 | Antigravity 1.5.29 | Strict validation passed with 27 skills, four agents, one rule and one hook group. |
 | Grok 1.0.13 | `grok inspect --json` found 27 skills and no hooks in the untrusted project. It recognized the same hook in a temporary user profile. Trusted project execution remains unverified. |
 
-The remaining portable clients still need live discovery checks. A launcher reported by `ecu doctor` only confirms a candidate path.
+The historical checks above cover only the listed clients and versions. A launcher reported by `ecu doctor` confirms a candidate path. Verify discovery and hook execution in each client separately.
 
 ## Skill inventory
 
@@ -87,39 +105,56 @@ The remaining portable clients still need live discovery checks. A launcher repo
 | [upgrade-engine](skills/upgrade-engine/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [validate-content](skills/validate-content/SKILL.md) | Yes | Yes | Yes | Helper | Pending | Pending | Headless |
 
-The inventory includes two supporting skills and the distinct installation commands. The 27 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 28 commands. Antigravity exposes the 27 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
+The table shows the three managed plugins. For the other 18 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 27 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 28 commands. Antigravity exposes the 27 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
 
 ## Client evidence
 
+The following checks used the managed 0.4.1 installation on Windows x64. Each client listed ECU as enabled.
+
 | Client | Local evidence | Remaining check |
 | --- | --- | --- |
-| Claude Code 2.1.278 | Session-only `--plugin-dir` loaded ECU. Validation warned about `network`, a [manifest field supported from 2.1.328](https://code.claude.com/docs/en/plugins/manifest-reference). | The local marketplace command rejected the path as unclassifiable. Recheck marketplace installation on a current supported client. |
-| Codex CLI 0.177.1 | Local marketplace installation, listing, removal and reinstall in a temporary Codex home. | Verify actual skill invocation and the Assistant panel separately. |
-| Antigravity 1.5.29 | Converted into a temporary folder. Strict validation found 27 skills, four agents, one rule and one hook configuration. | Verify the global install and a live agent session separately. |
+| Claude Code 2.1.278 | Updated the existing local marketplace and plugin. All 213 cached files matched the managed copy. | Fresh session and first-time marketplace setup. This client previously warned about the `network` field. |
+| Codex CLI 0.177.4 | Reinstalled from the local marketplace. All 213 cached files and four user agents matched 0.4.1. | Fresh session, hook trust and Assistant panel behavior. |
+| Antigravity 1.5.29 | Strict validation found 29 skills, four agents, one rule and one hook configuration with no findings. All 117 converted files matched. | Live agent session and hook execution. |
 
 The [recovery tests](https://github.com/mrbusysky/ecu/blob/main/tests/recovery.test.mjs) simulate each client's session-start input. They check two pending handoffs, a restart in a different mode and the disappearance of archived notes. This checks hook output without closing a user's editor.
 
 ## Repeat the Unreal check
 
-Use a disposable blank project named `EcuLab` with the intended engine association. Set the shell's `UE_ENGINE_DIR` to the directory containing `Engine` if needed. Use the ECU repository root as the working directory. These PowerShell examples assume `$project` points to the disposable folder and `$build` points to the engine's `Build.bat`.
+Use a disposable C++ project named `EcuLab` with an `EcuLabEditor` target and the intended engine association. Set `UE_ENGINE_DIR` to the directory containing `Engine` if needed. In PowerShell, run these commands from the ECU root with `$project` set to the project folder. Check each result before continuing.
 
 ```powershell
 node scripts/ue-env.mjs --project "$project"
+node scripts/scaffold-plugin.mjs --project "$project" --name EcuLabTool --dry-run
 node scripts/scaffold-plugin.mjs --project "$project" --name EcuLabTool
 node scripts/add-module.mjs --plugin "$project/Plugins/EcuLabTool" --name EcuLabCore --type Runtime
 node scripts/module-graph.mjs --path "$project" --strict
 ```
 
-Enable `EcuLabTool` in the disposable descriptor. Check each command for success. With the disposable editor closed, build and run the filter.
+Enable `EcuLabTool` in the disposable project. Preview the selected Unreal tools and target. Add `--prepare` to write a launcher and record the operation ID.
 
 ```powershell
-& $build UnrealEditor Win64 Development "-Project=$project/EcuLab.uproject" -WaitMutex
-if ($LASTEXITCODE -ne 0) { throw 'Editor build failed' }
-node scripts/run-tests.mjs --project "$project" --filter EcuLabTool
+$plan = @('--project', $project, '--target', 'EcuLabEditor', '--mode', 'regenerate-build')
+node scripts/build-project.mjs @plan
+if ($LASTEXITCODE -ne 0) { throw 'Preview failed' }
+$handoff = node scripts/build-project.mjs @plan --prepare | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $handoff.state -ne 'prepared') { throw 'Preparation failed' }
+$handoff | Select-Object id, launcher
+```
+
+Save your work, close the editor and run the printed launcher. After it finishes, return to the same PowerShell session. Check the operation ID and require a successful status before running tests.
+
+```powershell
+$result = node scripts/build-project.mjs @plan --status --operation $handoff.id | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $result.state -ne 'success') { throw 'Build not verified' }
+$expected = Join-Path $project 'ExpectedTests.json'
+@('EcuLabTool.EcuLabToolEditor.Module.IsLoaded', 'EcuLabTool.EcuLabCore.Module.IsLoaded') |
+  ConvertTo-Json | Set-Content -Encoding ascii -Path $expected
+node scripts/run-tests.mjs --project "$project" --filter EcuLabTool --expected "$expected"
 if ($LASTEXITCODE -ne 0) { throw 'Automation failed' }
 ```
 
-Expect `EcuLabTool.EcuLabToolEditor.Module.IsLoaded` and `EcuLabTool.EcuLabCore.Module.IsLoaded` exactly once, both successful. Verify the process exited zero and the fresh report has no missing or unfinished tests. The recorded Windows run used the bundled UnrealBuildTool directly, a project-local accelerator cache and local compilation.
+Expect both full test paths exactly once, both successful. Verify the process exited zero and the fresh report has no missing or unfinished tests.
 
 ## Editor Python preview
 

@@ -1,9 +1,9 @@
 {
   "name": "ecu",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "private": true,
   "packageManager": "pnpm@12.23.0",
-  "description": "Helper scripts and tests for the ECU Claude Code plugin. No runtime dependencies.",
+  "description": "Source, installer and tests for ECU Unreal Engine workflows across managed plugins and portable Agent Skills.",
   "type": "module",
   "engines": {
     "node": ">=18.17"
