@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { makeTempDir, makeUnrealProject, removeDir } from './helpers.mjs';
-import { inspectRecovery, moveRecovery } from '../scripts/lib/plugin-recovery.mjs';
+import { inspectRecovery, moveRecovery, rejectTracked } from '../scripts/lib/plugin-recovery.mjs';
 
 function write(file, text = 'test') {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -99,6 +99,20 @@ test('linked ancestors, nested junctions and hard links cannot expand the move',
   fs.linkSync(f.preserved[0], path.join(f.objects, 'Shared.cpp.obj'));
   assert.throws(f.inspect);
   assert.equal(fs.readFileSync(f.preserved[0], 'utf8'), 'test');
+});
+
+test('tracked-file checks search the containing directories without descending into a binary', (t) => {
+  const f = fixture(t);
+  const file = path.join(f.objects, 'Tool.cpp.obj');
+  write(file);
+  const lstat = fs.lstatSync;
+  t.mock.method(fs, 'lstatSync', (candidate, ...args) => {
+    if (String(candidate).startsWith(file + path.sep)) throw new Error('ENOTDIR: file treated as folder');
+    return lstat(candidate, ...args);
+  });
+  assert.doesNotThrow(() => rejectTracked(file));
+  write(path.join(f.objects, '.p4config'));
+  assert.throws(() => rejectTracked(file), /Cannot verify tracked/);
 });
 
 test('recovery rejects tracked output in a plugin repository', (t) => {
