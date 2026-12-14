@@ -14,6 +14,20 @@ node "${ECU_ROOT}/scripts/package-plugin.mjs" --plugin "<Plugin.uplugin>" --engi
 - Repeat `--dependency "<Dependency.uplugin>"` for approved dependencies outside `Engine/Plugins`, including transitive dependencies. These are inputs for the temporary host. Package and test each required deliverable separately.
 - Check the intended `Version` and `VersionName` before building. This workflow leaves the original metadata alone.
 
+## Binary-only distribution
+
+For a trusted native plugin, add `--binary-only` to **both** preview and execution. Omit it to keep the normal package with source.
+
+```sh
+node "${ECU_ROOT}/scripts/package-plugin.mjs" --plugin "<Plugin.uplugin>" --project "<Host.uproject>" --output "<new external folder>" --binary-only
+```
+
+Review the listed rules, Windows import libraries and targets. Use a separate output per engine build, platform and architecture. Each declared module needs a matching product. Use the standard layout `Source/<Module>/<Module>.Build.cs` with a single conventional constructor. Keep implementation in `Private/` and API headers under `Public/` or `Classes/`. If a required config file is absent from UAT output, check `Config/FilterPlugin.ini` before retrying. Stop on unsupported layouts or ambiguous rules.
+
+The helper validates the full source package first. It sets `bUsePrecompiled = true` in the distributed module rules, omits private implementation files, generated C++ implementations and debug PDBs, and checks the remaining products again. It checks direct public includes for private dependencies and verifies referenced UnrealHeaderTool headers for each eligible target. Ship the entire verified folder. Keep both `Source/` and `Intermediate/`. They can contain public headers, module rules, generated headers, import libraries, precompiled manifests and the objects needed to link games. Never clean a binary distribution as if it were a source plugin.
+
+Binary-only distribution still exposes the shipped rules, headers, inline code, shader files and any custom resources. Inspect those files for sensitive information. Supply dependencies separately. Build a fresh C++ consumer that calls a public API where available, run editor automation, and link applicable Development and Shipping game targets. Verify that the consumer uses the packaged modules without compiling plugin source.
+
 ## Execute only on request
 
 Save and close the editor with permission. From an external terminal, append `--execute` to the reviewed command. Avoid administrator privileges. Stop if editor or build activity is uncertain.

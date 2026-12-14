@@ -9,6 +9,14 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+### Added
+
+- Package a precompiled UE 5.9 plugin with `/ecu:build --plugin OrbitCheck --package --binary-only`. The standard package still includes source. Binary-only packages retain public headers, module rules, generated headers and link inputs. Keep the complete output and test it in a fresh project on the same engine build and platform.
+
+### Fixed
+
+- Verify completed Editor builds after UE 5.9 first writes recognized input and Android File Server defaults. Changes to existing settings, C++ code, build rules or products still invalidate the result. Prepared launchers and Game builds keep their strict checks.
+
 ## [0.4.2] - 2026-12-14
 
 ### Fixed

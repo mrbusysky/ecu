@@ -8,3 +8,4 @@ coverage/
 # Local ECU project notes
 /ECU-handoff.md
 /ECU-scope.md
+/.agents/plans

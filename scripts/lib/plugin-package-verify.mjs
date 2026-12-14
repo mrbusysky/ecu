@@ -167,9 +167,13 @@ export function verifyPackage(run, out, plan, primary) {
     if (/^(Content|Resources|Shaders|Binaries\/ThirdParty|Source)\//i.test(key) && result.files.get(key)?.sha256 !== stat.sha256)
       throw new Error('Missing or changed package resource: ' + key);
   }
-  for (const target of plan.targets) {
+  verifyProducts(result, plan.targets);
+  return result;
+}
+
+export function verifyProducts(result, targets) {
+  for (const target of targets) {
     if (target.name === 'UnrealEditor') verifyEditor(result, target);
     else verifyGame(result, target);
   }
-  return result;
 }
