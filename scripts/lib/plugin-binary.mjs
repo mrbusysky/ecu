@@ -41,15 +41,23 @@ function classify(key, names) {
   return 'keep';
 }
 
-function checkHeaders(primary, headers, omitted) {
+function checkHeaders(primary, headers, omitted, targets) {
+  const generated = new Set();
   const privateNames = new Set([...omitted].map(key => path.posix.basename(key).toLowerCase()));
   for (const key of headers) {
     const text = fs.readFileSync(path.join(primary.root, key), 'utf8');
     for (const match of text.matchAll(/^\s*#\s*include\s*[<"]([^">]+)[">]/gm)) {
-      const name = path.win32.basename(match[1]).toLowerCase();
-      if (privateNames.has(name)) throw new Error('Public header may require private file: ' + key);
+      const name = path.win32.basename(match[1]);
+      if (privateNames.has(name.toLowerCase())) throw new Error('Public header may require private file: ' + key);
+      if (!name.endsWith('.generated.h')) continue;
+      const module = key.split('/')[1];
+      for (const target of targets) {
+        if (target.modules.includes(module))
+          generated.add(target.name + '/Inc/' + module + '/UHT/' + name);
+      }
     }
   }
+  return generated;
 }
 
 export function binaryLayout(primary, targets) {
@@ -69,11 +77,11 @@ export function binaryLayout(primary, targets) {
     if (action === 'omit') omitted.add(key);
     if (action === 'header') headers.push(key);
   }
-  checkHeaders(primary, headers, omitted);
+  const generated = checkHeaders(primary, headers, omitted, targets);
   const editor = targets.find(t => t.name === 'UnrealEditor' && t.platform === 'Win64');
   const imports = (editor?.modules ?? []).map(name =>
     'Intermediate/Build/Win64/' + process.arch + '/UnrealEditor/Development/' + name + '/UnrealEditor-' + name + '.lib');
-  return { names, rules, omitted, imports };
+  return { names, rules, generated, imports };
 }
 
 function checkConfig(primary, result) {
@@ -86,6 +94,12 @@ function checkConfig(primary, result) {
 
 export function exportBinary(result, primary, targets, layout) {
   checkConfig(primary, result);
+  const prefix = 'Intermediate/Build/' + targets[0].platform + '/';
+  const headers = [...result.files.keys()].filter(key => key.startsWith(prefix) && key.endsWith('.generated.h'));
+  for (const suffix of layout.generated) {
+    if (!headers.some(key => key.endsWith('/' + suffix) && result.files.get(key).bytes))
+      throw new Error('Missing public generated header: ' + suffix);
+  }
   for (const key of layout.imports) {
     if (!result.files.get(key)?.bytes) throw new Error('Missing editor import library: ' + key);
   }
