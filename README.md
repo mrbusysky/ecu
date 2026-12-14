@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.4.0-informational" alt="Version 0.4.0" />
+  <img src="https://img.shields.io/badge/version-0.4.1-informational" alt="Version 0.4.1" />
   <img src="https://img.shields.io/badge/Unreal%20Engine-5.9-313131" alt="Unreal Engine 5.9" />
   <img src="https://img.shields.io/badge/C%2B%2B-gameplay-00599C?logo=cplusplus&logoColor=white" alt="C++ gameplay" />
   <a href="https://github.com/mrbusysky/ecu/actions/workflows/ci.yml"><img src="https://github.com/mrbusysky/ecu/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
@@ -43,6 +43,7 @@ ECU guides coding agents through Unreal C++ tasks, from planning a module to tes
 - **Plan before editing.** Review the proposed files, module boundaries and tests before work starts.
 - **Build for Unreal.** Skills cover Epic's C++ conventions, module dependencies, CoreRedirects and automation tests. Gameplay stays in C++. Python is for editor tasks.
 - **Work in the editor or a terminal.** The Unreal Assistant workflow uses Live Coding for eligible changes and hands off builds that require closing the editor.
+- **Build with the project's Unreal tools.** [Preview a target, prepare a launcher or refresh IDE files](skills/unreal-standards/references/build-and-test.md). [Package a plugin](skills/unreal-standards/references/plugin-packaging.md) from an isolated copy.
 - **Review the result.** Hooks check supported edits and flag issues such as debug output. A separate review agent can inspect the diff.
 
 > [!NOTE]
@@ -54,7 +55,7 @@ The name is a pun. A car’s ECU runs the engine, and this one helps you work in
 | --- | --- |
 | **28 commands** in Claude Code and Codex, 27 in Antigravity | Plan, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, add multiplayer features, online services and dedicated servers, build, validate content, package games, test, review, fix bugs, refactor, clean up, plan backends, automate editor batches, investigate crashes, profile and assess upgrades |
 | **4 agents** | Planner, test writer, build-error fixer, and an independent C++ reviewer |
-| **15 rule files** | Epic's coding standard, engine practices, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, security, UE6 readiness |
+| **16 rule files** | Epic's coding standard, engine practices, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, plugin packaging, security, UE6 readiness |
 | **Hooks** | Session context, path and clean-code guards, an editor-closed check, clang-format, and end-of-turn checks |
 | **13 helper scripts** | Engine discovery, scaffolding, headless tests, run evidence, module checks, CoreRedirects and installers with no third-party runtime dependencies |
 
@@ -134,29 +135,29 @@ For updates, use the [installation guide](docs/installation.md#update-a-managed-
 <details>
 <summary>Verify and preview the downloaded archive</summary>
 
-Download `ecu-0.4.0.tgz` and `SHA256SUMS` from [v0.4.0](https://github.com/mrbusysky/ecu/releases/tag/v0.4.0). Open the download folder and [verify the checksum](docs/installation.md#install-from-a-github-release) before running either installer.
+Download `ecu-0.4.1.tgz` and `SHA256SUMS` from [v0.4.1](https://github.com/mrbusysky/ecu/releases/tag/v0.4.1). Open the download folder and [verify the checksum](docs/installation.md#install-from-a-github-release) before running either installer.
 
 On Windows, compare the hash with the matching entry in `SHA256SUMS`.
 
 ```powershell
-Get-FileHash .\ecu-0.4.0.tgz -Algorithm SHA256
+Get-FileHash .\ecu-0.4.1.tgz -Algorithm SHA256
 Get-Content .\SHA256SUMS
 ```
 
 Choose one preview. Replace `all` with your client IDs. **Setup replaces your current selection.** To add clients, use `install` instead.
 
 ```sh
-npx --yes --offline --ignore-scripts --package=./ecu-0.4.0.tgz -- ecu setup --target all --offline --dry-run
+npx --yes --offline --ignore-scripts --package=./ecu-0.4.1.tgz -- ecu setup --target all --offline --dry-run
 ```
 
 ```sh
-pnpm dlx ./ecu-0.4.0.tgz setup --target all --offline --dry-run
+pnpm dlx ./ecu-0.4.1.tgz setup --target all --offline --dry-run
 ```
 
 Review the changes, repeat without `--dry-run`, then follow the printed client registration steps. Check that `problems` is empty.
 
 ```sh
-npx --yes --offline --ignore-scripts --package=./ecu-0.4.0.tgz -- ecu status --offline
+npx --yes --offline --ignore-scripts --package=./ecu-0.4.1.tgz -- ecu status --offline
 ```
 
 </details>
@@ -386,6 +387,7 @@ General C++ advice (`std::` containers, RAII everywhere, GoogleTest, CMake) is o
 | `asset-naming.md` | Epic's asset prefixes, and rules for tools that create assets |
 | `git-workflow.md` | When to commit, commit messages, what never goes in git |
 | `build-and-test.md` | Live Coding or a full build, packaging checks, automation tests |
+| `plugin-packaging.md` | Staged BuildPlugin verification, dependency handling and fresh consumer checks |
 | `security.md` | The MCP server, files, processes and secrets in editor tools |
 | `ue6-readiness.md` | Engine version checks, compatibility evidence and thin adapters |
 
@@ -466,7 +468,10 @@ The commands call these, and you can run them yourself. Each one prints JSON, an
 | Script | What it does |
 | --- | --- |
 | `ue-env.mjs` | Finds the project, engine, build tools, MCP address, and whether it's running inside the editor |
-| `scaffold-plugin.mjs`, `add-module.mjs` | Create a plugin or module. They never overwrite anything |
+| `scaffold-plugin.mjs`, `add-module.mjs` | Preview or create a plugin or extend its descriptor with a new module |
+| `check-version.mjs` | Check plugin or game version metadata without writing it |
+| `build-project.mjs` | Preview, prepare, run and verify native project builds |
+| `package-plugin.mjs` | Stage and verify a plugin outside its source tree |
 | `run-tests.mjs` | Runs automation tests headless and reports each result |
 | `open-editor.mjs` | Starts the editor in the background |
 | `module-graph.mjs` | Checks module dependencies: Runtime → Editor, cycles, missing plugin entries (`--strict` for CI, `--affected <Module>` for downstream consumers) |

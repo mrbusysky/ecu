@@ -9,9 +9,21 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-14
+
+### Added
+
+- Preview Unreal Editor and Game builds, prepare closed-editor launchers, regenerate IDE files, and check results against the current inputs and outputs.
+- Support opt-in recovery for one source plugin’s Win64 x64 intermediates, a separate target clean dry run, staged plugin packaging and expected automation test names.
+- Preview Editor, Runtime and mixed plugin layouts and verify plugin and game version metadata before building.
+
 ### Changed
 
 - Only ECU’s `dev` branch can merge into `main`. The release bot submits version files and notes to `dev` first. Automatic return syncs require identical files on both branches.
+
+### Fixed
+
+- Fix Linux and macOS clean dry runs that treated a binary as a folder when checking source control.
 
 ## [0.4.0] - 2026-12-14
 
@@ -240,7 +252,8 @@ The first versioned release. Earlier builds (0.1.0 to 0.1.2) were internal; thei
 - The Antigravity plugin follows Antigravity's documentation, but hasn't been checked with `agy plugin validate` yet.
 - UE 5.9's Unreal MCP and Toolset Registry are experimental, so their names may change.
 
-[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/mrbusysky/ecu/releases/tag/v0.4.1
 [0.4.0]: https://github.com/mrbusysky/ecu/releases/tag/v0.4.0
 [0.3.3]: https://github.com/mrbusysky/ecu/releases/tag/v0.3.3
 [0.3.2]: https://github.com/mrbusysky/ecu/releases/tag/v0.3.2
