@@ -11,7 +11,11 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ### Added
 
-- Added Buy Me a Coffee alongside Patreon in the GitHub Sponsor menu, README and support guide.
+- Added Buy Me a Coffee alongside Patreon in the GitHub Sponsor menu, npm README and support guide.
+
+### Changed
+
+- Updated the README and support guide to link directly to the Patreon creator page.
 
 ## [0.3.2] - 2026-12-13
 
