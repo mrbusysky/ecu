@@ -23,6 +23,8 @@ function consumerRules(file, name) {
 
 function classify(key, names) {
   if (/\.pdb$/i.test(key)) return 'omit';
+  const generated = /^Intermediate\/Build\/.+\/Unreal(?:Editor|Game)\/Inc\/(\w+)\/UHT\/[^/]+\.gen\.cpp$/.exec(key);
+  if (generated && names.has(generated[1])) return 'omit';
   if (/^Source\//i.test(key)) {
     const [, module, folder] = key.split('/');
     if (names.has(module) && /^(Private|Tests)$/i.test(folder)) {
