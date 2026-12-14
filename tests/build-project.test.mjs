@@ -174,6 +174,9 @@ test('first launch keeps a completed editor build valid without running tools or
   const check = (args) => perform({ ...args, status: true }, f.io);
   assert.equal(check(pinned).state, 'success');
   assert.equal(check(opts).digest, ready.digest);
+  fs.writeFileSync(ini, original.replace('Setting=1', 'Setting=2') + '\r\n' + firstLaunchSettings());
+  assert.equal(check(pinned).state, 'stale');
+  fs.writeFileSync(ini, original + '\r\n' + firstLaunchSettings());
   assert.equal(check({ ...pinned, operation: 'wrong' }).state, 'stale');
   assert.equal(check({ ...pinned, expect: current }).state, 'stale');
   assert.deepEqual(fs.readFileSync(proof), before);
@@ -684,6 +687,9 @@ test('a game build requires a game receipt and executable, a changed product inv
   assert.equal(perform({ ...opts, execute: true }, io).state, 'failed');
   f.put(dir + 'City', 'exe');
   assert.equal(perform({ ...opts, execute: true }, io).state, 'success');
+  const ini = f.put('Game/Config/DefaultEngine.ini', firstLaunchSettings());
+  assert.equal(perform({ ...opts, status: true }, io).state, 'stale');
+  fs.unlinkSync(ini);
   f.put(dir + 'City', 'replaced');
   assert.equal(perform({ ...opts, status: true }, io).state, 'stale');
 });

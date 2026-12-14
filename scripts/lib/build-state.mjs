@@ -248,19 +248,17 @@ function complete(plan, record) {
   );
 }
 
+function matchesBuild(plan, record) {
+  if (!record) return false;
+  const prior = record.state === 'success' && plan.priorDigests?.includes(record.digest);
+  if (!prior && record.digest !== plan.digest) return false;
+  return ['generatedRules', 'project', 'kind', 'platform', 'configuration', 'mode', 'target', 'plugin'].every(
+    (key) => record[key] === plan[key],
+  );
+}
+
 export function status(plan, record, operation) {
-  const same = [
-    'digest',
-    'generatedRules',
-    'project',
-    'kind',
-    'platform',
-    'configuration',
-    'mode',
-    'target',
-    'plugin',
-  ].every((key) => record?.[key] === plan[key]);
-  if (!same || record.schema !== 1 || !record.id || (operation && operation !== record.id))
+  if (!matchesBuild(plan, record) || record.schema !== 1 || !record.id || (operation && operation !== record.id))
     return { state: 'stale' };
   if (record.state === 'running') return { ...record, state: 'incomplete' };
   if (record.state === 'success' && !complete(plan, record)) return { state: 'stale' };

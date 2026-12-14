@@ -391,6 +391,10 @@ For a new plugin, describe the layout you need, for example `/ecu:new-editor-plu
 
 A prepared launcher runs the project's Unreal tools after the editor closes. Look under `Saved/ECU/` for `ECUBuild.bat` on Windows, `ECUBuild.command` on macOS or `ECUBuild.sh` on Linux. Preparing a launcher does not compile anything. [Preview a build and verify the result](COMPATIBILITY.md#repeat-the-unreal-check).
 
+After the first editor launch, [check the existing build](docs/troubleshooting.md#check-a-build-after-first-launch) before rebuilding. A status check never runs UnrealBuildTool.
+
+ECU creates a source plugin in `Plugins/OrbitCheck/` with `OrbitCheck.uplugin` and `Source/` side by side. UE 5.9's standard `BuildPlugin` package also includes source. Treat that package as source distribution. For a closed-source release, prepare and test a separate precompiled package for each supported engine and platform. Keep the module rules and any headers consumers need. A Shipping game archive is a separate deliverable.
+
 ### Choosing a workflow
 
 - For a match score, use `add-replicated-feature`. For a platform session, use `add-online-service`. For persistent inventory, try `/ecu:add-backend-service plan persistent inventory with an offline fake`. ECU compares options including SpacetimeDB, Nakama, PlayFab, AWS and existing APIs. Verify SDK compatibility per project.

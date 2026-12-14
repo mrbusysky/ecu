@@ -145,7 +145,7 @@ $handoff | Select-Object id, launcher
 Save your work, close the editor and run the printed launcher. After it finishes, return to the same PowerShell session. Check the operation ID and require a successful status before running tests.
 
 ```powershell
-$result = node scripts/build-project.mjs @plan --status --operation $handoff.id | ConvertFrom-Json
+$result = node scripts/build-project.mjs @plan --status --operation $handoff.id --expect $handoff.digest | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or $result.state -ne 'success') { throw 'Build not verified' }
 $expected = Join-Path $project 'ExpectedTests.json'
 @('EcuLabTool.EcuLabToolEditor.Module.IsLoaded', 'EcuLabTool.EcuLabCore.Module.IsLoaded') |
@@ -155,6 +155,12 @@ if ($LASTEXITCODE -ne 0) { throw 'Automation failed' }
 ```
 
 Expect both full test paths exactly once, both successful. Verify the process exited zero and the fresh report has no missing or unfinished tests.
+
+### Check first-launch configuration
+
+Use a fresh disposable project with an Editor build, no `Config/DefaultInput.ini` and no Android File Server section in `Config/DefaultEngine.ini`. Record the prepared ID and digest. Check `--status` before and after opening and closing the editor once. Verify the [recognized defaults](docs/troubleshooting.md#check-a-build-after-first-launch) appeared, both checks returned `success` and the build record, launcher and module hashes stayed identical. Keep the generated security token private.
+
+Change a compiler setting, an input binding, a C++ source file and a module rule one at a time. Each edit should produce `stale` for the original ID and digest. Restore the exact bytes after each check and confirm `success` returns without compiling.
 
 ## Editor Python preview
 
