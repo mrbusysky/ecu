@@ -9,6 +9,10 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+### Added
+
+- Added Buy Me a Coffee alongside Patreon in the GitHub Sponsor menu, README and support guide.
+
 ## [0.3.2] - 2026-12-13
 
 ### Fixed
