@@ -76,21 +76,6 @@ export function binaryLayout(primary, targets) {
   return { names, rules, omitted, imports };
 }
 
-// UAT normally discards the host and its Windows import libraries. Keep only the exact module libraries.
-export function retainImports(out, plugin, imports) {
-  const host = path.join(path.dirname(out), 'host');
-  fs.renameSync(checked(path.join(out, 'HostProject')), host);
-  for (const key of imports) {
-    const file = path.join(host, 'Plugins', plugin, key);
-    if (!fs.existsSync(file) || !fs.statSync(checked(file)).size)
-      throw new Error('Missing editor import library: ' + key);
-    const dest = path.join(out, key);
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    checked(path.dirname(dest));
-    fs.copyFileSync(file, dest, fs.constants.COPYFILE_EXCL);
-  }
-}
-
 function checkConfig(primary, result) {
   for (const [key, stat] of primary.files) {
     if (/^Config\//i.test(key) && !/^Config\/FilterPlugin[^/]*\.ini$/i.test(key) &&
@@ -101,6 +86,9 @@ function checkConfig(primary, result) {
 
 export function exportBinary(result, primary, targets, layout) {
   checkConfig(primary, result);
+  for (const key of layout.imports) {
+    if (!result.files.get(key)?.bytes) throw new Error('Missing editor import library: ' + key);
+  }
   const files = new Map();
   for (const [key, stat] of result.files) {
     if (classify(key, layout.names) !== 'omit') files.set(key, stat);

@@ -5,7 +5,7 @@ import { readJsonFile, readEngineAssociation } from './uproject.mjs';
 import { engineSpawn } from './build-host.mjs';
 import { checked, enclosingProject, inside, freshOutput, inventory, copyVerified, withWorkspace } from './plugin-package-files.mjs';
 import { dependencyApplies, desktopTargets, expectedTargets, verifyPackage } from './plugin-package-verify.mjs';
-import { binaryLayout, exportBinary, retainImports } from './plugin-binary.mjs';
+import { binaryLayout, exportBinary } from './plugin-binary.mjs';
 
 export function parsePackageArgs(argv) {
   const args = { dependencies: [] };
@@ -118,7 +118,6 @@ function buildPackage(plan, inputs, io, dir, layout) {
   const out = path.join(dir, 'package');
   const args = ['BuildPlugin', '-Plugin=' + staged[0], '-Package=' + out, '-TargetPlatforms=' + plan.platform,
     ...staged.slice(1).map(file => '-Dependencies=' + file)];
-  if (layout?.imports.length) args.push('-NoDeleteHostProject');
   io.assertIdle();
   if (fs.lstatSync(out, { throwIfNoEntry: false })) throw new Error('UAT package path already exists');
   function verifyInputs() {
@@ -127,7 +126,6 @@ function buildPackage(plan, inputs, io, dir, layout) {
   }
   try {
     const run = io.runEngine(plan.tool, args);
-    if (layout?.imports.length && run.status === 0) retainImports(out, inputs[0].name, layout.imports);
     const verified = verifyPackage(run, out, plan, inputs[0]);
     return layout ? exportBinary(verified, inputs[0], plan.targets, layout) : verified;
   } finally {
