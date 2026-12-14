@@ -21,7 +21,7 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ### Fixed
 
-- Check the containing directory of individual build files on Linux and macOS so a clean preview can verify source control without treating a binary as a folder.
+- Fix Linux and macOS clean dry runs that treated a binary as a folder when checking source control.
 
 ## [0.4.0] - 2026-12-14
 
