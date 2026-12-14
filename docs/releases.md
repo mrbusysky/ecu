@@ -69,6 +69,8 @@ Both branches require a PR, resolved conversations and the required GitHub Actio
 
 CI cancels superseded runs for the same PR. Other PRs and branch pushes run independently. Submission feedback checks the title and template on opening, editing, reopening and new commits. Marking a draft ready keeps the existing results.
 
+On full CI runs, **distribution / lifecycle (macos-latest)** uses one Mac for the Node 22 suite, Node 24 suite and installed archive check. Open that job for the test logs. The two required macOS **Tests** checks run on lightweight Linux runners and verify the commit SHA reported by each successful Mac suite. A missing or mismatched result fails the check. If the Mac never comes online, use **Re-run failed jobs** once GitHub marks the attempt failed. Verified main pushes and manual release checks still test the archive on macOS.
+
 Each **Release check** entry identifies the triggering CI run, attempt, event, branch and result. Failed attempts and PRs with `main` as the source can produce skipped entries. Only successful CI for a push to the current `main` can start the automatic release jobs.
 
 The [CI verifier](../quality/sync.mjs) reads GitHub's run and job records. Each platform test records the PR and the exact merge commit it checked out. The verifier compares both merge parents and the Git tree, including file modes. Missing records, changed files, moved branches, incomplete checks or API failures select full CI.

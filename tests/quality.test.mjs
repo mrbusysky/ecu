@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { findOnPath } from '../scripts/lib/which.mjs';
 import { fileURLToPath } from 'node:url';
 import { problems, registryErrors, skillErrors, validateRepository } from '../quality/validate.mjs';
 import { payload } from '../cli/files.mjs';
@@ -194,8 +197,16 @@ function promotionFixture({ full = false, branch = 'dev' } = {}) {
       name,
       conclusion: mode === 'Test' ? 'success' : 'skipped',
     }));
-    for (const os of matrix('os')) {
-      jobs.push({ name: 'distribution / lifecycle (' + os + ')', conclusion: 'success' });
+    for (const os of [...matrix('os'), 'macos-latest']) {
+      const steps =
+        os === 'macos-latest' && mode === 'Test'
+          ? [
+              'Node 22 suite at ' + preview,
+              'Node 24 suite at ' + preview,
+              'Exercise installed CLI with isolated client homes',
+            ].map((name) => ({ name, conclusion: 'success' }))
+          : [];
+      jobs.push({ name: 'distribution / lifecycle (' + os + ')', conclusion: 'success', steps });
       for (const node of matrix('node'))
         jobs.push({
           name: 'Tests (' + os + ', Node ' + node + ')',
@@ -240,6 +251,56 @@ test('an unchanged promotion reuses full dev PR checks and revalidates them afte
   assert.equal(await f.check(true), true);
   f.prior.runs[0].status = 'in_progress';
   assert.equal(await f.check(true), false);
+});
+
+test('macOS result jobs alone cannot prove a full merge was tested', async () => {
+  for (const corrupt of [
+    (job) => {
+      job.steps = [];
+    },
+    (job) => {
+      job.steps[0].conclusion = 'skipped';
+    },
+    (job) => {
+      job.steps[1].name = 'Node 24 suite at ' + '7'.repeat(40);
+    },
+    (job) => {
+      job.steps[2].conclusion = 'failure';
+    },
+    (job) => {
+      job.steps.push(job.steps[0]);
+    },
+  ]) {
+    const f = promotionFixture();
+    corrupt(f.prior.jobs.find((j) => j.name === 'distribution / lifecycle (macos-latest)'));
+    assert.equal(await f.check(), false);
+    assert.equal(await f.check(true), false);
+  }
+});
+
+test('macOS checks accept only their own suite output for the current revision', () => {
+  const ci = read('.github/workflows/ci.yml');
+  const reporter = ci.split('\n  macos-result:')[1].split('\n  release-plan:')[0];
+  assert.match(reporter, /needs: \[sync, distribution\]/);
+  assert.match(reporter, /!cancelled\(\) && \(github.event_name == 'pull_request'/);
+  assert.ok(reporter.includes('name: Tests (macos-latest, Node ${{ matrix.node }})'));
+  assert.match(reporter, /node: \[22, 24\]/);
+  assert.ok(reporter.includes("needs.distribution.outputs[format('node{0}', matrix.node)]"));
+  assert.match(reporter, /runs-on: ubuntu-slim/);
+  assert.doesNotMatch(reporter, /continue-on-error|checks: write/);
+  const gate = reporter.split('      - name: Test ')[1];
+  assert.ok(gate.includes("if: needs.sync.outputs.reuse != 'true'"));
+  const script = gate.match(/run: (.*)/)[1];
+  const bash =
+    process.platform === 'win32' ? path.resolve(path.dirname(findOnPath('git')), '../bin/bash.exe') : 'bash';
+  const sha = 'a'.repeat(40);
+  for (const value of [sha, '', 'b'.repeat(40), 'success']) {
+    const result = spawnSync(bash, ['--noprofile', '--norc', '-ec', script], {
+      env: { ...process.env, TESTED_SHA: value, GITHUB_SHA: sha },
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, value === sha ? 0 : 1);
+  }
 });
 
 function repairFixture() {
@@ -422,7 +483,7 @@ test('release workflows default to full validation and verified syncs skip every
     assert.match(workflow(name), /reuse:\s+type: boolean\s+default: false/);
     assert.match(workflow(name), /(?:quality|pack):\s+if: "!inputs.reuse"/);
   }
-  const tests = workflow('ci').split('\n  test:')[1].split('\n  release-plan:')[0];
+  const tests = workflow('ci').split('\n  test:')[1].split('\n  macos-result:')[0];
   const lifecycle = workflow('package').split('\n  lifecycle:')[1];
   for (const [job, guard] of [
     [tests, "needs.sync.outputs.reuse != 'true'"],
