@@ -15,7 +15,8 @@ export function releaseManifest(root) {
     version,
     license,
     type: 'module',
-    description: 'Unreal Engine workflows for Claude Code, Codex, Antigravity and clients that load Agent Skills.',
+    description:
+      'Unreal Engine 5.9 C++ workflows for coding agents with managed plugins, portable Agent Skills and optional project hooks.',
     engines: { node: '>=22' },
     repository: { type: 'git', url: 'git+https://github.com/' + REPO + '.git' },
     bin: { ecu: 'cli/ecu.mjs' },
