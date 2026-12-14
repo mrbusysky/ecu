@@ -12,12 +12,12 @@
 <p align="center">
   <a href="https://discord.gg/p5sjzMGJkx"><img src="https://img.shields.io/badge/Discord-Join%20ECU-5865F2?logo=discord&amp;logoColor=white" alt="Join ECU on Discord" /></a>
   <a href="https://www.npmjs.com/package/@mrbusysky/ecu"><img src="https://img.shields.io/npm/v/@mrbusysky/ecu" alt="ECU version on npm" /></a>
-  <a href="https://www.patreon.com/mrbusysky"><img src="https://img.shields.io/badge/Patreon-support-F96854?logo=patreon&logoColor=white" alt="Support on Patreon" /></a>
+  <a href="https://www.patreon.com/cw/mrbusysky"><img src="https://img.shields.io/badge/Patreon-support-F96854?logo=patreon&logoColor=white" alt="Support on Patreon" /></a>
   <a href="https://buymeacoffee.com/mrsky"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&amp;logoColor=black" alt="Buy Me a Coffee" /></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.3.2-informational" alt="Version 0.3.2" />
+  <img src="https://img.shields.io/badge/version-0.3.3-informational" alt="Version 0.3.3" />
   <img src="https://img.shields.io/badge/Unreal%20Engine-5.9-313131" alt="Unreal Engine 5.9" />
   <img src="https://img.shields.io/badge/C%2B%2B-gameplay-00599C?logo=cplusplus&logoColor=white" alt="C++ gameplay" />
   <a href="https://github.com/mrbusysky/ecu/actions/workflows/ci.yml"><img src="https://github.com/mrbusysky/ecu/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
@@ -134,29 +134,29 @@ For updates, use the [installation guide](docs/installation.md#update-a-managed-
 <details>
 <summary>Verify and preview the downloaded archive</summary>
 
-Download `ecu-0.3.2.tgz` and `SHA256SUMS` from [v0.3.2](https://github.com/mrbusysky/ecu/releases/tag/v0.3.2). Open the download folder and [verify the checksum](docs/installation.md#install-from-a-github-release) before running either installer.
+Download `ecu-0.3.3.tgz` and `SHA256SUMS` from [v0.3.3](https://github.com/mrbusysky/ecu/releases/tag/v0.3.3). Open the download folder and [verify the checksum](docs/installation.md#install-from-a-github-release) before running either installer.
 
 On Windows, compare the hash with the matching entry in `SHA256SUMS`.
 
 ```powershell
-Get-FileHash .\ecu-0.3.2.tgz -Algorithm SHA256
+Get-FileHash .\ecu-0.3.3.tgz -Algorithm SHA256
 Get-Content .\SHA256SUMS
 ```
 
 Choose one preview. Replace `all` with your client IDs. **Setup replaces your current selection.** To add clients, use `install` instead.
 
 ```sh
-npx --yes --offline --ignore-scripts --package=./ecu-0.3.2.tgz -- ecu setup --target all --offline --dry-run
+npx --yes --offline --ignore-scripts --package=./ecu-0.3.3.tgz -- ecu setup --target all --offline --dry-run
 ```
 
 ```sh
-pnpm dlx ./ecu-0.3.2.tgz setup --target all --offline --dry-run
+pnpm dlx ./ecu-0.3.3.tgz setup --target all --offline --dry-run
 ```
 
 Review the changes, repeat without `--dry-run`, then follow the printed client registration steps. Check that `problems` is empty.
 
 ```sh
-npx --yes --offline --ignore-scripts --package=./ecu-0.3.2.tgz -- ecu status --offline
+npx --yes --offline --ignore-scripts --package=./ecu-0.3.3.tgz -- ecu status --offline
 ```
 
 </details>
@@ -552,6 +552,6 @@ Review the requested action in the panel. Approve only the specific action you i
 - **Security problems:** report them privately; see [SECURITY.md](https://github.com/mrbusysky/ecu/blob/main/SECURITY.md).
 - **Contributing:** [Open your first pull request](https://github.com/mrbusysky/ecu/blob/dev/CONTRIBUTING.md#your-first-pull-request) against `dev`. The guide covers forks, branch names, checks for each type of change and PR titles.
 - **What changed:** see [CHANGELOG.md](https://github.com/mrbusysky/ecu/blob/main/CHANGELOG.md).
-- **Support ECU** on [Patreon](https://www.patreon.com/mrbusysky) or [Buy Me a Coffee](https://buymeacoffee.com/mrsky). [See what your support funds](https://github.com/mrbusysky/ecu/blob/main/SPONSORING.md).
+- **Support ECU** on [Patreon](https://www.patreon.com/cw/mrbusysky) or [Buy Me a Coffee](https://buymeacoffee.com/mrsky). [See what your support funds](https://github.com/mrbusysky/ecu/blob/main/SPONSORING.md).
 
 MIT © 2026 mrbusysky. See [LICENSE](LICENSE). Not affiliated with Epic Games or Anthropic.
