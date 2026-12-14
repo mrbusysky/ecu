@@ -13,6 +13,7 @@
   <a href="https://discord.gg/p5sjzMGJkx"><img src="https://img.shields.io/badge/Discord-Join%20ECU-5865F2?logo=discord&amp;logoColor=white" alt="Join ECU on Discord" /></a>
   <a href="https://www.npmjs.com/package/@mrbusysky/ecu"><img src="https://img.shields.io/npm/v/@mrbusysky/ecu" alt="ECU version on npm" /></a>
   <a href="https://www.patreon.com/mrbusysky"><img src="https://img.shields.io/badge/Patreon-support-F96854?logo=patreon&logoColor=white" alt="Support on Patreon" /></a>
+  <a href="https://buymeacoffee.com/mrsky"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&amp;logoColor=black" alt="Buy Me a Coffee" /></a>
 </p>
 
 <p align="center">
@@ -551,6 +552,6 @@ Review the requested action in the panel. Approve only the specific action you i
 - **Security problems:** report them privately; see [SECURITY.md](https://github.com/mrbusysky/ecu/blob/main/SECURITY.md).
 - **Contributing:** [Open your first pull request](https://github.com/mrbusysky/ecu/blob/dev/CONTRIBUTING.md#your-first-pull-request) against `dev`. The guide covers forks, branch names, checks for each type of change and PR titles.
 - **What changed:** see [CHANGELOG.md](https://github.com/mrbusysky/ecu/blob/main/CHANGELOG.md).
-- **Support ECU:** if it saves you time, you can back it on [Patreon](https://www.patreon.com/mrbusysky). [SPONSORING.md](https://github.com/mrbusysky/ecu/blob/main/SPONSORING.md) says what support pays for.
+- **Support ECU** on [Patreon](https://www.patreon.com/mrbusysky) or [Buy Me a Coffee](https://buymeacoffee.com/mrsky). [See what your support funds](https://github.com/mrbusysky/ecu/blob/main/SPONSORING.md).
 
 MIT © 2026 mrbusysky. See [LICENSE](LICENSE). Not affiliated with Epic Games or Anthropic.
