@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
+  <title id="title">ECU for Unreal Engine C++</title>
+  <desc id="desc">Plan, build, test and review C++ with your AI coding agent. The ECU anvil sits above a stack of blueprints.</desc>
+  <defs>
+    <linearGradient id="night" x2="1" y2=".4">
+      <stop stop-color="#0d141e"/>
+      <stop offset="1" stop-color="#12283f"/>
+    </linearGradient>
+    <linearGradient id="steel" x2=".15" y2="1">
+      <stop stop-color="#ffbf54"/>
+      <stop offset="1" stop-color="#ee902a"/>
+    </linearGradient>
+    <pattern id="grid" width="88" height="44" patternUnits="userSpaceOnUse">
+      <path d="M0 22 44 0 88 22 44 44Z" fill="none" stroke="#80bfff" stroke-opacity=".13"/>
+    </pattern>
+    <linearGradient id="fade">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset="1" stop-color="white"/>
+    </linearGradient>
+    <mask id="right"><rect x="500" width="700" height="320" fill="url(#fade)"/></mask>
+    <path id="arrow" d="M0 0h33m-10-10L33 0 23 10" stroke="#f4aa46" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="sheet" d="M0 0 168-84 336 0 168 84Z"/>
+  </defs>
+  <rect width="1200" height="320" rx="22" fill="url(#night)"/>
+  <rect x="500" width="700" height="320" rx="22" mask="url(#right)" fill="url(#grid)"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="59" y="84" fill="#91caff" font-weight="bold" font-size="25" letter-spacing="4">ECU  /  ENGINE CONTROL UNIT</text>
+    <text x="55" y="165" fill="#f5f9ff" font-size="68" font-weight="bold" letter-spacing="-2">Unreal Engine C++</text>
+    <g fill="#d4e7f9" font-size="32" font-weight="bold">
+      <text x="58" y="248">Plan</text>
+      <use href="#arrow" x="155" y="237"/>
+      <text x="216" y="248">Build</text>
+      <use href="#arrow" x="326" y="237"/>
+      <text x="388" y="248">Test</text>
+      <use href="#arrow" x="482" y="237"/>
+      <text x="544" y="248">Review</text>
+    </g>
+  </g>
+  <g transform="translate(785 174)" stroke-width="2" stroke-linejoin="round">
+    <use href="#sheet" y="38" fill="#0c1b30" stroke="#336897"/>
+    <use href="#sheet" y="19" fill="#122c46" stroke="#568ec0"/>
+    <use href="#sheet" fill="#183651" stroke="#8bc8ff"/>
+    <path d="M28 0 168 70 308 0 168-70Z" stroke="#6095c4" fill="none" stroke-dasharray="6 7"/>
+    <path d="M0 0v38M168 84v38M336 0v38" stroke="#78b0e4" stroke-dasharray="4 5"/>
+    <ellipse cx="168" cy="22" rx="76" ry="16" fill="#0d1c30"/>
+    <path d="M68-81H268Q268-37 211-37H191V-9L220 19H116L145-9V-37H125Q68-37 68-81Z" fill="url(#steel)"/>
+    <path d="M68-80H268" stroke="#ffcf7a" stroke-width="4"/>
+    <path d="m139-139-23 18 23 18m58-36 23 18-23 18m-21-42-16 47" fill="none" stroke="#91caff" stroke-width="12" stroke-linecap="round"/>
+  </g>
+</svg>
