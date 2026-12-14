@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { makeTempDir, makeUnrealProject, removeDir } from './helpers.mjs';
 import { engineTools } from '../scripts/lib/engine.mjs';
 
@@ -384,6 +385,50 @@ test('a clean reporting exit zero cannot trigger a build with the reviewed outpu
   const { confirm } = perform({ ...opts, mode: 'preview-clean' }, io);
   assert.equal(perform({ ...opts, mode: 'clean-build', confirm }, io).state, 'failed');
   assert.ok(!f.calls.some((args) => args[0] === 'Studio'));
+});
+
+function previewClean(f, file) {
+  return {
+    ...f.io,
+    run(tool, args) {
+      if (!args.includes('-DryRun')) return f.io.run(tool, args);
+      f.calls.push(args);
+      return { status: 0, stdout: 'Cleaning Studio binaries...\n    Deleting ' + file + '...\n' };
+    },
+  };
+}
+
+test('clean refuses binary-only vendor plugins before offering a confirmation token', async (t) => {
+  const { perform } = await runner();
+  const f = fixture(t);
+  f.put('Game/Plugins/Vendor/Vendor.uplugin', '{"Modules":[{"Name":"Vendor","Type":"Runtime"}]}');
+  const binary = f.put('Game/Plugins/Vendor/Binaries/Win64/UnrealEditor-Vendor.dll', 'irreplaceable');
+  const result = perform({ project: f.project, mode: 'preview-clean', execute: true }, previewClean(f, binary));
+  assert.equal(result.state, 'failed');
+  assert.equal(result.confirm, undefined);
+  assert.equal(fs.readFileSync(binary, 'utf8'), 'irreplaceable');
+});
+
+test('clean blocks tracked files even within a generated directory', async (t) => {
+  const { perform } = await runner();
+  const f = fixture(t);
+  const file = f.put('Game/Intermediate/Build/Held/keep.txt', 'tracked');
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key)));
+  const git = (...args) => execFileSync('git', ['-c', 'core.fsmonitor=false', ...args], { cwd: f.base, env });
+  git('init', '-q');
+  git('add', '-f', '--', path.relative(f.base, file));
+  const result = perform({ project: f.project, mode: 'preview-clean', execute: true }, previewClean(f, path.dirname(file)));
+  assert.match(result.problem ?? '', /tracked/);
+  assert.equal(result.confirm, undefined);
+});
+
+test('clean excludes unrequested pre-build targets and rejects engine-side program makefiles', async (t) => {
+  const { argumentsFor, buildPlan } = await import('../scripts/lib/build-plan.mjs');
+  const f = fixture(t);
+  const plan = buildPlan({ project: f.project, mode: 'preview-clean' });
+  for (const step of ['preview-clean', 'clean']) assert.ok(argumentsFor(plan, step).includes('-SkipPreBuildTargets'));
+  const project = makeUnrealProject(path.join(f.base, 'Programs', 'Tool'), { association: '../../SDK' });
+  assert.throws(() => buildPlan({ project, mode: 'clean' }), /Programs/);
 });
 
 test('generated and content-only targets remain distinct from ambiguous source targets', async (t) => {
