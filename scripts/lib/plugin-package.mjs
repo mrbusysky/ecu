@@ -5,16 +5,17 @@ import { readJsonFile, readEngineAssociation } from './uproject.mjs';
 import { engineSpawn } from './build-host.mjs';
 import { checked, enclosingProject, inside, freshOutput, inventory, copyVerified, withWorkspace } from './plugin-package-files.mjs';
 import { dependencyApplies, desktopTargets, expectedTargets, verifyPackage } from './plugin-package-verify.mjs';
+import { binaryLayout, exportBinary, retainImports } from './plugin-binary.mjs';
 
 export function parsePackageArgs(argv) {
   const args = { dependencies: [] };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
-    if (!/^--(plugin|output|engine|platform|project|dependency|execute)$/.test(flag))
+    if (!/^--(plugin|output|engine|platform|project|dependency|execute|binary-only)$/.test(flag))
       throw new Error('Unexpected package argument: ' + flag);
-    const key = flag.slice(2);
+    const key = flag === '--binary-only' ? 'binaryOnly' : flag.slice(2);
     if (Object.hasOwn(args, key)) throw new Error('Duplicate ' + flag);
-    const value = key === 'execute' ? true : argv[++i];
+    const value = key === 'execute' || key === 'binaryOnly' ? true : argv[++i];
     if (value !== true && (!value?.trim() || value.startsWith('--'))) throw new Error('Missing value for ' + flag);
     if (key === 'dependency') args.dependencies.push(value);
     else args[key] = value;
@@ -108,7 +109,7 @@ function engineSelection(args, root) {
   return { engine, tool, project, engineVersion: '5.9.0' };
 }
 
-function buildPackage(plan, inputs, io, dir) {
+function buildPackage(plan, inputs, io, dir, layout) {
   const staged = inputs.map((input, index) => {
     const destination = path.join(dir, 'input-' + index);
     copyVerified(input, destination);
@@ -117,6 +118,7 @@ function buildPackage(plan, inputs, io, dir) {
   const out = path.join(dir, 'package');
   const args = ['BuildPlugin', '-Plugin=' + staged[0], '-Package=' + out, '-TargetPlatforms=' + plan.platform,
     ...staged.slice(1).map(file => '-Dependencies=' + file)];
+  if (layout?.imports.length) args.push('-NoDeleteHostProject');
   io.assertIdle();
   if (fs.lstatSync(out, { throwIfNoEntry: false })) throw new Error('UAT package path already exists');
   function verifyInputs() {
@@ -125,7 +127,9 @@ function buildPackage(plan, inputs, io, dir) {
   }
   try {
     const run = io.runEngine(plan.tool, args);
-    return verifyPackage(run, out, plan, inputs[0]);
+    if (layout?.imports.length && run.status === 0) retainImports(out, inputs[0].name, layout.imports);
+    const verified = verifyPackage(run, out, plan, inputs[0]);
+    return layout ? exportBinary(verified, inputs[0], plan.targets, layout) : verified;
   } finally {
     verifyInputs();
   }
@@ -157,13 +161,15 @@ export function packagePlugin(args, io) {
     consumerLoad: 'pending',
   };
   checkSources(inputs[0], plan.targets);
+  const layout = args.binaryOnly ? binaryLayout(inputs[0], plan.targets) : null;
+  if (layout) Object.assign(plan, { binaryOnly: true, rules: [...layout.rules.keys()], imports: layout.imports });
   // Content-only plugins skip UBT but their desktop consumers still need dependencies.
   checkDependencies(inputs, selection.engine, plan.targets.length ? plan.targets : desktopTargets(platform));
   if (plan.preview) return plan;
   io.assertIdle();
   freshOutput(output, roots);
   return withWorkspace(output, dir => {
-    const result = buildPackage(plan, inputs, io, dir);
+    const result = buildPackage(plan, inputs, io, dir, layout);
     freshOutput(output, roots);
     copyVerified(result, output);
     return { ...plan, verdict: 'passed', files: result.files.size, hash: result.hash };
