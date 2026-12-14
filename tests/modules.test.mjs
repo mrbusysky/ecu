@@ -45,6 +45,31 @@ function addModule(root, owner, name, deps) {
   return file;
 }
 
+test('impact query reports each downstream module once, with a reason even across cycles', (t) => {
+  const deps = { Data: ['View'], UI: ['Data'], Editor: ['Data'], View: ['UI', 'Editor'], Other: [] };
+  const root = makeProject(t, { modules: Object.keys(deps).map((name) => [name, 'Runtime']) });
+  for (const [name, pub] of Object.entries(deps)) addModule(root, null, name, { pub });
+  const query = (...args) => run('scripts/module-graph.mjs', ['--path', root, ...args]);
+  const original = JSON.parse(query().stdout);
+  assert.equal('impact' in original, false);
+  const result = query('--affected', 'Data');
+  assert.equal(result.status, 0, result.stderr);
+  const { impact, ...rest } = JSON.parse(result.stdout);
+  assert.deepEqual(rest, original);
+  assert.deepEqual(impact, {
+    changed: 'Data',
+    consumers: [
+      { name: 'Editor', via: 'Data' },
+      { name: 'UI', via: 'Data' },
+      { name: 'View', via: 'Editor' },
+    ],
+  });
+  assert.deepEqual(JSON.parse(query('--affected', 'Other').stdout).impact.consumers, []);
+  assert.equal(query('--affected', 'Missing').status, 1);
+  assert.equal(query('--affected').status, 1);
+  assert.equal(query('--affected', 'Data', '--strict').status, 2);
+});
+
 test('parseBuildCs reads public, private and include-path dependencies with their lines', () => {
   const deps = parseBuildCs(buildCs('A', { pub: ['Core'], priv: ['Engine', 'Slate'], extra: '\t\tPrivateIncludePathModuleNames.Add("AssetTools");\n' }));
   assert.deepEqual(deps.map((d) => [d.name, d.scope, d.kind, d.editorOnly, d.line]), [

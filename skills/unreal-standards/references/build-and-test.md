@@ -17,9 +17,7 @@ This prints JSON with `uproject`, `projectName`, `engineDir` and `tools.build` /
 | Only the body of existing functions in a `.cpp` | Live Coding is enough: through the MCP (`LiveCodingToolset.CompileLiveCoding`), or Ctrl+Alt+F11 in the editor |
 | A header, a new `.cpp`/`.h`, `UPROPERTY`/`UFUNCTION`/`UCLASS`/`USTRUCT` changes, `Build.cs`, `.uplugin`, a new module or plugin | **Close the editor and do a full build** |
 
-With the editor open and Live Coding on, a full build fails with *"Unable to build while Live Coding is active"*. Never work around it: close the editor first. Closing it can lose unsaved work, so the user must agree first (see the MCP skill).
-
-**In-editor mode.** When the agent runs inside the editor (the Unreal Assistant panel), the editor starts it as a child process, and ends it and all of its child processes when the editor closes. So closing the editor ends the agent's session. So in-editor, ECU compiles body changes with Live Coding through the MCP, and hands full builds to the user: it writes `.claude/plans/ecu-handoff.md` with the exact command and the steps left, and the next session continues from it. The build skill has the details.
+**Inside Unreal Assistant** never close the editor. Follow `/ecu:build` for the full-build handoff and pending checks. From a terminal, obtain confirmation that work is saved and permission to close before stopping an editor that conflicts with the build.
 
 ## Opening the editor
 
@@ -47,13 +45,44 @@ A build can take several minutes. Run it with a long timeout, or in the backgrou
 
 To find missing includes that unity builds hide, add `-DisableUnity` once before you call a plugin done.
 
-## Packaging check (before calling a plugin finished)
+## Plugin packaging check (before calling a plugin finished)
 
 ```powershell
 & "<tools.runUat>" BuildPlugin "-Plugin=<path>\MyTool.uplugin" "-Package=$env:TEMP\MyToolPackage" -TargetPlatforms=Win64
 ```
 
 This builds the plugin on its own, the way Fab and other projects would. It catches missing dependencies and editor code leaking into Runtime modules. The `-Package` folder must be **outside** the project, or the editor sees two copies of the plugin.
+
+## Content validation
+
+Use existing C++ validation rules. For an approved class selection in a closed editor with current binaries, use the engine's discovered commandlet executable. For example, in PowerShell with a new absolute log path outside the project and a verified class path:
+
+```powershell
+$started = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+& "<tools.editorCmd>" "<uproject>" -run=DataValidation "-AssetType=/Script/Inventory.ItemData" -IncludeOnlyOnDiskAssets -unattended -nop4 -nosound "-abslog=$log"
+$code = $LASTEXITCODE
+```
+
+Check the Data Validation plugin and project rules first. Include subclasses when determining scope. Never drop a filter on failure. Provide comma-separated object paths such as `/Game/Items/Apple.Apple,/Game/Items/Pear.Pear` from an independent inventory. UE 5.9 may emit only per-asset outcomes. Compare those identities and the commandlet completion with the process exit, errors and warning counts. Record unresolved validation separately from a known failure.
+
+## Game packaging
+
+For Win64 Development use the engine's AutomationTool. Preserve the project's configured map selection and container settings. Check the current target and adjust the example for a verified custom Game target. Use a new archive destination outside the project. Never reuse a previous output folder. Cooking, staging and archiving can each consume significant space.
+
+```powershell
+if (Test-Path -LiteralPath $archive) { throw 'Choose a new archive folder.' }
+$started = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+& "<tools.runUat>" BuildCookRun "-project=<uproject>" -platform=Win64 -clientconfig=Development -build -cook -stage -package -archive "-archivedirectory=$archive" -unattended -nop4 -utf8output
+$code = $LASTEXITCODE
+```
+
+Capture the fresh UAT console stream once or use the matching run log. If using an existing UAT log, confirm its format includes the stage markers. A successful prebuilt game package can omit the native build stage. Report missing evidence for requested compilation. Check the exact project executable in the archive. Never run a binary located in the project tree.
+
+For an unattended startup check use a new log, a fresh start time and a bounded wait. For a compatible 5.9 Development build, `-unattended -AgentMode -nosound -Seconds=10 -ExitTimeout=120` bounds a short run. Use `-nullrhi` only when graphics are outside the check. Record the actual exit code. Compare the final completed map load to the requested long package name. A forced map argument would hide an incorrect default.
+
+## Reading run evidence
+
+The `check-evidence.mjs` helper reads one new English UE 5.9 log up to 64 MiB and writes JSON to stdout. Pass the start time in UTC epoch milliseconds recorded immediately **before** the operation. Use a fresh file for each requested run. Reuse that same file for analysis. If the format, timestamp, scope or result is ambiguous, inspect the corresponding run manually. Never infer success from exit zero alone.
 
 ## Automation tests
 

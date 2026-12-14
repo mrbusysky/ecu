@@ -86,6 +86,12 @@ test('says why a symbol may be used outside C++', () => {
   assert.deepEqual(byName.EMyMode, ['saved in assets', 'Blueprint']);
 });
 
+test('a private serialized property remains a potential asset reference without C++ callers', () => {
+  const [field] = listReflectedSymbols('UPROPERTY()\nint32 InventoryRevision;');
+  assert.deepEqual(field.usedOutsideCpp, ['saved in assets']);
+  assert.equal(field.name, 'InventoryRevision');
+});
+
 test('ignores files without reflection macros', () => {
   assert.deepEqual(listReflectedSymbols('class FPlain { void Go(); };'), []);
 });

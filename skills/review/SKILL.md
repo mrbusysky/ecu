@@ -13,6 +13,7 @@ Scope: `$ARGUMENTS`. If it's empty, review uncommitted changes plus commits not 
    - the goal of the change in one or two sentences;
    - paths to the plugin's `.uplugin` and relevant `Build.cs` files;
    - the relevant dependencies and findings from the current project graph. If scope, descriptors, module layout or build rules changed or the graph is missing, run `node "${ECU_ROOT}/scripts/module-graph.mjs" --path <projectDir>`, the module dependency check;
+   - For public, reflected or cross-module changes compare the plan with the actual diff. Include new consumers and removed edges from the earlier graph when available. Flag missing coverage. Check affected data with `/ecu:validate-content` within the agreed scope.
    - the current `engineDir` (if missing or stale, use `node "${ECU_ROOT}/scripts/ue-env.mjs"`) to check engine headers. The reviewer has no shell.
 
    Don't pass your own opinion of the code, because the review must be independent.

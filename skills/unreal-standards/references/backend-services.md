@@ -48,6 +48,8 @@ Each independent case starts empty. Events use a stable operation ID. `lost-repl
   "retry":       { "events": ["lost-reply:A", "write:A"], "expect": ["confirmed", 1] },
   "duplicate":   { "events": ["write:A", "write:A"],      "expect": ["confirmed", 1] },
   "cancelled":   { "events": ["cancelled"],               "expect": ["cancelled", 0] },
+  "olderClient": { "events": ["supported-v1", "write:A"], "expect": ["confirmed", 1] },
+  "incompatible": { "events": ["schema-mismatch", "write:A"], "expect": ["rejected", 0] },
   "distinct":    { "events": ["write:A", "write:B"],      "expect": ["confirmed", 2] }
 }
 ```

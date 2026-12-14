@@ -19,6 +19,8 @@ Check the applicable sections in the standards reference folder. Expand to the w
 
 ## What to look for
 
+For public or reflected changes compare planned and actual consumers, including removed dependencies. Identify uncovered modules and unresolved asset or config references. Distinguish static dependencies from verified target behavior.
+
 This checklist is the one place that sets severities. The reference files point here.
 
 **CRITICAL**: blocks the change:

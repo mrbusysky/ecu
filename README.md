@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.3.3-informational" alt="Version 0.3.3" />
+  <img src="https://img.shields.io/badge/version-0.4.0-informational" alt="Version 0.4.0" />
   <img src="https://img.shields.io/badge/Unreal%20Engine-5.9-313131" alt="Unreal Engine 5.9" />
   <img src="https://img.shields.io/badge/C%2B%2B-gameplay-00599C?logo=cplusplus&logoColor=white" alt="C++ gameplay" />
   <a href="https://github.com/mrbusysky/ecu/actions/workflows/ci.yml"><img src="https://github.com/mrbusysky/ecu/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
@@ -46,17 +46,17 @@ ECU guides coding agents through Unreal C++ tasks, from planning a module to tes
 - **Review the result.** Hooks check supported edits and flag issues such as debug output. A separate review agent can inspect the diff.
 
 > [!NOTE]
-> Package installation passed on Windows, macOS and Linux. A separate Windows UE 5.9.0 check built two generated modules and passed their headless load tests. Full live agent sessions and packaged games still need verification. See the [compatibility matrix](COMPATIBILITY.md).
+> Package installation passed on Windows, macOS and Linux. Windows UE 5.9.0 probes covered module loading, C++ data validation and a headless Win64 Development startup. Live client workflows and rendered gameplay remain unverified. See the [compatibility matrix](COMPATIBILITY.md).
 
 The name is a pun. A car’s ECU runs the engine, and this one helps you work in Unreal Engine.
 
 | What you get | |
 | --- | --- |
-| **26 commands** in Claude Code and Codex, 25 in Antigravity | Plan, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, add multiplayer features, online services and dedicated servers, build, test, review, fix bugs, refactor, clean up, plan backends, automate editor batches, investigate crashes, profile and assess upgrades |
+| **28 commands** in Claude Code and Codex, 27 in Antigravity | Plan, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, add multiplayer features, online services and dedicated servers, build, validate content, package games, test, review, fix bugs, refactor, clean up, plan backends, automate editor batches, investigate crashes, profile and assess upgrades |
 | **4 agents** | Planner, test writer, build-error fixer, and an independent C++ reviewer |
 | **15 rule files** | Epic's coding standard, engine practices, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, security, UE6 readiness |
 | **Hooks** | Session context, path and clean-code guards, an editor-closed check, clang-format, and end-of-turn checks |
-| **12 helper scripts** | Engine discovery, scaffolding, headless tests, module checks, CoreRedirects and installers with no third-party runtime dependencies |
+| **13 helper scripts** | Engine discovery, scaffolding, headless tests, run evidence, module checks, CoreRedirects and installers with no third-party runtime dependencies |
 
 ## Contents
 
@@ -134,29 +134,29 @@ For updates, use the [installation guide](docs/installation.md#update-a-managed-
 <details>
 <summary>Verify and preview the downloaded archive</summary>
 
-Download `ecu-0.3.3.tgz` and `SHA256SUMS` from [v0.3.3](https://github.com/mrbusysky/ecu/releases/tag/v0.3.3). Open the download folder and [verify the checksum](docs/installation.md#install-from-a-github-release) before running either installer.
+Download `ecu-0.4.0.tgz` and `SHA256SUMS` from [v0.4.0](https://github.com/mrbusysky/ecu/releases/tag/v0.4.0). Open the download folder and [verify the checksum](docs/installation.md#install-from-a-github-release) before running either installer.
 
 On Windows, compare the hash with the matching entry in `SHA256SUMS`.
 
 ```powershell
-Get-FileHash .\ecu-0.3.3.tgz -Algorithm SHA256
+Get-FileHash .\ecu-0.4.0.tgz -Algorithm SHA256
 Get-Content .\SHA256SUMS
 ```
 
 Choose one preview. Replace `all` with your client IDs. **Setup replaces your current selection.** To add clients, use `install` instead.
 
 ```sh
-npx --yes --offline --ignore-scripts --package=./ecu-0.3.3.tgz -- ecu setup --target all --offline --dry-run
+npx --yes --offline --ignore-scripts --package=./ecu-0.4.0.tgz -- ecu setup --target all --offline --dry-run
 ```
 
 ```sh
-pnpm dlx ./ecu-0.3.3.tgz setup --target all --offline --dry-run
+pnpm dlx ./ecu-0.4.0.tgz setup --target all --offline --dry-run
 ```
 
 Review the changes, repeat without `--dry-run`, then follow the printed client registration steps. Check that `problems` is empty.
 
 ```sh
-npx --yes --offline --ignore-scripts --package=./ecu-0.3.3.tgz -- ecu status --offline
+npx --yes --offline --ignore-scripts --package=./ecu-0.4.0.tgz -- ecu status --offline
 ```
 
 </details>
@@ -340,7 +340,9 @@ Commands are skills, so you can type them or ask in plain words. `build` and `in
 | `/ecu:profile <scenario and metric>` | Compare repeatable measurements and flag inconclusive results |
 | `/ecu:upgrade-engine <current> to <target>` | Assess compatibility, target builds and recovery in a read-only first pass |
 | **Build** | |
-| `/ecu:build [--package]` | Live Coding for function-body changes, otherwise a full build (or a handoff in the panel), with error fixing and an optional packaging check |
+| `/ecu:build [--package]` | Live Coding for function-body changes, otherwise a full build (or a handoff in the panel), with error fixing and an optional plugin packaging check |
+| `/ecu:validate-content <scope>` | Check existing C++ validators against the requested assets and identify missing coverage |
+| `/ecu:package-game Win64 Development [--smoke <map>]` | Package a game in a fresh archive and optionally check the startup map |
 | **Test, review and improve** | |
 | `/ecu:test [filter]` | Runs automation tests in the open editor or headless, and reports each result |
 | `/ecu:review [base or files]` | An independent review with CRITICAL/HIGH/MEDIUM/LOW findings, and fix rounds until no CRITICAL or HIGH remain |
@@ -467,7 +469,8 @@ The commands call these, and you can run them yourself. Each one prints JSON, an
 | `scaffold-plugin.mjs`, `add-module.mjs` | Create a plugin or module. They never overwrite anything |
 | `run-tests.mjs` | Runs automation tests headless and reports each result |
 | `open-editor.mjs` | Starts the editor in the background |
-| `module-graph.mjs` | Checks module dependencies: Runtime → Editor, cycles, missing plugin entries (`--strict` for CI) |
+| `module-graph.mjs` | Checks module dependencies: Runtime → Editor, cycles, missing plugin entries (`--strict` for CI, `--affected <Module>` for downstream consumers) |
+| `check-evidence.mjs` | Read a fresh UE 5.9 validation, packaging or map startup log and report the result without launching Unreal |
 | `reflected-symbols.mjs` | Lists reflected symbols, and why each may be used outside C++ |
 | `core-redirect.mjs` | Prints the CoreRedirect line for a renamed class, struct, enum, property or function |
 | `install-rules.mjs`, `install-codex-agents.mjs`, `install-antigravity.mjs` | The installers |
