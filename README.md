@@ -8,10 +8,24 @@
 </p>
 
 <p align="center">
-  Quick start &nbsp;·&nbsp; <a href="#quick-start">English</a> &nbsp;·&nbsp;
-  <a href="docs/README.es.md" lang="es">Español</a> &nbsp;·&nbsp;
-  <a href="docs/README.pt-BR.md" lang="pt-BR">Português (Brasil)</a> &nbsp;·&nbsp;
-  <a href="docs/README.ja.md" lang="ja">日本語</a>
+  <strong lang="en">English</strong> ·
+  <a href="docs/ar/README.md" lang="ar">العربية</a> ·
+  <a href="docs/bn/README.md" lang="bn">বাংলা</a> ·
+  <a href="docs/de-DE/README.md" lang="de-DE">Deutsch</a> ·
+  <a href="docs/es/README.md" lang="es">Español</a> ·
+  <a href="docs/fr-FR/README.md" lang="fr-FR">Français</a> ·
+  <a href="docs/it-IT/README.md" lang="it-IT">Italiano</a> ·
+  <a href="docs/ja-JP/README.md" lang="ja-JP">日本語</a> ·
+  <a href="docs/ko-KR/README.md" lang="ko-KR">한국어</a> ·
+  <a href="docs/pl/README.md" lang="pl">Polski</a> ·
+  <a href="docs/pt-BR/README.md" lang="pt-BR">Português (Brasil)</a> ·
+  <a href="docs/ru/README.md" lang="ru">Русский</a> ·
+  <a href="docs/th/README.md" lang="th">ไทย</a> ·
+  <a href="docs/tr/README.md" lang="tr">Türkçe</a> ·
+  <a href="docs/uk-UA/README.md" lang="uk-UA">Українська</a> ·
+  <a href="docs/vi-VN/README.md" lang="vi-VN">Tiếng Việt</a> ·
+  <a href="docs/zh-CN/README.md" lang="zh-CN">简体中文</a> ·
+  <a href="docs/zh-TW/README.md" lang="zh-TW">繁體中文</a>
 </p>
 
 <p align="center">
@@ -75,6 +89,16 @@ npx @mrbusysky/ecu@latest install --target cursor,opencode --project . --dry-run
 - **Choose the clients.** `--target all` selects the three managed plugins. `--target portable` selects all 18 portable targets, including Zed's shared skills folder. Use individual IDs to avoid duplicate discovery.
 - **Enable integrations separately.** In a trusted project, preview `--native` with explicit supported IDs and `--project .`. The [native client matrix](https://github.com/mrbusysky/ecu/blob/main/docs/installation.md#native-client-matrix) lists each adapter and any extra activation steps. Connect Unreal MCP separately where supported.
 
+### DeepSeek with OpenCode
+
+ECU installs skills for the coding client. Choose `opencode` as the ECU target and select DeepSeek as the model provider inside OpenCode. There is no separate `deepseek` target.
+
+1. From your project root, preview `npx @mrbusysky/ecu@latest install --target opencode --project . --dry-run`. Check the proposed `.opencode/skills/` paths, then repeat without `--dry-run` to install.
+2. Start OpenCode in that project. Use `/connect` to select DeepSeek, enter your API key in the provider prompt and choose a model. Keep credentials out of project files and chat. See [DeepSeek’s OpenCode guide](https://api-docs.deepseek.com/quick_start/agent_integrations/opencode/).
+3. Ask OpenCode to run `ecu-doctor`. Check the project and engine it reports. [Connect Unreal MCP](#connect-the-unreal-mcp) separately for editor work.
+
+Already using [Claude Code](https://api-docs.deepseek.com/quick_start/agent_integrations/claude_code/) or [Codex](https://api-docs.deepseek.com/quick_start/agent_integrations/codex/) with DeepSeek? Keep the corresponding ECU target. Provider configuration belongs to the client. These combinations have not been tested with a live DeepSeek session.
+
 ## What is ECU?
 
 ECU guides coding agents through Unreal C++ tasks, from planning a module to testing it in the editor.
@@ -102,6 +126,7 @@ The name is a pun. A car’s ECU runs the engine, and this one helps you work in
 
 - [Partners and sponsors](#partners-and-sponsors)
 - [Supported clients](#supported-clients)
+  - [DeepSeek with OpenCode](#deepseek-with-opencode)
 - [What is ECU?](#what-is-ecu)
 - [Install](#install)
 - [Working inside the editor](#working-inside-the-editor)
@@ -623,6 +648,6 @@ Review the requested action in the panel. Approve only the specific action you i
 - **Security problems:** report them privately; see [SECURITY.md](https://github.com/mrbusysky/ecu/blob/main/SECURITY.md).
 - **Contributing:** [Open your first pull request](https://github.com/mrbusysky/ecu/blob/dev/CONTRIBUTING.md#your-first-pull-request) against `dev`. The guide covers forks, branch names, checks for each type of change and PR titles.
 - **What changed:** see [CHANGELOG.md](https://github.com/mrbusysky/ecu/blob/main/CHANGELOG.md).
-- **Translations** — Help review a quick start or add a language. Compare the steps with the [English guide](#quick-start), keep commands and target IDs unchanged, and open a PR against `dev`. Mention the language, client and steps you tested.
+- **Translations** — [Review a localized README](CONTRIBUTING.md#readme-translations) or add a language. The English README is the reference. Mention the language, client and steps you tested in your PR against `dev`.
 
 MIT © 2026 mrbusysky. See [LICENSE](LICENSE). Not affiliated with Epic Games or Anthropic.
