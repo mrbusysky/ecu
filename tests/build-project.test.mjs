@@ -136,6 +136,103 @@ function fixture(t) {
   return { base, source, project, calls, put, io };
 }
 
+function firstLaunchSettings(eol = '\r\n') {
+  return [
+    '[/Script/AndroidFileServerEditor.AndroidFileServerRuntimeSettings]',
+    'bEnablePlugin=True',
+    'bAllowNetworkConnection=True',
+    'SecurityToken=' + 'A'.repeat(32),
+    'bIncludeInShipping=False',
+    'bAllowExternalStartInShipping=False',
+    'bCompileAFSProject=False',
+    'bUseCompression=False',
+    'bLogFiles=False',
+    'bReportStats=False',
+    'ConnectionType=USBOnly',
+    'bUseManualIPAddress=False',
+    'ManualIPAddress=',
+    '',
+    '',
+  ].join(eol);
+}
+
+test('first launch keeps a completed editor build valid without running tools or rewriting evidence', async (t) => {
+  const { perform } = await runner();
+  const f = fixture(t);
+  const opts = { project: f.project, mode: 'regenerate-build' };
+  const original = '[Project]\r\nSetting=1\r\n';
+  const ini = f.put('Game/Config/DefaultEngine.ini', original);
+  const ready = perform({ ...opts, prepare: true }, f.io);
+  const pinned = { ...opts, operation: ready.id, expect: ready.digest };
+  assert.equal(perform({ ...pinned, execute: true }, f.io).state, 'success');
+  const proof = path.join(f.base, 'Game/Saved/ECU/BuildResult.json');
+  const before = fs.readFileSync(proof);
+  const calls = f.calls.length;
+  fs.appendFileSync(ini, '\r\n' + firstLaunchSettings());
+  const current = perform(opts, f.io).digest;
+  assert.notEqual(current, ready.digest);
+  const check = (args) => perform({ ...args, status: true }, f.io);
+  assert.equal(check(pinned).state, 'success');
+  assert.equal(check(opts).digest, ready.digest);
+  assert.equal(check({ ...pinned, operation: 'wrong' }).state, 'stale');
+  assert.equal(check({ ...pinned, expect: current }).state, 'stale');
+  assert.deepEqual(fs.readFileSync(proof), before);
+  assert.equal(f.calls.length, calls);
+  f.put('Game/Binaries/' + ready.platform + '/Studio.target', '{}');
+  assert.equal(check(pinned).state, 'stale');
+});
+
+test('first launch cannot hide config, plugin, target or source edits', async (t) => {
+  const { perform } = await runner();
+  const f = fixture(t);
+  const opts = { project: f.project };
+  const defaults = firstLaunchSettings('\n');
+  const ini = 'Game/Config/DefaultEngine.ini';
+  const check = () => perform({ ...opts, status: true }, f.io).state;
+  assert.equal(perform({ ...opts, execute: true }, f.io).state, 'success');
+  for (const changed of [
+    defaults.replace('bCompileAFSProject=False', 'bCompileAFSProject=True'),
+    defaults.replace('A'.repeat(32), 'invalid'),
+    defaults + 'Unknown=True\n',
+    '[/Script/WindowsTargetPlatform.WindowsTargetSettings]\nCompiler=Clang\n\n' + defaults,
+  ]) {
+    f.put(ini, changed);
+    assert.equal(check(), 'stale');
+  }
+  f.put(ini, defaults);
+  assert.equal(check(), 'success');
+  for (const file of [
+    'Config/DefaultInput.ini',
+    'Config/DefaultGame.ini',
+    'Plugins/Demo/Config/DefaultEngine.ini',
+    'Source/Module.Build.cs',
+    'Source/Module.cpp',
+  ]) {
+    const written = f.put('Game/' + file, defaults);
+    assert.equal(check(), 'stale', file);
+    fs.unlinkSync(written);
+  }
+  fs.appendFileSync(f.source, '\n// changed');
+  assert.equal(check(), 'stale');
+});
+
+test('first launch never relaxes preparation or ignores changes to preexisting settings', async (t) => {
+  const { perform } = await runner();
+  const f = fixture(t);
+  const opts = { project: f.project };
+  const ready = perform({ ...opts, prepare: true }, f.io);
+  const pinned = { ...opts, operation: ready.id, expect: ready.digest };
+  const ini = f.put('Game/Config/DefaultEngine.ini', firstLaunchSettings());
+  assert.equal(perform({ ...pinned, status: true }, f.io).state, 'stale');
+  assert.throws(() => perform({ ...pinned, execute: true }, f.io), /changed/);
+  assert.equal(f.calls.length, 0);
+  assert.equal(perform({ ...opts, execute: true, replace: ready.id }, f.io).state, 'success');
+  fs.writeFileSync(ini, firstLaunchSettings().replace('A'.repeat(32), 'B'.repeat(32)));
+  assert.equal(perform({ ...opts, status: true }, f.io).state, 'stale');
+  fs.unlinkSync(ini);
+  assert.equal(perform({ ...opts, status: true }, f.io).state, 'stale');
+});
+
 test('inert preview resolves custom targets and refuses ambiguous project directories', async (t) => {
   const { perform } = await runner();
   const f = fixture(t);
