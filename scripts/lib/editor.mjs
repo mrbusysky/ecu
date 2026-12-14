@@ -111,6 +111,10 @@ export function automationResult(run, report, expected) {
   else if (!counts.tests.length) problem = 'No tests reported. Check the filter and loaded modules.';
   else if (counts.failed) problem = `${counts.failed} automation test(s) failed.`;
   else if (counts.notRun) problem = `${counts.notRun} test(s) did not finish successfully.`;
+  else if (counts.tests.some(row => row.firstError !== null) ||
+      report.tests.some(test => test.errors !== undefined && test.errors !== 0)) {
+    problem = 'Automation tests marked successful contain error evidence.';
+  }
   else if (inconsistentTotals(report, counts.passed)) {
     problem = 'Automation report totals disagree with the completed tests.';
   }

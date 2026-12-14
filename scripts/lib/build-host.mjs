@@ -43,7 +43,7 @@ export function processNames(table) {
         return args;
       // macOS comm may include a full path with spaces. Linux truncates comm at 15 bytes.
       const mac = row.match(
-        /(?:^|\/)(UnrealEditor(?:-Cmd)?|LiveCodingConsole|AutomationTool|UnrealBuildTool)(?:-[\w-]+)?\s+\//,
+        /(?:^|\/)(UnrealEditor(?:-Cmd)?|LiveCodingConsole|AutomationTool|UnrealBuildTool)(?:-[\w-]+)?(?:\s+|$)/,
       );
       return mac?.[1] ?? path.posix.basename(exe);
     })

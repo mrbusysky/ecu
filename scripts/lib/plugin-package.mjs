@@ -4,7 +4,7 @@ import { engineTools, resolveEngineDir } from './engine.mjs';
 import { readJsonFile, readEngineAssociation } from './uproject.mjs';
 import { engineSpawn } from './build-host.mjs';
 import { checked, enclosingProject, inside, freshOutput, inventory, copyVerified, withWorkspace } from './plugin-package-files.mjs';
-import { expectedTargets, verifyPackage } from './plugin-package-verify.mjs';
+import { dependencyApplies, desktopTargets, expectedTargets, verifyPackage } from './plugin-package-verify.mjs';
 
 export function parsePackageArgs(argv) {
   const args = { dependencies: [] };
@@ -41,26 +41,52 @@ function plugins(args) {
   return inputs;
 }
 
-// UAT's temporary host sees engine plugins and explicit -Dependencies paths only.
-function checkDependencies(inputs, engine, platform) {
-  const missing = new Set();
-  for (const { descriptor } of inputs) {
-    for (const ref of descriptor.Plugins ?? []) {
-      if (!ref.Enabled || ref.Optional || ref.PlatformDenyList?.includes(platform) ||
-          (ref.PlatformAllowList?.length && !ref.PlatformAllowList.includes(platform))) continue;
-      if (!inputs.some(p => p.name === ref.Name)) missing.add(ref.Name);
+// Stop at plugin boundaries and pause discovery as soon as the requested version is found.
+function* engineDescriptors(dir) {
+  if (!fs.existsSync(dir)) return;
+  const entries = fs.readdirSync(checked(dir), { withFileTypes: true });
+  const files = entries.filter(d => d.isFile() && d.name.endsWith('.uplugin'));
+  for (const file of files) yield path.join(dir, file.name);
+  if (!files.length) {
+    for (const entry of entries) if (entry.isDirectory()) yield* engineDescriptors(path.join(dir, entry.name));
+  }
+}
+
+function dependencyResolver(inputs, engine) {
+  const explicit = new Map(inputs.map(input => [input.name, input.descriptor]));
+  const candidates = new Map();
+  const files = engineDescriptors(path.join(engine, 'Engine/Plugins'));
+  return function resolve({ Name, Version }) {
+    const matches = descriptor => Version === undefined || descriptor.Version === Version;
+    const supplied = explicit.get(Name);
+    if (supplied && matches(supplied)) return supplied;
+    if (!supplied) {
+      const read = entry => entry.descriptor ??= readJsonFile(checked(entry.file));
+      for (const entry of candidates.get(Name) ?? []) if (matches(read(entry))) return entry.descriptor;
+      for (let next = files.next(); !next.done; next = files.next()) {
+        const key = path.basename(next.value, '.uplugin');
+        const entry = { file: next.value };
+        if (!candidates.has(key)) candidates.set(key, []);
+        candidates.get(key).push(entry);
+        if (key === Name && matches(read(entry))) return entry.descriptor;
+      }
+    }
+    if (!supplied && !candidates.has(Name)) throw new Error('Provide --dependency for ' + Name);
+    throw new Error('Dependency version mismatch for ' + Name + '. Expected ' + Version);
+  };
+}
+
+function checkDependencies(inputs, engine, targets) {
+  const resolve = dependencyResolver(inputs, engine);
+  for (const target of targets) {
+    // UAT enables every explicitly supplied plugin. Follow engine references once per target.
+    const descriptors = new Set(inputs.map(input => input.descriptor));
+    for (const descriptor of descriptors) {
+      for (const ref of descriptor.Plugins ?? []) {
+        if (dependencyApplies(ref, target)) descriptors.add(resolve(ref));
+      }
     }
   }
-  function search(dir) {
-    if (!missing.size || !fs.existsSync(dir)) return;
-    const entries = fs.readdirSync(checked(dir), { withFileTypes: true });
-    const descriptors = entries.filter(d => d.isFile() && d.name.endsWith('.uplugin'));
-    for (const d of descriptors) missing.delete(path.basename(d.name, '.uplugin'));
-    if (!descriptors.length)
-      for (const d of entries) if (d.isDirectory()) search(path.join(dir, d.name));
-  }
-  search(path.join(engine, 'Engine/Plugins'));
-  if (missing.size) throw new Error('Provide --dependency for ' + [...missing].join(', '));
 }
 
 function engineSelection(args, root) {
@@ -124,7 +150,6 @@ export function packagePlugin(args, io) {
   if (selection.project) roots.push(path.dirname(selection.project));
   const output = freshOutput(args.output, roots);
   engineSpawn(selection.tool, [output]);
-  checkDependencies(inputs, selection.engine, platform);
   const plan = {
     ...selection, output, platform, preview: args.execute !== true,
     inputs: inputs.map(({ file, hash }) => ({ file, hash })),
@@ -132,6 +157,8 @@ export function packagePlugin(args, io) {
     consumerLoad: 'pending',
   };
   checkSources(inputs[0], plan.targets);
+  // Content-only plugins skip UBT but their desktop consumers still need dependencies.
+  checkDependencies(inputs, selection.engine, plan.targets.length ? plan.targets : desktopTargets(platform));
   if (plan.preview) return plan;
   io.assertIdle();
   freshOutput(output, roots);

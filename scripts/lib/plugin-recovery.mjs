@@ -40,8 +40,8 @@ function checkWindowsPaths(ctx) {
   });
 }
 
-function rejectTracked(tree) {
-  for (const cwd of ancestors(path.dirname(tree))) {
+export function rejectTracked(tree) {
+  for (const cwd of ancestors(tree)) {
     const present = key => fs.lstatSync(path.join(cwd, key), { throwIfNoEntry: false });
     if (['.svn', '.hg', '.p4config'].some(present)) throw new Error('Cannot verify tracked files at ' + cwd);
     if (!present('.git')) continue;
@@ -51,7 +51,7 @@ function rejectTracked(tree) {
       'ls-files', '--cached', '-z', '--', path.relative(cwd, tree)];
     const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key)));
     const tracked = execFileSync(git, args, { cwd, env, stdio: 'pipe', windowsHide: true, timeout: 10000 });
-    if (tracked.length) throw new Error('Refusing to move tracked files under ' + tree);
+    if (tracked.length) throw new Error('Refusing to change tracked files under ' + tree);
   }
 }
 
@@ -123,8 +123,16 @@ function sourceModules(ctx, plugin, name) {
     if (!hasCpp(ctx, dir)) throw new Error('Missing source for ' + moduleName);
     modules.add(moduleName);
   }
-  ctx.hash.update(JSON.stringify(data));
+  ctx.hash?.update(JSON.stringify(data));
   return modules;
+}
+
+// Target clean can select siblings. Verify that each affected plugin can rebuild from source.
+export function verifySourcePlugin(root, name) {
+  const ctx = { dev: fs.statSync(root).dev, paths: [], inventory: new Map() };
+  const plugin = path.join(root, 'Plugins', name);
+  check(ctx, plugin, true);
+  sourceModules(ctx, plugin, name);
 }
 
 // Only the recognized UBT intermediate layout is eligible. Leave unfamiliar outputs for review.

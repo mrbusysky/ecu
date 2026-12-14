@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { describeProject } from './project.mjs';
-import { readJsonFile } from './uproject.mjs';
+import { readJsonFile, uniqueProject } from './uproject.mjs';
 import { validateUnrealName } from './names.mjs';
 import { engineSpawn } from './build-host.mjs';
 
@@ -21,20 +21,14 @@ export function checkedPath(root, ...parts) {
 
 function projectFile(input) {
   if (typeof input !== 'string') throw new Error('Specify --project <.uproject or directory>');
-  const file = fs.realpathSync(input);
-  if (fs.statSync(file).isDirectory()) {
-    const names = fs.readdirSync(file).filter((n) => /\.uproject$/i.test(n));
-    if (names.length !== 1) throw new Error('Missing or multiple projects. Specify one .uproject.');
-    return checkedPath(file, names[0]);
-  }
-  if (!/\.uproject$/i.test(file)) throw new Error('Expected a .uproject');
-  return file;
+  return fs.realpathSync(uniqueProject(input));
 }
 
-function collect(dir, files, plugins = false) {
+function collect(dir, files, plugins = false, pluginRoots) {
   if (!fs.existsSync(dir)) return;
   const entries = fs.readdirSync(dir).sort();
   const isPlugin = plugins && entries.some((n) => /\.uplugin$/i.test(n));
+  if (isPlugin) pluginRoots?.push(dir);
   for (const name of entries) {
     if (
       name === '.git' ||
@@ -44,7 +38,7 @@ function collect(dir, files, plugins = false) {
       continue;
     const file = checkedPath(dir, name);
     if (fs.statSync(file).isDirectory()) {
-      collect(file, files, plugins && !isPlugin);
+      collect(file, files, plugins && !isPlugin, pluginRoots);
     } else files.push(file);
   }
 }
@@ -61,7 +55,14 @@ export function fileHash(file) {
   }
 }
 
-export function fingerprint(plan) {
+// UBT can create temporary rules during hybrid export. Keep their evidence separate from source inputs.
+export function generatedRules(root) {
+  const files = [];
+  collect(checkedPath(root, 'Intermediate', 'Source'), files);
+  return hash(JSON.stringify(files.map((file) => [file, fileHash(file)])));
+}
+
+export function fingerprint(plan, pluginRoots) {
   const files = [plan.project, plan.build, plan.versionFile];
   for (const script of [
     '../build-project',
@@ -75,8 +76,9 @@ export function fingerprint(plan) {
   }
   if (plan.mode.includes('clean') && plan.clean !== plan.build) files.push(plan.clean);
   for (const name of ['Config', 'Source', 'Shaders', 'Plugins'])
-    collect(checkedPath(plan.root, name), files, name === 'Plugins');
+    collect(checkedPath(plan.root, name), files, name === 'Plugins', pluginRoots);
   const stream = createHash('sha256');
+  stream.update(JSON.stringify([plan.installed, process.arch]));
   for (const file of files) stream.update(JSON.stringify([file, fileHash(file)]));
   return stream.digest('hex');
 }
@@ -117,6 +119,8 @@ function validateSelection({ mode, plugin, kind, platform, root, project }) {
   if (mode === 'reset-build' && (!plugin || platform !== 'Win64' || process.arch !== 'x64' || kind !== 'Editor'))
     throw new Error('Reset requires --plugin on Win64 x64 Editor');
   if (mode.includes('clean') && plugin) throw new Error('Target clean cannot be restricted to one plugin');
+  if (mode.includes('clean') && root.split(path.sep).some((part) => part.toLowerCase() === 'programs'))
+    throw new Error('Programs targets may clean engine makefiles. Verify manually.');
   if (plugin) {
     validateUnrealName(plugin);
     const descriptor = checkedPath(root, 'Plugins', plugin, plugin + '.uplugin');
@@ -125,6 +129,16 @@ function validateSelection({ mode, plugin, kind, platform, root, project }) {
       throw new Error('Missing or disabled plugin');
     if (!fs.statSync(descriptor).isFile()) throw new Error('Invalid plugin descriptor');
   }
+}
+
+function workspaceTarget(mode, platform, resolved) {
+  if (
+    (mode.startsWith('regenerate') || mode === 'reset-build') &&
+    !resolved.query &&
+    !resolved.hybrid &&
+    platform !== 'Mac'
+  )
+    throw new Error('Workspace generation needs project source or a confirmed hybrid target.');
 }
 
 export function buildPlan(args) {
@@ -165,6 +179,7 @@ export function buildPlan(args) {
   const clean = process.platform === 'win32' ? path.join(path.dirname(build), 'Clean.bat') : build;
   validateSelection({ mode, plugin, kind, platform, root, project });
   const resolved = mode === 'query' ? { target: null } : targets(root, kind, args.target, info.projectName);
+  workspaceTarget(mode, platform, resolved);
   const plan = {
     project,
     root,
@@ -187,6 +202,7 @@ export function buildPlan(args) {
   return {
     ...plan,
     inputs,
+    generatedRules: generatedRules(root),
     digest: hash(
       JSON.stringify({ project, build, platform, kind, configuration, mode, plugin, target: plan.target, inputs }),
     ),
@@ -203,6 +219,7 @@ export function argumentsFor(plan, step) {
       '-Target=' + [target, platform, configuration].join(' '),
       file,
       '-WaitMutex',
+      '-SkipPreBuildTargets',
       ...(platform === 'Win64' ? [] : ['-Clean']),
       ...(step === 'preview-clean' ? ['-DryRun'] : []),
     ];

@@ -28,6 +28,24 @@ export function applicable(module, target) {
   }
 }
 
+/** Plugin references with empty lists follow different rules from module descriptors. */
+export function dependencyApplies(ref, { platform, name, configuration }) {
+  if (!ref.Enabled || ref.Optional || ref.PlatformDenyList?.includes(platform)) return false;
+  for (const list of [ref.PlatformAllowList, ref.SupportedTargetPlatforms]) {
+    if ((ref.HasExplicitPlatforms || list?.length) && !list?.includes(platform)) return false;
+  }
+  return allowed(ref, 'Target', name === 'UnrealEditor' ? 'Editor' : 'Game') &&
+    allowed(ref, 'TargetConfiguration', configuration);
+}
+
+export function desktopTargets(platform) {
+  return [
+    { name: 'UnrealEditor', configuration: 'Development', platform },
+    { name: 'UnrealGame', configuration: 'Development', platform },
+    { name: 'UnrealGame', configuration: 'Shipping', platform },
+  ];
+}
+
 export function expectedTargets(plugin, platform) {
   const { Modules = [], SupportedTargetPlatforms, Version, VersionName } = plugin;
   if (!Number.isSafeInteger(Version) || typeof VersionName !== 'string')
@@ -43,11 +61,7 @@ export function expectedTargets(plugin, platform) {
         module.PlatformArchitectureAllowList || module.PlatformArchitectureDenyList)
       throw new Error('Verify module target eligibility manually: ' + module.Name);
   }
-  const targets = [
-    { name: 'UnrealEditor', configuration: 'Development', platform },
-    { name: 'UnrealGame', configuration: 'Development', platform },
-    { name: 'UnrealGame', configuration: 'Shipping', platform },
-  ];
+  const targets = desktopTargets(platform);
   for (const target of targets)
     target.modules = Modules.filter(m => applicable(m, target)).map(m => m.Name);
   const required = targets.filter(target => target.modules.length);
@@ -138,8 +152,8 @@ function verifyDescriptor(source, packaged, engineVersion) {
       throw new Error('Missing packaged module descriptor: ' + module.Name);
   }
   for (const ref of source.Plugins ?? []) {
-    if (ref.Enabled && !packaged.Plugins?.some(p => p.Name === ref.Name && p.Enabled))
-      throw new Error('Missing plugin dependency in packaged descriptor: ' + ref.Name);
+    if (ref.Enabled && !packaged.Plugins?.some(p => p.Name === ref.Name && p.Enabled && p.Version === ref.Version))
+      throw new Error('Missing or changed plugin dependency in packaged descriptor: ' + ref.Name);
   }
 }
 

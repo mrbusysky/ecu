@@ -446,13 +446,13 @@ test('clean stops when a sibling binary appears after its last preview', async (
   const io = previewClean(f, binary);
   const { confirm } = perform(opts, io);
   io.idle = () => {
-    if (f.calls.filter(args => args.includes('-DryRun')).length === 2) {
+    if (f.calls.filter((args) => args.includes('-DryRun')).length === 2) {
       f.put(dir + 'UnrealEditor-Second.dll', 'second');
     }
   };
   const result = perform({ ...opts, mode: 'clean', confirm }, io);
   assert.match(result.problem ?? '', /changed/i);
-  assert.ok(!f.calls.some(args => args[0].startsWith('-Target=') && !args.includes('-DryRun')));
+  assert.ok(!f.calls.some((args) => args[0].startsWith('-Target=') && !args.includes('-DryRun')));
 });
 
 test('clean blocks tracked files even within a generated directory', async (t) => {
@@ -538,11 +538,16 @@ test('workspace verification follows the nested rules file returned by UBT on ge
     run(tool, args) {
       const result = f.io.run(tool, args);
       if (args.includes('-Mode=QueryTargets')) {
-        fs.writeFileSync(args[2].slice(8), JSON.stringify({ Targets: [{ Name: 'Studio', Type: 'Editor', Path: source }] }));
+        fs.writeFileSync(
+          args[2].slice(8),
+          JSON.stringify({ Targets: [{ Name: 'Studio', Type: 'Editor', Path: source }] }),
+        );
       }
       if (args.includes('-ProjectFiles')) {
-        f.put('Game/Intermediate/ProjectFiles/Demo.vcxproj',
-          '<None Include="../../Demo.uproject"/><None Include="../../Source/Targets/Studio.Target.cs"/>');
+        f.put(
+          'Game/Intermediate/ProjectFiles/Demo.vcxproj',
+          '<None Include="../../Demo.uproject"/><None Include="../../Source/Targets/Studio.Target.cs"/>',
+        );
       }
       return result;
     },

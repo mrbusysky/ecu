@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { runCli, requireArg, optionalArg } from './lib/cli.mjs';
 import { planModuleFiles, addModuleToDescriptor, scaffoldPreview, validateScaffoldArgs, writeNewFiles } from './lib/scaffold.mjs';
-import { readDescriptor, assertWritable, moduleEdit, replaceDescriptor, requireNewDirectory } from './lib/scaffold-write.mjs';
+import { readDescriptor, assertWritable, moduleEdit, replaceDescriptor, requireAvailableNames, requireNewDirectory } from './lib/scaffold-write.mjs';
 
 const EXAMPLE = 'node add-module.mjs --plugin C:/Game/Plugins/MyTool --name MyToolCore --type Runtime';
 
@@ -45,6 +45,7 @@ runCli((args) => {
   const pluginDir = path.dirname(descriptorPath);
   const content = moduleEdit(original, updated.Modules.at(-1));
   requireNewDirectory(path.join(pluginDir, 'Source', moduleName));
+  requireAvailableNames({ existingPlugin: descriptorPath, modules: [moduleName] });
   assertWritable(descriptorPath, original, args['if-hash'] ?? original.hash);
   const written = writeNewFiles(pluginDir, files, {
     dryRun: args['dry-run'],

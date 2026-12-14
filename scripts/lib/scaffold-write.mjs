@@ -36,6 +36,55 @@ export function requireNewDirectory(dir) {
   if (collision(dir)) throw new Error(dir + ' already exists. Choose a new path.');
 }
 
+// Unreal discovers plugins in category subfolders, stopping at a plugin descriptor.
+function* discover(dir, plugins) {
+  if (!inspect(dir)) return;
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  const suffix = plugins ? '.uplugin' : '.build.cs';
+  const matches = entries.filter(e => e.isFile() && e.name.toLowerCase().endsWith(suffix));
+  for (const entry of matches) yield path.join(dir, entry.name);
+  if (plugins && matches.length) return;
+  for (const entry of entries) {
+    if (!entry.isDirectory() || /^(?:\.git|\.vs|Intermediate|Saved|Binaries|DerivedDataCache)$/i.test(entry.name)) continue;
+    yield* discover(path.join(dir, entry.name), plugins);
+  }
+}
+
+function pluginHost(plugin) {
+  for (let dir = path.dirname(plugin); dir !== path.dirname(dir); dir = path.dirname(dir)) {
+    if (path.basename(dir).toLowerCase() !== 'plugins') continue;
+    const root = path.dirname(dir);
+    const projects = fs.readdirSync(root).filter(name => /\.uproject$/i.test(name));
+    if (projects.length > 1) throw new Error('Ambiguous host project in ' + root);
+    if (projects.length) return path.join(root, projects[0]);
+  }
+}
+
+/** Check declared names and rules before previewing or writing. */
+export function requireAvailableNames({ project, existingPlugin, pluginName, modules }) {
+  const names = new Set(modules.map(name => name.toLowerCase()));
+  const host = project ?? pluginHost(existingPlugin);
+  const descriptors = new Set(existingPlugin ? [existingPlugin] : []);
+  if (host) {
+    descriptors.add(host);
+    for (const plugin of discover(path.join(path.dirname(host), 'Plugins'), true)) {
+      if (path.parse(plugin).name.toLowerCase() === pluginName?.toLowerCase())
+        throw new Error('Plugin name collision with ' + plugin);
+      descriptors.add(plugin);
+    }
+  }
+  for (const file of descriptors) {
+    const { data } = readDescriptor(file);
+    for (const module of data.Modules ?? []) {
+      if (names.has(module.Name.toLowerCase())) throw new Error('Module name collision with ' + module.Name + ' in ' + file);
+    }
+    for (const rule of discover(path.join(path.dirname(file), 'Source'), false)) {
+      if (names.has(path.basename(rule).slice(0, -'.build.cs'.length).toLowerCase()))
+        throw new Error('Module name collision with ' + rule);
+    }
+  }
+}
+
 function targetsFor(root, files) {
   safeDirectory(root);
   const used = new Set();

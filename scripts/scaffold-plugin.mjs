@@ -6,11 +6,10 @@
  *        [--runtime-phase Default] [--content] [--author "Your Name"] [--friendly "My Tool"] [--category Editor] [--dry-run]
  */
 import path from 'node:path';
-import fs from 'node:fs';
 import { runCli, requireArg, optionalArg } from './lib/cli.mjs';
-import { findUProject } from './lib/uproject.mjs';
+import { uniqueProject } from './lib/uproject.mjs';
 import { planPluginFiles, scaffoldPreview, validateScaffoldArgs, writeNewFiles } from './lib/scaffold.mjs';
-import { readDescriptor, requireNewDirectory } from './lib/scaffold-write.mjs';
+import { requireAvailableNames, requireNewDirectory } from './lib/scaffold-write.mjs';
 
 const EXAMPLE = 'node scaffold-plugin.mjs --name MyTool --project C:/Game';
 
@@ -18,15 +17,8 @@ runCli((args) => {
   validateScaffoldArgs(args, ['project', 'name', 'module', 'type', 'author', 'friendly', 'category',
     'phase', 'runtime-module', 'runtime-phase'], ['dry-run', 'content']);
   const pluginName = requireArg(args, 'name', EXAMPLE);
-  const start = optionalArg(args, 'project', process.cwd());
-  const uproject = findUProject(start);
-  if (!uproject) throw new Error(`No .uproject found in ${path.resolve(start)} or its parents.`);
+  const uproject = uniqueProject(args.project);
   const projectDir = path.dirname(uproject);
-  if (!start.toLowerCase().endsWith('.uproject') &&
-      fs.readdirSync(projectDir).filter((file) => file.toLowerCase().endsWith('.uproject')).length > 1) {
-    throw new Error('Multiple .uproject files. Supply the exact project file.');
-  }
-  readDescriptor(uproject);
 
   const files = planPluginFiles({
     pluginName,
@@ -42,7 +34,9 @@ runCli((args) => {
   });
   const pluginDir = path.join(projectDir, 'Plugins', pluginName);
   requireNewDirectory(pluginDir);
+  const descriptor = JSON.parse(files[0].content);
+  requireAvailableNames({ project: uproject, pluginName, modules: descriptor.Modules.map(m => m.Name) });
   const written = writeNewFiles(pluginDir, files, { dryRun: args['dry-run'] });
-  if (args['dry-run']) return { pluginDir, ...scaffoldPreview(pluginName, JSON.parse(files[0].content), files) };
+  if (args['dry-run']) return { pluginDir, ...scaffoldPreview(pluginName, descriptor, files) };
   return { pluginDir, files: written };
 });

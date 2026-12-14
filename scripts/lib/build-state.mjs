@@ -58,7 +58,7 @@ export function launcherText(platform, argv) {
   ].join('\r\n');
 }
 
-export function writeLauncher(plan, dir, runner, id, previous) {
+export function writeLauncher(plan, dir, runner, id, previous, persist) {
   const ext = { Win64: 'bat', Linux: 'sh', Mac: 'command' }[plan.platform];
   const file = checkedPath(dir, 'ECUBuild.' + ext);
   const args = [
@@ -82,12 +82,33 @@ export function writeLauncher(plan, dir, runner, id, previous) {
   ];
   if (plan.plugin) args.push('--plugin', plan.plugin);
   const body = launcherText(plan.platform, args);
-  if (fs.existsSync(file)) {
-    if (previous?.launcherHash !== hash(fs.readFileSync(file)))
+  const prior = fs.existsSync(file) ? fs.readFileSync(file) : null;
+  if (prior) {
+    if (previous?.launcherHash !== hash(prior))
       throw new Error('Existing launcher is not the prior ECU handoff. Preserve it and use the terminal.');
     atomicWrite(file, body, 0o700);
   } else fs.writeFileSync(file, body, { flag: 'wx', mode: 0o700 });
-  return { launcher: file, launcherHash: hash(body) };
+  const owner = fs.lstatSync(file);
+  const launcherHash = hash(body);
+  try {
+    persist({ launcher: file, launcherHash });
+  } catch (error) {
+    // Restore only this attempt's launcher. Never roll back a concurrent edit or replacement.
+    const now = fs.lstatSync(file, { throwIfNoEntry: false });
+    if (
+      !now?.isFile() ||
+      now.nlink !== 1 ||
+      now.dev !== owner.dev ||
+      now.ino !== owner.ino ||
+      fileHash(file) !== launcherHash
+    )
+      throw new Error('Build result not saved. Launcher changed during preparation. Inspect ' + file, {
+        cause: error,
+      });
+    if (prior) atomicWrite(file, prior, 0o700);
+    else fs.unlinkSync(file);
+    throw error;
+  }
 }
 
 function receipt(plan) {
@@ -170,7 +191,29 @@ export function products(plan) {
   return [...new Set(files)].map((file) => ({ file: path.relative(plan.root, file), sha256: fileHash(file) }));
 }
 
-export function workspaceProducts(plan, names) {
+function visualStudioProject(plan, solution, rules) {
+  const project = path.basename(plan.project);
+  const vcx = path.parse(project).name + '.vcxproj';
+  const link = 'Intermediate/ProjectFiles/' + vcx;
+  const content = fs.readFileSync(solution, 'utf8').replaceAll('\\', '/');
+  if (!content.includes('"' + link + '"')) throw new Error('Solution is missing the host project');
+  const file = checkedPath(plan.root, 'Intermediate', 'ProjectFiles', vcx);
+  const source = fs.readFileSync(file, 'utf8').replaceAll('\\', '/');
+  const includes = new Set(
+    [...source.matchAll(/\bInclude="([^"]+)"/g)].map((match) => path.resolve(path.dirname(file), match[1])),
+  );
+  if (
+    !includes.has(plan.project) ||
+    !includes.has(rules) ||
+    !/^(?:Intermediate[\\/])?Source[\\/]/i.test(path.relative(plan.root, rules)) ||
+    path.basename(rules).toLowerCase() !== plan.target.toLowerCase() + '.target.cs' ||
+    !fs.existsSync(rules)
+  )
+    throw new Error('Visual Studio project is missing the selected host or target rules');
+  return fileHash(file);
+}
+
+export function workspaceProducts(plan, names, rules) {
   if (!Array.isArray(names) || !names.length) throw new Error('Missing IDE workspace');
   return names.map((name) => {
     if (!name || path.basename(name) !== name || name === '.' || name === '..')
@@ -182,6 +225,7 @@ export function workspaceProducts(plan, names) {
         ? checkedPath(file, 'contents.xcworkspacedata')
         : file;
     if (!fs.statSync(primary).isFile() || !fs.statSync(primary).size) throw new Error('Empty IDE workspace');
+    if (/\.slnx?$/i.test(name)) return hash(fileHash(primary) + visualStudioProject(plan, primary, rules));
     return fileHash(primary);
   });
 }
@@ -205,9 +249,17 @@ function complete(plan, record) {
 }
 
 export function status(plan, record, operation) {
-  const same = ['digest', 'project', 'kind', 'platform', 'configuration', 'mode', 'target', 'plugin'].every(
-    (key) => record?.[key] === plan[key],
-  );
+  const same = [
+    'digest',
+    'generatedRules',
+    'project',
+    'kind',
+    'platform',
+    'configuration',
+    'mode',
+    'target',
+    'plugin',
+  ].every((key) => record?.[key] === plan[key]);
   if (!same || record.schema !== 1 || !record.id || (operation && operation !== record.id))
     return { state: 'stale' };
   if (record.state === 'running') return { ...record, state: 'incomplete' };
@@ -215,7 +267,7 @@ export function status(plan, record, operation) {
   if (record.state === 'success') {
     try {
       if (plan.mode.startsWith('regenerate') || plan.mode === 'reset-build') {
-        const evidence = workspaceProducts(plan, record.workspace);
+        const evidence = workspaceProducts(plan, record.workspace, record.targetRules);
         if (JSON.stringify(evidence) !== JSON.stringify(record.workspaceHashes)) return { state: 'stale' };
       }
       if (plan.mode.endsWith('build') && JSON.stringify(products(plan)) !== JSON.stringify(record.products))

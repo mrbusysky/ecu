@@ -10,13 +10,14 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { runCli, requireArg, optionalArg } from './lib/cli.mjs';
 import { describeProject } from './lib/project.mjs';
+import { uniqueProject } from './lib/uproject.mjs';
 import { validateTestFilter, validateExpected, buildTestSpawn, automationResult, readReportFile } from './lib/editor.mjs';
 
 const DEFAULT_TIMEOUT_MIN = '30';
 
 function projectWithEngine(start) {
-  const project = describeProject(start);
-  if (!project) throw new Error(`No .uproject found in ${path.resolve(start)} or its parents.`);
+  const uproject = uniqueProject(start);
+  const project = describeProject(uproject, { uproject, inEditor: true });
   if (!project.tools) throw new Error(project.problem);
   return project;
 }
@@ -27,11 +28,16 @@ function timeoutMinutes(value) {
 }
 
 runCli((args) => {
+  const options = ['project', 'filter', 'expected', 'report', 'timeout-min'];
+  for (const [key, value] of Object.entries(args)) {
+    if (key === 'dry-run' ? value !== true : !options.includes(key) || typeof value !== 'string' || !value)
+      throw new Error('Invalid test option --' + key);
+  }
   const filter = validateTestFilter(requireArg(args, 'filter', 'node run-tests.mjs --filter MyTool'));
   const timeoutMin = timeoutMinutes(optionalArg(args, 'timeout-min', DEFAULT_TIMEOUT_MIN));
   const expected = args.expected === undefined ? undefined :
     validateExpected(readReportFile(requireArg(args, 'expected', '--expected tests.json')));
-  const project = projectWithEngine(optionalArg(args, 'project', process.cwd()));
+  const project = projectWithEngine(args.project);
   const reportDir = path.resolve(optionalArg(args, 'report', path.join(os.tmpdir(), `ecu-tests-${filter}-${Date.now()}`)));
   const plan = buildTestSpawn({
     editorCmd: project.tools.editorCmd,
