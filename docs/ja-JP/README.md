@@ -2,7 +2,7 @@
   <img src="../ecu-overview.svg" width="100%" alt="ECU · Engine Control Unit · Unreal Engine C++" />
 </h1>
 
-<p align="center" lang="ja-JP"><strong>AI コーディングエージェントと一緒に Unreal Engine 5.9 の C++ プラグインやゲームプレイコードの実装を計画し、ビルド、テスト、レビューまで進められます。ECU は 21 種類のクライアントに対応しています。</strong></p>
+<p align="center" lang="ja-JP"><strong>AI コーディングエージェントと一緒に Unreal Engine 5.9 の C++ プラグインやゲームプレイコードの実装を計画し、ビルド、テスト、レビューまで進められます。ECU は 22 種類のクライアントに対応しています。</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -69,7 +69,7 @@ npx @mrbusysky/ecu@latest status --offline
 | ECU が管理するプラグイン | Claude Code (`claude`), Codex (`codex`), Antigravity (`antigravity`) |
 | 任意で追加できるバンドル | Kimi Code (`kimi`), Gemini CLI (`gemini`), CodeBuddy (`codebuddy`), Qoder (`qoder`) |
 | 任意で追加できるフック | Grok Build editor / Cursor (`cursor`), OpenCode (`opencode`), GitHub Copilot (`copilot`), Grok Build terminal (`grok`), Qwen Code (`qwen`), Mistral Vibe (`mistral-vibe`), Hermes Agent (`hermes`), OpenClaw (`openclaw`), Kiro (`kiro`), Pi Coding Agent (`pi`) |
-| スキルのみ | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`) |
+| スキルのみ | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`), DeepSeek Harness (`deepseek`) |
 
 クライアントごとにインストール方法を一つ選んでください。セットアップウィザードを実行すると、管理対象の一覧が置き換わります。現在の選択を維持したままプロジェクトに Cursor と OpenCode を追加するには、まずプロジェクトのルートで次のコマンドを実行して変更内容を確認します。
 
@@ -77,7 +77,7 @@ npx @mrbusysky/ecu@latest status --offline
 npx @mrbusysky/ecu@latest install --target cursor,opencode --project . --dry-run
 ```
 
-プレビューを確認してから `--dry-run` を外します。ユーザー単位でインストールする場合は `--project .` を省略します。`--target all` は管理対象のプラグイン 3 種類、`--target portable` はポータブルスキルに対応する全 18 クライアントを選択します。`--native` は信頼できるプロジェクトで、対応するクライアントに限って有効にしてください。プラグインはユーザー単位、ポータブルスキルはユーザー単位またはプロジェクト単位でインストールできます。
+プレビューを確認してから `--dry-run` を外します。ユーザー単位でインストールする場合は `--project .` を省略します。`--target all` は管理対象のプラグイン 3 種類、`--target portable` はポータブルスキルに対応する全 19 クライアントを選択します。`--native` は信頼できるプロジェクトで、対応するクライアントに限って有効にしてください。プラグインはユーザー単位、ポータブルスキルはユーザー単位またはプロジェクト単位でインストールできます。
 
 <a name="installation"></a>
 
@@ -100,7 +100,7 @@ node cli/ecu.mjs setup
 
 更新の自動チェックは既定でオフです。更新内容をプレビューし、ローカルの変更をバックアップしてから、案内に従ってクライアントに変更を反映します。古いスキルが表示される場合は、別の場所にもインストールしていないか確認してください。
 
-[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [ポータブルスキル](../installation.md#portable-skills) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
+[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [ポータブルスキル](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
 <a name="mcp"></a>
 

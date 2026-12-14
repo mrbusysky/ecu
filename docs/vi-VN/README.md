@@ -2,7 +2,7 @@
   <img src="../ecu-overview.svg" width="100%" alt="ECU · Engine Control Unit · Unreal Engine C++" />
 </h1>
 
-<p align="center" lang="vi-VN"><strong>Cùng trợ lý lập trình AI lên kế hoạch, biên dịch, kiểm thử và rà soát plugin cũng như mã C++ cho trò chơi trên Unreal Engine 5.9. ECU hỗ trợ 21 ứng dụng.</strong></p>
+<p align="center" lang="vi-VN"><strong>Cùng trợ lý lập trình AI lên kế hoạch, biên dịch, kiểm thử và rà soát plugin cũng như mã C++ cho trò chơi trên Unreal Engine 5.9. ECU hỗ trợ 22 ứng dụng.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -69,7 +69,7 @@ Nguồn tài trợ giúp chúng tôi thử nghiệm khả năng tương thích t
 | Plugin được quản lý | Claude Code (`claude`), Codex (`codex`), Antigravity (`antigravity`) |
 | Gói tích hợp tùy chọn | Kimi Code (`kimi`), Gemini CLI (`gemini`), CodeBuddy (`codebuddy`), Qoder (`qoder`) |
 | Hook tùy chọn | Grok Build editor / Cursor (`cursor`), OpenCode (`opencode`), GitHub Copilot (`copilot`), Grok Build terminal (`grok`), Qwen Code (`qwen`), Mistral Vibe (`mistral-vibe`), Hermes Agent (`hermes`), OpenClaw (`openclaw`), Kiro (`kiro`), Pi Coding Agent (`pi`) |
-| Chỉ dùng kỹ năng | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`) |
+| Chỉ dùng kỹ năng | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`), DeepSeek Harness (`deepseek`) |
 
 Mỗi ứng dụng chỉ nên dùng một cách cài đặt. Trình cài đặt có hướng dẫn sẽ thay thế danh sách đã chọn. Để thêm ứng dụng mà vẫn giữ các mục hiện tại, hãy chạy lệnh xem trước sau từ thư mục gốc của dự án.
 
@@ -77,7 +77,7 @@ Mỗi ứng dụng chỉ nên dùng một cách cài đặt. Trình cài đặt 
 npx @mrbusysky/ecu@latest install --target cursor,opencode --project . --dry-run
 ```
 
-Chỉ bỏ `--dry-run` sau khi xem kỹ kết quả. Bỏ `--project .` để cài cho tài khoản người dùng. `--target all` chọn ba plugin được quản lý, còn `--target portable` chọn cả 18 đích dùng kỹ năng độc lập. Chỉ bật `--native` cho ứng dụng được hỗ trợ trong dự án đáng tin cậy.
+Chỉ bỏ `--dry-run` sau khi xem kỹ kết quả. Bỏ `--project .` để cài cho tài khoản người dùng. `--target all` chọn ba plugin được quản lý, còn `--target portable` chọn cả 19 đích dùng kỹ năng độc lập. Chỉ bật `--native` cho ứng dụng được hỗ trợ trong dự án đáng tin cậy.
 
 <a name="installation"></a>
 
@@ -100,7 +100,7 @@ Khi dùng gói phát hành, hãy đối chiếu mã kiểm tra với `SHA256SUMS
 
 Mặc định, ECU không tự kiểm tra bản cập nhật. Xem trước thay đổi, sao lưu phần đã chỉnh sửa và làm theo các bước làm mới ứng dụng. Nếu vẫn thấy kỹ năng cũ, hãy kiểm tra xem có bản cài thứ hai không.
 
-[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Kỹ năng độc lập](../installation.md#portable-skills) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
+[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Kỹ năng độc lập](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
 <a name="mcp"></a>
 

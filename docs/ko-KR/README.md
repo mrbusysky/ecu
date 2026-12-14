@@ -2,7 +2,7 @@
   <img src="../ecu-overview.svg" width="100%" alt="ECU · Engine Control Unit · Unreal Engine C++" />
 </h1>
 
-<p align="center" lang="ko-KR"><strong>AI 코딩 에이전트와 함께 Unreal Engine 5.9용 C++ 플러그인과 게임플레이 코드를 설계하고 빌드, 테스트, 리뷰할 수 있습니다. ECU는 클라이언트 21종을 지원합니다.</strong></p>
+<p align="center" lang="ko-KR"><strong>AI 코딩 에이전트와 함께 Unreal Engine 5.9용 C++ 플러그인과 게임플레이 코드를 설계하고 빌드, 테스트, 리뷰할 수 있습니다. ECU는 클라이언트 22종을 지원합니다.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -69,7 +69,7 @@ npx @mrbusysky/ecu@latest status --offline
 | ECU가 관리하는 플러그인 | Claude Code (`claude`), Codex (`codex`), Antigravity (`antigravity`) |
 | 추가 번들(선택) | Kimi Code (`kimi`), Gemini CLI (`gemini`), CodeBuddy (`codebuddy`), Qoder (`qoder`) |
 | 추가 훅(선택) | Grok Build editor / Cursor (`cursor`), OpenCode (`opencode`), GitHub Copilot (`copilot`), Grok Build terminal (`grok`), Qwen Code (`qwen`), Mistral Vibe (`mistral-vibe`), Hermes Agent (`hermes`), OpenClaw (`openclaw`), Kiro (`kiro`), Pi Coding Agent (`pi`) |
-| 스킬만 설치 | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`) |
+| 스킬만 설치 | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`), DeepSeek Harness (`deepseek`) |
 
 클라이언트마다 한 가지 설치 방법을 선택하세요. 설치 마법사를 실행하면 기존 선택 목록이 교체됩니다. 기존 클라이언트를 유지하면서 현재 프로젝트에 Cursor와 OpenCode를 추가하려면 프로젝트 루트에서 다음 명령으로 변경 사항을 미리 확인하세요.
 
@@ -77,7 +77,7 @@ npx @mrbusysky/ecu@latest status --offline
 npx @mrbusysky/ecu@latest install --target cursor,opencode --project . --dry-run
 ```
 
-내용을 검토한 후에만 `--dry-run`을 빼세요. 사용자 계정 전체에 설치하려면 `--project .`을 생략하세요. `--target all`은 ECU가 관리하는 플러그인 3개를, `--target portable`은 포터블 스킬을 지원하는 클라이언트 18종 전체를 선택합니다. `--native`는 신뢰하는 프로젝트 내에서 해당 기능을 지원하는 클라이언트에만 사용하세요. 플러그인은 사용자 단위로 설치하며, 포터블 스킬은 사용자 또는 프로젝트 단위로 설치할 수 있습니다.
+내용을 검토한 후에만 `--dry-run`을 빼세요. 사용자 계정 전체에 설치하려면 `--project .`을 생략하세요. `--target all`은 ECU가 관리하는 플러그인 3개를, `--target portable`은 포터블 스킬을 지원하는 클라이언트 19종 전체를 선택합니다. `--native`는 신뢰하는 프로젝트 내에서 해당 기능을 지원하는 클라이언트에만 사용하세요. 플러그인은 사용자 단위로 설치하며, 포터블 스킬은 사용자 또는 프로젝트 단위로 설치할 수 있습니다.
 
 <a name="installation"></a>
 
@@ -100,7 +100,7 @@ node cli/ecu.mjs setup
 
 자동 업데이트 확인은 기본적으로 꺼져 있습니다. 업데이트 내용을 미리 확인하고 로컬 변경 사항을 백업한 뒤 안내에 따라 클라이언트에 변경 내용을 반영하세요. 여전히 이전 버전의 스킬이 표시되면 중복 설치 여부를 확인하세요.
 
-[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [포터블 스킬](../installation.md#portable-skills) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
+[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [포터블 스킬](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
 <a name="mcp"></a>
 

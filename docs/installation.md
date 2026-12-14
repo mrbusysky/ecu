@@ -1,6 +1,6 @@
 # Install and update ECU
 
-Use Node.js 22 or later with npm. Check the [21 supported targets](../README.md#supported-clients) and choose one source for the managed installer per client. You can also [register a checkout directly](../README.md#manual-checkout).
+Use Node.js 22 or later with npm. Check the [22 supported targets](../README.md#supported-clients) and choose one source for the managed installer per client. You can also [register a checkout directly](../README.md#manual-checkout).
 
 ## Install from npm
 
@@ -95,6 +95,7 @@ Use the root your client scans. Kimi uses the Git repository root and OpenClaw u
 | `kiro` | [Kiro](https://kiro.dev/docs/skills/) | `~/.kiro/skills/` | `.kiro/skills/` |
 | `qoder` | [Qoder](https://docs.qoder.com/cli/Skills) | `~/.qoder/skills/` | `.qoder/skills/` |
 | `trae` | [Trae](https://github.com/affaan-m/ECC/tree/main/.trae) | `~/.trae/skills/` | `.trae/skills/` |
+| `deepseek` | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/skills.md) | `~/.dsh/skills/` | `.dsh/skills/` |
 | `pi` | [Pi Coding Agent](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/skills.md) | `~/.pi/agent/skills/` | `.pi/skills/` |
 
 - `install` adds clients. `setup` replaces your selection. Use the same `--project` path for maintenance. Uninstall before moving a project because `~/.ecu/projects/` stores recovery records by path.
@@ -102,6 +103,27 @@ Use the root your client scans. Kimi uses the Git repository root and OpenClaw u
 - `all` selects the three plugins. `portable` selects every row above. Zed’s shared `.agents/skills/` folder can cause duplicate entries in other clients.
 - Each portable target receives 29 skill folders. The 27 shared workflows include `ecu-validate-content` and `ecu-package-game`. The supporting skills are `ecu-unreal-mcp` and `ecu-unreal-standards`. Keep the latter for helpers, templates and four role guides. The default install adds no hooks or native subagents.
 - Restart the client and run `ecu-doctor`. Installer checks cover files only. Test `list_toolsets` separately if your client supports Unreal MCP.
+
+### DeepSeek Harness
+
+Use `deepseek` for the DeepSeek Harness CLI (`dsh`). If another client uses DeepSeek as its model provider, install ECU for that client instead. See [DeepSeek with OpenCode](../README.md#deepseek-with-opencode).
+
+Run the preview at the Git root of your Unreal project, or from the directory where you start `dsh` for a project without Git. Check that the destinations are under `.dsh/skills/` before installing.
+
+```sh
+npx @mrbusysky/ecu@latest install --target deepseek --project . --dry-run
+```
+
+After reviewing the preview, install and verify from the same directory.
+
+```sh
+npx @mrbusysky/ecu@latest install --target deepseek --project .
+npx @mrbusysky/ecu@latest status --project . --offline
+```
+
+Omit `--project .` throughout for the default user folder `~/.dsh/skills/`. If you have a custom `DSH_HOME`, use the project install. ECU manages the default user path. Project skills take precedence over user skills. Check for a second copy in `.agents/skills/` if a session loads an unexpected version.
+
+Restart `dsh` and ask it to use `ecu-doctor` by name. The installer supplies portable skills and role guides. It leaves provider credentials, profiles, hooks and MCP configuration alone. Check editor connectivity separately. The `--native` option is unavailable for this target.
 
 ## Native hooks and plugins
 
