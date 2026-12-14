@@ -14,8 +14,8 @@ const next = '0.2.0-beta.4',
 const pr = {
   number: 22,
   user: { login: 'github-actions[bot]' },
-  base: { ref: 'main' },
-  head: { sha: old, repo: { full_name: REPO } },
+  base: { ref: 'dev' },
+  head: { ref: 'automation/ecu-release', sha: old, repo: { full_name: REPO } },
 };
 function inputs(pulls = []) {
   const calls = [];
@@ -45,7 +45,7 @@ test('promotion preserves dev, generates a ready PR and cleans up the staging re
   assert.deepEqual(push, { temp, head, old: '', dev, next });
   assert.deepEqual(cleanup, { temp, head, cleanup: true });
   assert.equal(open.route, 'pulls');
-  assert.equal(open.data.base, 'main');
+  assert.equal(open.data.base, 'dev');
   assert.equal(open.data.head, 'automation/ecu-release');
   assert.equal(open.data.draft, false);
   assert.ok(open.data.body.includes(promotionDetails(next, dev, main).marker));
@@ -60,6 +60,7 @@ test('a new dev push refreshes only the expected bot PR', async () => {
   assert.equal(input.calls.at(-1).method, 'PATCH');
   for (const pulls of [
     [pr, pr],
+    [{ ...pr, base: { ref: 'main' } }],
     [{ ...pr, user: { login: 'unknown' } }],
     [{ ...pr, head: { ...pr.head, sha: dev } }],
   ]) {

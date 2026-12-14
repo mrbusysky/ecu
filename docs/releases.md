@@ -53,9 +53,9 @@ With a regular version and no qualifying changes, these previews propose no rele
 
 Merge each contributor PR into `dev`. Promote the batch to `main` in one human-reviewed PR. Contributor and generated release PRs run the full quality, platform and package checks.
 
-On each `dev` push, [CI](../.github/workflows/ci.yml) checks which PR produced the exact merge commit. A sync from this repository's `main` skips release planning and drafting, even when it updates version files. Other merged PRs run the planner. If GitHub cannot identify the merge, planning stops. Check the PR and rerun the dev push once GitHub shows the merge.
+On each `dev` push, [CI](../.github/workflows/ci.yml) checks which PR produced the exact merge commit. A sync from this repository's `main` skips release planning and drafting, even when it updates version files. A merged release metadata PR starts promotion. Other merged PRs run the planner. If GitHub cannot identify the merge, planning stops. Check the PR and rerun the dev push once GitHub shows the merge.
 
-- **Release recommended.** [The promotion writer](../release/promotion.mjs) prepares one ready PR from `automation/ecu-release` to `main`. It starts with the dev commit, then adds a GitHub-signed commit with the eight version and notes files. New eligible pushes update the same PR. Keep the generated title and source revisions intact.
+- **Release recommended.** [The writer](../release/promotion.mjs) opens or refreshes `automation/ecu-release` → `dev` with one GitHub-signed commit covering the eight version and notes files. After review and merge, [the promotion job](../release/branches.mjs) verifies the signed tree and opens `dev` → `main`. Keep both generated titles and source revisions intact. Use **Create a merge commit** for each PR.
 - **No bump.** Maintenance can wait for the next feature. To promote it independently, use a normal `dev` to `main` PR and bring main back into dev afterwards. This path never signs a release.
 - **Manual review.** If a commit is unclassified, the planner reports its SHA and stops. Resolve the history or follow the manual release path. Never merge an old proposal when the source has advanced.
 
@@ -63,13 +63,13 @@ Enable **Allow GitHub Actions to create and approve pull requests** in Settings 
 
 ### Branch protections
 
-Both branches require a PR, resolved conversations and the required GitHub Actions checks. The separate review rule requires one approval and dismisses stale approvals. Repository admins can bypass that review rule on a PR. The other protections still apply. Review workflow changes carefully, including the [required title job](../.github/workflows/submissions.yml). It also checks the source of PRs into `main`. Only this repository’s `dev` branch and the verified bot promotion qualify. A branch named `dev` in a fork goes through the normal contributor process.
+Both branches require a PR, resolved conversations and the required GitHub Actions checks. The separate review rule requires one approval and dismisses stale approvals. Repository admins can bypass that review rule on a PR. The other protections still apply. Review workflow changes carefully, including the [required title job](../.github/workflows/submissions.yml). It also checks the source of PRs into `main`. Only this repository’s `dev` branch qualifies, including for bot PRs. A branch named `dev` in a fork goes through the normal contributor process.
 
 ### Reuse verified CI
 
 The [CI verifier](../quality/sync.mjs) reads GitHub's run and job records. Each platform test records the PR and the exact merge commit it checked out. The verifier compares both merge parents and the Git tree, including file modes. Missing records, changed files, moved branches, incomplete checks or API failures select full CI.
 
-- **Dev to main.** A maintenance PR can reuse full checks from the PR merged at the tip of `dev` when it includes current `main` and the proposed merge has the same files. The verifier runs from protected `main`. Required platform checks still appear, and submission checks and human review still apply.
+- **Dev to main.** A promotion PR can reuse full checks from the PR merged at the tip of `dev` when it includes current `main` and the proposed merge has the same files. The verifier runs from protected `main`. Required platform checks still appear, and submission checks and human review still apply.
 - **After the main merge.** CI verifies the merged PR again. If the PR reused checks, CI traces them back to the original full run. An exact match skips repeated quality checks and unit tests. Main always builds its own archive, verifies the checksum and tests installation on all three platforms. Only that main run supplies the archive for automatic publication.
 - **Rollout.** Older runs without the tested merge revision require full CI. The first promotion of this verifier also runs full CI because the base branch still has the previous verifier.
 
@@ -81,10 +81,10 @@ Before approving a promotion, check that `dev` contains the latest `main` commit
 
 ### Optional automatic sync into dev
 
-The [sync job](../release/sync.mjs) considers only a new `main` → `dev` PR opened by its private GitHub App. A human still reviews each promotion into `main`. Two cases qualify for a return sync.
+The [sync job](../release/sync.mjs) considers only a new `main` → `dev` PR opened by its private GitHub App. A human still reviews each promotion into `main`. Automatic review always requires identical Git trees on both branches and zero changed files.
 
-- **Maintenance.** Both branch tips have identical Git trees and the PR changes zero files.
-- **Published release.** The [release check](../release/automatic.mjs) verifies the signed bot promotion and reproduces the eight generated files from the original dev revision, using the release commit's UTC date. Contents, paths and file modes must match. GitHub publication must succeed and dev must still point to that original revision.
+- **Maintenance.** A successful main CI run starts the sync without requesting publication.
+- **Published release.** The [release check](../release/automatic.mjs) verifies both PRs and reproduces all eight generated files from the pre-release dev revision using the signed metadata commit’s UTC date. Contents, paths and file modes must match. GitHub publication must succeed and dev must still point to the reviewed metadata merge.
 
 In both cases the proposed merge must match tested main. CI and Submission feedback must succeed for the current PR revisions. GitHub Actions then reviews that commit. The App rechecks eligibility before requesting an immediate merge under normal branch protection. A merged sync skips release planning and drafting.
 
@@ -100,7 +100,7 @@ The promotion PR merge is the approval point for automatic GitHub distribution. 
 
 | Repository variable | Effect when set to `true` |
 | --- | --- |
-| `ECU_RELEASE_PR_ENABLED` | Dev CI can create or refresh the promotion PR. Requires permission for Actions to create pull requests. |
+| `ECU_RELEASE_PR_ENABLED` | Dev CI can prepare metadata into dev and then open dev to main. Requires permission for Actions to create pull requests. |
 | `ECU_AUTO_RELEASE_ENABLED` | Successful main CI for the merged bot promotion can sign a tag and publish the archive and checksums on GitHub. |
 | `ECU_PUBLISH_ENABLED` | Allows the manual npm publication path after the npm setup below. |
 | `ECU_AUTO_NPM_ENABLED` | Also allow npm publication after the automatic GitHub release, only with `ECU_PUBLISH_ENABLED` enabled and the `release` environment checks satisfied. |
@@ -115,8 +115,8 @@ The promotion PR merge is the approval point for automatic GitHub distribution. 
 ### From change to release
 
 1. Check the **ECU release plan** on the dev push. Enabling a variable alone starts no jobs. Rerun the latest dev push to retry preparation.
-2. Review the feature diff and the final metadata commit separately. Only that final commit must match the eight [release paths](../release/metadata.mjs). If checks show **Action required**, verify the bot, source revisions and diff, then select **Approve workflows to run**. Wait for CI and submission feedback to pass. The release planning and draft jobs skip on PRs. Use **Create a merge commit** so the approved dev and promotion parents survive. Squash and rebase cannot identify those parents.
-3. Successful main CI triggers [the release gate](../release/automatic.mjs). It checks the exact run, main tip, merged bot PR, recorded branch revisions, bot signature, final tree, release paths, version recommendation and notes. Keep dev stable until publication. If it moves independently, reconcile main into dev and inspect the release before retrying.
+2. Review the signed metadata PR into dev. Only the eight [release paths](../release/metadata.mjs) may change. After it merges, review the entire dev to main PR. For each PR, verify the bot and revisions before approving workflows, wait for all checks and use **Create a merge commit**. Squash and rebase lose the required parents. Keep dev stable until publication. If dev moves, stop and review the new history before retrying.
+3. Successful main CI triggers [the release gate](../release/automatic.mjs). It checks the exact run, main tip, both merged bot PRs, recorded branch revisions, bot signature, final tree, release paths, version recommendation and notes. If it moves independently, reconcile main into dev and inspect the release before retrying.
 4. The signing job downloads the archive from that main run. The hash in its artifact name, the downloaded bytes and `SHA256SUMS` must agree. Missing, expired or ambiguous artifacts stop publication. The job verifies the signed tag with GitHub and publishes the reviewed notes, tarball and checksum file. Beta and RC releases stay outside Latest.
 5. After GitHub publication, confirm the [sync PR](#keep-dev-current) merged or review it manually before the next promotion. npm remains a separately gated job. Check its result independently.
 
@@ -131,10 +131,10 @@ The promotion PR merge is the approval point for automatic GitHub distribution. 
 
 Use this manual path only for an explicitly chosen version. Normal promotion writes these files automatically. The commands below illustrate a patch from `0.2.1`. Substitute your reviewed target version.
 
-1. Start with a clean feature branch based on current main. Update [Unreleased](../CHANGELOG.md) as work lands. Keep a single numeric version with optional prerelease identifiers, such as `0.2.2` or `0.2.0-rc.1`. Build metadata is unsupported.
+1. Start with a clean feature branch based on current dev. Update [Unreleased](../CHANGELOG.md) as work lands. Keep a single numeric version with optional prerelease identifiers, such as `0.2.2` or `0.2.0-rc.1`. Build metadata is unsupported.
 2. Run the commands below. Preview preparation reports the next version. The explicit write synchronizes the package, Claude Code, Codex and Antigravity manifests, the local Codex marketplace, README badge, changelog and draft notes. The [lockfile check](../quality/lockfile.ts) validates the pnpm pin and development dependencies. Version-only preparation leaves `pnpm-lock.yaml`, hooks and the icon unchanged.
 3. Review `docs/releases/<version>.md` and edit it for readers. Include compatibility changes, migrations, known limits and rollback guidance. Remove stale statements from earlier previews.
-4. Submit the reviewed diff through the normal PR process. Wait for CI on the exact merged main commit. For this manual path, the owner creates a signed annotated tag for that commit, pushes only that tag and verifies its signature on GitHub. A tag alone does not publish anything.
+4. Submit the reviewed diff to dev, then promote dev to main. Wait for CI on the exact merged main commit. For this manual path, the owner creates a signed annotated tag for that commit, pushes only that tag and verifies its signature on GitHub. A tag alone does not publish anything.
 
 ```sh
 pnpm run release:check
