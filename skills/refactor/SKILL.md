@@ -14,6 +14,7 @@ Goal: `$ARGUMENTS`
 3. **Check what depends on it.** Run `node "${ECU_ROOT}/scripts/reflected-symbols.mjs" --path <module folder>`. For every reflected symbol you will rename, move or remove, note its "used outside C++" reasons:
    - **Saved in assets**, or **Blueprint**: renaming needs a CoreRedirect. Removing it needs proof that no asset uses it (see the `refactor-clean` skill).
    - **Config**: also update the matching `.ini` keys.
+   - Preserve the planned consumer list across moves. Compare both graphs after dependency changes. Cover affected consumers alongside the original suite.
    - **Console command**: tell the user the command name changes.
    - **Delegate binding by name**: search the code for the old name in `AddDynamic`, `BindUFunction` and `FName` strings.
    **Inside the editor** (`inEditor: true` from `ue-env`): renames and moves of reflected code need full builds, and each full build is a handoff that ends the session. Suggest running the refactor from a terminal session. If the user stays in the panel, group the steps so one handoff covers them, and use Live Coding for steps that only change function bodies.

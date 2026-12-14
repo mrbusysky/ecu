@@ -5,10 +5,12 @@
  * modules or plugins, plugin dependencies missing from a .uplugin, and descriptor mismatches.
  * Usage: node module-graph.mjs [--path <project folder, plugin folder or any folder inside one>] [--strict]
  * --strict exits with code 2 when a CRITICAL or HIGH problem is found.
+ * --affected <Module> adds the downstream project modules with one dependency path each.
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { runCli, optionalArg } from './lib/cli.mjs';
+import { runCli, optionalArg, requireArg } from './lib/cli.mjs';
+import { moduleImpact } from './lib/module-impact.mjs';
 import { findUProject } from './lib/uproject.mjs';
 import { checkModules } from './lib/module-checks.mjs';
 
@@ -47,6 +49,7 @@ runCli((args) => {
     problems: problems.map(({ key: _key, ...rest }) => rest),
     note: 'Checks the project\'s own modules, plus well-known engine editor modules. Engine plugins are not checked against "Plugins" lists.',
   };
+  if (args.affected !== undefined) result.impact = moduleImpact(modules, requireArg(args, 'affected', '--affected Inventory'));
   if (args.strict && problems.some((p) => p.severity === 'CRITICAL' || p.severity === 'HIGH')) process.exitCode = 2;
   return result;
 });

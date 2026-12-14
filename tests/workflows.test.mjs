@@ -4,18 +4,55 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { antigravityFiles } from '../scripts/lib/targets/antigravity.mjs';
 import { codexFiles } from '../scripts/lib/targets/codex.mjs';
+import { portableFiles } from '../scripts/lib/targets/portable.mjs';
+import { withPluginRoot } from '../scripts/lib/targets/text.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (name) => fs.readFileSync(root + name, 'utf8');
 const skill = (name) => read(`skills/${name}/SKILL.md`);
 const rule = (name) => read(`skills/unreal-standards/references/${name}.md`);
 const workflows = {
+  'validate-content': 'build-and-test',
+  'package-game': 'build-and-test',
   'add-backend-service': 'backend-services',
   'editor-script': 'python',
   'fix-crash': 'build-and-test',
   profile: 'engine-practices',
   'upgrade-engine': 'ue6-readiness',
 };
+
+test('shared authoring root and legacy plugin root both resolve', () => {
+  assert.equal(withPluginRoot('${ECU_ROOT}/a ${CLAUDE_PLUGIN_ROOT}/b'), '<ecu>/a <ecu>/b');
+  assert.match(read('CONTRIBUTING.md'), /Refer to other files as `\$\{ECU_ROOT\}/);
+});
+
+test('plugin packaging, game packaging and server builds have distinct entry points', () => {
+  assert.match(skill('build'), /BuildPlugin/);
+  assert.match(skill('build'), /\/ecu:package-game/);
+  assert.match(skill('add-dedicated-server'), /BuildCookRun .* -server /);
+  assert.match(skill('package-game'), /BuildCookRun/);
+  assert.match(skill('package-game'), /handoff/i);
+  assert.match(skill('validate-content'), /folder/i);
+  assert.match(skill('review'), /\/ecu:validate-content/);
+  for (const name of ['package-game', 'validate-content']) assert.ok(skill('upgrade-engine').includes('/ecu:' + name));
+});
+
+test('affected modules and optional engine skills have fallback guidance', () => {
+  assert.match(skill('plan'), /--affected/);
+  for (const name of ['test', 'review', 'refactor']) assert.match(skill(name), /consumer/i);
+  assert.match(skill('unreal-mcp'), /ListSkills.*GetSkills/s);
+  assert.match(skill('unreal-mcp'), /filtered/);
+});
+
+test('manual evaluations cover each scenario with three distinct prompts and observable expectations', () => {
+  const cases = JSON.parse(read('tests/fixtures/skill-evaluations.json'));
+  assert.deepEqual(Object.keys(cases).sort(), ['handoff', 'rename', 'stale', 'wrongMap']);
+  for (const { prompts, action, verdict, fixture } of Object.values(cases)) {
+    assert.equal(prompts.length, 3);
+    assert.equal(new Set(prompts).size, 3);
+    assert.ok(action && verdict && fixture);
+  }
+});
 
 test('command and reference inventories in the README match the shipped source', () => {
   const readme = read('README.md');
@@ -81,6 +118,7 @@ test('each workflow has a source reference and a documented invocation', () => {
 for (const [client, generate, prefix, command] of [
   ['Codex', codexFiles, '.codex-build/skills/', '$ecu:'],
   ['Antigravity', antigravityFiles, 'skills/ecu-', '/ecu-'],
+  ['Portable', portableFiles, 'skills/ecu-', 'ecu-'],
 ]) {
   test(`${client} includes all workflows, correct reference paths and routing instructions`, () => {
     const files = new Map(generate(root).map((item) => [item.path, item.content]));
@@ -88,7 +126,8 @@ for (const [client, generate, prefix, command] of [
     for (const [name, ref] of Object.entries(workflows)) {
       const path = `${prefix}unreal-standards/references/${ref}.md`;
       assert.ok(files.has(path), path);
-      assert.ok(body(name)?.includes(`<ecu>/${path}`), name);
+      const guide = client === 'Portable' ? `<skills>/${path.slice('skills/'.length)}` : `<ecu>/${path}`;
+      assert.ok(body(name)?.includes(guide), name);
     }
     for (const from of ['add-replicated-feature', 'add-online-service']) {
       assert.ok(body(from).includes(command + 'add-backend-service'), from);
@@ -97,6 +136,10 @@ for (const [client, generate, prefix, command] of [
       assert.ok(body(from).includes(command + 'editor-script'), from);
     }
     for (const name of Object.keys(workflows)) assert.ok(body('plan').includes(command + name), name);
+    for (const name of ['validate-content', 'package-game']) {
+      assert.ok(body(name).includes('<ecu>/scripts/check-evidence.mjs'), name);
+      assert.ok(body('upgrade-engine').includes(command + name), name);
+    }
   });
 }
 
@@ -129,6 +172,8 @@ function fakeInventory(sequence) {
   const applied = new Set();
   let outcome = 'pending';
   for (const event of sequence) {
+    if (event === 'schema-mismatch') return ['rejected', applied.size];
+    if (event === 'supported-v1') continue;
     if (event === 'offline' || event === 'missing-sdk' || event === 'cancelled') return [event, applied.size];
     const [action, id] = event.split(':');
     assert.ok(['write', 'lost-reply'].includes(action) && id);
@@ -147,6 +192,10 @@ test('inventory examples preserve a single write through timeouts and duplicate 
   assert.deepEqual(cases.retry.expect, ['confirmed', 1]);
   assert.deepEqual(cases.distinct.expect, ['confirmed', 2]);
   assert.deepEqual(cases.timeout.expect, ['unknown', 1]);
+  assert.deepEqual(fakeInventory(cases.olderClient.events), ['confirmed', 1]);
+  assert.deepEqual(fakeInventory(cases.incompatible.events), ['rejected', 0]);
+  assert.deepEqual(cases.olderClient.expect, ['confirmed', 1]);
+  assert.deepEqual(cases.incompatible.expect, ['rejected', 0]);
 });
 
 function preview(paths, folder) {

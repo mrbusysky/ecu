@@ -32,6 +32,7 @@ Return a plan with these sections, short and concrete:
    - Use C++ for gameplay and shipped modules. Keep Python editor-only. No new Blueprint assets or exposure.
 5. **Entry points**: menu names, tab IDs, details customizations, settings pages.
 6. **Dependencies**: the `Build.cs` modules for each module, and the `.uplugin` plugin dependencies.
+   - For public or reflected changes include consumers, evidence for each edge, unresolved uses and checks that cover them.
 7. **Multiplayer and persistence** (when either applies): the net mode if applicable (dedicated server, listen server or both); for each piece of state, its one owner (Unreal replication, an online service or a backend) and who needs to see it; each client request and what the server checks; the outside services, which the user must approve before they are added.
    - For any backend, including single-player cloud storage, identify the writer, platform evidence, provider adapter, offline fake, retry policy and recovery plan.
 8. **Data and undo**: what changes on disk or in assets, how it is undone (`FScopedTransaction`), and what is saved.

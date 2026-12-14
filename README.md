@@ -46,17 +46,17 @@ ECU guides coding agents through Unreal C++ tasks, from planning a module to tes
 - **Review the result.** Hooks check supported edits and flag issues such as debug output. A separate review agent can inspect the diff.
 
 > [!NOTE]
-> Package installation passed on Windows, macOS and Linux. A separate Windows UE 5.9.0 check built two generated modules and passed their headless load tests. Full live agent sessions and packaged games still need verification. See the [compatibility matrix](COMPATIBILITY.md).
+> Package installation passed on Windows, macOS and Linux. Windows UE 5.9.0 probes covered module loading, C++ data validation and a headless Win64 Development startup. Live client workflows and rendered gameplay remain unverified. See the [compatibility matrix](COMPATIBILITY.md).
 
 The name is a pun. A car’s ECU runs the engine, and this one helps you work in Unreal Engine.
 
 | What you get | |
 | --- | --- |
-| **26 commands** in Claude Code and Codex, 25 in Antigravity | Plan, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, add multiplayer features, online services and dedicated servers, build, test, review, fix bugs, refactor, clean up, plan backends, automate editor batches, investigate crashes, profile and assess upgrades |
+| **28 commands** in Claude Code and Codex, 27 in Antigravity | Plan, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, add multiplayer features, online services and dedicated servers, build, validate content, package games, test, review, fix bugs, refactor, clean up, plan backends, automate editor batches, investigate crashes, profile and assess upgrades |
 | **4 agents** | Planner, test writer, build-error fixer, and an independent C++ reviewer |
 | **15 rule files** | Epic's coding standard, engine practices, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, security, UE6 readiness |
 | **Hooks** | Session context, path and clean-code guards, an editor-closed check, clang-format, and end-of-turn checks |
-| **12 helper scripts** | Engine discovery, scaffolding, headless tests, module checks, CoreRedirects and installers with no third-party runtime dependencies |
+| **13 helper scripts** | Engine discovery, scaffolding, headless tests, run evidence, module checks, CoreRedirects and installers with no third-party runtime dependencies |
 
 ## Contents
 
@@ -340,7 +340,9 @@ Commands are skills, so you can type them or ask in plain words. `build` and `in
 | `/ecu:profile <scenario and metric>` | Compare repeatable measurements and flag inconclusive results |
 | `/ecu:upgrade-engine <current> to <target>` | Assess compatibility, target builds and recovery in a read-only first pass |
 | **Build** | |
-| `/ecu:build [--package]` | Live Coding for function-body changes, otherwise a full build (or a handoff in the panel), with error fixing and an optional packaging check |
+| `/ecu:build [--package]` | Live Coding for function-body changes, otherwise a full build (or a handoff in the panel), with error fixing and an optional plugin packaging check |
+| `/ecu:validate-content <scope>` | Check existing C++ validators against the requested assets and identify missing coverage |
+| `/ecu:package-game Win64 Development [--smoke <map>]` | Package a game in a fresh archive and optionally check the startup map |
 | **Test, review and improve** | |
 | `/ecu:test [filter]` | Runs automation tests in the open editor or headless, and reports each result |
 | `/ecu:review [base or files]` | An independent review with CRITICAL/HIGH/MEDIUM/LOW findings, and fix rounds until no CRITICAL or HIGH remain |
@@ -467,7 +469,8 @@ The commands call these, and you can run them yourself. Each one prints JSON, an
 | `scaffold-plugin.mjs`, `add-module.mjs` | Create a plugin or module. They never overwrite anything |
 | `run-tests.mjs` | Runs automation tests headless and reports each result |
 | `open-editor.mjs` | Starts the editor in the background |
-| `module-graph.mjs` | Checks module dependencies: Runtime → Editor, cycles, missing plugin entries (`--strict` for CI) |
+| `module-graph.mjs` | Checks module dependencies: Runtime → Editor, cycles, missing plugin entries (`--strict` for CI, `--affected <Module>` for downstream consumers) |
+| `check-evidence.mjs` | Read a fresh UE 5.9 validation, packaging or map startup log and report the result without launching Unreal |
 | `reflected-symbols.mjs` | Lists reflected symbols, and why each may be used outside C++ |
 | `core-redirect.mjs` | Prints the CoreRedirect line for a renamed class, struct, enum, property or function |
 | `install-rules.mjs`, `install-codex-agents.mjs`, `install-antigravity.mjs` | The installers |
