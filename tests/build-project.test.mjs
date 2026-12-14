@@ -113,8 +113,13 @@ function fixture(t) {
           args.find((a) => a.startsWith('-Output=')).slice(8),
           JSON.stringify({ Targets: [{ Name: 'Studio', Type: 'Editor', Path: source }] }),
         );
-      else if (args.includes('-ProjectFiles')) put('Game/Demo.sln', 'Demo');
-      else if (!args.some((a) => a.startsWith('-Target=')))
+      else if (args.includes('-ProjectFiles')) {
+        put('Game/Demo.sln', 'Project("type") = "Demo", "Intermediate/ProjectFiles/Demo.vcxproj", "id"');
+        put(
+          'Game/Intermediate/ProjectFiles/Demo.vcxproj',
+          '<None Include="../../Demo.uproject"/><None Include="../../Source/Studio.Target.cs"/>',
+        );
+      } else if (!args.some((a) => a.startsWith('-Target=')))
         put(
           'Game/Binaries/' + args[1] + '/Studio.target',
           JSON.stringify({
@@ -234,13 +239,19 @@ test('generated target edits invalidate a completed build even when the target n
   const f = fixture(t);
   fs.unlinkSync(f.source);
   const source = f.put('Game/Intermediate/Source/Studio.Target.cs', 'Type = TargetType.Editor;');
-  const io = { ...f.io, run: (tool, args) => {
-    const result = f.io.run(tool, args);
-    if (args.includes('-Mode=QueryTargets')) {
-      fs.writeFileSync(args[2].slice(8), JSON.stringify({ Targets: [{ Name: 'Studio', Type: 'Editor', Path: source }] }));
-    }
-    return result;
-  } };
+  const io = {
+    ...f.io,
+    run: (tool, args) => {
+      const result = f.io.run(tool, args);
+      if (args.includes('-Mode=QueryTargets')) {
+        fs.writeFileSync(
+          args[2].slice(8),
+          JSON.stringify({ Targets: [{ Name: 'Studio', Type: 'Editor', Path: source }] }),
+        );
+      }
+      return result;
+    },
+  };
   assert.equal(perform({ project: f.project, execute: true }, io).state, 'success');
   fs.appendFileSync(source, 'ExtraModuleNames.Add("Extra");');
   assert.equal(perform({ project: f.project, status: true }, io).state, 'stale');
@@ -336,7 +347,10 @@ test('handoff verification binds the expected digest and installed versus source
   const ready = perform({ ...opts, prepare: true }, f.io);
   assert.equal(perform({ ...opts, status: true, expect: 'obsolete' }, f.io).state, 'stale');
   f.put('SDK/Engine/Build/InstalledBuild.txt');
-  assert.throws(() => perform({ ...opts, execute: true, expect: ready.digest, operation: ready.id }, f.io), /changed/i);
+  assert.throws(
+    () => perform({ ...opts, execute: true, expect: ready.digest, operation: ready.id }, f.io),
+    /changed/i,
+  );
   assert.equal(f.calls.length, 0);
 });
 
@@ -409,6 +423,38 @@ test('clean refuses binary-only vendor plugins before offering a confirmation to
   assert.equal(fs.readFileSync(binary, 'utf8'), 'irreplaceable');
 });
 
+test('clean preview accepts a verified source plugin and leaves its binary untouched', async (t) => {
+  const { perform } = await runner();
+  const f = fixture(t);
+  f.put('Game/Plugins/Tool/Tool.uplugin', '{"Modules":[{"Name":"ToolEditor","Type":"Editor"}]}');
+  f.put('Game/Plugins/Tool/Source/ToolEditor/ToolEditor.Build.cs', 'rules');
+  f.put('Game/Plugins/Tool/Source/ToolEditor/Private/ToolEditor.cpp', 'source');
+  const binary = f.put('Game/Plugins/Tool/Binaries/Win64/UnrealEditor-ToolEditor.dll', 'built');
+  const result = perform({ project: f.project, mode: 'preview-clean', execute: true }, previewClean(f, binary));
+  assert.equal(result.state, 'success', result.problem);
+  assert.ok(result.confirm);
+  assert.equal(fs.readFileSync(binary, 'utf8'), 'built');
+});
+
+test('clean stops when a sibling binary appears after its last preview', async (t) => {
+  const { perform } = await runner();
+  const f = fixture(t);
+  const opts = { project: f.project, mode: 'preview-clean', execute: true };
+  const { platform } = perform({ project: f.project }, f.io);
+  const dir = 'Game/Binaries/' + platform + '/';
+  const binary = f.put(dir + 'UnrealEditor-First.dll', 'first');
+  const io = previewClean(f, binary);
+  const { confirm } = perform(opts, io);
+  io.idle = () => {
+    if (f.calls.filter(args => args.includes('-DryRun')).length === 2) {
+      f.put(dir + 'UnrealEditor-Second.dll', 'second');
+    }
+  };
+  const result = perform({ ...opts, mode: 'clean', confirm }, io);
+  assert.match(result.problem ?? '', /changed/i);
+  assert.ok(!f.calls.some(args => args[0].startsWith('-Target=') && !args.includes('-DryRun')));
+});
+
 test('clean blocks tracked files even within a generated directory', async (t) => {
   const { perform } = await runner();
   const f = fixture(t);
@@ -417,7 +463,10 @@ test('clean blocks tracked files even within a generated directory', async (t) =
   const git = (...args) => execFileSync('git', ['-c', 'core.fsmonitor=false', ...args], { cwd: f.base, env });
   git('init', '-q');
   git('add', '-f', '--', path.relative(f.base, file));
-  const result = perform({ project: f.project, mode: 'preview-clean', execute: true }, previewClean(f, path.dirname(file)));
+  const result = perform(
+    { project: f.project, mode: 'preview-clean', execute: true },
+    previewClean(f, path.dirname(file)),
+  );
   assert.match(result.problem ?? '', /tracked/);
   assert.equal(result.confirm, undefined);
 });
@@ -426,7 +475,8 @@ test('clean excludes unrequested pre-build targets and rejects engine-side progr
   const { argumentsFor, buildPlan } = await import('../scripts/lib/build-plan.mjs');
   const f = fixture(t);
   const plan = buildPlan({ project: f.project, mode: 'preview-clean' });
-  for (const step of ['preview-clean', 'clean']) assert.ok(argumentsFor(plan, step).includes('-SkipPreBuildTargets'));
+  for (const step of ['preview-clean', 'clean'])
+    assert.ok(argumentsFor(plan, step).includes('-SkipPreBuildTargets'));
   const project = makeUnrealProject(path.join(f.base, 'Programs', 'Tool'), { association: '../../SDK' });
   assert.throws(() => buildPlan({ project, mode: 'clean' }), /Programs/);
 });
@@ -465,12 +515,40 @@ test('a leftover solution for a different project does not count as an IDE refre
   const { perform } = await runner();
   const f = fixture(t);
   f.put('Game/Demo.sln', 'Project("type") = "Other", "Intermediate/ProjectFiles/Other.vcxproj", "id"');
-  const io = { ...f.io, run: (tool, args) => args.includes('-ProjectFiles')
-    ? { status: 0, stdout: 'Generating VisualStudio project files:\nResult: Succeeded' }
-    : f.io.run(tool, args) };
+  const io = {
+    ...f.io,
+    run: (tool, args) =>
+      args.includes('-ProjectFiles')
+        ? { status: 0, stdout: 'Generating VisualStudio project files:\nResult: Succeeded' }
+        : f.io.run(tool, args),
+  };
   const result = perform({ project: f.project, mode: 'regenerate-build', execute: true }, io);
   assert.equal(result.state, 'failed');
   assert.ok(!f.calls.some((args) => args[0] === 'Studio'));
+});
+
+test('workspace verification follows the nested rules file returned by UBT on generation and resume', async (t) => {
+  const { perform } = await runner();
+  const f = fixture(t);
+  fs.unlinkSync(f.source);
+  const source = f.put('Game/Source/Targets/Studio.Target.cs', 'Type = TargetType.Editor;');
+  const opts = { project: f.project, mode: 'regenerate-build' };
+  const io = {
+    ...f.io,
+    run(tool, args) {
+      const result = f.io.run(tool, args);
+      if (args.includes('-Mode=QueryTargets')) {
+        fs.writeFileSync(args[2].slice(8), JSON.stringify({ Targets: [{ Name: 'Studio', Type: 'Editor', Path: source }] }));
+      }
+      if (args.includes('-ProjectFiles')) {
+        f.put('Game/Intermediate/ProjectFiles/Demo.vcxproj',
+          '<None Include="../../Demo.uproject"/><None Include="../../Source/Targets/Studio.Target.cs"/>');
+      }
+      return result;
+    },
+  };
+  assert.equal(perform({ ...opts, execute: true }, io).state, 'success');
+  assert.equal(perform({ ...opts, status: true }, io).state, 'success');
 });
 
 test('a game build requires a game receipt and executable, a changed product invalidates success', async (t) => {
