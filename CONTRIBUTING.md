@@ -88,6 +88,14 @@ git push -u origin HEAD
 
 The title check previews this PR’s impact on its own. Keep the title in the final GitHub merge message or use it as the squash subject. A rebase puts each commit on dev, so each needs a conventional subject. Before 1.0, `fix:` bumps the patch and both `feat:` and `feat!:` bump the minor. Mark breaking changes with `!` even during 0.x. See [how ECU chooses the next version](docs/releases.md#preview-the-next-version).
 
+## README translations
+
+The [English README](README.md) is the reference for ECU behavior. The localized guides group related topics so readers can follow a workflow in their language. To review one, open it from the language menu and compare setup, diagnostics, build handoffs, packaging and recovery with the English instructions. Flag ambiguous wording and mention which steps you actually tried.
+
+Edit `docs/<locale>/README.md` directly. Keep command signatures, target IDs, file names, configuration keys and section anchors intact. Translate the example request in your own words. For a new language, add the locale to `tests/translations.test.mjs` and update the language menu in every README. Open your PR against `dev`.
+
+Run `node --test tests/translations.test.mjs` and `pnpm run lint:markdown`. Preview the language links, tables and code on GitHub at narrow and wide widths. The automated checks compare commands and targets, verify required sections and follow local links. Review the meaning of changed English instructions with a fluent speaker.
+
 ## Run the full checks
 
 Use Node.js 24 with its bundled npm, [pnpm](https://pnpm.io/installation) and `tar`. On macOS and Linux, also install PowerShell 7 (`pwsh`) and `unzip`. On Windows, lint uses `pwsh` when available and falls back to Windows PowerShell 5.1. The setup supports Windows x64, plus macOS and Linux on x64 or ARM64. Check that `pnpm --version` matches `packageManager` in [package.json](package.json). The C++ formatting test skips if `clang-format` is missing from your PATH.

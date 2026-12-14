@@ -9,6 +9,10 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+### Added
+
+- README guides in 17 additional languages, with client setup, Unreal MCP, plugin builds and packaging. The English README now includes an illustrated overview, weekly npm downloads and partner and sponsor links.
+
 ## [0.4.3] - 2026-12-14
 
 ### Added

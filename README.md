@@ -1,19 +1,38 @@
+<h1 align="center">
+  <img src="docs/ecu-overview.svg" width="100%" alt="ECU: Engine Control Unit — Plan, build, test and review Unreal Engine C++" />
+</h1>
+
 <p align="center">
-  <img src=".claude-plugin/icon.png" alt="ECU" width="128" />
+  <strong>Build Unreal Engine 5.9 plugins and gameplay code with your AI coding agent.</strong><br />
+  ECU (Engine Control Unit) supports 21 clients with managed plugins, portable skills and optional project hooks.
 </p>
 
-<h1 align="center">ECU: Engine Control Unit</h1>
-
 <p align="center">
-  <strong>Plan, build, test and review Unreal Engine 5.9 C++ with your coding agent.</strong><br />
-  Choose from 21 clients with managed plugins, portable skills and optional project hooks.
+  <strong lang="en">English</strong> ·
+  <a href="docs/zh-CN/README.md" lang="zh-CN">简体中文</a> ·
+  <a href="docs/zh-TW/README.md" lang="zh-TW">繁體中文</a> ·
+  <a href="docs/ja-JP/README.md" lang="ja-JP">日本語</a> ·
+  <a href="docs/vi-VN/README.md" lang="vi-VN">Tiếng&nbsp;Việt</a> ·
+  <a href="docs/ar/README.md" lang="ar">العربية</a> ·
+  <a href="docs/bn/README.md" lang="bn">বাংলা</a> ·
+  <a href="docs/ko-KR/README.md" lang="ko-KR">한국어</a> ·
+  <a href="docs/th/README.md" lang="th">ไทย</a><br />
+  <a href="docs/de-DE/README.md" lang="de-DE">Deutsch</a> ·
+  <a href="docs/es/README.md" lang="es">Español</a> ·
+  <a href="docs/fr-FR/README.md" lang="fr-FR">Français</a> ·
+  <a href="docs/it-IT/README.md" lang="it-IT">Italiano</a> ·
+  <a href="docs/pl/README.md" lang="pl">Polski</a> ·
+  <a href="docs/pt-BR/README.md" lang="pt-BR">Português&nbsp;(Brasil)</a> ·
+  <a href="docs/ru/README.md" lang="ru">Русский</a> ·
+  <a href="docs/tr/README.md" lang="tr">Türkçe</a> ·
+  <a href="docs/uk-UA/README.md" lang="uk-UA">Українська</a>
 </p>
 
 <p align="center">
   <a href="https://discord.gg/p5sjzMGJkx"><img src="https://img.shields.io/badge/Discord-Join%20ECU-5865F2?logo=discord&amp;logoColor=white" alt="Join ECU on Discord" /></a>
   <a href="https://www.npmjs.com/package/@mrbusysky/ecu"><img src="https://img.shields.io/npm/v/@mrbusysky/ecu" alt="ECU version on npm" /></a>
-  <a href="https://www.patreon.com/cw/mrbusysky"><img src="https://img.shields.io/badge/Patreon-support-F96854?logo=patreon&logoColor=white" alt="Support on Patreon" /></a>
-  <a href="https://buymeacoffee.com/mrsky"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&amp;logoColor=black" alt="Buy Me a Coffee" /></a>
+  <a href="https://www.npmjs.com/package/@mrbusysky/ecu"><img src="https://img.shields.io/npm/dw/@mrbusysky/ecu?label=ECU&amp;logo=npm" alt="Weekly ECU downloads on npm" /></a>
+  <a href="#partners-and-sponsors"><img src="https://img.shields.io/badge/Support-ECU-F0A133?logo=githubsponsors&amp;logoColor=white" alt="Support ECU" /></a>
 </p>
 
 <p align="center">
@@ -35,6 +54,17 @@ npx @mrbusysky/ecu@latest setup
 [Installation options](#install) · [npm package](https://www.npmjs.com/package/@mrbusysky/ecu) · [GitHub releases](https://github.com/mrbusysky/ecu/releases/latest) · [Try a command](#start-here) · [See what changed](https://github.com/mrbusysky/ecu/blob/main/CHANGELOG.md)
 
 **Adding another client?** [Find your target ID](#supported-clients) and use `install --target` to keep your current selection.
+
+## Partners and sponsors
+
+Sponsorship helps us test ECU on real Unreal projects and keep it compatible with new engine versions. [See what your support funds](https://github.com/mrbusysky/ecu/blob/main/SPONSORING.md).
+
+<p align="center">
+  <a href="https://www.patreon.com/cw/mrbusysky"><img src="https://img.shields.io/badge/Patreon-support-F96854?logo=patreon&amp;logoColor=white" alt="Support ECU on Patreon" /></a>
+  <a href="https://buymeacoffee.com/mrsky"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&amp;logoColor=black" alt="Buy Me a Coffee" /></a>
+</p>
+
+Want to partner on compatibility testing or contribute a sample project? [Join the ECU Discord](https://discord.gg/p5sjzMGJkx) and tell us which Unreal version, platform and coding client you use.
 
 ## Supported clients
 
@@ -58,6 +88,16 @@ npx @mrbusysky/ecu@latest install --target cursor,opencode --project . --dry-run
 - **Choose the scope.** Omit `--project .` for a user-wide install. Use `install` to add clients and `setup` to replace a selection.
 - **Choose the clients.** `--target all` selects the three managed plugins. `--target portable` selects all 18 portable targets, including Zed's shared skills folder. Use individual IDs to avoid duplicate discovery.
 - **Enable integrations separately.** In a trusted project, preview `--native` with explicit supported IDs and `--project .`. The [native client matrix](https://github.com/mrbusysky/ecu/blob/main/docs/installation.md#native-client-matrix) lists each adapter and any extra activation steps. Connect Unreal MCP separately where supported.
+
+### DeepSeek with OpenCode
+
+ECU installs skills for the coding client. Choose `opencode` as the ECU target and select DeepSeek as the model provider inside OpenCode. There is no separate `deepseek` target.
+
+1. From your project root, preview `npx @mrbusysky/ecu@latest install --target opencode --project . --dry-run`. Check the proposed `.opencode/skills/` paths, then repeat without `--dry-run` to install.
+2. Start OpenCode in that project. Use `/connect` to select DeepSeek, enter your API key in the provider prompt and choose a model. Keep credentials out of project files and chat. See [DeepSeek’s OpenCode guide](https://api-docs.deepseek.com/quick_start/agent_integrations/opencode/).
+3. Ask OpenCode to run `ecu-doctor`. Check the project and engine it reports. [Connect Unreal MCP](#connect-the-unreal-mcp) separately for editor work.
+
+Already using [Claude Code](https://api-docs.deepseek.com/quick_start/agent_integrations/claude_code/) or [Codex](https://api-docs.deepseek.com/quick_start/agent_integrations/codex/) with DeepSeek? Keep the corresponding ECU target. Provider configuration belongs to the client. These combinations have not been tested with a live DeepSeek session.
 
 ## What is ECU?
 
@@ -84,7 +124,9 @@ The name is a pun. A car’s ECU runs the engine, and this one helps you work in
 
 ## Contents
 
+- [Partners and sponsors](#partners-and-sponsors)
 - [Supported clients](#supported-clients)
+  - [DeepSeek with OpenCode](#deepseek-with-opencode)
 - [What is ECU?](#what-is-ecu)
 - [Install](#install)
 - [Working inside the editor](#working-inside-the-editor)
@@ -606,6 +648,6 @@ Review the requested action in the panel. Approve only the specific action you i
 - **Security problems:** report them privately; see [SECURITY.md](https://github.com/mrbusysky/ecu/blob/main/SECURITY.md).
 - **Contributing:** [Open your first pull request](https://github.com/mrbusysky/ecu/blob/dev/CONTRIBUTING.md#your-first-pull-request) against `dev`. The guide covers forks, branch names, checks for each type of change and PR titles.
 - **What changed:** see [CHANGELOG.md](https://github.com/mrbusysky/ecu/blob/main/CHANGELOG.md).
-- **Support ECU** on [Patreon](https://www.patreon.com/cw/mrbusysky) or [Buy Me a Coffee](https://buymeacoffee.com/mrsky). [See what your support funds](https://github.com/mrbusysky/ecu/blob/main/SPONSORING.md).
+- **Translations** — [Review a localized README](CONTRIBUTING.md#readme-translations) or add a language. The English README is the reference. Mention the language, client and steps you tested in your PR against `dev`.
 
 MIT © 2026 mrbusysky. See [LICENSE](LICENSE). Not affiliated with Epic Games or Anthropic.
