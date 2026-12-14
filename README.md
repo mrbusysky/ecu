@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.4.2-informational" alt="Version 0.4.2" />
+  <img src="https://img.shields.io/badge/version-0.4.3-informational" alt="Version 0.4.3" />
   <img src="https://img.shields.io/badge/Unreal%20Engine-5.9-313131" alt="Unreal Engine 5.9" />
   <img src="https://img.shields.io/badge/C%2B%2B-gameplay-00599C?logo=cplusplus&logoColor=white" alt="C++ gameplay" />
   <a href="https://github.com/mrbusysky/ecu/actions/workflows/ci.yml"><img src="https://github.com/mrbusysky/ecu/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
@@ -160,29 +160,29 @@ For updates, use the [installation guide](docs/installation.md#update-a-managed-
 <details>
 <summary>Verify and preview the downloaded archive</summary>
 
-Download `ecu-0.4.2.tgz` and `SHA256SUMS` from [v0.4.2](https://github.com/mrbusysky/ecu/releases/tag/v0.4.2). Open the download folder and [verify the checksum](docs/installation.md#install-from-a-github-release) before running either installer.
+Download `ecu-0.4.3.tgz` and `SHA256SUMS` from [v0.4.3](https://github.com/mrbusysky/ecu/releases/tag/v0.4.3). Open the download folder and [verify the checksum](docs/installation.md#install-from-a-github-release) before running either installer.
 
 On Windows, compare the hash with the matching entry in `SHA256SUMS`.
 
 ```powershell
-Get-FileHash .\ecu-0.4.2.tgz -Algorithm SHA256
+Get-FileHash .\ecu-0.4.3.tgz -Algorithm SHA256
 Get-Content .\SHA256SUMS
 ```
 
 Choose one preview. Replace `all` with your client IDs. **Setup replaces your current selection.** To add clients, use `install` instead.
 
 ```sh
-npx --yes --offline --ignore-scripts --package=./ecu-0.4.2.tgz -- ecu setup --target all --offline --dry-run
+npx --yes --offline --ignore-scripts --package=./ecu-0.4.3.tgz -- ecu setup --target all --offline --dry-run
 ```
 
 ```sh
-pnpm dlx ./ecu-0.4.2.tgz setup --target all --offline --dry-run
+pnpm dlx ./ecu-0.4.3.tgz setup --target all --offline --dry-run
 ```
 
 Review the changes, repeat without `--dry-run`, then follow the printed client registration steps. Check that `problems` is empty.
 
 ```sh
-npx --yes --offline --ignore-scripts --package=./ecu-0.4.2.tgz -- ecu status --offline
+npx --yes --offline --ignore-scripts --package=./ecu-0.4.3.tgz -- ecu status --offline
 ```
 
 </details>
@@ -391,6 +391,10 @@ For a new plugin, describe the layout you need, for example `/ecu:new-editor-plu
 
 A prepared launcher runs the project's Unreal tools after the editor closes. Look under `Saved/ECU/` for `ECUBuild.bat` on Windows, `ECUBuild.command` on macOS or `ECUBuild.sh` on Linux. Preparing a launcher does not compile anything. [Preview a build and verify the result](COMPATIBILITY.md#repeat-the-unreal-check).
 
+After the first editor launch, [check the existing build](docs/troubleshooting.md#check-a-build-after-first-launch) before rebuilding. A status check never runs UnrealBuildTool.
+
+ECU creates a source plugin in `Plugins/OrbitCheck/`. By default, UE 5.9 packages it with source. Use `/ecu:build --plugin OrbitCheck --package --binary-only` for a precompiled plugin on the current desktop platform. [Preview the binary-only package](skills/unreal-standards/references/plugin-packaging.md#binary-only-distribution) and test it in a fresh consumer on the same engine build. Keep the entire output, including `Source/` for public headers and module rules and `Intermediate/` for link inputs. A Shipping game archive is a separate deliverable.
+
 ### Choosing a workflow
 
 - For a match score, use `add-replicated-feature`. For a platform session, use `add-online-service`. For persistent inventory, try `/ecu:add-backend-service plan persistent inventory with an offline fake`. ECU compares options including SpacetimeDB, Nakama, PlayFab, AWS and existing APIs. Verify SDK compatibility per project.
@@ -513,7 +517,7 @@ Run these scripts with Node.js from the ECU root. For a read-only preview, use `
 | `scaffold-plugin.mjs`, `add-module.mjs` | Preview or create a plugin or extend its descriptor with a new module |
 | `check-version.mjs` | Check plugin or game version metadata without writing it |
 | `build-project.mjs` | Preview an Editor or Game build with `--kind Editor` or `--kind Game`. Use `--prepare` for a launcher and `--status` to check the result. |
-| `package-plugin.mjs` | Stage and verify a plugin outside its source tree |
+| `package-plugin.mjs` | Stage and verify a plugin outside its source tree. Add `--binary-only` for precompiled distribution. |
 | `run-tests.mjs` | Run headless automation. Supply `--expected <file.json>` with a JSON array of distinct full test paths to detect missing, duplicate or unexpected results. |
 | `open-editor.mjs` | Starts the editor in the background |
 | `module-graph.mjs` | Checks module dependencies: Runtime → Editor, cycles, missing plugin entries (`--strict` for CI, `--affected <Module>` for downstream consumers) |

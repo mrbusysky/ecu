@@ -30,6 +30,14 @@ Check `status --offline` with the original `--project` path for a project instal
 
 If skills appear but hooks do not run, check whether the client has an [optional project integration](installation.md#native-client-matrix). A skills-only install does not activate hooks.
 
+## Check a build after first launch
+
+Run `node scripts/build-project.mjs --project "C:/Projects/Pilot" --status` from the ECU root. Reuse the original build options, operation ID and expected digest. The check reads the existing evidence without launching build tools or writing to `Saved/ECU/`.
+
+For a successful Editor build, ECU also checks whether the original digest matches before UE 5.9 appended its stock Android File Server section or created the stock `Config/DefaultInput.ini`. ECU recognizes the exact input defaults verified on UE 5.9.0 CL 61469031 with Windows or Unix line endings. Other layouts can still report `stale`. Existing settings, source, build rules and products must still match. Game builds and prepared launchers keep strict input checks.
+
+A `stale` result means ECU cannot verify the previous build. Inspect the differences and run a normal incremental build if needed. A clean or plugin reset is unnecessary for this check.
+
 ## Recover one plugin on Windows x64
 
 Start with a normal build. Use `regenerate` for stale Visual Studio project files or `regenerate-build` to refresh and compile. If the problem persists and points to one source plugin, preview its recovery from the ECU root in an external terminal. Replace the example path and plugin name.

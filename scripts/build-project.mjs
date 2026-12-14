@@ -329,9 +329,10 @@ export function perform(args, io = { idle: assertIdle, run: runEngine }) {
   validate(args);
   const plan = buildPlan(args);
   if (args.status) {
-    if (args.expect && args.expect !== plan.digest) return { state: 'stale' };
     const file = stateFile(workspace(plan));
-    return status(plan, fs.existsSync(file) ? readJsonFile(file) : null, args.operation);
+    const record = fs.existsSync(file) ? readJsonFile(file) : null;
+    if (args.expect && args.expect !== record?.digest) return { state: 'stale' };
+    return status(plan, record, args.operation);
   }
   if (args.expect && args.expect !== plan.digest) throw new Error('Inputs or engine changed since preparation');
   if (plan.mode === 'reset-build') {

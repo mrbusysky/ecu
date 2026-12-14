@@ -62,7 +62,56 @@ export function generatedRules(root) {
   return hash(JSON.stringify(files.map((file) => [file, fileHash(file)])));
 }
 
-export function fingerprint(plan, pluginRoots) {
+// UE 5.9.0 CL 61469031 stock DefaultInput.ini, including the final blank line (CRLF and LF).
+// Match the entire file. An extra section, binding or changed value must stay visible.
+const stockInput = new Set([
+  '61e3fb622f7ba0121c8036ac599acc7122bb3987a97b02b25ad13c56d5ce8e3a',
+  'e1b7a60e4da1acca28b8540ed7b2746551df9ae1ddc0056eb45a0932ed82ea78',
+]);
+
+// AndroidFileServer writes a random GUID and these defaults on first editor startup.
+function enginePrefixes(file, digest) {
+  if (fs.statSync(file).size > 1024 * 1024) return [];
+  const bytes = fs.readFileSync(file);
+  if (hash(bytes) !== digest) return [];
+  const text = bytes.toString('latin1');
+  const section = '[/Script/AndroidFileServerEditor.AndroidFileServerRuntimeSettings]';
+  const start = text.indexOf(section);
+  if (start < 0) return [];
+  const newline = text.startsWith('\r\n', start + section.length) ? '\r\n' : '\n';
+  const block = [
+    section,
+    'bEnablePlugin=True',
+    'bAllowNetworkConnection=True',
+    'SecurityToken=GUID',
+    'bIncludeInShipping=False',
+    'bAllowExternalStartInShipping=False',
+    'bCompileAFSProject=False',
+    'bUseCompression=False',
+    'bLogFiles=False',
+    'bReportStats=False',
+    'ConnectionType=USBOnly',
+    'bUseManualIPAddress=False',
+    'ManualIPAddress=',
+    '',
+    '',
+  ].join(newline);
+  const suffix = text.slice(start);
+  const token = /SecurityToken=([0-9A-F]{32})/.exec(suffix)?.[1];
+  if (!token || suffix !== block.replace('GUID', token)) return [];
+  if (start === 0) return [null, hash('')];
+  if (!text.slice(0, start).endsWith(newline + newline)) return [];
+  return [hash(bytes.subarray(0, start - newline.length))];
+}
+
+// A null candidate means the file did not exist when the editor was built.
+function beforeLaunch(root, file, digest) {
+  if (file === path.join(root, 'Config', 'DefaultInput.ini') && stockInput.has(digest)) return [null];
+  if (file === path.join(root, 'Config', 'DefaultEngine.ini')) return enginePrefixes(file, digest);
+  return [];
+}
+
+export function fingerprint(plan, pluginRoots, priorInputs) {
   const files = [plan.project, plan.build, plan.versionFile];
   for (const script of [
     '../build-project',
@@ -79,7 +128,24 @@ export function fingerprint(plan, pluginRoots) {
     collect(checkedPath(plan.root, name), files, name === 'Plugins', pluginRoots);
   const stream = createHash('sha256');
   stream.update(JSON.stringify([plan.installed, process.arch]));
-  for (const file of files) stream.update(JSON.stringify([file, fileHash(file)]));
+  // Fork only at recognized project defaults. Hash every other file once, even for --status.
+  const streams = [stream];
+  for (const file of files) {
+    const digest = fileHash(file);
+    const alternatives = priorInputs ? beforeLaunch(plan.root, file, digest) : [];
+    const entry = JSON.stringify([file, digest]);
+    const count = streams.length;
+    for (let index = 0; index < count; index++) {
+      const current = streams[index];
+      for (const prior of alternatives) {
+        const fork = current.copy();
+        if (prior !== null) fork.update(JSON.stringify([file, prior]));
+        streams.push(fork);
+      }
+      current.update(entry);
+    }
+  }
+  for (const fork of streams.slice(1)) priorInputs.push(fork.digest('hex'));
   return stream.digest('hex');
 }
 
@@ -198,14 +264,21 @@ export function buildPlan(args) {
     ...resolved,
   };
   engineSpawn(build, [project]);
-  const inputs = fingerprint(plan);
+  return withDigests(plan, args.status);
+}
+
+function withDigests(plan, checkingStatus) {
+  const { project, build, platform, kind, configuration, mode, plugin, target } = plan;
+  const priorInputs = checkingStatus && kind === 'Editor' && mode.endsWith('build') ? [] : undefined;
+  const inputs = fingerprint(plan, undefined, priorInputs);
+  const digestFor = (value) =>
+    hash(JSON.stringify({ project, build, platform, kind, configuration, mode, plugin, target, inputs: value }));
   return {
     ...plan,
     inputs,
-    generatedRules: generatedRules(root),
-    digest: hash(
-      JSON.stringify({ project, build, platform, kind, configuration, mode, plugin, target: plan.target, inputs }),
-    ),
+    generatedRules: generatedRules(plan.root),
+    digest: digestFor(inputs),
+    ...(priorInputs && { priorDigests: priorInputs.map(digestFor) }),
   };
 }
 

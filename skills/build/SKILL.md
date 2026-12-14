@@ -1,6 +1,6 @@
 ---
 description: Build the Unreal project and its plugins - Live Coding through the Unreal MCP for function-body changes, or a full build (closing the editor from a terminal session, or a handoff when running inside the editor's Assistant panel), fix errors, and reopen the editor.
-argument-hint: "[--project <path>] [--target <name>] [--plugin <name>] [--mode <operation>] [--package] [--no-reopen]"
+argument-hint: "[--project <path>] [--target <name>] [--plugin <name>] [--mode <operation>] [--package [--binary-only]] [--no-reopen]"
 disable-model-invocation: true
 ---
 
@@ -30,5 +30,5 @@ Options: `$ARGUMENTS`
 6. **External terminal.** If Unreal is running, follow "Closing and reopening the editor" in `${ECU_ROOT}/skills/unreal-mcp/SKILL.md`. Ask the user to save and wait for their OK before closing. An unavailable MCP cannot establish shutdown.
    1. Add `--execute` to the reviewed command. For a prepared run use its launcher. Stop on any failed step, lock or changed input. Give the first error and changed files to the `ecu:ue-build-resolver` agent. Apply the smallest fix, recheck inputs and rebuild. Stop after three rounds. Never suppress warnings, edit engine files or clear project directories.
    2. After a successful Editor build, reopen with `node "${ECU_ROOT}/scripts/open-editor.mjs" --project "<uproject>"` unless `--no-reopen`. Verify the fresh process, project, loaded module paths, version and new log entries. Run pending tests once against the intended binaries. Keep unverified checks pending.
-7. **Plugin packaging.** For `--package` or before calling a plugin finished, follow `${ECU_ROOT}/skills/unreal-standards/references/plugin-packaging.md` for staged BuildPlugin verification while closed. Schedule this before reopening. Use `/ecu:package-game` for games.
+7. **Plugin packaging.** For `--package` or before calling a plugin finished, follow `${ECU_ROOT}/skills/unreal-standards/references/plugin-packaging.md` for staged BuildPlugin verification while closed. Pass `--binary-only` to the packaging helper only for an explicit binary distribution request. Keep the source package as the default. Schedule this before reopening. Use `/ecu:package-game` for games.
 8. **Report** the operation, target, result, time, warnings, editor state and outstanding checks. Mark the handoff complete only after verifying them.

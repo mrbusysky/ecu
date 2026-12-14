@@ -153,6 +153,7 @@ test('the shared skill bundle has valid references, role guides and editor safeg
   for (const script of [
     'build-project',
     'package-plugin',
+    'lib/plugin-binary',
     'check-version',
     'lib/build-host',
     'lib/plugin-recovery',

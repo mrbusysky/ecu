@@ -63,6 +63,171 @@ function buildLog(out, name, config) {
   return 'Running: dotnet.exe "UnrealBuildTool.dll" ' + [name, platform, config].join(' ') + ' -Project="' + host + '"\nResult: Succeeded\n';
 }
 
+const studioRules = `using UnrealBuildTool;
+public class Studio : ModuleRules
+{
+  public Studio(ReadOnlyTargetRules Target) : base(Target)
+  {
+    // leave dependencies intact
+    PublicDependencyModuleNames.Add("Core");
+  }
+}`;
+const studioLib = 'Intermediate/Build/Win64/x64/UnrealEditor/Development/Studio/UnrealEditor-Studio.lib';
+
+function binaryFixture(t) {
+  const f = fixture(t);
+  f.execute.binaryOnly = true;
+  put(path.join(f.source, 'Source/Studio/Studio.Build.cs'), studioRules);
+  put(path.join(f.source, 'Source/Studio/Private/Studio.cpp'));
+  put(path.join(f.source, 'Source/Studio/Private/Details.h'));
+  f.io.runEngine = (exe, args) => {
+    const run = fake(exe, args);
+    const out = value(args, 'Package');
+    put(path.join(out, 'Binaries', platform, 'UnrealEditor-Studio.pdb'));
+    put(path.join(out, 'Intermediate/Build', platform, 'UnrealEditor/Inc/Studio/UHT/Widget.generated.h'));
+    put(path.join(out, 'Intermediate/Build', platform, 'UnrealEditor/Inc/Studio/UHT/Widget.gen.cpp'));
+    put(path.join(out, 'Intermediate/Build', platform, 'UnrealEditor/Inc/Studio/UHT/Studio.init.gen.cpp'));
+    if (platform === 'Win64') {
+      assert.ok(!args.includes('-NoDeleteHostProject'));
+      put(path.join(out, studioLib));
+    }
+    return run;
+  };
+  return f;
+}
+
+test('binary-only CLI previews without writing or launching and rejects ambiguous flags', (t) => {
+  const { args, io } = binaryFixture(t);
+  const flags = Object.entries(args).flatMap(([k, v]) => ['--' + k, v]);
+  io.assertIdle = io.runEngine = () => assert.fail('preview launched a tool');
+  const preview = packagePlugin(parsePackageArgs([...flags, '--binary-only']), io);
+  assert.equal(preview.binaryOnly, true);
+  assert.equal(preview.preview, true);
+  assert.equal(fs.existsSync(args.output), false);
+  assert.throws(() => parsePackageArgs([...flags, '--binary-only', '--binary-only']), /Duplicate/);
+  assert.throws(() => parsePackageArgs([...flags, '--binary-only', 'false']));
+});
+
+test('binary-only retains consumer files and patches only packaged rules', (t) => {
+  const { source, execute, io } = binaryFixture(t);
+  const kept = ['Source/Studio/Public/Api.h', 'Source/Studio/Classes/Widget.h', 'Source/Studio/Public/Api.inl',
+    'Source/ThirdParty/SDK/Lib.lib', 'Content/Icon.uasset', 'Shaders/Shader.usf', 'Resources/Logo.png',
+    'Binaries/ThirdParty/sdk.dll'];
+  for (const file of kept) put(path.join(source, file), file);
+  const result = packagePlugin(execute, io);
+  assert.equal(result.verdict, 'passed');
+  assert.equal(result.consumerLoad, 'pending');
+  const read = (key) => fs.readFileSync(path.join(execute.output, key), 'utf8');
+  for (const file of kept) assert.equal(read(file), file);
+  for (const file of ['Source/Studio/Private', 'HostProject', 'Binaries/' + platform + '/UnrealEditor-Studio.pdb'])
+    assert.ok(!fs.existsSync(path.join(execute.output, file)), file);
+  const rules = 'Source/Studio/Studio.Build.cs';
+  assert.match(read(rules), /bUsePrecompiled = true;/);
+  assert.match(read(rules), /PublicDependencyModuleNames.Add\("Core"\)/);
+  assert.ok(read('Intermediate/Build/' + platform + '/UnrealEditor/Inc/Studio/UHT/Widget.generated.h'));
+  assert.ok(!fs.readdirSync(execute.output, { recursive: true }).some(file => file.endsWith('.cpp')));
+  if (platform === 'Win64') assert.ok(read(studioLib));
+  assert.equal(fs.readFileSync(path.join(source, rules), 'utf8'), studioRules);
+  assert.ok(fs.existsSync(path.join(source, 'Source/Studio/Private/Studio.cpp')));
+  const normal = path.join(path.dirname(execute.output), 'Standard');
+  packagePlugin({ ...execute, binaryOnly: false, output: normal }, { ...io, runEngine: fake });
+  assert.equal(fs.readFileSync(path.join(normal, rules), 'utf8'), studioRules);
+  assert.ok(fs.existsSync(path.join(normal, 'Source/Studio/Private/Studio.cpp')));
+});
+
+test('binary-only fails closed for unsupported rules, leaked source and private header dependencies', (t) => {
+  const { source, execute, io } = binaryFixture(t);
+  io.runEngine = () => assert.fail('invalid source reached UAT');
+  const rules = path.join(source, 'Source/Studio/Studio.Build.cs');
+  for (const text of ['// ' + studioRules.split('\n')[3], studioRules.replace('// leave', 'bUsePrecompiled = false; // leave')]) {
+    put(rules, text);
+    assert.throws(() => packagePlugin(execute, io), /rules|constructor|precompiled/i);
+  }
+  put(rules, studioRules);
+  for (const [key, value] of [
+    ['Source/Studio/Public/Api.h', '#include "../Private/Details.h"'],
+    ['Source/ThirdParty/vendor.cpp', 'code'],
+    ['Source/Studio/Private/runtime.dat', 'required'],
+  ]) {
+    const file = put(path.join(source, key), value);
+    assert.throws(() => packagePlugin(execute, io), /private|source|unsupported/i);
+    fs.unlinkSync(file);
+  }
+  put(execute.plugin, { Version: 1, VersionName: '1', CanContainContent: true });
+  put(path.join(source, 'Content/Icon.uasset'));
+  assert.throws(() => packagePlugin(execute, io), /module|content/i);
+  assert.ok(!fs.existsSync(execute.output));
+});
+
+test('binary-only verifies UAT outputs before exporting and refuses incomplete packages', (t) => {
+  const { source, execute, io } = binaryFixture(t);
+  const build = io.runEngine;
+  const failures = ['source', 'unexpected', 'config'];
+  if (platform === 'Win64') failures.push('library');
+  for (const error of failures) {
+    const config = path.join(source, 'Config/DefaultExample.ini');
+    if (error === 'config') put(config);
+    io.runEngine = (exe, args) => {
+      const run = build(exe, args);
+      const out = value(args, 'Package');
+      if (error === 'source') fs.unlinkSync(path.join(out, 'Source/Studio/Private/Studio.cpp'));
+      if (error === 'unexpected') put(path.join(out, 'Extras/Code.cpp'));
+      if (error === 'library') fs.unlinkSync(path.join(out, studioLib));
+      return run;
+    };
+    assert.throws(() => packagePlugin(execute, io), /resource|source|config|library|missing|unsupported/i);
+    assert.ok(!fs.existsSync(execute.output));
+    if (error === 'config') fs.unlinkSync(config);
+  }
+});
+
+test('binary-only checks public generated headers and forbids missing native link inputs', (t) => {
+  const { source, execute, io } = binaryFixture(t);
+  put(path.join(source, 'Source/Studio/Public/Widget.h'), '#include "Widget.generated.h"');
+  const build = io.runEngine;
+  io.runEngine = (exe, args) => {
+    const run = build(exe, args);
+    const dir = path.join(value(args, 'Package'), 'Intermediate/Build', platform, 'UnrealEditor/Inc');
+    fs.unlinkSync(path.join(dir, 'Studio/UHT/Widget.generated.h'));
+    put(path.join(dir, 'Other/UHT/Widget.generated.h'));
+    return run;
+  };
+  assert.throws(() => packagePlugin(execute, io), /generated header/i);
+  assert.ok(!fs.existsSync(execute.output));
+  assert.equal(packagePlugin(execute, { ...io, runEngine: build }).verdict, 'passed');
+});
+
+test('binary-only rechecks both game manifests after filtering out debug symbols', (t) => {
+  const { execute, io, descriptor } = binaryFixture(t);
+  descriptor.Modules[0].Type = 'Runtime';
+  put(execute.plugin, descriptor);
+  const build = io.runEngine;
+  const object = platform === 'Win64' ? 'Studio.cpp.obj' : 'Studio.cpp.o';
+  const dir = (root, config) => path.join(root, 'Intermediate/Build', platform, 'x64/UnrealGame', config, 'Studio');
+  let extra = ['Studio.pdb'];
+  io.runEngine = (exe, args) => {
+    const run = build(exe, args);
+    const out = value(args, 'Package');
+    for (const config of ['Development', 'Shipping']) {
+      const folder = dir(out, config);
+      put(path.join(folder, 'Studio.precompiled'), { OutputFiles: [object, ...extra] });
+      put(path.join(folder, object), config);
+      put(path.join(folder, 'Studio.pdb'));
+      run.stdout = run.stdout.replace('BUILD SUCCESSFUL', buildLog(out, 'UnrealGame', config) + 'BUILD SUCCESSFUL');
+    }
+    return run;
+  };
+  assert.throws(() => packagePlugin(execute, io), /game artifact/);
+  assert.ok(!fs.existsSync(execute.output));
+  extra = [];
+  assert.equal(packagePlugin(execute, io).verdict, 'passed');
+  for (const config of ['Development', 'Shipping']) {
+    const folder = dir(execute.output, config);
+    assert.ok(fs.existsSync(path.join(folder, 'Studio.precompiled')));
+    assert.equal(fs.readFileSync(path.join(folder, object), 'utf8'), config);
+  }
+});
+
 test('package preview is inert, parses repeated dependencies and rejects malformed execution flags', (t) => {
   const { args, root, io } = fixture(t);
   const before = fs.readdirSync(root);

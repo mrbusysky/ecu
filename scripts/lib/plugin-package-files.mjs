@@ -78,9 +78,14 @@ function digest(file, buffer) {
   }
 }
 
+export function packageHash(files) {
+  const hash = createHash('sha256');
+  for (const [key, { sha256 }] of files) hash.update(JSON.stringify([key, sha256]));
+  return hash.digest('hex');
+}
+
 export function inventory(root, input = false) {
   checked(root);
-  const hash = createHash('sha256');
   const files = new Map();
   const buffer = Buffer.allocUnsafe(256 * 1024);
   function walk(dir) {
@@ -96,12 +101,11 @@ export function inventory(root, input = false) {
       else {
         const sha256 = digest(file, buffer);
         files.set(key, { bytes: Number(stat.size), sha256 });
-        hash.update(JSON.stringify([key, sha256]));
       }
     }
   }
   walk(root);
-  return { root, files, hash: hash.digest('hex') };
+  return { root, files, hash: packageHash(files) };
 }
 
 // Claim every directory and file exclusively, including the final deliverable.
