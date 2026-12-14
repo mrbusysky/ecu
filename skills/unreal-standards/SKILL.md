@@ -75,6 +75,7 @@ Use only the sections needed for the current task. Reuse material already in con
 - `${ECU_ROOT}/skills/unreal-standards/references/git-workflow.md` — commits and exclusions.
 - `${ECU_ROOT}/skills/unreal-standards/references/editor-extensions.md` — entry points, UI, undo, commandlets and toolsets.
 - `${ECU_ROOT}/skills/unreal-standards/references/build-and-test.md` — compilation, packaging and automation.
+- `${ECU_ROOT}/skills/unreal-standards/references/plugin-packaging.md` — isolated BuildPlugin checks and consumer verification.
 - `${ECU_ROOT}/skills/unreal-standards/references/security.md` — files, processes, network, secrets and MCP.
 - `${ECU_ROOT}/skills/unreal-standards/references/ue6-readiness.md` — migration and API boundaries.
 

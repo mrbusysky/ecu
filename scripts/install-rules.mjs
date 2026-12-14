@@ -26,6 +26,7 @@ const RULE_PATHS = new Map([
   ['security.md', [...COMMON, PYTHON]],
   ['coding-standard.md', [CPP]],
   ['plugin-structure.md', BUILD],
+  ['plugin-packaging.md', ['**/*.uplugin', '**/FilterPlugin.ini']],
   ['modularity.md', BUILD],
   ['build-and-test.md', [...BUILD, '**/Tests/**/*', '**/*Test.cpp', '**/*Spec.cpp']],
   ['platforms.md', [...BUILD, '**/{Windows,Mac,Linux}/**/*']],

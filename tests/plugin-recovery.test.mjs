@@ -96,7 +96,7 @@ test('linked ancestors, nested junctions and hard links cannot expand the move',
   fs.symlinkSync(folder, link, 'junction');
   assert.throws(f.inspect);
   fs.unlinkSync(link);
-  fs.linkSync(f.preserved[0], path.join(f.objects, 'Shared.obj'));
+  fs.linkSync(f.preserved[0], path.join(f.objects, 'Shared.cpp.obj'));
   assert.throws(f.inspect);
   assert.equal(fs.readFileSync(f.preserved[0], 'utf8'), 'test');
 });
@@ -106,8 +106,52 @@ test('recovery rejects tracked output in a plugin repository', (t) => {
   const file = path.join(f.objects, 'Tool.cpp.obj');
   write(file);
   const preview = f.inspect();
-  execFileSync('git', ['init', '-q'], { cwd: f.plugin });
-  execFileSync('git', ['add', '-f', '--', path.relative(f.plugin, file)], { cwd: f.plugin });
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key)));
+  const git = (...args) => execFileSync('git', ['-c', 'core.fsmonitor=false', ...args], { cwd: f.plugin, env });
+  git('init', '-q');
+  git('add', '-f', '--', path.relative(f.plugin, file));
   assert.throws(() => f.move(preview), /tracked/i);
   assert.equal(fs.readFileSync(file, 'utf8'), 'test');
+});
+
+test('multi-config scope is explicit, and interrupted moves preserve source and earlier copies', (t) => {
+  const f = fixture(t);
+  const file = path.join(f.objects, 'Module.ProbeEditor.cpp');
+  write(file);
+  write(path.join(f.target, 'UnrealEditor', 'DebugGame', 'ProbeEditor', 'LiveCodingInfo.json'));
+  const preview = f.inspect();
+  assert.deepEqual(preview.scopes, ['UnrealEditor/DebugGame/ProbeEditor', 'UnrealEditor/Development/ProbeEditor']);
+  const original = f.move(preview);
+  assert.ok(fs.existsSync(original.destination));
+  fs.renameSync(original.destination, original.path);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'test');
+  const earlier = f.move(f.inspect());
+  write(file, 'again');
+  const latest = f.inspect();
+  t.mock.method(fs, 'renameSync', () => { throw new Error('Locked intermediate'); });
+  assert.throws(() => f.move(latest), /Locked intermediate/);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'again');
+  assert.equal(fs.readFileSync(path.join(earlier.destination, path.relative(f.target, file)), 'utf8'), 'test');
+});
+
+test('recovery blocks installed plugins and unrecognized folders', (t) => {
+  const f = fixture(t);
+  fs.mkdirSync(path.join(f.target, 'PrivateNotes'), { recursive: true });
+  assert.throws(f.inspect, /unexpected/i);
+  write(path.join(f.plugin, 'Probe.uplugin'), JSON.stringify({ Installed: true, Modules: [{ Name: 'ProbeEditor' }] }));
+  assert.throws(f.inspect, /source plugin/i);
+});
+
+test('a file added during the move preflight prevents the entire move', (t) => {
+  const f = fixture(t);
+  const file = path.join(f.objects, 'Tool.cpp.obj');
+  write(file);
+  const preview = f.inspect();
+  const create = fs.mkdtempSync;
+  t.mock.method(fs, 'mkdtempSync', prefix => {
+    write(path.join(f.objects, 'Notes.txt'));
+    return create(prefix);
+  });
+  assert.throws(() => f.move(preview), /changed|unexpected/i);
+  assert.ok(fs.existsSync(file));
 });

@@ -62,9 +62,45 @@ export function summarizeReport(report) {
   };
 }
 
+export function validateExpected(names) {
+  if (!Array.isArray(names) || names.length === 0 ||
+      names.some(name => typeof name !== 'string' || !name || name.trim() !== name || /[\r\n\0]/.test(name)) ||
+      new Set(names).size !== names.length) {
+    throw new Error('--expected requires a readable JSON array of distinct, non-empty full test paths.');
+  }
+  return names;
+}
+
+// The display name alone can refer to a different suite. Match only full paths.
+function comparePaths(report, names) {
+  const expected = new Set(validateExpected(names));
+  const seen = new Set();
+  const duplicates = new Set();
+  const unexpected = [];
+  for (const test of Array.isArray(report?.tests) ? report.tests : []) {
+    const name = test?.fullTestPath;
+    if (!expected.has(name)) unexpected.push(typeof name === 'string' ? name : '(unnamed)');
+    if (seen.has(name)) duplicates.add(name);
+    seen.add(name);
+  }
+  return { missing: names.filter(name => !seen.has(name)), duplicates: [...duplicates], unexpected };
+}
+
+function inconsistentTotals(report, passed) {
+  const fields = ['succeeded', 'succeededWithWarnings', 'failed', 'notRun', 'inProcess'];
+  for (const field of fields) {
+    const value = report[field];
+    if (value !== undefined && (!Number.isSafeInteger(value) || value < 0)) return true;
+  }
+  if (report.failed || report.notRun || report.inProcess) return true;
+  const warnings = report.succeededWithWarnings ?? 0;
+  return report.succeeded === undefined ? warnings > passed : report.succeeded + warnings !== passed;
+}
+
 /** A report may be partial even when the editor exits normally, or outlive a crashed editor. */
-export function automationResult(run, report) {
+export function automationResult(run, report, expected) {
   const counts = summarizeReport(report);
+  const coverage = expected === undefined ? undefined : comparePaths(report, expected);
   const timedOut = run.error?.code === 'ETIMEDOUT';
   let problem;
   if (timedOut) problem = 'Editor timed out. Check the project log before retrying.';
@@ -75,11 +111,13 @@ export function automationResult(run, report) {
   else if (!counts.tests.length) problem = 'No tests reported. Check the filter and loaded modules.';
   else if (counts.failed) problem = `${counts.failed} automation test(s) failed.`;
   else if (counts.notRun) problem = `${counts.notRun} test(s) did not finish successfully.`;
-  else if (report.failed || report.notRun || report.inProcess ||
-    (report.succeeded !== undefined && report.succeeded + (report.succeededWithWarnings ?? 0) !== counts.passed)) {
+  else if (inconsistentTotals(report, counts.passed)) {
     problem = 'Automation report totals disagree with the completed tests.';
   }
-  return { ...counts, editorExitCode: run.status, timedOut, problem };
+  if (!problem && coverage && Object.values(coverage).some(paths => paths.length)) {
+    problem = 'Reported test paths do not match the expected tests exactly once.';
+  }
+  return { ...counts, editorExitCode: run.status, timedOut, problem, ...(coverage && { coverage }) };
 }
 
 /** Reads index.json, which Unreal may write as UTF-8 (with or without BOM) or UTF-16. Null if missing or unreadable. */

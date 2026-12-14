@@ -23,35 +23,38 @@ This prints JSON with `uproject`, `projectName`, `engineDir` and `tools.build` /
 
 Use `node "${ECU_ROOT}/scripts/open-editor.mjs"`. It starts the editor in the background and returns at once. Never start `UnrealEditor.exe` as a foreground command: the tool call would wait until its timeout, and the timeout can kill the editor.
 
-## Full build (Windows)
+## Full build and IDE refresh
 
-The target is `<ProjectName>Editor` when `Source/<ProjectName>Editor.Target.cs` exists. A project with no C++ of its own (no `Source/` folder) builds the `UnrealEditor` target with `-Project`.
+Use a trusted checkout and the project's exact engine. Run as the regular developer account. Preview first, without starting Unreal or creating files.
 
-PowerShell:
-
-```powershell
-& "<tools.build>" <ProjectName>Editor Win64 Development "-Project=<uproject>" -WaitMutex
+```text
+node "${ECU_ROOT}/scripts/build-project.mjs" --project "<uproject>" --plugin MyTool --mode regenerate-build
 ```
 
-Git Bash:
+Omit `--plugin` for a host build. A named plugin selects extra verification within the host target. For a game use `--kind Game` with its actual target and `--configuration Development`, `DebugGame` or `Shipping`. Shipping is unavailable for Editor. Game compilation leaves cooking and archiving to `/ecu:package-game`.
 
-```bash
-"<tools.build>" <ProjectName>Editor Win64 Development "-Project=<uproject>" -WaitMutex
-```
+- **Version before build.** Only for an approved change or release, save the plugin's Version and VersionName in the Plugins panel or descriptor, or ProjectVersion in Project Settings → Description. Check the exact file on disk and any duplicate install. Use `node "${ECU_ROOT}/scripts/check-version.mjs" --plugin "<file.uplugin>" --version 12 --version-name "1.2"` or `--project "<uproject>" --project-version "1.2"`. Use the requested values. Never bump on retry.
+- **Resolve the target.** Inspect source and generated rules. A custom name is valid. With ambiguous rules use `--mode query --execute` after shutdown to run UnrealBuildTool (UBT), then specify `--target <Name>`. A content-only host can use UnrealEditor. For hybrid projects needing temporary rules, explicitly select the project-specific target after checking its name. UBT may write generated files even during discovery. Stop if the actual targets disagree.
+- **Choose the smallest operation.** Default `build` uses the resolved Build.bat or Build.sh, native Win64, Mac or Linux, `-WaitMutex` and `-NoHotReloadFromIDE`. Use `regenerate` to refresh IDE files alone or `regenerate-build` to follow with compilation. The runner uses UBT `-ProjectFiles` against the host .uproject, the command-line counterpart of Generate Visual Studio project files. Confirm the selected IDE workspace. Generation alone proves nothing about binaries.
+- **Run once.** With Unreal closed in an external terminal, repeat the reviewed command with `--execute`. For later execution add `--prepare` instead. Save, close, then run the returned `Saved/ECU/ECUBuild.bat`, `.command` or `.sh` once. It uses the installed ECU and Node paths. If paths change, prepare again. Do not chain a retry after a timeout. Check live processes and UBT's current log first.
+- **Resume.** Repeat the original options with `--status`. Compare the operation ID, digest, target, engine and product evidence in `Saved/ECU/BuildResult.json` with the handoff. A stale, failed or incomplete result requires investigation. A lock may indicate an interrupted operation. Verify no writer remains before manually resolving it. Preserve pending work before explicitly superseding it with `--replace <id>`. Keep logs in their original locations.
+- **Verify.** Inspect new errors and warnings, including the first compiler error. Check actual loaded paths and the process start time after restart. Recheck external dependencies, editor state and test scope separately. To detect missing includes hidden by unity builds, use a separate verified native build with `-DisableUnity`.
 
-Linux and macOS use `Build.sh` with `Linux` or `Mac` in place of `Win64`.
+## Plugin recovery on Windows x64
 
-A build can take several minutes. Run it with a long timeout, or in the background and check the output, rather than letting a 2-minute tool timeout cut it off. A successful build ends with `Result: Succeeded`. Read the first `error` lines, not the last ones, because later errors usually follow from the first.
+This is optional recovery for a specific source plugin. From an external terminal with Unreal closed, preview `--mode reset-build --plugin MyTool`. Review the absolute path, bytes, files and all affected configurations. Only `Plugins/MyTool/Intermediate/Build/Win64/x64` is eligible. Never search for other x64 directories or remove project outputs, plugin Binaries, Saved, content or sibling plugins.
 
-To find missing includes that unity builds hide, add `-DisableUnity` once before you call a plugin done.
+After explicit approval of that scope, repeat with `--execute --confirm <preview-token>`. The runner rechecks the tree, moves it to a unique sibling of the host project with a restore manifest, regenerates the host workspace and builds. A missing tree needs no move. Stop on unknown files, links or locks. Account for the retained copy. To restore, stop all writers, verify the manifest and original project, and rename the retained tree back only if the original location is absent. Never merge trees or automatically purge a backup.
 
-## Plugin packaging check (before calling a plugin finished)
+## Separate target clean
 
-```powershell
-& "<tools.runUat>" BuildPlugin "-Plugin=<path>\MyTool.uplugin" "-Package=$env:TEMP\MyToolPackage" -TargetPlatforms=Win64
-```
+Use only on explicit request. A target can include the project and multiple plugins. Review custom clean scripts and referenced targets first. Run `--mode preview-clean --execute` against trusted rules. This invokes Clean.bat on Windows or Build.sh with `-Clean` on other hosts and includes `-DryRun`. Preview can evaluate code and update generated state. Inspect every proposed path and stop on shared, unrelated or uncertain outputs.
 
-This builds the plugin on its own, the way Fab and other projects would. It catches missing dependencies and editor code leaking into Runtime modules. The `-Package` folder must be **outside** the project, or the editor sees two copies of the plugin.
+Only after approval repeat the same project and target options with `--mode clean --execute --confirm <token>` or `--mode clean-build --execute --confirm <token>`. The runner repeats the preview under lock. A clean failure stops compilation. Never use a target clean as a plugin reset.
+
+## Plugin packaging check
+
+Follow [isolated plugin packaging](plugin-packaging.md). Use `node "${ECU_ROOT}/scripts/package-plugin.mjs" --plugin "<file.uplugin>" --project "<uproject>" --output "<new external folder>"` to preview. RunUAT BuildPlugin operates on a staged copy. Verify the package in a clean consumer before reporting it loaded.
 
 ## Content validation
 

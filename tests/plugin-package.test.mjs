@@ -18,7 +18,7 @@ function put(file, text = 'inert fixture') {
 }
 
 function fixture(t) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ecu uat '));
+  const root = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), 'ecu uat '));
   t.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 4 }));
   const engine = path.join(root, 'UE');
   const project = put(path.join(root, 'Host/Game.uproject'), { EngineAssociation: '5.9' });
@@ -45,13 +45,22 @@ function fake(tool, args) {
   const out = value(args, 'Package');
   const src = value(args, 'Plugin');
   const descriptor = JSON.parse(fs.readFileSync(src));
+  for (const dir of ['Source', 'Content', 'Shaders', 'Resources', 'Binaries/ThirdParty']) {
+    const source = path.join(path.dirname(src), dir);
+    if (fs.existsSync(source)) fs.cpSync(source, path.join(out, dir), { recursive: true });
+  }
   put(path.join(out, 'Example.uplugin'), { ...descriptor, Installed: true, EngineVersion: '5.9.0' });
   const name = 'UnrealEditor-Studio' + suffix;
   const bin = path.join(out, 'Binaries', platform);
   put(path.join(bin, name));
   put(path.join(bin, 'UnrealEditor.modules'), { BuildId: 'test', Modules: { Studio: name } });
-  const stdout = 'Running: dotnet.exe "UnrealBuildTool.dll" UnrealEditor ' + platform + ' Development -Project=HostProject.uproject\nResult: Succeeded\nBUILD SUCCESSFUL\n';
+  const stdout = buildLog(out, 'UnrealEditor', 'Development') + 'BUILD SUCCESSFUL\n';
   return { status: 0, stdout, stderr: '' };
+}
+
+function buildLog(out, name, config) {
+  const host = path.join(out, 'HostProject', 'HostProject.uproject');
+  return 'Running: dotnet.exe "UnrealBuildTool.dll" ' + [name, platform, config].join(' ') + ' -Project="' + host + '"\nResult: Succeeded\n';
 }
 
 test('package preview is inert, parses repeated dependencies and rejects malformed execution flags', (t) => {
@@ -147,15 +156,106 @@ test('runtime requires verified game products for Development and Shipping', (t)
   descriptor.Modules[0].Type = 'Runtime';
   put(execute.plugin, descriptor);
   assert.throws(() => packagePlugin(execute, io), /target/i);
+  const ext = platform === 'Win64' ? '.obj' : '.o';
+  const object = 'Module.Studio.cpp' + ext;
+  const nested = 'Objects/Studio' + ext;
+  let shipping;
   io.runEngine = (exe, args) => {
     const run = fake(exe, args);
     for (const config of ['Development', 'Shipping']) {
       const dir = path.join(value(args, 'Package'), 'Intermediate/Build', platform, 'x64/UnrealGame', config, 'Studio');
-      put(path.join(dir, 'Studio.precompiled'));
-      put(path.join(dir, 'Module.Studio.cpp.obj'));
-      run.stdout = run.stdout.replace('BUILD SUCCESSFUL', 'Running: dotnet.exe UnrealBuildTool.dll UnrealGame ' + platform + ' ' + config + ' -Project=Host.uproject\nResult: Succeeded\nBUILD SUCCESSFUL');
+      put(path.join(dir, 'Studio.precompiled'), config === 'Shipping' ? shipping : { OutputFiles: [object] });
+      put(path.join(dir, object));
+      put(path.join(dir, nested));
+      put(path.join(dir, '..', 'Outside' + ext));
+      put(path.join(dir, 'Empty' + ext), '');
+      run.stdout = run.stdout.replace('BUILD SUCCESSFUL', buildLog(value(args, 'Package'), 'UnrealGame', config) + 'BUILD SUCCESSFUL');
     }
     return run;
   };
+  for (shipping of [
+    'invalid JSON', {}, { OutputFiles: [] }, { OutputFiles: [object, 'Missing' + ext] },
+    { OutputFiles: [object, 'Empty' + ext] }, { OutputFiles: ['../Outside' + ext] },
+    { OutputFiles: ['..\\Outside' + ext] }, { OutputFiles: ['/absolute' + ext] },
+    { OutputFiles: ['C:\\absolute' + ext] }, { OutputFiles: [object, 42] },
+    { OutputFiles: ['Studio.precompiled'] },
+  ]) {
+    assert.throws(() => packagePlugin(execute, io), /manifest|OutputFiles|artifact|JSON/i);
+    assert.ok(!fs.existsSync(execute.output));
+  }
+  shipping = { OutputFiles: [object, nested] };
   assert.equal(packagePlugin(execute, io).targets.length, 3);
+});
+
+test('package checks native eligibility, dependency resolution and retained resources', (t) => {
+  const { execute, io, source, descriptor, root } = fixture(t);
+  descriptor.Modules[0].Type = 'Runtime';
+  descriptor.Modules[0].TargetDenyList = ['Game'];
+  descriptor.Plugins = [{ Name: 'Other', Enabled: true }];
+  put(execute.plugin, descriptor);
+  assert.throws(() => packagePlugin(execute, io), /dependency|dependencies/i);
+  const dep = put(path.join(root, 'Other/Other.uplugin'), { FileVersion: 3 });
+  execute.dependencies = [dep];
+  put(path.join(source, 'Resources/Icon.png'));
+  io.runEngine = (exe, args) => {
+    const result = fake(exe, args);
+    fs.unlinkSync(path.join(value(args, 'Package'), 'Resources/Icon.png'));
+    return result;
+  };
+  assert.throws(() => packagePlugin(execute, io), /missing|resource/i);
+  io.runEngine = fake;
+  assert.equal(packagePlugin(execute, io).targets.length, 1);
+});
+
+test('missing original content, altered resources, invalid modules or unrelated target logs block delivery', (t) => {
+  const { execute, source, io, descriptor } = fixture(t);
+  const resource = put(path.join(source, 'Resources/Icon.png'), 'abc');
+  delete execute.project;
+  for (const failure of ['content', 'modules', 'log', 'linked']) {
+    io.runEngine = (exe, args) => {
+      const result = fake(exe, args);
+      const out = value(args, 'Package');
+      if (failure === 'content') put(path.join(out, 'Resources/Icon.png'), 'xyz');
+      if (failure === 'modules') put(path.join(out, 'Example.uplugin'), {
+        ...descriptor, Installed: true, EngineVersion: '5.9.0', Modules: [...descriptor.Modules, { Name: 'Extra', Type: 'Runtime' }],
+      });
+      if (failure === 'log') result.stdout = result.stdout.replace('HostProject.uproject', 'Other.uproject');
+      if (failure === 'linked') fs.symlinkSync(source, path.join(out, 'Alias'), 'junction');
+      return result;
+    };
+    assert.throws(() => packagePlugin(execute, io), /changed|descriptor|target|link/i);
+    assert.ok(!fs.existsSync(execute.output));
+    assert.equal(fs.readFileSync(resource, 'utf8'), 'abc');
+  }
+  put(execute.plugin, { ...descriptor, Modules: [], CanContainContent: true });
+  assert.throws(() => packagePlugin(execute, io), /content/i);
+});
+
+test('a standalone content-only package needs a valid engine and no native target evidence', (t) => {
+  const { execute, io, descriptor, root } = fixture(t);
+  const data = { ...descriptor, Modules: [], CanContainContent: true };
+  delete execute.project;
+  execute.plugin = put(path.join(root, 'Standalone/Example.uplugin'), data);
+  put(path.join(root, 'Standalone/Content/File.uasset'));
+  io.runEngine = (exe, args) => {
+    const out = value(args, 'Package');
+    put(path.join(out, 'Example.uplugin'), { ...data, Installed: true, EngineVersion: '5.9.0' });
+    put(path.join(out, 'Content/File.uasset'));
+    return { status: 0, stdout: 'BUILD SUCCESSFUL\n', stderr: '' };
+  };
+  const result = packagePlugin(execute, io);
+  assert.deepEqual(result.targets, []);
+  assert.equal(result.consumerLoad, 'pending');
+});
+
+test('preview resolves engine plugins, rejects missing module rules and avoids sibling plugin trees', (t) => {
+  const { args, root, source, descriptor } = fixture(t);
+  descriptor.Plugins = [{ Name: 'Other', Enabled: true }];
+  put(args.plugin, descriptor);
+  put(path.join(args.engine, 'Engine/Plugins/Category/Other/Other.uplugin'), { FileVersion: 3 });
+  assert.equal(packagePlugin(args).preview, true);
+  put(path.join(root, 'Another/Another.uplugin'), { FileVersion: 3 });
+  assert.throws(() => packagePlugin({ ...args, output: path.join(root, 'Another/Package') }), /inside/i);
+  fs.unlinkSync(path.join(source, 'Source/Studio/Studio.Build.cs'));
+  assert.throws(() => packagePlugin(args), /rules|Build.cs/i);
 });

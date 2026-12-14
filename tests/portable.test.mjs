@@ -126,6 +126,15 @@ test('the shared skill bundle has valid references, role guides and editor safeg
   const { skillRoots } = await run('install', '--target', 'kimi');
   const folder = skillRoots.kimi;
   const runtime = path.join(folder, 'ecu-unreal-standards');
+  for (const script of [
+    'build-project',
+    'package-plugin',
+    'check-version',
+    'lib/build-host',
+    'lib/plugin-recovery',
+  ]) {
+    assert.ok(fs.statSync(path.join(runtime, 'scripts', script + '.mjs')).isFile());
+  }
   const agents = sourceAgents(root).map((name) => name + '.md');
   assert.deepEqual(fs.readdirSync(path.join(runtime, 'agents')).sort(), agents);
   for (const name of skills) {

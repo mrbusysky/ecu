@@ -1,5 +1,5 @@
 ---
-description: Create a new Unreal Engine editor plugin in the current project - plan, scaffold, tests first, first feature, build, check it in the running editor through the Unreal MCP, and review. Use when asked to make a new Unreal editor plugin or editor tool.
+description: Create an Unreal project plugin with Editor, Runtime or mixed modules. Use for new plugins, editor tools and extending a native plugin starter.
 argument-hint: "<PluginName> [what the tool should do]"
 ---
 
@@ -33,12 +33,29 @@ Use only the planning steps of the plan skill (`${ECU_ROOT}/skills/plan/SKILL.md
 
 For anything more than a single menu action, wait for approval before scaffolding. Do not ask again for an unchanged, approved plan.
 
-## 3. Scaffold
+## 3. Choose one creator
 
-1. Get the author name from `git config user.name`, or ask.
-2. Dry run: `node "${ECU_ROOT}/scripts/scaffold-plugin.mjs" --project "<projectDir>" --name <PluginName> --author "<Author>" --dry-run`.
-3. Then run it without `--dry-run`. It refuses to overwrite anything. If the plugin folder already exists, stop and ask.
-4. For a Runtime module, run `node "${ECU_ROOT}/scripts/add-module.mjs" --plugin "<pluginDir>" --name <Name>Core --type Runtime`.
+Resolve the exact project, project-owned destination, existing plugins and names first. Preview descriptor fields, content, modules, loading phases, dependency direction, files and tests. Respect creation and modification restrictions on every path. For an existing folder inspect its identity and contents. Extend a confirmed starter through `add-module` only. Never run a second creator over it.
+
+### Connected editor
+
+Follow `${ECU_ROOT}/skills/unreal-mcp/SKILL.md` for live schemas. For a trusted UE 5.9 project requesting content, prefer a supported `PluginToolset` project starter such as `ContentOnly`. Check `IsPluginCreationAllowed`, existing plugin names, `GetPluginTemplateDescriptions` and `ValidateNewPluginNameAndLocation` as needed. Inspect the template and avoid arbitrary post-create commands.
+
+Preview possible enablement, search path and `.uproject` changes separately. A code template can run UBT, regenerate project files and load the plugin. Hand off conflicting builds. Only for approved effects, call `CreatePlugin` once with project placement (`bPlaceInEngine=false`). Never call it to preview.
+
+On timeout, partial failure or template error, even with a returned path, inspect the destination and project once and stop. Do not retry or switch creators. Require clean tool and template results, the expected on-disk descriptor, project diff and verified enablement. Before adding code check `IsPluginModificationAllowed`. If denied, stop. A starter alone does not verify any feature.
+
+### Local files
+
+For authorized offline, file-only or custom work, preview the exact command below. Use the supplied author or local Git identity if known. Omit optional fields when unknown.
+
+```sh
+node "${ECU_ROOT}/scripts/scaffold-plugin.mjs" --project "<file.uproject>" --name "<PluginName>" --type Editor --dry-run
+```
+
+Use `--type Runtime` for game logic. Use `--type Mixed` for an Editor module consuming a private Runtime dependency. Override the primary name and phase with `--module` and `--phase`, and the mixed Runtime side with `--runtime-module` and `--runtime-phase`. Request `--content` only for plugin assets. Use early startup only for a demonstrated need such as shader mapping.
+
+Check for duplicate module names across the project and engine. Run the reviewed command without `--dry-run` once. Inspect the actual diff and verify project enablement separately. The script creates files under the project’s `Plugins/` and leaves the host descriptor alone.
 
 ## 4. Tests first
 
@@ -53,6 +70,10 @@ Use the `ecu:ue-test-writer` agent to write automation tests for the planned beh
 - Run `node "${ECU_ROOT}/scripts/module-graph.mjs" --path "<pluginDir>"` once after the last `Build.cs` or `.uplugin` change.
 
 ## 6. Build
+
+For a requested release, confirm the active plugin path and preview both version fields before freezing build inputs. In stock UE 5.9 the Plugins panel edits the displayed `VersionName` and shows a read-only integer `Version`. Increase that integer once per intended release. Leave versions alone during routine builds and retries. For fields unavailable in the panel, edit the authorized descriptor while closed or round-trip all editable fields through approved `GetPluginDescriptor` and `UpdatePluginDescriptor` operations. Sending only version keys can reset other fields. Check checkout, concurrent changes, saved values, the in-memory descriptor and the diff.
+
+Run `node "${ECU_ROOT}/scripts/check-version.mjs" --plugin "<file.uplugin>" --version "<integer>" --version-name "<label>"`. When observed, pass `--active-plugin "<loaded path>"` and `--panel-version-name "<displayed label>"`. This read-only check compares supplied observations. Verify the package separately and refresh the panel after reopening. Report unavailable display checks as pending. For stale labels inspect duplicate installations and active paths first. Metadata alone needs no clean.
 
 Follow `${ECU_ROOT}/skills/build/SKILL.md`. A new plugin always needs a full build, which can't run while the editor has it open:
 

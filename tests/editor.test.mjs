@@ -262,16 +262,24 @@ test('automation requires a successful process and a complete non-empty result',
 
 test('an explicit manifest rejects incomplete, duplicate, unnamed and unrelated successes', async () => {
   const { automationResult } = await import('../scripts/lib/editor.mjs');
-  const check = (names) => automationResult({status: 0}, {
+  const check = (names) => automationResult({ status: 0 }, {
     tests: names.map(fullTestPath => ({ state: 'Success', fullTestPath, testDisplayName: 'Demo.A' })),
     succeeded: names.length,
   }, ['Demo.A', 'Demo.B']);
-  assert.equal(check(['Demo.B','Demo.A']).problem, undefined);
+  assert.equal(check(['Demo.B', 'Demo.A']).problem, undefined);
   assert.deepEqual(check(['Demo.A']).coverage.missing, ['Demo.B']);
-  assert.deepEqual(check(['Demo.A','Demo.A']).coverage.duplicates, ['Demo.A']);
-  assert.deepEqual(check(['Demo.A','Other']).coverage.unexpected, ['Other']);
-  for (const names of [['Demo.A'], ['Demo.A','Demo.A'], ['Other'], [undefined,'Demo.B'], ['Demo.A','Demo.B','Demo.C']])
+  assert.deepEqual(check(['Demo.A', 'Demo.A']).coverage.duplicates, ['Demo.A']);
+  assert.deepEqual(check(['Demo.A', 'Other']).coverage.unexpected, ['Other']);
+  for (const names of [['Demo.A'], ['Demo.A', 'Demo.A'], ['Other'], [undefined, 'Demo.B'], ['Demo.A', 'Demo.B', 'Demo.C']]) {
     assert.ok(check(names).problem);
+  }
+  const suite = Array.from({ length: 19 }, (_, i) => 'Demo.Test' + i);
+  const tests = suite.slice(0, 4).map(fullTestPath => ({ state: 'Success', fullTestPath }));
+  const subset = automationResult({ status: 0 }, { succeeded: 4, tests }, suite);
+  assert.ok(subset.problem);
+  assert.equal(subset.coverage.missing.length, 15);
+  assert.ok(automationResult({ status: 7 }, { tests }, suite.slice(0, 4)).problem);
+  assert.ok(automationResult({ status: 0 }, { tests, succeeded: 3.5, succeededWithWarnings: 0.5 }, suite.slice(0, 4)).problem);
 });
 
 test('run-tests validates --expected before launch and checks full test paths against it', (t) => {
@@ -279,8 +287,8 @@ test('run-tests validates --expected before launch and checks full test paths ag
   makeUnrealProject(engine);
   const manifest = path.join(engine, 'expected tests.json');
   const env = fakeProgram(engine, 'editorCmd', FAKE_TEST_RUN.replace("state: 'Fail'", "state: 'Success'").replace("type: 'Error'", "type: 'Info'"));
-  const run = (dir, extra = []) => runScript('scripts/run-tests.mjs', [
-    '--project', engine, '--filter', 'MyTool', '--report', path.join(engine, dir), '--expected', manifest, ...extra,
+  const run = (dir) => runScript('scripts/run-tests.mjs', [
+    '--project', engine, '--filter', 'MyTool', '--report', path.join(engine, dir), '--expected', manifest,
   ], env);
   for (const data of ['bad', 'null', '{}', '[]', '[42]', '["  "]', '["A","A"]']) {
     fs.writeFileSync(manifest, data);
