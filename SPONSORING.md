@@ -2,7 +2,7 @@
 
 ECU is free and open source, under the MIT license. It's built and maintained by one person, in spare time.
 
-If ECU saves you time, you can support it on **[Patreon](https://www.patreon.com/mrbusysky)**.
+If ECU saves you time, you can support it on **[Patreon](https://www.patreon.com/mrbusysky)** or **[Buy Me a Coffee](https://buymeacoffee.com/mrsky)**.
 
 ## What support pays for
 
