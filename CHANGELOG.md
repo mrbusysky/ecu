@@ -9,6 +9,8 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-14
+
 ### Added
 
 - Added Buy Me a Coffee alongside Patreon in the GitHub Sponsor menu, npm README and support guide.
@@ -223,7 +225,8 @@ The first versioned release. Earlier builds (0.1.0 to 0.1.2) were internal; thei
 - The Antigravity plugin follows Antigravity's documentation, but hasn't been checked with `agy plugin validate` yet.
 - UE 5.9's Unreal MCP and Toolset Registry are experimental, so their names may change.
 
-[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/mrbusysky/ecu/releases/tag/v0.3.3
 [0.3.2]: https://github.com/mrbusysky/ecu/releases/tag/v0.3.2
 [0.3.1]: https://github.com/mrbusysky/ecu/releases/tag/v0.3.1
 [0.3.0]: https://github.com/mrbusysky/ecu/releases/tag/v0.3.0
