@@ -13,6 +13,8 @@ const summary = 'LogContentValidation: Files Checked: 2, Passed: 2, Failed: 0, S
 
 test('validation needs a fresh complete count matching the expected population', () => {
   assert.equal(validationResult(good, 0, assets).verdict, 'passed');
+  assert.equal(validationResult(good + '\n' + summary, 0, assets).verdict, 'passed');
+  assert.equal(validationResult(good.replace('result 0', 'result 2'), 0, assets).verdict, 'failed');
   for (const log of ['', good + '\n' + good, good.replace('2 assets', '3 assets'),
     good.replace(assets[0], assets[1]), good.replace('contains valid data.', 'has no data validation.'),
     good.replace('Subject', 'Wrong'), good.replace('Success', 'Missing'), summary,

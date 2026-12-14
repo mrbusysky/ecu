@@ -93,6 +93,11 @@ for (const [target, generate, prefix] of [
     assert.match(skill('fix-bug'), /see it fail/i);
     assert.match(skill('fix-bug'), /exact regression/i);
     const mcp = skill('unreal-mcp');
+    assert.match(mcp, /native Unreal MCP/i);
+    assert.match(mcp, /once per connection/i);
+    assert.match(mcp, /avoid.*readiness/i);
+    assert.match(mcp, /temporary.*Saved/i);
+    assert.match(mcp, /ListSkills.*GetSkills/);
     for (const key of [
       'toolset_names',
       'tool_names',

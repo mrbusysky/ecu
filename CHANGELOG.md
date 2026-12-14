@@ -9,6 +9,15 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+### Added
+
+- Check existing C++ asset validation results with `validate-content` and archive Win64 Development games with `package-game`. The optional smoke check verifies the expected startup map.
+- Trace downstream consumers with `module-graph.mjs --affected` and check fresh Unreal logs with `check-evidence.mjs`.
+
+### Changed
+
+- Planning and review now track downstream checks. Editor guidance limits redundant discovery, and backend fixtures cover contract mismatches.
+
 ## [0.3.3] - 2026-12-14
 
 ### Added

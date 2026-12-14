@@ -41,5 +41,5 @@ Options: `$ARGUMENTS`
    4. **Reopen the editor** (unless `--no-reopen`) with `node "${ECU_ROOT}/scripts/open-editor.mjs"`, and wait for the MCP to answer, as the MCP skill describes.
 
    Never "fix" a build by disabling warnings, deleting `Intermediate/` or `Binaries/` without saying so, or editing engine files.
-6. **Packaging check** (when `--package` was given, or before calling a plugin finished): `"<tools.runUat>" BuildPlugin "-Plugin=<.uplugin>" "-Package=<temp folder outside the project>" -TargetPlatforms=Win64`. It builds the plugin on its own, in a temporary host project. Inside the editor, add this command to the handoff rather than running it, in case it collides with the running editor's build.
+6. **Plugin packaging check** (when `--package` was given, or before calling a plugin finished): `"<tools.runUat>" BuildPlugin "-Plugin=<.uplugin>" "-Package=<temp folder outside the project>" -TargetPlatforms=Win64`. It builds the plugin on its own, in a temporary host project. Inside the editor, add this command to the handoff rather than running it, in case it collides with the running editor's build. For games use `/ecu:package-game`.
 7. **Report:** Live Coding or full build (or handoff), the result, the time it took, warnings from the plugin's own files, and whether the editor is open.

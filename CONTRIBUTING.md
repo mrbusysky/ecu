@@ -142,9 +142,10 @@ It runs type checks, lint, formatting checks, repository validation, the full su
 ### Adding a command
 
 1. Add `skills/<name>/SKILL.md`, with a `description` saying when to use it.
-2. Refer to other files as `${CLAUDE_PLUGIN_ROOT}/...`, and to agents as `ecu:<agent>`. The Codex and Antigravity builds convert these.
+2. Refer to other files as `${ECU_ROOT}/...`, and to agents as `ecu:<agent>`. The Codex and Antigravity builds convert these.
 3. If the skill has a sentence that only makes sense in Claude Code, add a replacement for each tool in `scripts/lib/targets/overrides.mjs`.
 4. Regenerate and test the targets as described in [step 2](#2-make-one-change-and-check-it).
+5. Compare the affected [skill scenarios](docs/skill-evaluations.md) and record the clients exercised.
 
 ### Code that runs on Windows, macOS and Linux
 

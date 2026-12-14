@@ -22,6 +22,8 @@ test('a failed cook never implies downstream success', () => {
   assert.equal(prebuilt.verdict, 'passed');
   assert.equal(packageResult(success.replace(markers[3], ''), 0).verdict, 'incomplete');
   assert.equal(packageResult(success, 124).verdict, 'failed');
+  assert.equal(packageResult('BUILD SUCCESSFUL\n' + markers.join('\n'), 0).verdict, 'incomplete');
+  assert.equal(packageResult(success + '\nBUILD SUCCESSFUL', 0).verdict, 'incomplete');
 });
 
 test('only a completed load of the exact map with a clean exit proves startup', () => {
@@ -47,6 +49,12 @@ test('evidence CLI rejects stale artifacts, stale logs and ambiguous inputs with
   const valid = check('--started', start, '--artifact', artifact);
   assert.equal(valid.status, 0, valid.stderr);
   assert.equal(JSON.parse(valid.stdout).verdict, 'passed');
+  assert.equal(check('--started', start, '--artifact', artifact, '--exit', '0').status, 1);
+  assert.equal(check('--started', start, '--assets', '/Game/Items').status, 1);
+  fs.writeFileSync(log, 'LogLoad: Took 0.123 seconds to LoadMap(/Game/Maps/Lobby)');
+  assert.equal(check('--started', start, '--map', '/Game/Maps/Lobby').status, 0);
+  fs.writeFileSync(log, success);
+  assert.deepEqual(fs.readdirSync(dir).sort(), ['Game.exe', 'package.log']);
   assert.equal(check('--started', start, '--artifact', artifact, '--map', '/Game/Map').status, 1);
   assert.equal(check('--started', start, '--artifact', dir).status, 1);
   assert.equal(check('--started', String(Date.now() + 5000), '--artifact', artifact).status, 1);

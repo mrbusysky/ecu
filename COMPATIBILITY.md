@@ -14,11 +14,17 @@ The [release workflow](https://github.com/mrbusysky/ecu/actions/runs/48949001013
 
 ## Unreal validation
 
+**13 December 2026 · Windows x64 · Unreal Engine 5.9.0, changelist 61469031**
+
+In disposable projects, an invalid C++ data asset produced process exit 1 despite an internal commandlet result of 0. Correcting the fixture produced exit 0 with both assets valid. Neither validation pass changed the asset hashes. The evidence checker identified the failing asset, accepted the corrected run and rejected a wrong map expectation.
+
+BuildCookRun cooked, staged, packaged and archived a content-only Win64 Development game using the installed engine. The archive launched with NullRHI and loaded `/Engine/Maps/Entry`. There was no native build marker. Evidence checks used the captured logs with reconstructed start bounds. This covers the helper and headless process. Live skill invocation, rendered output, native game compilation and other platforms remain unverified.
+
 **11 December 2026 · Windows x64 · Unreal Engine 5.9.0, changelist 61469031**
 
 The following project and client evidence comes from the development checkout based on ECU 0.1.3. The release checks above did not repeat the Unreal build.
 
-Two generated module tests passed in a disposable UE project. This verifies the scaffolder, an Editor build and the headless test runner together. The Runtime module was loaded by the editor. A packaged game, a dedicated server and live model-driven skill execution remain unverified.
+Two generated module tests passed in a disposable UE project. This verified the scaffolder, an Editor build and the headless test runner together. The Runtime module was loaded by the editor. That run did not cover a packaged game, a dedicated server or live model-driven skill execution.
 
 ## How to read the matrix
 
@@ -69,6 +75,7 @@ The remaining portable clients still need live discovery checks. A launcher repo
 | [install-agents](scripts/install-codex-agents.mjs) | — | Yes | — | Fixture | Pending | Pending | N/A |
 | [install-rules](skills/install-rules/SKILL.md) | Yes | — | — | Fixture | Pending | Pending | N/A |
 | [new-editor-plugin](skills/new-editor-plugin/SKILL.md) | Yes | Yes | Yes | Helper | Pending | Pending | Build |
+| [package-game](skills/package-game/SKILL.md) | Yes | Yes | Yes | Helper | Pending | Pending | Headless |
 | [plan](skills/plan/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [profile](skills/profile/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [refactor](skills/refactor/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
@@ -78,8 +85,9 @@ The remaining portable clients still need live discovery checks. A launcher repo
 | [unreal-mcp](skills/unreal-mcp/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [unreal-standards](skills/unreal-standards/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [upgrade-engine](skills/upgrade-engine/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
+| [validate-content](skills/validate-content/SKILL.md) | Yes | Yes | Yes | Helper | Pending | Pending | Headless |
 
-The inventory includes two supporting skills and the distinct installation commands. The 25 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 26 commands. Antigravity exposes the 25 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
+The inventory includes two supporting skills and the distinct installation commands. The 27 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 28 commands. Antigravity exposes the 27 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
 
 ## Client evidence
 
