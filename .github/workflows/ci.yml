@@ -1,4 +1,7 @@
 name: CI
+run-name: >-
+  CI · ${{ github.event_name == 'pull_request' && format('PR #{0} · {1} → {2}', github.event.pull_request.number, github.head_ref, github.base_ref) || format('push to {0}', github.ref_name) }}
+  · ${{ github.event.pull_request.title || github.event.head_commit.message }}
 
 on:
   push:
@@ -7,6 +10,11 @@ on:
 
 permissions:
   contents: read
+
+# Protect branch pushes from PR cancellations, including a return sync whose head is main.
+concurrency:
+  group: ecu-ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   sync:

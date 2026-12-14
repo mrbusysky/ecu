@@ -242,6 +242,84 @@ test('an unchanged promotion reuses full dev PR checks and revalidates them afte
   assert.equal(await f.check(true), false);
 });
 
+function repairFixture() {
+  const { prior, promotion, routes } = promotionFixture();
+  const { base: main, head: dev } = promotion.pr;
+  const pr = { base: dev, head: main };
+  const revision = '5'.repeat(40);
+  const merge = { sha: revision, parents: [{ sha: dev.sha }, { sha: main.sha }], tree: prior.actual.tree };
+  const run = {
+    head_sha: main.sha,
+    head_branch: 'main',
+    event: 'push',
+    path: '.github/workflows/ci.yml',
+    conclusion: 'success',
+  };
+  routes.set('branches/main', { commit: { sha: main.sha } });
+  routes.set('git/commits/' + main.sha, { sha: main.sha, tree: { sha: '6'.repeat(40) } });
+  routes.set('git/commits/' + revision, merge);
+  routes.set('actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=' + main.sha, {
+    workflow_runs: [run],
+  });
+  const api = async (route) => {
+    assert.ok(routes.has(route), route);
+    return routes.get(route);
+  };
+  const check = () => reuseChecks({ repository: main.repo, pull_request: pr }, revision, api);
+  const approve = () => reuseMain(pr, revision, api, { identicalBranches: true });
+  return { prior, merge, routes, run, check, approve };
+}
+
+test('a return sync can reuse the exact fully tested dev tree without qualifying for automatic review', async () => {
+  const f = repairFixture();
+  assert.equal(await f.check(), true);
+  assert.equal(await f.approve(), false);
+  for (const change of [
+    (x) => (x.merge.tree = { sha: '7'.repeat(40) }),
+    (x) => x.merge.parents.reverse(),
+    (x) => (x.prior.tested.tree = { sha: '8'.repeat(40) }),
+    (x) => (x.prior.runs[0].conclusion = 'cancelled'),
+    (x) => (x.prior.jobs[0].conclusion = 'skipped'),
+    (x) => (x.prior.pr.head.ref = 'main'),
+    (x) => (x.prior.pr.head.repo = { full_name: 'other/ecu' }),
+  ]) {
+    const fixture = repairFixture();
+    change(fixture);
+    assert.equal(await fixture.check(), false);
+  }
+  f.run.conclusion = 'failure';
+  await assert.rejects(f.check(), /main CI/);
+  for (const branch of ['dev', 'main']) {
+    const stale = repairFixture();
+    stale.routes.get('branches/' + branch).commit.sha = '9'.repeat(40);
+    await assert.rejects(stale.check(), /Branches changed/);
+  }
+});
+
+test('only CI on the same PR can cancel an older run and marking ready does not repeat feedback', () => {
+  const ci = read('.github/workflows/ci.yml');
+  const feedback = read('.github/workflows/submissions.yml');
+  const release = read('.github/workflows/release.yml');
+  assert.ok(
+    ci.includes(
+      "group: ecu-ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}",
+    ),
+  );
+  assert.ok(ci.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}"));
+  assert.match(ci, /group: ecu-release-draft\s+cancel-in-progress: false/);
+  assert.match(feedback, /pull_request:\s+types: \[opened, edited, reopened, synchronize\]/);
+  assert.doesNotMatch(feedback, /ready_for_review|cancel-in-progress/);
+  const groups = release.split('\nconcurrency:')[1].split('\njobs:')[0];
+  assert.ok(groups.includes("github.event.workflow_run.event == 'push'"));
+  assert.ok(groups.includes("github.event.workflow_run.conclusion == 'success'"));
+  assert.ok(groups.includes("format('ecu-skip-{0}', github.run_id)"));
+  assert.match(groups, /cancel-in-progress: false/);
+  for (const workflow of [ci, feedback, release]) assert.match(workflow, /^run-name:/m);
+  for (const field of ['event', 'run_number', 'run_attempt', 'conclusion']) {
+    assert.ok(release.split('\non:')[0].includes('github.event.workflow_run.' + field));
+  }
+});
+
 test('missing, stale, mixed or incomplete checks select full CI on the promotion and main push', async () => {
   for (const change of [
     (f) => {

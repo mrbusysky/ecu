@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { REPO } from '../cli/version.mjs';
 import { releasePaths } from '../release/metadata.mjs';
 import { additions, promote, promotionDetails, updateRef } from '../release/promotion.mjs';
+import { verifyRepair } from '../release/replan.mjs';
 import fs from 'node:fs';
 
 const main = '1'.repeat(40),
@@ -76,6 +77,112 @@ test('a new dev push refreshes only the expected bot PR', async () => {
         r.startsWith('commits/') ? { commit: { verification: { verified: false } } } : edited.api(r),
     }),
     /author/,
+  );
+});
+
+test('an identical signed proposal is reused without another commit, push or feedback event', async () => {
+  const { title, body } = promotionDetails(next, dev, main);
+  const existing = { ...pr, title, body, base: { ...pr.base, sha: dev } };
+  const input = inputs([existing]);
+  const files = [...releasePaths(next)].map((path) => ({ path, contents: Buffer.from(path).toString('base64') }));
+  const commit = {
+    sha: old,
+    commit: { verification: { verified: true }, message: title },
+    author: pr.user,
+    parents: [{ sha: dev }],
+  };
+  const api = (route) => (route === 'commits/' + old ? commit : input.api(route));
+  const git = (cmd, arg) => (cmd === 'show' ? arg.slice(old.length + 1) : input.git(cmd));
+  const args = { ...input, git, api, files };
+  assert.equal((await promote(args)).number, pr.number);
+  assert.deepEqual(input.calls, []);
+  files[0].contents = Buffer.from('different').toString('base64');
+  await promote(args);
+  assert.equal(input.calls.at(-1).method, 'PATCH');
+});
+
+function repair() {
+  const env = {
+    GITHUB_REPOSITORY: REPO,
+    GITHUB_EVENT_NAME: 'workflow_dispatch',
+    GITHUB_WORKFLOW_REF: REPO + '/.github/workflows/replan.yml@refs/heads/main',
+    GITHUB_REF: 'refs/heads/main',
+    GITHUB_SHA: main,
+    EXPECTED_DEV: dev,
+    ECU_RELEASE_PR_ENABLED: 'true',
+  };
+  const repo = { full_name: REPO };
+  const sync = {
+    merged_at: '2026-12-14',
+    merge_commit_sha: dev,
+    head: { repo, ref: 'main', sha: main },
+    base: { repo, ref: 'dev', sha: old },
+  };
+  const run = {
+    head_sha: main,
+    head_branch: 'main',
+    event: 'push',
+    path: '.github/workflows/ci.yml',
+    conclusion: 'success',
+  };
+  const routes = {
+    ['commits/' + dev + '/pulls?per_page=100']: [sync],
+    ['actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=' + main]: { workflow_runs: [run] },
+    'branches/dev': { commit: { sha: dev } },
+    'branches/main': { commit: { sha: main } },
+  };
+  const history = {
+    HEAD: dev,
+    [dev + '^{tree}']: head,
+    [old + '^{tree}']: head,
+    [main + '^{tree}']: '5'.repeat(40),
+    [main + ':package.json']: '{"version":"0.4.3"}',
+    [dev + ':package.json']: '{"version":"0.4.3"}',
+    parents: [dev, old, main].join(' '),
+  };
+  const git = (...args) => history[args[0] === 'rev-list' ? 'parents' : args.at(-1)];
+  const check = () => verifyRepair({ main, env, git, api: async (route) => routes[route] });
+  return { check, env, sync, run, history, routes };
+}
+
+test('manual recovery accepts only a pinned main-to-dev history repair with green main CI', async () => {
+  assert.equal(await repair().check(), dev);
+  for (const change of [
+    (x) => (x.env.GITHUB_EVENT_NAME = 'push'),
+    (x) => (x.env.GITHUB_REPOSITORY = 'fork/ecu'),
+    (x) => (x.env.GITHUB_REF = 'refs/heads/dev'),
+    (x) => (x.env.GITHUB_WORKFLOW_REF = 'wrong'),
+    (x) => (x.env.GITHUB_SHA = dev),
+    (x) => (x.env.EXPECTED_DEV = old),
+    (x) => (x.env.ECU_RELEASE_PR_ENABLED = 'false'),
+    (x) => (x.sync.head.ref = 'feature'),
+    (x) => (x.sync.head.repo = { full_name: 'fork/ecu' }),
+    (x) => (x.sync.head.sha = old),
+    (x) => (x.history.parents = [dev, main, old].join(' ')),
+    (x) => (x.history[dev + '^{tree}'] = old),
+    (x) => (x.history[main + '^{tree}'] = head),
+    (x) => (x.history[main + ':package.json'] = '{"version":"0.4.4"}'),
+    (x) => (x.run.conclusion = 'failure'),
+    (x) => (x.routes['branches/dev'].commit.sha = old),
+    (x) => (x.routes['branches/main'].commit.sha = old),
+  ]) {
+    const f = repair();
+    change(f);
+    await assert.rejects(f.check(), /repair|Branches changed|main CI/);
+  }
+});
+
+test('replanning is manual, shares the draft lock and executes only protected main code', () => {
+  const workflow = fs.readFileSync('.github/workflows/replan.yml', 'utf8');
+  assert.match(workflow, /on:\s+workflow_dispatch:/);
+  assert.match(workflow, /github.ref == 'refs\/heads\/main'/);
+  assert.match(workflow, /group: ecu-release-draft\s+cancel-in-progress: false/);
+  assert.match(workflow, /ref: \$\{\{ github.sha \}\}\s+path: trusted/);
+  assert.match(workflow, /ref: refs\/heads\/dev\s+path: source/);
+  assert.match(workflow, /working-directory: trusted[\s\S]*run: node release\/replan\.mjs \.\.\/source/);
+  assert.doesNotMatch(
+    workflow,
+    /^ {2}(pull_request|push|workflow_run|schedule):|npm publish|id-token:|git push|git tag|gh pr merge/m,
   );
 });
 
