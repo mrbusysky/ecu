@@ -84,6 +84,63 @@ test('linked plugin destinations are rejected even on preview', (t) => {
   assert.deepEqual(fs.readdirSync(destination), []);
 });
 
+test('explicit nested --project never falls back to a parent project', (t) => {
+  const { root, plugin } = fixture(t);
+  const nested = path.join(root, 'MissingProject');
+  const create = () => run('scaffold-plugin', '--project', nested, '--name', 'Orbit');
+  assert.throws(create, /project|ENOENT|missing/i);
+  fs.mkdirSync(nested);
+  assert.throws(create, /project|missing/i);
+  assert.ok(!fs.existsSync(plugin));
+});
+
+test('nested plugin names block case-insensitive duplicates, excluding generated trees', (t) => {
+  const { root, create, plugin } = fixture(t);
+  const other = path.join(root, 'Plugins/Marketplace/Studio/Tools');
+  fs.mkdirSync(path.join(other, 'Intermediate'), { recursive: true });
+  fs.writeFileSync(path.join(other, 'Intermediate/Orbit.uplugin'), '{}');
+  assert.ok(create('--dry-run').dryRun);
+  fs.writeFileSync(path.join(other, 'ORBIT.uplugin'), '{"FileVersion":3}');
+  for (const flags of [['--dry-run'], []]) assert.throws(() => create(...flags), /collision|already|duplicate/i);
+  assert.ok(!fs.existsSync(plugin));
+});
+
+function occupiedModules({ root, project }) {
+  fs.writeFileSync(project, JSON.stringify({ FileVersion: 3, Modules: [{ Name: 'HostDeclared' }] }));
+  const other = path.join(root, 'Plugins/Marketplace/Other');
+  fs.mkdirSync(other, { recursive: true });
+  fs.writeFileSync(path.join(other, 'Other.uplugin'), JSON.stringify({
+    FileVersion: 3, Modules: [{ Name: 'OtherDeclared' }],
+  }));
+  for (const [dir, name] of [[root, 'HostRule'], [other, 'OtherRule']]) {
+    const folder = path.join(dir, 'Source/Nested', name);
+    fs.mkdirSync(folder, { recursive: true });
+    fs.writeFileSync(path.join(folder, name + '.Build.cs'), '// existing');
+  }
+  return ['HostDECLARED', 'OtherDeclared', 'HostRULE', 'OtherRule'];
+}
+
+test('mixed plugin preflight rejects host and sibling module names from declarations or rules', (t) => {
+  const state = fixture(t);
+  for (const name of occupiedModules(state)) {
+    assert.throws(() => state.create('--type', 'Mixed', '--runtime-module', name), /collision|already|duplicate/i);
+    assert.ok(!fs.existsSync(state.plugin));
+  }
+});
+
+test('add-module protects host and sibling module names before descriptor edits', (t) => {
+  const state = fixture(t);
+  state.create();
+  const original = fs.readFileSync(state.descriptor);
+  for (const name of occupiedModules(state)) {
+    const add = (...args) => run('add-module', '--plugin', state.descriptor, '--name', name, ...args);
+    assert.throws(() => add('--dry-run'), /collision|already|duplicate/i);
+    assert.throws(() => add(), /collision|already|duplicate/i);
+    assert.deepEqual(fs.readFileSync(state.descriptor), original);
+    assert.ok(!fs.existsSync(path.join(state.plugin, 'Source', name)));
+  }
+});
+
 test('extend a native starter only once, preserving content and extra fields', (t) => {
   const { plugin, descriptor } = fixture(t);
   fs.mkdirSync(plugin, { recursive: true });

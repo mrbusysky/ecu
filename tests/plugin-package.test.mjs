@@ -259,3 +259,76 @@ test('preview resolves engine plugins, rejects missing module rules and avoids s
   fs.unlinkSync(path.join(source, 'Source/Studio/Studio.Build.cs'));
   assert.throws(() => packagePlugin(args), /rules|Build.cs/i);
 });
+
+test('content-only packages validate pinned dependencies before staging even without UBT', (t) => {
+  const { execute, io, source, descriptor, root } = fixture(t);
+  const required = { Name: 'Other', Version: 7, Enabled: true };
+  put(execute.plugin, { ...descriptor, Modules: [], CanContainContent: true, Plugins: [required] });
+  put(path.join(source, 'Content/File.uasset'));
+  const dep = put(path.join(root, 'Other/Other.uplugin'), { FileVersion: 3, Version: 6 });
+  execute.dependencies = [dep];
+  io.assertIdle = () => assert.fail('must fail before staging');
+  assert.throws(() => packagePlugin(execute, io), /version.*Other|Other.*version/i);
+  assert.ok(!fs.existsSync(execute.output));
+  put(dep, { FileVersion: 3, Version: 7 });
+  assert.equal(packagePlugin({ ...execute, execute: false }, io).preview, true);
+});
+
+test('transitive pins check explicit and engine candidates, including engine-to-engine references', (t) => {
+  const { args, root, descriptor } = fixture(t);
+  put(args.plugin, { ...descriptor, Plugins: [{ Name: 'Bridge', Enabled: true }] });
+  const bridge = { FileVersion: 3, Plugins: [{ Name: 'Other', Enabled: true, Version: 7 }] };
+  const dep = put(path.join(root, 'Bridge/Bridge.uplugin'), bridge);
+  const enginePlugins = path.join(args.engine, 'Engine/Plugins');
+  const other = put(path.join(enginePlugins, 'Other/Other.uplugin'), { FileVersion: 3, Version: 6 });
+  const preview = (...dependencies) => packagePlugin({ ...args, dependencies });
+  assert.throws(() => preview(dep), /version.*Other|Other.*version/i);
+  put(path.join(enginePlugins, 'Bridge/Bridge.uplugin'), bridge);
+  assert.throws(() => preview(), /version.*Other|Other.*version/i);
+  put(other, { FileVersion: 3, Version: 7 });
+  assert.equal(preview().preview, true);
+  const stale = put(path.join(root, 'Other/Other.uplugin'), { FileVersion: 3, Version: 6 });
+  assert.throws(() => preview(dep, stale), /version.*Other|Other.*version/i);
+  put(stale, { FileVersion: 3, Version: 7 });
+  assert.equal(preview(dep, stale).preview, true);
+});
+
+test('only dependencies active for an eligible target, configuration and platform are required', (t) => {
+  const { args, descriptor } = fixture(t);
+  descriptor.Plugins = [
+    { Name: 'ServerOnly', TargetAllowList: ['Server'] },
+    { Name: 'DebugOnly', TargetConfigurationAllowList: ['Debug'] },
+    { Name: 'NoHost', HasExplicitPlatforms: true, PlatformAllowList: [] },
+    { Name: 'OtherPlatform', SupportedTargetPlatforms: ['Android'] },
+    { Name: 'NoBuild', TargetDenyList: ['Editor', 'Game'] },
+    { Name: 'NoConfig', TargetConfigurationDenyList: ['Development', 'Shipping'] },
+    { Name: 'ShippingGame', TargetAllowList: ['Game'], TargetConfigurationAllowList: ['Shipping'] },
+  ].map(ref => ({ Enabled: true, ...ref }));
+  put(args.plugin, descriptor);
+  assert.equal(packagePlugin(args).preview, true);
+  descriptor.Modules[0].Type = 'Runtime';
+  put(args.plugin, descriptor);
+  assert.throws(() => packagePlugin(args), /ShippingGame/);
+  descriptor.Modules[0].TargetConfigurationDenyList = ['Shipping'];
+  put(args.plugin, descriptor);
+  assert.equal(packagePlugin(args).preview, true);
+});
+
+test('a packaged dependency cannot lose or change its version pin', (t) => {
+  const { execute, io, descriptor, root } = fixture(t);
+  descriptor.Plugins = [{ Name: 'Other', Enabled: true, Version: 7 }];
+  put(execute.plugin, descriptor);
+  execute.dependencies = [put(path.join(root, 'Other/Other.uplugin'), { FileVersion: 3, Version: 7 })];
+  for (const Version of [undefined, 8]) {
+    io.runEngine = (exe, args) => {
+      const run = fake(exe, args);
+      const file = path.join(value(args, 'Package'), 'Example.uplugin');
+      const packaged = JSON.parse(fs.readFileSync(file));
+      packaged.Plugins[0].Version = Version;
+      put(file, packaged);
+      return run;
+    };
+    assert.throws(() => packagePlugin(execute, io), /dependency.*Other|Other.*version/i);
+    assert.ok(!fs.existsSync(execute.output));
+  }
+});

@@ -222,6 +222,29 @@ test('host checks ignore the runner target, detect native and managed processes'
   }
 });
 
+test('a Mac editor executable with spaces and a relative argv0 still blocks builds', async () => {
+  const { processNames, assertIdle } = await import('../scripts/lib/build-host.mjs');
+  const table = '42 /Applications/Epic Games/UnrealEditor.app/Contents/MacOS/UnrealEditor ./UnrealEditor';
+  assert.throws(() => assertIdle(processNames(table)), /process detected/);
+});
+
+test('generated target edits invalidate a completed build even when the target name is unchanged', async (t) => {
+  const { perform } = await runner();
+  const f = fixture(t);
+  fs.unlinkSync(f.source);
+  const source = f.put('Game/Intermediate/Source/Studio.Target.cs', 'Type = TargetType.Editor;');
+  const io = { ...f.io, run: (tool, args) => {
+    const result = f.io.run(tool, args);
+    if (args.includes('-Mode=QueryTargets')) {
+      fs.writeFileSync(args[2].slice(8), JSON.stringify({ Targets: [{ Name: 'Studio', Type: 'Editor', Path: source }] }));
+    }
+    return result;
+  } };
+  assert.equal(perform({ project: f.project, execute: true }, io).state, 'success');
+  fs.appendFileSync(source, 'ExtraModuleNames.Add("Extra");');
+  assert.equal(perform({ project: f.project, status: true }, io).state, 'stale');
+});
+
 test('a clean rechecks the same scope, rejects unsafe outputs and stops on engine failure', async (t) => {
   const { perform } = await runner();
   const f = fixture(t);
@@ -282,6 +305,87 @@ test('one pending handoff, one lock, no replacement of personal files or changed
   assert.equal(f.calls.length, 0);
 });
 
+test('a failed state write keeps the previous launcher usable and leaves no orphan on first prepare', async (t) => {
+  const { perform } = await runner();
+  const f = fixture(t);
+  const opts = { project: f.project, prepare: true };
+  let locked = true;
+  const rename = fs.renameSync;
+  t.mock.method(fs, 'renameSync', (from, to) => {
+    if (locked && path.basename(to) === 'BuildResult.json') throw new Error('locked result');
+    return rename(from, to);
+  });
+  assert.throws(() => perform(opts, f.io), /locked result/);
+  assert.deepEqual(fs.readdirSync(path.join(f.base, 'Game/Saved/ECU')), []);
+  locked = false;
+  const ready = perform(opts, f.io);
+  const before = fs.readFileSync(ready.launcher);
+  locked = true;
+  assert.throws(() => perform({ ...opts, replace: ready.id }, f.io), /locked result/);
+  assert.deepEqual(fs.readFileSync(ready.launcher), before);
+  locked = false;
+  const result = perform({ project: f.project, execute: true, expect: ready.digest, operation: ready.id }, f.io);
+  assert.equal(result.state, 'success');
+});
+
+test('handoff verification binds the expected digest and installed versus source engine', async (t) => {
+  const { perform } = await runner();
+  const f = fixture(t);
+  const opts = { project: f.project, mode: 'regenerate-build' };
+  const ready = perform({ ...opts, prepare: true }, f.io);
+  assert.equal(perform({ ...opts, status: true, expect: 'obsolete' }, f.io).state, 'stale');
+  f.put('SDK/Engine/Build/InstalledBuild.txt');
+  assert.throws(() => perform({ ...opts, execute: true, expect: ready.digest, operation: ready.id }, f.io), /changed/i);
+  assert.equal(f.calls.length, 0);
+});
+
+test('a new file during the last idle check cancels the approved clean before launch', async (t) => {
+  const { perform } = await runner();
+  const f = fixture(t);
+  const opts = { project: f.project, execute: true };
+  const folder = path.dirname(f.put('Game/Intermediate/Build/fixture.obj'));
+  let previews = 0;
+  let cleans = 0;
+  const io = {
+    idle() {
+      if (previews === 2) f.put('Game/Intermediate/Build/late.txt', 'keep');
+    },
+    run(tool, args) {
+      if (args.includes('-DryRun')) {
+        previews++;
+        return { status: 0, stdout: 'Cleaning Studio binaries...\n    Deleting ' + folder + '...\n' };
+      }
+      if (args[0].startsWith('-Target=')) {
+        cleans++;
+        return { status: 0, stdout: 'Cleaning Studio binaries...' };
+      }
+      return f.io.run(tool, args);
+    },
+  };
+  const { confirm } = perform({ ...opts, mode: 'preview-clean' }, io);
+  const result = perform({ ...opts, mode: 'clean-build', confirm }, io);
+  assert.equal(cleans, 0);
+  assert.match(result.problem, /changed/i);
+  assert.ok(!f.calls.some((args) => args[0] === 'Studio'));
+});
+
+test('a clean reporting exit zero cannot trigger a build with the reviewed outputs still present', async (t) => {
+  const { perform } = await runner();
+  const f = fixture(t);
+  const opts = { project: f.project, execute: true };
+  const output = f.put('Game/Binaries/Win64/old.dll');
+  const io = {
+    ...f.io,
+    run(tool, args) {
+      if (!args[0].startsWith('-Target=')) return f.io.run(tool, args);
+      return { status: 0, stdout: 'Cleaning Studio binaries...\n    Deleting ' + output + '...\n' };
+    },
+  };
+  const { confirm } = perform({ ...opts, mode: 'preview-clean' }, io);
+  assert.equal(perform({ ...opts, mode: 'clean-build', confirm }, io).state, 'failed');
+  assert.ok(!f.calls.some((args) => args[0] === 'Studio'));
+});
+
 test('generated and content-only targets remain distinct from ambiguous source targets', async (t) => {
   const { perform } = await runner();
   const f = fixture(t);
@@ -296,6 +400,32 @@ test('generated and content-only targets remain distinct from ambiguous source t
   assert.equal(perform({ ...opts, target: 'DemoEditor' }, f.io).hybrid, true);
   f.put('Game/Intermediate/Source/DemoEditor.Target.cs', 'Type = TargetType.Editor;');
   assert.equal(perform(opts, f.io).target, 'DemoEditor');
+});
+
+test('source-free hosts cannot schedule an unsupported workspace refresh before plugin recovery', async (t) => {
+  const { perform } = await runner();
+  const f = fixture(t);
+  fs.unlinkSync(f.source);
+  const opts = { project: f.project, mode: 'regenerate-build' };
+  if (process.platform !== 'darwin') assert.throws(() => perform(opts, f.io), /source|hybrid/i);
+  if (process.platform === 'win32' && process.arch === 'x64') {
+    f.put('Game/Plugins/Example/Example.uplugin', '{"Modules":[{"Name":"ExampleEditor","Type":"Editor"}]}');
+    assert.throws(() => perform({ ...opts, mode: 'reset-build', plugin: 'Example' }, f.io), /hybrid|workspace/i);
+  }
+  assert.equal(perform({ ...opts, target: 'DemoEditor' }, f.io).hybrid, true);
+  assert.equal(f.calls.length, 0);
+});
+
+test('a leftover solution for a different project does not count as an IDE refresh', async (t) => {
+  const { perform } = await runner();
+  const f = fixture(t);
+  f.put('Game/Demo.sln', 'Project("type") = "Other", "Intermediate/ProjectFiles/Other.vcxproj", "id"');
+  const io = { ...f.io, run: (tool, args) => args.includes('-ProjectFiles')
+    ? { status: 0, stdout: 'Generating VisualStudio project files:\nResult: Succeeded' }
+    : f.io.run(tool, args) };
+  const result = perform({ project: f.project, mode: 'regenerate-build', execute: true }, io);
+  assert.equal(result.state, 'failed');
+  assert.ok(!f.calls.some((args) => args[0] === 'Studio'));
 });
 
 test('a game build requires a game receipt and executable, a changed product invalidates success', async (t) => {

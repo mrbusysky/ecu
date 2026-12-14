@@ -282,6 +282,29 @@ test('an explicit manifest rejects incomplete, duplicate, unnamed and unrelated 
   assert.ok(automationResult({ status: 0 }, { tests, succeeded: 3.5, succeededWithWarnings: 0.5 }, suite.slice(0, 4)).problem);
 });
 
+test('success with an error event or a nonzero error count is contradictory evidence', async () => {
+  const { automationResult } = await import('../scripts/lib/editor.mjs');
+  const row = { fullTestPath: 'Demo.One', state: 'Success' };
+  for (const evidence of [{ entries: [{ event: { type: 'Error', message: 'unexpected' } }] }, { errors: 1 }]) {
+    const report = { tests: [{ ...row, ...evidence }], succeeded: 1 };
+    assert.match(automationResult({ status: 0 }, report, ['Demo.One']).problem ?? '', /error/i);
+  }
+  const warnings = { tests: [{ ...row, warnings: 1, errors: 0 }], succeeded: 0, succeededWithWarnings: 1 };
+  assert.equal(automationResult({ status: 0 }, warnings, ['Demo.One']).problem, undefined);
+});
+
+test('test previews reject misspelled manifest options and ambiguous project folders', (t) => {
+  const engine = fakeEngine(t);
+  const project = makeUnrealProject(engine);
+  const env = { UE_ENGINE_DIR: engine };
+  const preview = (where, ...args) => runScript('scripts/run-tests.mjs',
+    ['--project', where, '--filter', 'Demo', '--dry-run', ...args], env);
+  assert.match(preview(project, '--expect', 'list.json').stderr, /--expect/);
+  makeUnrealProject(engine, { name: 'Second' });
+  assert.match(preview(engine).stderr, /multiple|ambiguous/i);
+  assert.equal(preview(project).status, 0);
+});
+
 test('run-tests validates --expected before launch and checks full test paths against it', (t) => {
   const engine = fakeEngine(t);
   makeUnrealProject(engine);
