@@ -85,6 +85,8 @@ function binaryFixture(t) {
     const out = value(args, 'Package');
     put(path.join(out, 'Binaries', platform, 'UnrealEditor-Studio.pdb'));
     put(path.join(out, 'Intermediate/Build', platform, 'UnrealEditor/Inc/Studio/UHT/Widget.generated.h'));
+    put(path.join(out, 'Intermediate/Build', platform, 'UnrealEditor/Inc/Studio/UHT/Widget.gen.cpp'));
+    put(path.join(out, 'Intermediate/Build', platform, 'UnrealEditor/Inc/Studio/UHT/Studio.init.gen.cpp'));
     if (platform === 'Win64') {
       assert.ok(!args.includes('-NoDeleteHostProject'));
       put(path.join(out, studioLib));
@@ -123,6 +125,7 @@ test('binary-only retains consumer files and patches only packaged rules', (t) =
   assert.match(read(rules), /bUsePrecompiled = true;/);
   assert.match(read(rules), /PublicDependencyModuleNames.Add\("Core"\)/);
   assert.ok(read('Intermediate/Build/' + platform + '/UnrealEditor/Inc/Studio/UHT/Widget.generated.h'));
+  assert.ok(!fs.readdirSync(execute.output, { recursive: true }).some(file => file.endsWith('.cpp')));
   if (platform === 'Win64') assert.ok(read(studioLib));
   assert.equal(fs.readFileSync(path.join(source, rules), 'utf8'), studioRules);
   assert.ok(fs.existsSync(path.join(source, 'Source/Studio/Private/Studio.cpp')));
