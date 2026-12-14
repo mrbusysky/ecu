@@ -86,9 +86,8 @@ function binaryFixture(t) {
     put(path.join(out, 'Binaries', platform, 'UnrealEditor-Studio.pdb'));
     put(path.join(out, 'Intermediate/Build', platform, 'UnrealEditor/Inc/Studio/UHT/Widget.generated.h'));
     if (platform === 'Win64') {
-      assert.ok(args.includes('-NoDeleteHostProject'));
-      put(path.join(out, 'HostProject/Plugins/Example', studioLib));
-      put(path.join(out, 'HostProject/Plugins/Other/Private/Unrelated.cpp'));
+      assert.ok(!args.includes('-NoDeleteHostProject'));
+      put(path.join(out, studioLib));
     }
     return run;
   };
@@ -170,7 +169,7 @@ test('binary-only verifies UAT outputs before exporting and refuses incomplete p
       const out = value(args, 'Package');
       if (error === 'source') fs.unlinkSync(path.join(out, 'Source/Studio/Private/Studio.cpp'));
       if (error === 'unexpected') put(path.join(out, 'Extras/Code.cpp'));
-      if (error === 'library') fs.unlinkSync(path.join(out, 'HostProject/Plugins/Example', studioLib));
+      if (error === 'library') fs.unlinkSync(path.join(out, studioLib));
       return run;
     };
     assert.throws(() => packagePlugin(execute, io), /resource|source|config|library|missing|unsupported/i);
