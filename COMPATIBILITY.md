@@ -26,6 +26,8 @@ The [release workflow](https://github.com/mrbusysky/ecu/actions/runs/48949001013
 
 **14 December 2026 · Windows x64 · Unreal Engine 5.9.0, changelist 61469031**
 
+During binary-only packaging development, UE 5.9 built a mixed plugin with an exported C++ function. A fresh C++ project installed only the 16-file binary package. Both modules loaded, and the consumer called the exported function and verified its return value. All three automation tests passed. The Editor linker used the packaged import library and both Development and Shipping games linked against the packaged objects. The games were not launched. The headless editor reported an AI Assistant browser-window error. A graphics-enabled editor loaded both DLLs from the expected paths with matching hashes, ran the API call and exited with zero logged errors. All 16 delivered files and the original source matched their recorded hashes.
+
 During 0.4.1 development, a disposable C++ project generated Visual Studio files and built a custom Editor target and a Game executable. A changed target invalidated the earlier build result. A clean dry run left all 15 candidate paths in place. Plugin recovery moved 46 intermediate files from one mixed plugin, preserved the host directory, regenerated the workspace and rebuilt the plugin.
 
 Both module tests passed after restart and in a fresh consumer of the staged plugin package. The loaded DLL paths and hashes matched the expected products. These checks did not launch the native game, run a target clean, exercise Live Coding or test native builds on macOS or Linux.
@@ -161,6 +163,12 @@ Expect both full test paths exactly once, both successful. Verify the process ex
 Use a fresh disposable project with an Editor build, no `Config/DefaultInput.ini` and no Android File Server section in `Config/DefaultEngine.ini`. Record the prepared ID and digest. Check `--status` before and after opening and closing the editor once. Verify the [recognized defaults](docs/troubleshooting.md#check-a-build-after-first-launch) appeared, both checks returned `success` and the build record, launcher and module hashes stayed identical. Keep the generated security token private.
 
 Change a compiler setting, an input binding, a C++ source file and a module rule one at a time. Each edit should produce `stale` for the original ID and digest. Restore the exact bytes after each check and confirm `success` returns without compiling.
+
+### Check binary-only distribution
+
+Use a disposable mixed plugin with a public header and an exported Runtime function. [Preview and package it](skills/unreal-standards/references/plugin-packaging.md#binary-only-distribution) with `--binary-only`. Check the original source hashes. Install only the output and required dependencies under a fresh C++ project's `Plugins/` directory. Verify that the plugin has no private implementation files and that its public headers and module rules remain.
+
+Add the Runtime module to the consumer's dependencies. Call the exported function from an automation test and from the game module. Build the Editor target, run the test and check loaded binary hashes. Link the Development and Shipping game targets. Inspect the linker inputs for the packaged objects and verify all delivered files stayed unchanged. Repeat on each supported desktop platform.
 
 ## Editor Python preview
 
