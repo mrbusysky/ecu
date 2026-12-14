@@ -6,23 +6,23 @@
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
+  <a href="../zh-CN/README.md" lang="zh-CN">简体中文</a> ·
+  <a href="../zh-TW/README.md" lang="zh-TW">繁體中文</a> ·
+  <a href="../ja-JP/README.md" lang="ja-JP">日本語</a> ·
+  <a href="../ko-KR/README.md" lang="ko-KR">한국어</a> ·
   <a href="../ar/README.md" lang="ar">العربية</a> ·
   <a href="../bn/README.md" lang="bn">বাংলা</a> ·
   <a href="../de-DE/README.md" lang="de-DE">Deutsch</a> ·
   <a href="../es/README.md" lang="es">Español</a> ·
   <a href="../fr-FR/README.md" lang="fr-FR">Français</a> ·
   <strong lang="it-IT">Italiano</strong> ·
-  <a href="../ja-JP/README.md" lang="ja-JP">日本語</a> ·
-  <a href="../ko-KR/README.md" lang="ko-KR">한국어</a> ·
   <a href="../pl/README.md" lang="pl">Polski</a> ·
   <a href="../pt-BR/README.md" lang="pt-BR">Português (Brasil)</a> ·
   <a href="../ru/README.md" lang="ru">Русский</a> ·
   <a href="../th/README.md" lang="th">ไทย</a> ·
   <a href="../tr/README.md" lang="tr">Türkçe</a> ·
   <a href="../uk-UA/README.md" lang="uk-UA">Українська</a> ·
-  <a href="../vi-VN/README.md" lang="vi-VN">Tiếng Việt</a> ·
-  <a href="../zh-CN/README.md" lang="zh-CN">简体中文</a> ·
-  <a href="../zh-TW/README.md" lang="zh-TW">繁體中文</a>
+  <a href="../vi-VN/README.md" lang="vi-VN">Tiếng Việt</a>
 </p>
 
 <p align="center">
