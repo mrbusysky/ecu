@@ -1,16 +1,18 @@
 # ECU compatibility and validation
 
+For current setup, use the [installer guide](docs/installation.md), [client coverage](#portable-client-coverage) and [skill inventory](#skill-inventory). The dated results below record what was tested for each version. They do not set installation requirements.
+
 ## Release validation
 
-### ECU 0.4.1
+### Verified upgrade to ECU 0.4.1
 
 The [GitHub release](https://github.com/mrbusysky/ecu/releases/tag/v0.4.1) points to [e336b4d](https://github.com/mrbusysky/ecu/commit/e336b4d6afd5c54790cca61991c3e267d670c5cf). The [npm package](https://www.npmjs.com/package/@mrbusysky/ecu/v/0.4.1) matched the GitHub archive SHA-256, `4a0994769acdaf134813b8a07cfe7f0d6f94d3c35608536a18ee2c51f212f92a`.
 
 A Windows x64 upgrade from 0.3.2 retained the three selected clients and update preferences. All 330 managed files matched the package after conversion. The [client checks](#client-evidence) cover registration and installed files. Live skill invocation remains a separate check.
 
-### Earlier release evidence
+### Historical release checks for ECU 0.2.1
 
-[ECU v0.2.1](https://github.com/mrbusysky/ecu/releases/tag/v0.2.1) is a regular GitHub release. The [main CI run](https://github.com/mrbusysky/ecu/actions/runs/48948924775) passed the following checks at commit `48d8fb9`.
+[ECU v0.2.1](https://github.com/mrbusysky/ecu/releases/tag/v0.2.1) was published as a regular GitHub release. The [main CI run](https://github.com/mrbusysky/ecu/actions/runs/48948924775) passed the following checks at commit `48d8fb9`.
 
 - Node.js 22 and 24 tests on Windows, macOS and Linux.
 - Installation and lifecycle checks of the same archive on all three systems. Linux also compared `npx` and `pnpm dlx` previews.
@@ -54,7 +56,7 @@ Ten portable targets support optional project hooks or adapters and four offer o
 
 [Installer tests](https://github.com/mrbusysky/ecu/blob/main/tests/portable.test.mjs) cover files and helpers. [Adapter tests](https://github.com/mrbusysky/ecu/blob/main/tests/native.test.mjs) simulate client events. Verify MCP, hook execution and editor behavior separately in each client.
 
-### Windows client checks for 0.3.0 development
+### Historical Windows client checks during 0.3.0 development
 
 These checks used disposable profiles and a temporary project on Windows x64.
 

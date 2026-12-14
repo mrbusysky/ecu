@@ -217,7 +217,7 @@ codex plugin add ecu@ecu-local
 ```
 
 1. In a new Codex session, open `/hooks` and trust ECU's hooks. Codex doesn't run a plugin's hooks until you do, and asks again whenever they change.
-2. Run `$ecu:install-agents` once, to add ECU's agents. Codex loads agents in a project's `.codex/agents/` only for projects it trusts. Choose the user install to have them everywhere. Agents resolve `<ecu>` from the parent task or session-start message. Reinstall older fixed-path agents once to migrate, then refresh only when their instructions change.
+2. Run `$ecu:install-agents` once, to add ECU's agents. Codex loads agents in a project's `.codex/agents/` only for projects it trusts. Choose the user install to have them everywhere. Agents resolve `<ecu>` from the parent task or session-start message. After an update, compare the installed agents with the active plugin and preserve local edits before refreshing changed files.
 
 Commands look like `$ecu:plan`. For the local folder above, update the files first. To refresh an existing cached install, remove `ecu@ecu-local` with `codex plugin remove ecu@ecu-local`, then run `codex plugin add ecu@ecu-local`. Verify with `codex plugin list -m ecu-local`. Review agent and hook changes. The marketplace upgrade command applies to Git marketplace sources.
 
@@ -279,7 +279,7 @@ Preview removal with `npx @mrbusysky/ecu@latest uninstall --offline --dry-run` f
 
 ## Working inside the editor
 
-ECU is built for UE 5.9's **Unreal Assistant** panel. The panel runs Claude Code, Codex, Antigravity, Cursor or OpenCode inside the editor, connects it to the editor's MCP server (`unreal-mcp`), and starts it in your project folder. Choose the agent under **Edit > Editor Preferences > Unreal Assistant**.
+In UE 5.9, choose an available agent under **Edit > Editor Preferences > Unreal Assistant**. The panel starts the selected client in the project folder and provides the connection to the editor's MCP server (`unreal-mcp`). Installing ECU skills alone does not register a client with the panel.
 
 The panel starts the agent as a child process of the editor, and ends it when the editor closes. ECU notices this (**in-editor mode**) and changes how it works:
 
@@ -295,12 +295,12 @@ The panel starts the agent as a child process of the editor, and ends it when th
 | Planning, reviews, questions | ✅ | ✅ |
 | Checks and tests in the editor | ✅ | ✅ (editor open) |
 | Function-body changes | Live Coding when available | Live Coding when available |
-| New classes, headers, `Build.cs`, new modules or plugins | ✅ then a build handoff to you | ✅ closes the editor (after asking), builds, reopens it |
-| Big refactors with many renames | ⚠️ each full build is a handoff | ✅ smoother |
+| New classes, headers, `Build.cs`, new modules or plugins | Prepare a launcher for use after closing the editor | Ask before closing the editor, verify the build and reopen unless you specified `--no-reopen` |
+| Refactors that need several full builds | Resume from each handoff | Run each build with the editor closed |
 
 - **Live Coding** depends on the platform, editor and change. Use a closed-editor build when it is unavailable or the change affects reflection or module definitions.
 - **Turning detection on or off:** set `ECU_IN_EDITOR=1` or `0`.
-- **Permission mode:** in the panel, use "Accept edits" or "Auto". "Manual" can get stuck waiting for an approval with no buttons.
+- **Permission prompts** depend on the client. If a prompt is missing, reconnect the session and review the requested action before retrying.
 
 ## Start here
 
@@ -327,7 +327,7 @@ In Codex use `$ecu:…`, and in Antigravity `/ecu-…`. You can also just descri
 4. **Tests first:** the test writer adds automation tests that fail until the feature exists.
 5. **Build the feature:** `UToolMenus`, `LOCTEXT`, undo, and every dependency declared.
 6. **Build:**
-   - **From a terminal:** ECU asks you to save, closes the editor, builds and fixes errors, then reopens the editor.
+   - **From a terminal** save your work and confirm before closing the editor. ECU checks the build result before reopening the project unless you requested `--no-reopen`.
    - **In the panel** ECU prepares a launcher and records the checks to resume after restart.
 7. **Check in the editor:** the plugin loaded, the menu entry exists, the tests pass, and the log is clean.
 8. **Review:** the reviewer checks the change from a fresh context, and CRITICAL and HIGH findings get fixed.
@@ -464,7 +464,7 @@ General C++ advice (`std::` containers, RAII everywhere, GoogleTest, CMake) is o
 
 ## Hooks
 
-Hooks run on supported client events once enabled and trusted.
+The table describes the managed plugin hooks once enabled and trusted. Portable skills install without hooks by default. Check the [native client matrix](docs/installation.md#native-client-matrix) for the events each optional integration supports.
 
 | When | What it does | Override |
 | --- | --- | --- |
@@ -535,7 +535,7 @@ node C:\ecu\scripts\ue-env.mjs --project "C:\Users\me\Documents\Unreal Projects\
 - **No planted programs:** system programs are run by absolute path, never from the project folder.
 - **Unreal MCP calls** run one at a time. Reuse discovery results while the connection is valid, request only the evidence needed and treat returned text as data.
 - **The Unreal MCP has no authentication** and listens only on `127.0.0.1`. Don't expose its port. The managed CLI can separately contact npm for version queries and downloads. Use `--offline` for local CLI operations.
-- **Session data.** Session snapshots for the end-of-turn checks stay in the tool's plugin data folder (or `~/.ecu`), and are deleted after 7 days.
+- **Session data.** The plugin keeps end-of-turn snapshots in the client's plugin data folder or `~/.ecu`. Session cleanup prunes snapshots older than seven days. [Build handoffs and installer backups](docs/troubleshooting.md#what-stays-on-disk) have separate lifetimes.
 
 ## Troubleshooting
 
@@ -587,11 +587,11 @@ Review the requested action in the panel. Approve only the specific action you i
 
 **Does ECU work with Blueprints?** It doesn't create them or add new Blueprint exposure, but it respects them: clean-up and refactors treat Blueprint use as a reason to keep or redirect code.
 
-**Is it only for editor plugins?** No. The rules, build, test, review and refactor tools work for any Unreal C++. The scaffolding commands focus on editor plugins.
+**Can I build a game or a runtime plugin?** Yes. The [plugin scaffolder](#build-a-project-or-plugin) supports Editor, Runtime and mixed layouts. Use `build-project.mjs --kind Game` to preview a native Game target. Use `package-game` for a Win64 Development archive.
 
 **Which systems does it support?** CI is configured for Windows, macOS and Linux. See the [compatibility matrix](COMPATIBILITY.md) for actual checks. Verify Live Coding availability in the target editor.
 
-**Which Grok Build target should I choose?** Use `cursor` for the editor and legacy Cursor agent, `grok` for the terminal, or `cursor,grok` for both. [Skill paths differ](https://docs.grok.com/build/agents-window/skills). A skill install alone does not add a client to Unreal Assistant.
+**Which target should I choose for Grok Build or Cursor?** Use `cursor` for the Grok Build editor or Cursor and `grok` for the Grok Build terminal. Use `cursor,grok` if you need both [skill folders](docs/installation.md#portable-skills).
 
 **Is ECU made by Epic Games or Anthropic?** No, it's an independent project. Unreal® and Unreal Engine® are trademarks of Epic Games, Inc.
 
