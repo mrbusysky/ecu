@@ -18,6 +18,7 @@
   <a href="https://discord.gg/p5sjzMGJkx"><img src="https://img.shields.io/badge/Discord-Join%20ECU-5865F2?logo=discord&amp;logoColor=white" alt="Join ECU on Discord" /></a>
   <a href="https://www.npmjs.com/package/@mrbusysky/ecu"><img src="https://img.shields.io/npm/v/@mrbusysky/ecu" alt="ECU version on npm" /></a>
   <a href="https://www.npmjs.com/package/@mrbusysky/ecu"><img src="https://img.shields.io/npm/dw/@mrbusysky/ecu?label=ECU&amp;logo=npm" alt="Weekly ECU downloads on npm" /></a>
+  <a href="#partners-and-sponsors"><img src="https://img.shields.io/badge/Support-ECU-F0A133?logo=githubsponsors&amp;logoColor=white" alt="Support ECU" /></a>
 </p>
 
 <p align="center">
@@ -39,6 +40,17 @@ npx @mrbusysky/ecu@latest setup
 [Installation options](#install) · [npm package](https://www.npmjs.com/package/@mrbusysky/ecu) · [GitHub releases](https://github.com/mrbusysky/ecu/releases/latest) · [Try a command](#start-here) · [See what changed](https://github.com/mrbusysky/ecu/blob/main/CHANGELOG.md)
 
 **Adding another client?** [Find your target ID](#supported-clients) and use `install --target` to keep your current selection.
+
+## Partners and sponsors
+
+Sponsorship helps us test ECU on real Unreal projects and keep it compatible with new engine versions. [See what your support funds](https://github.com/mrbusysky/ecu/blob/main/SPONSORING.md).
+
+<p align="center">
+  <a href="https://www.patreon.com/cw/mrbusysky"><img src="https://img.shields.io/badge/Patreon-support-F96854?logo=patreon&amp;logoColor=white" alt="Support ECU on Patreon" /></a>
+  <a href="https://buymeacoffee.com/mrsky"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&amp;logoColor=black" alt="Buy Me a Coffee" /></a>
+</p>
+
+Want to partner on compatibility testing or contribute a sample project? [Join the ECU Discord](https://discord.gg/p5sjzMGJkx) and tell us which Unreal version, platform and coding client you use.
 
 ## Supported clients
 
@@ -88,6 +100,7 @@ The name is a pun. A car’s ECU runs the engine, and this one helps you work in
 
 ## Contents
 
+- [Partners and sponsors](#partners-and-sponsors)
 - [Supported clients](#supported-clients)
 - [What is ECU?](#what-is-ecu)
 - [Install](#install)
@@ -105,7 +118,6 @@ The name is a pun. A car’s ECU runs the engine, and this one helps you work in
 - [Troubleshooting](#troubleshooting)
 - [FAQ](#faq)
 - [Contributing and support](#contributing-and-support)
-- [Partners and sponsors](#partners-and-sponsors)
 
 ## Install
 
@@ -612,16 +624,5 @@ Review the requested action in the panel. Approve only the specific action you i
 - **Contributing:** [Open your first pull request](https://github.com/mrbusysky/ecu/blob/dev/CONTRIBUTING.md#your-first-pull-request) against `dev`. The guide covers forks, branch names, checks for each type of change and PR titles.
 - **What changed:** see [CHANGELOG.md](https://github.com/mrbusysky/ecu/blob/main/CHANGELOG.md).
 - **Translations** — Help review a quick start or add a language. Compare the steps with the [English guide](#quick-start), keep commands and target IDs unchanged, and open a PR against `dev`. Mention the language, client and steps you tested.
-
-## Partners and sponsors
-
-ECU is an independent, MIT-licensed project. Sponsorship helps us test ECU on real Unreal projects and keep it compatible with new engine versions. [See what your support funds](https://github.com/mrbusysky/ecu/blob/main/SPONSORING.md).
-
-<p align="center">
-  <a href="https://www.patreon.com/cw/mrbusysky"><img src="https://img.shields.io/badge/Patreon-support-F96854?logo=patreon&amp;logoColor=white" alt="Support ECU on Patreon" /></a>
-  <a href="https://buymeacoffee.com/mrsky"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&amp;logoColor=black" alt="Buy Me a Coffee" /></a>
-</p>
-
-Want to partner on compatibility testing or contribute a sample project? [Join the ECU Discord](https://discord.gg/p5sjzMGJkx) and tell us which Unreal version, platform and coding client you use.
 
 MIT © 2026 mrbusysky. See [LICENSE](LICENSE). Not affiliated with Epic Games or Anthropic.
