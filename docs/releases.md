@@ -1,6 +1,6 @@
 # ECU maintainer release guide
 
-For a normal release, merge the feature PR into `dev`, then review the generated promotion PR into `main`. Use **Create a merge commit** for the promotion. Main CI tests the archive. After those checks pass, the release workflow signs the Git tag and publishes the tested archive to [GitHub Releases](https://github.com/mrbusysky/ecu/releases). Approve the `release` deployment to publish that same archive to [npm](https://www.npmjs.com/package/@mrbusysky/ecu).
+For a normal release, merge the feature PR into `dev`, review and merge the generated metadata PR into `dev`, then review the promotion PR from `dev` into `main`. Use **Create a merge commit** for both generated PRs. Main CI tests the archive. After those checks pass, the release workflow signs the Git tag and publishes the tested archive to [GitHub Releases](https://github.com/mrbusysky/ecu/releases). Approve the `release` deployment to publish that same archive to [npm](https://www.npmjs.com/package/@mrbusysky/ecu).
 
 For installation, see [the download guide](installation.md#install-from-a-github-release). The root package is private to npm. Only the allowlisted archive built by [the packer](../release/pack.mjs) is intended for distribution. Local planning, preparation, packaging and lifecycle tests leave Git refs and public releases unchanged. The [release workflow](../.github/workflows/release.yml) defaults to rehearsal for manual runs and supports opt-in automation after successful main CI.
 
@@ -67,6 +67,12 @@ Both branches require a PR, resolved conversations and the required GitHub Actio
 
 ### Reuse verified CI
 
+CI cancels superseded runs for the same PR. Other PRs and branch pushes run independently. Submission feedback checks the title and template on opening, editing, reopening and new commits. Marking a draft ready keeps the existing results.
+
+On full CI runs, **distribution / lifecycle (macos-latest)** uses one Mac for the Node 22 suite, Node 24 suite and installed archive check. Open that job for the test logs. The two required macOS **Tests** checks run on lightweight Linux runners and verify the commit SHA reported by each successful Mac suite. A missing or mismatched result fails the check. If the Mac never comes online, use **Re-run failed jobs** once GitHub marks the attempt failed. Verified main pushes and manual release checks still test the archive on macOS.
+
+Each **Release check** entry identifies the triggering CI run, attempt, event, branch and result. Failed attempts and PRs with `main` as the source can produce skipped entries. Only successful CI for a push to the current `main` can start the automatic release jobs.
+
 The [CI verifier](../quality/sync.mjs) reads GitHub's run and job records. Each platform test records the PR and the exact merge commit it checked out. The verifier compares both merge parents and the Git tree, including file modes. Missing records, changed files, moved branches, incomplete checks or API failures select full CI.
 
 - **Dev to main.** A promotion PR can reuse full checks from the PR merged at the tip of `dev` when it includes current `main` and the proposed merge has the same files. The verifier runs from protected `main`. Required platform checks still appear, and submission checks and human review still apply.
@@ -75,7 +81,7 @@ The [CI verifier](../quality/sync.mjs) reads GitHub's run and job records. Each 
 
 ### Keep dev current
 
-For a same-repository `main` → `dev` sync, the verifier confirms both branch tips, the proposed merge's parents and Git tree, and successful main CI for that exact commit. If the merged files differ from tested main or verification is unavailable, CI runs in full. A verified sync keeps the required platform check names with short Linux jobs and skips rebuilding the archive. Title and template checks still run.
+For a same-repository `main` → `dev` sync, the verifier confirms both branch tips, the proposed merge's parents and Git tree, and successful main CI for that exact commit. The merge must match tested main or preserve the exact tree of a newer dev merge with independently verified full PR checks. Otherwise CI runs in full. A verified sync keeps the required platform check names with short Linux jobs and skips rebuilding the archive. Title and template checks still run. Different branch trees always require human review.
 
 Before approving a promotion, check that `dev` contains the latest `main` commit. After successful main CI for maintenance or GitHub publication for a release, [sync-dev](../release/branches.mjs) opens or reuses a `main` → `dev` PR when release automation is enabled and dev is missing commits. Approve workflows if prompted. Check both revisions and any conflicts, then use **Create a merge commit** to preserve ancestry, even when file contents match. If automation is off or no PR appears, open that comparison manually. Never push directly to either branch. The writer checks commit ancestry and runs code from main against the dev checkout. Land compatible generation support on main before relying on a change to how the eight release files are produced.
 
@@ -121,6 +127,8 @@ The promotion PR merge is the approval point for automatic GitHub distribution. 
 5. After GitHub publication, confirm the [sync PR](#keep-dev-current) merged or review it manually before the next promotion. npm remains a separately gated job. Check its result independently.
 
 ### Recovery and stopping automation
+
+- If the draft job stopped because `dev` lacked the current `main` commit, merge the [return sync](#keep-dev-current) first. If that merge preserved the dev tree, both branches have the same version and dev still has unpublished changes, choose **Actions → [Resume release planning](../.github/workflows/replan.yml) → Run workflow** on `main`. Enter the full SHA of the sync merge at the tip of `dev`. The workflow requires green main CI and `ECU_RELEASE_PR_ENABLED=true`. It checks both tips and the merge parents, then uses the normal planner and signed metadata PR. An identical signed proposal keeps its existing reviews and checks. This manual action cannot merge, tag or publish a release.
 
 - If the candidate job skips, inspect the main push, release switches and PR metadata. If a CI artifact expired, rerun main CI on the same tip to rebuild and retest it. If signing or environment access fails, resolve the cause and retry the release workflow only while the same revision is still main.
 - A verified existing tag at that commit can resume. Conflicting targets, unverified signatures, unexpected bytes or changed notes stop the run. Never force-update a tag. A failed upload can leave a draft. A tag can exist before GitHub finishes verifying its signature. Check it before retrying.

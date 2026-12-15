@@ -22,8 +22,22 @@ async function passedRuns(pr, api) {
   return ci[0];
 }
 
+// The two macOS status jobs report a shared runner's results. Require the real
+// suite steps and archive test there as well before reusing a full CI run.
+function testedOnMac(job, revision) {
+  const names = [
+    'Node 22 suite at ' + revision,
+    'Node 24 suite at ' + revision,
+    'Exercise installed CLI with isolated client homes',
+  ];
+  return names.every((name) => {
+    const matches = job.steps?.filter((step) => step.name === name);
+    return matches?.length === 1 && matches[0].conclusion === 'success';
+  });
+}
+
 // GitHub reports the source SHA on PR runs and can drop the PR link after merge.
-// Each successful matrix step records the actual refs/pull/N/merge checkout instead.
+// Each successful check records the actual refs/pull/N/merge checkout instead.
 export async function testedMerge(pr, api) {
   const run = await passedRuns(pr, api);
   if (!run || !Number.isSafeInteger(run.id) || !Number.isSafeInteger(pr.number)) return null;
@@ -41,6 +55,7 @@ export async function testedMerge(pr, api) {
   const match = /^(Test|Reuse) refs\/pull\/(\d+)\/merge at ([0-9a-f]{40})$/.exec(label);
   if (!match || match[2] !== String(pr.number)) return null;
   const full = match[1] === 'Test';
+  if (full && !testedOnMac(jobs.get('distribution / lifecycle (macos-latest)'), match[3])) return null;
   const expected = full ? 'success' : 'skipped';
   if (['quality / quality', 'distribution / pack'].some((name) => jobs.get(name)?.conclusion !== expected))
     return null;

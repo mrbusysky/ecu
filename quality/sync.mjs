@@ -12,7 +12,7 @@ function matchesBranch(branch, ref = branch.ref) {
 }
 
 function matchesTree(commit, revision, tree) {
-  return commit.sha === revision && sha.test(tree) && commit.tree?.sha === tree;
+  return commit?.sha === revision && sha.test(tree) && commit.tree?.sha === tree;
 }
 
 function matchesMerge(commit, revision, pr, tree) {
@@ -24,16 +24,19 @@ function matchesMerge(commit, revision, pr, tree) {
   );
 }
 
-// The proposed return sync must produce exactly the tree that passed CI on main.
+// A history-only repair can preserve a newer, fully tested dev tree.
+// Automatic review still requires all three trees to match tested main.
 export async function reuseMain(pr, merge, api = github, { identicalBranches = false } = {}) {
   const { base, head } = pr;
   if (!matchesBranch(base, 'dev') || !matchesBranch(head, 'main') || !sha.test(merge)) return false;
 
   const [candidate, tested] = await Promise.all([api('git/commits/' + merge), api('git/commits/' + head.sha)]);
-  if (tested.sha !== head.sha || !matchesMerge(candidate, merge, pr, tested.tree?.sha)) return false;
-
-  // Automatic review also requires both branch tips to have identical files.
-  if (identicalBranches) {
+  const tree = candidate.tree?.sha;
+  if (tested.sha !== head.sha || !sha.test(tested.tree?.sha) || !matchesMerge(candidate, merge, pr, tree))
+    return false;
+  if (tree !== tested.tree.sha) {
+    if (identicalBranches || !(await fullDevChecks(base.sha, tree, api))) return false;
+  } else if (identicalBranches) {
     const dev = await api('git/commits/' + base.sha);
     if (!matchesTree(dev, base.sha, tested.tree.sha)) return false;
   }
@@ -51,11 +54,15 @@ async function priorChecks(commit, pr, api) {
   return run;
 }
 
-async function testedDev(dev, main, tree, api) {
+async function fullDevChecks(dev, tree, api) {
   const commit = await api('git/commits/' + dev);
   if (!matchesTree(commit, dev, tree)) return false;
   const source = await mergedPull(dev, 'dev', api);
-  if (source.head.ref === 'main' || !(await priorChecks(commit, source, api))?.full) return false;
+  return source.head.ref !== 'main' && (await priorChecks(commit, source, api))?.full === true;
+}
+
+async function testedDev(dev, main, tree, api) {
+  if (!(await fullDevChecks(dev, tree, api))) return false;
   const comparison = await api('compare/' + main + '...' + dev);
   return comparison.status === 'ahead' && comparison.merge_base_commit?.sha === main;
 }

@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>Build Unreal Engine 5.9 plugins and gameplay code with your AI coding agent.</strong><br />
-  ECU (Engine Control Unit) supports 21 clients with managed plugins, portable skills and optional project hooks.
+  ECU (Engine Control Unit) supports 22 clients with managed plugins, portable skills and optional project hooks.
 </p>
 
 <p align="center">
@@ -36,7 +36,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.4.3-informational" alt="Version 0.4.3" />
+  <img src="https://img.shields.io/badge/version-0.4.4-informational" alt="Version 0.4.4" />
   <img src="https://img.shields.io/badge/Unreal%20Engine-5.9-313131" alt="Unreal Engine 5.9" />
   <img src="https://img.shields.io/badge/C%2B%2B-gameplay-00599C?logo=cplusplus&logoColor=white" alt="C++ gameplay" />
   <a href="https://github.com/mrbusysky/ecu/actions/workflows/ci.yml"><img src="https://github.com/mrbusysky/ecu/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
@@ -68,16 +68,16 @@ Want to partner on compatibility testing or contribute a sample project? [Join t
 
 ## Supported clients
 
-ECU supports **21 installer targets**. Choose a target ID in parentheses. The three managed plugins install for your user account. The other 18 clients can load portable skills for one project or your whole account.
+ECU supports **22 installer targets**. Choose a target ID in parentheses. The three managed plugins install for your user account. The other 19 clients can load portable skills for one project or your whole account.
 
 | Integration | Clients and target IDs |
 | --- | --- |
 | Managed plugins | Claude Code (`claude`), Codex (`codex`), Antigravity (`antigravity`) |
 | Optional bundles | Kimi Code (`kimi`), Gemini CLI (`gemini`), CodeBuddy (`codebuddy`), Qoder (`qoder`) |
 | Optional hooks | Grok Build editor / Cursor (`cursor`), OpenCode (`opencode`), GitHub Copilot (`copilot`), Grok Build terminal (`grok`), Qwen Code (`qwen`), Mistral Vibe (`mistral-vibe`), Hermes Agent (`hermes`), OpenClaw (`openclaw`), Kiro (`kiro`), Pi Coding Agent (`pi`) |
-| Skills only | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`) |
+| Skills only | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`), DeepSeek Harness (`deepseek`) |
 
-All 18 portable targets get 27 workflows, two supporting skills and four role guides. Ask your client to use `ecu-plan` or `ecu-doctor`. Command syntax and skill discovery vary by client. Role guides describe separate review passes and do not start subagents.
+All 19 portable targets get 27 workflows, two supporting skills and four role guides. Ask your client to use `ecu-plan` or `ecu-doctor`. Command syntax and skill discovery vary by client. Role guides describe separate review passes and do not start subagents.
 
 To preview adding Cursor and OpenCode to the current project, run this from its root. Remove `--dry-run` after reviewing the paths.
 
@@ -86,12 +86,18 @@ npx @mrbusysky/ecu@latest install --target cursor,opencode --project . --dry-run
 ```
 
 - **Choose the scope.** Omit `--project .` for a user-wide install. Use `install` to add clients and `setup` to replace a selection.
-- **Choose the clients.** `--target all` selects the three managed plugins. `--target portable` selects all 18 portable targets, including Zed's shared skills folder. Use individual IDs to avoid duplicate discovery.
+- **Choose the clients.** `--target all` selects the three managed plugins. `--target portable` selects all 19 portable targets, including Zed's shared skills folder. Use individual IDs to avoid duplicate discovery.
 - **Enable integrations separately.** In a trusted project, preview `--native` with explicit supported IDs and `--project .`. The [native client matrix](https://github.com/mrbusysky/ecu/blob/main/docs/installation.md#native-client-matrix) lists each adapter and any extra activation steps. Connect Unreal MCP separately where supported.
+
+### DeepSeek Harness
+
+For the `dsh` client, preview the install from the project root with `npx @mrbusysky/ecu@latest install --target deepseek --project . --dry-run`. Review the paths, then repeat without `--dry-run`. Restart `dsh` and ask for `ecu-doctor`.
+
+[DeepSeek Harness setup](docs/installation.md#deepseek-harness) uses `.dsh/skills/` in the project or `~/.dsh/skills/` for a user install. ECU leaves credentials, profiles, hooks and MCP configuration untouched.
 
 ### DeepSeek with OpenCode
 
-ECU installs skills for the coding client. Choose `opencode` as the ECU target and select DeepSeek as the model provider inside OpenCode. There is no separate `deepseek` target.
+Choose `opencode` as the ECU target when you use OpenCode with a DeepSeek model. The `deepseek` target is for DeepSeek Harness itself.
 
 1. From your project root, preview `npx @mrbusysky/ecu@latest install --target opencode --project . --dry-run`. Check the proposed `.opencode/skills/` paths, then repeat without `--dry-run` to install.
 2. Start OpenCode in that project. Use `/connect` to select DeepSeek, enter your API key in the provider prompt and choose a model. Keep credentials out of project files and chat. See [DeepSeek’s OpenCode guide](https://api-docs.deepseek.com/quick_start/agent_integrations/opencode/).
@@ -126,6 +132,7 @@ The name is a pun. A car’s ECU runs the engine, and this one helps you work in
 
 - [Partners and sponsors](#partners-and-sponsors)
 - [Supported clients](#supported-clients)
+  - [DeepSeek Harness](#deepseek-harness)
   - [DeepSeek with OpenCode](#deepseek-with-opencode)
 - [What is ECU?](#what-is-ecu)
 - [Install](#install)
@@ -202,29 +209,29 @@ For updates, use the [installation guide](docs/installation.md#update-a-managed-
 <details>
 <summary>Verify and preview the downloaded archive</summary>
 
-Download `ecu-0.4.3.tgz` and `SHA256SUMS` from [v0.4.3](https://github.com/mrbusysky/ecu/releases/tag/v0.4.3). Open the download folder and [verify the checksum](docs/installation.md#install-from-a-github-release) before running either installer.
+Download `ecu-0.4.4.tgz` and `SHA256SUMS` from [v0.4.4](https://github.com/mrbusysky/ecu/releases/tag/v0.4.4). Open the download folder and [verify the checksum](docs/installation.md#install-from-a-github-release) before running either installer.
 
 On Windows, compare the hash with the matching entry in `SHA256SUMS`.
 
 ```powershell
-Get-FileHash .\ecu-0.4.3.tgz -Algorithm SHA256
+Get-FileHash .\ecu-0.4.4.tgz -Algorithm SHA256
 Get-Content .\SHA256SUMS
 ```
 
 Choose one preview. Replace `all` with your client IDs. **Setup replaces your current selection.** To add clients, use `install` instead.
 
 ```sh
-npx --yes --offline --ignore-scripts --package=./ecu-0.4.3.tgz -- ecu setup --target all --offline --dry-run
+npx --yes --offline --ignore-scripts --package=./ecu-0.4.4.tgz -- ecu setup --target all --offline --dry-run
 ```
 
 ```sh
-pnpm dlx ./ecu-0.4.3.tgz setup --target all --offline --dry-run
+pnpm dlx ./ecu-0.4.4.tgz setup --target all --offline --dry-run
 ```
 
 Review the changes, repeat without `--dry-run`, then follow the printed client registration steps. Check that `problems` is empty.
 
 ```sh
-npx --yes --offline --ignore-scripts --package=./ecu-0.4.3.tgz -- ecu status --offline
+npx --yes --offline --ignore-scripts --package=./ecu-0.4.4.tgz -- ecu status --offline
 ```
 
 </details>

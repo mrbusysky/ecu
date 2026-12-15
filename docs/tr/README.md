@@ -2,7 +2,7 @@
   <img src="../ecu-overview.svg" width="100%" alt="ECU · Engine Control Unit · Unreal Engine C++" />
 </h1>
 
-<p align="center" lang="tr"><strong>Yapay zekâ destekli kodlama ajanınızla Unreal Engine 5.9 için C++ eklentilerini ve oynanış kodunu planlayın, derleyin, test edin ve gözden geçirin. ECU 21 istemciyi destekler.</strong></p>
+<p align="center" lang="tr"><strong>Yapay zekâ destekli kodlama ajanınızla Unreal Engine 5.9 için C++ eklentilerini ve oynanış kodunu planlayın, derleyin, test edin ve gözden geçirin. ECU 22 istemciyi destekler.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -69,7 +69,7 @@ Sponsorluk desteğiyle gerçek Unreal Engine projelerinde uyumluluk testleri yap
 | Yükleyicinin yönettiği eklentiler | Claude Code (`claude`), Codex (`codex`), Antigravity (`antigravity`) |
 | İsteğe bağlı paketler | Kimi Code (`kimi`), Gemini CLI (`gemini`), CodeBuddy (`codebuddy`), Qoder (`qoder`) |
 | İsteğe bağlı kancalar (hooks) | Grok Build editor / Cursor (`cursor`), OpenCode (`opencode`), GitHub Copilot (`copilot`), Grok Build terminal (`grok`), Qwen Code (`qwen`), Mistral Vibe (`mistral-vibe`), Hermes Agent (`hermes`), OpenClaw (`openclaw`), Kiro (`kiro`), Pi Coding Agent (`pi`) |
-| Yalnızca beceriler | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`) |
+| Yalnızca beceriler | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`), DeepSeek Harness (`deepseek`) |
 
 Her istemci için tek bir kurulum yöntemi seçin. Kurulum sihirbazı önceki seçiminizi yeni listeyle değiştirir. Mevcut istemcilerinizi koruyarak yenilerini eklemek için proje kök dizininde aşağıdaki komutla değişiklikleri önizleyin.
 
@@ -77,7 +77,7 @@ Her istemci için tek bir kurulum yöntemi seçin. Kurulum sihirbazı önceki se
 npx @mrbusysky/ecu@latest install --target cursor,opencode --project . --dry-run
 ```
 
-Yalnızca planı inceledikten sonra `--dry-run` seçeneğini kaldırın. Kullanıcı hesabı genelinde kurulum için `--project .` seçeneğini atlayın. `--target all` yönetilen üç eklentiyi, `--target portable` ise taşınabilir becerileri destekleyen 18 istemcinin tümünü seçer. `--native` seçeneğini yalnızca güvendiğiniz projelerde ve desteklenen istemcilerde etkinleştirin.
+Yalnızca planı inceledikten sonra `--dry-run` seçeneğini kaldırın. Kullanıcı hesabı genelinde kurulum için `--project .` seçeneğini atlayın. `--target all` yönetilen üç eklentiyi, `--target portable` ise taşınabilir becerileri destekleyen 19 istemcinin tümünü seçer. `--native` seçeneğini yalnızca güvendiğiniz projelerde ve desteklenen istemcilerde etkinleştirin.
 
 <a name="installation"></a>
 
@@ -100,7 +100,7 @@ Yayımlanan sürümün arşivinden kurulum yapmadan önce arşivin sağlama topl
 
 Otomatik güncelleme denetimleri varsayılan olarak kapalıdır. Güncelleme planını inceleyin, yerel değişikliklerinizi koruyun ve istemciyi yenileme adımlarını izleyin. Eski becerileri hâlâ görüyorsanız ikinci bir kurulum olup olmadığını kontrol edin.
 
-[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Taşınabilir beceriler](../installation.md#portable-skills) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
+[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Taşınabilir beceriler](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
 <a name="mcp"></a>
 

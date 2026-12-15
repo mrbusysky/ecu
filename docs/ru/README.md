@@ -2,7 +2,7 @@
   <img src="../ecu-overview.svg" width="100%" alt="ECU · Engine Control Unit · Unreal Engine C++" />
 </h1>
 
-<p align="center" lang="ru"><strong>Планируйте, собирайте, тестируйте и проверяйте плагины и игровую логику на C++ для Unreal Engine 5.9 вместе с ИИ-агентом. ECU поддерживает 21 клиент.</strong></p>
+<p align="center" lang="ru"><strong>Планируйте, собирайте, тестируйте и проверяйте плагины и игровую логику на C++ для Unreal Engine 5.9 вместе с ИИ-агентом. ECU поддерживает 22 клиента.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -69,7 +69,7 @@ npx @mrbusysky/ecu@latest status --offline
 | Плагины под управлением установщика | Claude Code (`claude`), Codex (`codex`), Antigravity (`antigravity`) |
 | Дополнительные пакеты | Kimi Code (`kimi`), Gemini CLI (`gemini`), CodeBuddy (`codebuddy`), Qoder (`qoder`) |
 | Дополнительные хуки | Grok Build editor / Cursor (`cursor`), OpenCode (`opencode`), GitHub Copilot (`copilot`), Grok Build terminal (`grok`), Qwen Code (`qwen`), Mistral Vibe (`mistral-vibe`), Hermes Agent (`hermes`), OpenClaw (`openclaw`), Kiro (`kiro`), Pi Coding Agent (`pi`) |
-| Только навыки | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`) |
+| Только навыки | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`), DeepSeek Harness (`deepseek`) |
 
 Для каждого клиента выберите один способ установки. Мастер установки заменяет текущий список клиентов. Чтобы добавить клиенты и сохранить уже выбранные, выполните следующую команду в корне проекта и просмотрите план изменений.
 
@@ -77,7 +77,7 @@ npx @mrbusysky/ecu@latest status --offline
 npx @mrbusysky/ecu@latest install --target cursor,opencode --project . --dry-run
 ```
 
-Уберите `--dry-run` только после проверки. Для установки на уровне пользователя опустите `--project .`. Параметр `--target all` выбирает три управляемых плагина, а `--target portable` все 18 клиентов с поддержкой переносимых навыков. Применяйте `--native` только в доверенном проекте и для клиентов, поддерживающих эту возможность.
+Уберите `--dry-run` только после проверки. Для установки на уровне пользователя опустите `--project .`. Параметр `--target all` выбирает три управляемых плагина, а `--target portable` все 19 клиентов с поддержкой переносимых навыков. Применяйте `--native` только в доверенном проекте и для клиентов, поддерживающих эту возможность.
 
 <a name="installation"></a>
 
@@ -100,7 +100,7 @@ node cli/ecu.mjs setup
 
 Автоматическая проверка обновлений по умолчанию отключена. Просмотрите план обновления, сохраните локальные правки и выполните инструкции по обновлению данных в клиенте. Если вы по-прежнему видите старые навыки, проверьте, нет ли второй копии ECU.
 
-[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Переносимые навыки](../installation.md#portable-skills) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
+[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Переносимые навыки](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
 <a name="mcp"></a>
 

@@ -1,0 +1,51 @@
+name: Resume release planning
+run-name: Resume planning after a dev history repair · ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      dev_sha:
+        description: Full merge commit SHA of the current main-to-dev repair
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  resume:
+    if: >-
+      github.repository == 'mrbusysky/ecu' && github.ref == 'refs/heads/main' &&
+      vars.ECU_RELEASE_PR_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: ecu-release-draft
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: trusted
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/dev
+          path: source
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify the repair and resume the signed metadata PR into dev
+        working-directory: trusted
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_DEV: ${{ inputs.dev_sha }}
+          ECU_RELEASE_PR_ENABLED: ${{ vars.ECU_RELEASE_PR_ENABLED }}
+        run: node release/replan.mjs ../source

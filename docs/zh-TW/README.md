@@ -2,7 +2,7 @@
   <img src="../ecu-overview.svg" width="100%" alt="ECU · Engine Control Unit · Unreal Engine C++" />
 </h1>
 
-<p align="center" lang="zh-TW"><strong>與 AI 程式設計代理程式一起規劃、建置、測試及審查 Unreal Engine 5.9 的 C++ 外掛程式與遊戲邏輯。ECU 支援 21 種用戶端。</strong></p>
+<p align="center" lang="zh-TW"><strong>與 AI 程式設計代理程式一起規劃、建置、測試及審查 Unreal Engine 5.9 的 C++ 外掛程式與遊戲邏輯。ECU 支援 22 種用戶端。</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -69,7 +69,7 @@ npx @mrbusysky/ecu@latest status --offline
 | 由 ECU 管理的外掛程式 | Claude Code (`claude`), Codex (`codex`), Antigravity (`antigravity`) |
 | 選用的擴充套件 | Kimi Code (`kimi`), Gemini CLI (`gemini`), CodeBuddy (`codebuddy`), Qoder (`qoder`) |
 | 選用的掛鉤 | Grok Build editor / Cursor (`cursor`), OpenCode (`opencode`), GitHub Copilot (`copilot`), Grok Build terminal (`grok`), Qwen Code (`qwen`), Mistral Vibe (`mistral-vibe`), Hermes Agent (`hermes`), OpenClaw (`openclaw`), Kiro (`kiro`), Pi Coding Agent (`pi`) |
-| 僅安裝技能 | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`) |
+| 僅安裝技能 | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`), DeepSeek Harness (`deepseek`) |
 
 每個用戶端只選一種安裝方式。安裝精靈會取代目前選取的用戶端清單。若要保留現有的用戶端，並為目前的專案新增 Cursor 和 OpenCode，請先在專案根目錄執行以下指令來預覽變更。
 
@@ -77,7 +77,7 @@ npx @mrbusysky/ecu@latest status --offline
 npx @mrbusysky/ecu@latest install --target cursor,opencode --project . --dry-run
 ```
 
-確認內容後再移除 `--dry-run`。若要為目前使用者的所有專案安裝，請省略 `--project .`。`--target all` 會選取三個由 ECU 管理的外掛程式，`--target portable` 則選取全部 18 個可攜式技能的安裝目標。只在信任的專案中為支援原生整合的用戶端啟用 `--native`。三個外掛程式皆安裝於使用者帳戶，其餘用戶端則可選擇依使用者或專案安裝技能。
+確認內容後再移除 `--dry-run`。若要為目前使用者的所有專案安裝，請省略 `--project .`。`--target all` 會選取三個由 ECU 管理的外掛程式，`--target portable` 則選取全部 19 個可攜式技能的安裝目標。只在信任的專案中為支援原生整合的用戶端啟用 `--native`。三個外掛程式皆安裝於使用者帳戶，其餘用戶端則可選擇依使用者或專案安裝技能。
 
 <a name="installation"></a>
 
@@ -100,7 +100,7 @@ node cli/ecu.mjs setup
 
 預設不會自動檢查更新。請先預覽更新並備份本機修改，再依指示重新整理用戶端。若仍看到舊版技能，請檢查是否重複安裝。
 
-[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [可攜式技能](../installation.md#portable-skills) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
+[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [可攜式技能](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
 <a name="mcp"></a>
 

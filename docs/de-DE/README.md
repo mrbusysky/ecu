@@ -2,7 +2,7 @@
   <img src="../ecu-overview.svg" width="100%" alt="ECU · Engine Control Unit · Unreal Engine C++" />
 </h1>
 
-<p align="center" lang="de-DE"><strong>Plane, kompiliere, teste und prüfe mit deinem KI-Programmieragenten Plugins und Gameplay-Code in C++ für Unreal Engine 5.9. ECU unterstützt 21 Clients.</strong></p>
+<p align="center" lang="de-DE"><strong>Plane, kompiliere, teste und prüfe mit deinem KI-Programmieragenten Plugins und Gameplay-Code in C++ für Unreal Engine 5.9. ECU unterstützt 22 Clients.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -69,7 +69,7 @@ Sponsoring finanziert Kompatibilitätstests mit realen Unreal-Projekten. Wenn du
 | Verwaltete Plugins | Claude Code (`claude`), Codex (`codex`), Antigravity (`antigravity`) |
 | Optionale Pakete | Kimi Code (`kimi`), Gemini CLI (`gemini`), CodeBuddy (`codebuddy`), Qoder (`qoder`) |
 | Optionale Hooks | Grok Build editor / Cursor (`cursor`), OpenCode (`opencode`), GitHub Copilot (`copilot`), Grok Build terminal (`grok`), Qwen Code (`qwen`), Mistral Vibe (`mistral-vibe`), Hermes Agent (`hermes`), OpenClaw (`openclaw`), Kiro (`kiro`), Pi Coding Agent (`pi`) |
-| Nur Skills | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`) |
+| Nur Skills | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`), DeepSeek Harness (`deepseek`) |
 
 Wähle für jeden Client genau eine Installationsmethode. Der Installationsassistent ersetzt die bisherige Auswahl. Wenn du weitere Clients hinzufügen und die bisherigen behalten möchtest, starte im Stammverzeichnis des Projekts diesen Probelauf.
 
@@ -77,7 +77,7 @@ Wähle für jeden Client genau eine Installationsmethode. Der Installationsassis
 npx @mrbusysky/ecu@latest install --target cursor,opencode --project . --dry-run
 ```
 
-Entferne `--dry-run` erst nach Prüfung der Vorschau. Lass `--project .` weg, wenn die Installation für dein Benutzerkonto gelten soll. Mit `--target all` wählst du die drei verwalteten Plugins, mit `--target portable` alle 18 portablen Ziele. Aktiviere `--native` nur für unterstützte Clients in vertrauenswürdigen Projekten.
+Entferne `--dry-run` erst nach Prüfung der Vorschau. Lass `--project .` weg, wenn die Installation für dein Benutzerkonto gelten soll. Mit `--target all` wählst du die drei verwalteten Plugins, mit `--target portable` alle 19 portablen Ziele. Aktiviere `--native` nur für unterstützte Clients in vertrauenswürdigen Projekten.
 
 <a name="installation"></a>
 
@@ -100,7 +100,7 @@ Wenn du ein Release-Archiv verwendest, vergleiche seine Prüfsumme vor der Insta
 
 Die automatische Suche nach Updates ist standardmäßig deaktiviert. Prüfe die Update-Vorschau, sichere lokale Änderungen und folge den Schritten zur Aktualisierung des Clients. Falls weiterhin alte Skills erscheinen, prüfe, ob ECU zweimal installiert ist.
 
-[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Portable Skills](../installation.md#portable-skills) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
+[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Portable Skills](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
 <a name="mcp"></a>
 

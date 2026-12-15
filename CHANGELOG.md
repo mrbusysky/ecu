@@ -9,8 +9,11 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-15
+
 ### Added
 
+- DeepSeek Harness users can install 29 ECU skills with `--target deepseek` for a project or their user account. The installer detects `dsh` and leaves hooks, profiles and credentials untouched. If you use a DeepSeek model through another client, keep that client's ECU target.
 - README guides in 17 additional languages, with client setup, Unreal MCP, plugin builds and packaging. The English README now includes an illustrated overview, weekly npm downloads and partner and sponsor links.
 
 ## [0.4.3] - 2026-12-14
@@ -273,7 +276,8 @@ The first versioned release. Earlier builds (0.1.0 to 0.1.2) were internal; thei
 - The Antigravity plugin follows Antigravity's documentation, but hasn't been checked with `agy plugin validate` yet.
 - UE 5.9's Unreal MCP and Toolset Registry are experimental, so their names may change.
 
-[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.4.3...HEAD
+[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.4.4...HEAD
+[0.4.4]: https://github.com/mrbusysky/ecu/releases/tag/v0.4.4
 [0.4.3]: https://github.com/mrbusysky/ecu/releases/tag/v0.4.3
 [0.4.2]: https://github.com/mrbusysky/ecu/releases/tag/v0.4.2
 [0.4.1]: https://github.com/mrbusysky/ecu/releases/tag/v0.4.1

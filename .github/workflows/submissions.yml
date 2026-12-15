@@ -1,9 +1,12 @@
 name: Submission feedback
+run-name: >-
+  Feedback · ${{ github.event_name == 'issues' && 'issue' || 'PR' }} #${{ github.event.pull_request.number || github.event.issue.number }}
+  · ${{ github.event.action }} · ${{ github.event.pull_request.title || github.event.issue.title }}
 on:
   issues:
     types: [opened, edited]
   pull_request:
-    types: [opened, edited, reopened, synchronize, ready_for_review]
+    types: [opened, edited, reopened, synchronize]
 permissions:
   contents: read
 jobs:

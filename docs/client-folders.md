@@ -24,6 +24,7 @@ Run `ecu doctor --offline` to look for the launchers below. A path shows a candi
 | Kiro | `kiro` | kiro, kiro-cli | user, project | Skills + optional hooks | format | role guides |
 | Qoder | `qoder` | qodercli, qoder | user, project | Skills + optional bundle | context | role guides |
 | Trae | `trae` | trae | user, project | Skills | none | role guides |
+| DeepSeek Harness | `deepseek` | dsh | user, project | Skills | none | role guides |
 | Pi Coding Agent | `pi` | pi | user, project | Skills + optional hooks | context, edit guard, format | role guides |
 
 ## Checkout skills
@@ -34,6 +35,7 @@ These setup skills work from the ECU checkout. The [installer](installation.md#p
 | --- | --- | --- |
 | AdaL | `adal` | [`.adal/skills/`](../.adal/skills/ecu-setup-adal/SKILL.md) |
 | CodeBuddy | `codebuddy` | [`.codebuddy/skills/`](../.codebuddy/skills/ecu-setup-codebuddy/SKILL.md) |
+| DeepSeek Harness | `deepseek` | [`.dsh/skills/`](../.dsh/skills/ecu-setup-deepseek/SKILL.md) |
 | Gemini CLI | `gemini` | [`.gemini/skills/`](../.gemini/skills/ecu-setup-gemini/SKILL.md) |
 | GitHub Copilot | `copilot` | [`.github/skills/`](../.github/skills/ecu-setup-copilot/SKILL.md) |
 | Grok Build editor / Cursor | `cursor` | [`.cursor/skills/`](../.cursor/skills/ecu-setup-cursor/SKILL.md) |

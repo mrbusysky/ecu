@@ -72,6 +72,7 @@ const catalog = {
     hooks: 'context',
   },
   trae: { name: 'Trae', home: '.trae' },
+  deepseek: { name: 'DeepSeek Harness', home: '.dsh', executables: ['dsh'] },
   pi: {
     name: 'Pi Coding Agent',
     home: '.pi/agent',

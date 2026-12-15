@@ -78,6 +78,30 @@ test('client detection handles aliases and Windows launchers without running the
   assert.equal(detectClient('mistral-vibe', home, { PATH: '.' }), null);
 });
 
+test('DeepSeek Harness finds dsh and manages only its own skills', async (t) => {
+  const { home, project, local } = lab(t);
+  const launcher = path.join(home, process.platform === 'win32' ? 'dsh.cmd' : 'dsh');
+  fs.writeFileSync(launcher, 'fixture', { mode: 0o755 });
+  assert.equal(detectClient('deepseek', home, { PATH: home }), launcher);
+
+  const shared = path.join(project, '.agents/skills/ecu-plan/SKILL.md');
+  const profile = path.join(project, '.dsh/profiles/web/cordis.patch.yml');
+  for (const file of [shared, profile]) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, 'existing');
+  }
+  await assert.rejects(local('install', '--target', 'deepseek', '--native'), /--native/);
+  const result = await local('install', '--target', 'deepseek');
+  const folder = path.join(project, '.dsh/skills');
+  assert.equal(result.skillRoots.deepseek, folder);
+  assert.deepEqual(result.clientCommands, []);
+  assert.ok(fs.existsSync(path.join(folder, 'ecu-plan/SKILL.md')));
+  assert.deepEqual((await local('install', '--target', 'deepseek')).changes, []);
+  await local('uninstall');
+  assert.ok(!fs.existsSync(path.join(folder, 'ecu-plan/SKILL.md')));
+  for (const file of [shared, profile]) assert.equal(fs.readFileSync(file, 'utf8'), 'existing');
+});
+
 test('adding portable skills across versions reports refresh steps only for changed plugins', async (t) => {
   const { home, run } = lab(t);
   const old = path.join(home, 'previous checkout');

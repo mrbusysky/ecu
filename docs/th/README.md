@@ -2,7 +2,7 @@
   <img src="../ecu-overview.svg" width="100%" alt="ECU · Engine Control Unit · Unreal Engine C++" />
 </h1>
 
-<p align="center" lang="th"><strong>วางแผน บิลด์ ทดสอบ และรีวิวปลั๊กอินกับโค้ดเกมเพลย์ C++ สำหรับ Unreal Engine 5.9 ร่วมกับเอเจนต์ AI ที่ช่วยเขียนโค้ด ECU รองรับไคลเอนต์ 21 รายการ</strong></p>
+<p align="center" lang="th"><strong>วางแผน บิลด์ ทดสอบ และรีวิวปลั๊กอินกับโค้ดเกมเพลย์ C++ สำหรับ Unreal Engine 5.9 ร่วมกับเอเจนต์ AI ที่ช่วยเขียนโค้ด ECU รองรับไคลเอนต์ 22 รายการ</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -69,7 +69,7 @@ npx @mrbusysky/ecu@latest status --offline
 | ปลั๊กอินที่ ECU จัดการ | Claude Code (`claude`), Codex (`codex`), Antigravity (`antigravity`) |
 | ชุดส่วนขยายเสริม | Kimi Code (`kimi`), Gemini CLI (`gemini`), CodeBuddy (`codebuddy`), Qoder (`qoder`) |
 | ฮุกที่เลือกเปิดใช้ได้ | Grok Build editor / Cursor (`cursor`), OpenCode (`opencode`), GitHub Copilot (`copilot`), Grok Build terminal (`grok`), Qwen Code (`qwen`), Mistral Vibe (`mistral-vibe`), Hermes Agent (`hermes`), OpenClaw (`openclaw`), Kiro (`kiro`), Pi Coding Agent (`pi`) |
-| เฉพาะสกิล | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`) |
+| เฉพาะสกิล | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`), DeepSeek Harness (`deepseek`) |
 
 เลือกวิธีติดตั้งเพียงวิธีเดียวต่อไคลเอนต์ ตัวช่วยติดตั้งจะแทนที่รายชื่อไคลเอนต์ที่เคยเลือกไว้ หากต้องการเพิ่ม Cursor และ OpenCode ในโปรเจกต์ปัจจุบันโดยคงไคลเอนต์เดิมไว้ ให้รันคำสั่งต่อไปนี้ที่โฟลเดอร์รากของโปรเจกต์เพื่อดูตัวอย่างการเปลี่ยนแปลง
 
@@ -77,7 +77,7 @@ npx @mrbusysky/ecu@latest status --offline
 npx @mrbusysky/ecu@latest install --target cursor,opencode --project . --dry-run
 ```
 
-ตรวจสอบตัวอย่างก่อนนำ `--dry-run` ออก หากต้องการติดตั้งให้ใช้ได้กับทุกโปรเจกต์ในบัญชีผู้ใช้ ให้ละ `--project .` ตัวเลือก `--target all` ใช้เลือกปลั๊กอินทั้งสามที่ ECU จัดการ ส่วน `--target portable` ใช้เลือกไคลเอนต์ทั้ง 18 รายการที่รองรับสกิลแบบพกพา เปิดใช้ `--native` เฉพาะกับไคลเอนต์ที่รองรับในโปรเจกต์ที่เชื่อถือได้เท่านั้น ปลั๊กอินทั้งสามติดตั้งในระดับบัญชีผู้ใช้ ส่วนสกิลแบบพกพาเลือกติดตั้งได้ทั้งในระดับบัญชีผู้ใช้และระดับโปรเจกต์
+ตรวจสอบตัวอย่างก่อนนำ `--dry-run` ออก หากต้องการติดตั้งให้ใช้ได้กับทุกโปรเจกต์ในบัญชีผู้ใช้ ให้ละ `--project .` ตัวเลือก `--target all` ใช้เลือกปลั๊กอินทั้งสามที่ ECU จัดการ ส่วน `--target portable` ใช้เลือกไคลเอนต์ทั้ง 19 รายการที่รองรับสกิลแบบพกพา เปิดใช้ `--native` เฉพาะกับไคลเอนต์ที่รองรับในโปรเจกต์ที่เชื่อถือได้เท่านั้น ปลั๊กอินทั้งสามติดตั้งในระดับบัญชีผู้ใช้ ส่วนสกิลแบบพกพาเลือกติดตั้งได้ทั้งในระดับบัญชีผู้ใช้และระดับโปรเจกต์
 
 <a name="installation"></a>
 
@@ -100,7 +100,7 @@ node cli/ecu.mjs setup
 
 ค่าเริ่มต้นจะปิดการตรวจสอบอัปเดตอัตโนมัติ ดูตัวอย่างการอัปเดต สำรองไฟล์ที่แก้ไขเอง แล้วทำตามขั้นตอนเพื่อให้ไคลเอนต์โหลดข้อมูลใหม่ หากยังเห็นสกิลเวอร์ชันเก่า ให้ตรวจสอบว่ามีการติดตั้งซ้ำหรือไม่
 
-[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [สกิลแบบพกพา](../installation.md#portable-skills) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
+[GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [สกิลแบบพกพา](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
 <a name="mcp"></a>
 
