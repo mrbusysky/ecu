@@ -47,7 +47,7 @@ function client(overrides = {}) {
   };
 }
 
-test('only a merged local main to dev PR suppresses release planning, regardless of its diff', async () => {
+test('a local main sync without proven recovery history stays idle regardless of its reported diff', async () => {
   const merge = {
     merged_at: '2026-12-12T00:00:00Z',
     merge_commit_sha: dev,
