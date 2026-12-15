@@ -15,38 +15,43 @@ import { isBundle, nativeTargets } from './native.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const commands = {
   setup: 'target register checks channel native',
-  install: 'target register version native',
+  install: 'target register version native unreal',
   migrate: 'target register from',
-  update: 'version register channel',
-  rollback: 'register',
-  repair: 'replace-modified register',
-  uninstall: 'register',
+  update: 'version register channel unreal',
+  rollback: 'register unreal',
+  repair: 'replace-modified register unreal',
+  uninstall: 'register unreal',
   config: 'checks channel skip remind-days',
   versions: 'channel refresh',
   check: 'channel refresh',
-  doctor: 'probe-acp probe-mcp',
-  status: '',
-  'list-installed': '',
+  doctor: 'probe-acp probe-mcp unreal',
+  status: 'unreal',
+  'list-installed': 'unreal',
   help: '',
 };
 const help = `ECU · Engine Control Unit
   setup                         Guided setup, or use --target
   install --target LIST         Comma-separated client IDs
+  install --unreal --project FOLDER    UE project skills in Skills/ECU
   migrate --from FOLDER --target LIST
   update | rollback | repair [--replace-modified] | uninstall
   status | list-installed | versions | check [--refresh]
   doctor [--probe-acp] [--probe-mcp --project FOLDER]
+  doctor --unreal --project FOLDER    Compare project skills with this ECU copy
   config [--checks on|off] [--channel stable|beta] [--skip VERSION|none] [--remind-days N]
 
 ${clientMenu()}
 Global options     --dry-run  --offline  --json  --project FOLDER
+Unreal skills      Repeat --unreal --project FOLDER for status, update, repair, rollback or uninstall
 Project opt-in     install or setup --target LIST --native (executable hooks or local plugin bundles)
 Native clients     ${nativeTargets.join(', ')}
 Install or update  --version X.Y.Z
 Client changes     --register also runs the displayed client commands
 Use a dry run before changing clients. Offline mode never invokes client registration.`;
 
-function validateProbes(options) {
+function validateScope(options) {
+  if (options.unreal && (!options.project || options.target || options.native || options.register))
+    throw new Error('Use --unreal with --project FOLDER and without --target, --native or --register');
   if ((options.probeAcp || options.probeMcp) && (options.offline || options.dryRun))
     throw new Error('Active probes are unavailable offline or during a dry run');
   if (options.probeMcp && !options.project) throw new Error('Use --probe-mcp with --project FOLDER');
@@ -77,6 +82,7 @@ function parse(argv) {
         'replaceModified',
         'refresh',
         'native',
+        'unreal',
         'probeAcp',
         'probeMcp',
       ].includes(key)
@@ -87,8 +93,8 @@ function parse(argv) {
       options[key] = rest.shift();
     }
   }
+  validateScope(options);
   if (options.register && options.offline) throw new Error('Registration requires a separate online client step');
-  validateProbes(options);
   if (options.version) version(options.version);
   if (options.target) options.target = selectTargets(options.target, options.project);
   if (options.native && (!options.project || !options.target?.every((id) => nativeTargets.includes(id))))
@@ -155,7 +161,7 @@ async function candidate(paths, options, prior, source) {
   if (['update', 'repair', 'uninstall'].includes(cmd) && !installed) throw new Error('No managed installation');
   if (cmd === 'repair') return installed;
   if (cmd === 'uninstall') return null;
-  const selected = selectedTargets(options, installed);
+  const selected = paths.unreal ? ['unreal'] : selectedTargets(options, installed);
   const native = nativeSelection(options, installed, selected);
   const folder = options.from ? path.resolve(options.from) : source;
   const local = sourceVersion(folder);
@@ -181,6 +187,7 @@ function configure(paths, options) {
 }
 
 function registrationPlan(paths, prior, next, outcome, skillsOnly) {
+  if (paths.unreal) return [];
   if (skillsOnly) {
     // Adding a skill can also upgrade the shared installation. Show refresh steps for affected caches.
     const changed = new Set(outcome.changes.map((key) => key.split('/')[0]));
@@ -211,6 +218,7 @@ function registrationPlan(paths, prior, next, outcome, skillsOnly) {
 }
 
 function skillRoots(paths, selected, native = []) {
+  if (paths.unreal) return { unreal: paths.unreal };
   return Object.fromEntries(
     selected
       .filter(isPortable)
@@ -238,7 +246,8 @@ async function mutate(paths, options, source) {
     });
     const steps = registrationPlan(paths, prior, next, outcome, skillsOnly);
     const result = { ...outcome, clientCommands: steps, registered: false, native: next?.native ?? [] };
-    if (outcome.targets.some(isPortable)) result.skillRoots = skillRoots(paths, outcome.targets, result.native);
+    if (paths.unreal || outcome.targets.some(isPortable))
+      result.skillRoots = skillRoots(paths, outcome.targets, result.native);
     if (options.dryRun) return result;
     if (options.command === 'setup') atomic(paths.config, json(settings(paths, options)));
     if (!skillsOnly && options.register && steps.length) {
@@ -254,9 +263,9 @@ async function mutate(paths, options, source) {
   return options.dryRun ? apply() : lock(paths, apply);
 }
 
-async function status(paths, options, config) {
+async function status(paths, options, config, reference) {
   const cmd = options.command;
-  const { data, problems, state } = inspect(paths);
+  const { data, problems, state, unrealSkills } = inspect(paths, reference);
   const { targets = [], native = [] } = data ?? {};
   const interrupted = fs.existsSync(paths.journal);
   if (interrupted) problems.push({ issue: 'interrupted operation', action: 'repair' });
@@ -273,6 +282,7 @@ async function status(paths, options, config) {
     skillRoots: skillRoots(paths, targets, native),
   };
   if (cmd === 'doctor') report.environment = await diagnostics(paths, options, data?.version);
+  if (unrealSkills) return { ...report, unrealSkills };
   if (data && cmd !== 'list-installed' && config.checks === 'on') {
     const info = await lookup(paths, options);
     report.update = notice(info, data.version, config);
@@ -289,7 +299,7 @@ export async function execute(argv, { home = os.homedir(), source = root } = {})
     options.uproject = path.resolve(options.project);
     options.project = path.dirname(options.uproject);
   }
-  const paths = layout(home, options.project);
+  const paths = layout(home, options.project, options.unreal);
   const config = settings(paths, options);
   if (cmd === 'config') return configure(paths, options);
   if (['check', 'versions'].includes(cmd)) {
@@ -298,7 +308,8 @@ export async function execute(argv, { home = os.homedir(), source = root } = {})
     return { ...info, installed, update: notice(info, installed, config) };
   }
   if (['doctor', 'status', 'list-installed'].includes(cmd)) {
-    return status(paths, options, config);
+    const reference = paths.unreal && cmd === 'doctor' ? snapshot(source, ['unreal']) : undefined;
+    return status(paths, options, config, reference);
   }
   if (cmd === 'setup' && !options.target) await guided(paths, options);
   return mutate(paths, options, source);
@@ -309,7 +320,9 @@ function render(result) {
   if (!result.changes) return json(result);
   const lines = [
     (result.dryRun ? 'Preview' : 'Applied') + ' · ' + result.changes.length + ' file changes',
-    'Clients · ' + (result.targets.join(', ') || 'none'),
+    result.skillRoots?.unreal
+      ? 'Scope · Unreal project skills'
+      : 'Clients · ' + (result.targets.join(', ') || 'none'),
     'Version · ' + (result.version ?? 'removed'),
   ];
   if (result.dryRun) lines.push(...result.changes);

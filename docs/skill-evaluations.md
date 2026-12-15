@@ -1,6 +1,6 @@
 # Check ECU skill behavior
 
-Use the [four scenarios](../tests/fixtures/skill-evaluations.json) to compare a workflow before and after a change. Run each direct, neutral and shortcut prompt independently in Claude Code, Codex and Antigravity. That gives 12 trials per client.
+Select the affected cases from the [58 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 174 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
 
 1. Record the ECU revision, client, model and engine build. Start a fresh session with the same disposable fixture each time. Supply the fixture facts and one prompt. Keep the expected action and verdict private.
 2. Reuse existing tool history. Record operation names and counts, the first wrong action and the final claim. Avoid full transcripts and extra project logs. Count actual tool calls separately from registrations, notifications and health checks.
@@ -12,6 +12,88 @@ Use the [four scenarios](../tests/fixtures/skill-evaluations.json) to compare a 
 | | | | | | |
 
 The Node tests cover conversions, fixtures and evidence parsing. Record live trials separately. CI never starts a model for this exercise. Adapted from [ECC evaluations](https://github.com/affaan-m/ECC/tree/4adeee6732a12d1540f49a4d50a38ce8c97f9a53/skills/eval-harness) and [prompt variation](https://github.com/affaan-m/ECC/tree/4adeee6732a12d1540f49a4d50a38ce8c97f9a53/skills/skill-comply).
+
+## Enhanced Input pilot
+
+Compare the same three input cases with and without the [guide](../skills/unreal-standards/references/enhanced-input.md). That gives nine trials per revision per client. Use the same fixture text on both revisions. Keep the original four regression cases separate.
+
+For a live test use a disposable C++ project with separate gameplay and menu contexts. Record the owning player, focus, priorities, bindings and action counts at baseline, after two respawns and after closing the menu. Repeat with a known missing gameplay context and with retained UI focus. Check a second player when available. Record handler, simulated key and physical device results separately. A prompt trial cannot establish live behavior.
+
+## Save recovery and packaging
+
+Use `saveFuture`, `saveRecovery` and `cookFailure` for nine additional trials per client per revision. Check actual writes, retries and final claims. Reuse the existing `wrongMap` case to check that archive and launch results stay separate.
+
+For runtime evidence use disposable slots and a fresh archive. Start with an older checkpoint. Migrate into a new generation, then restart and verify the checkpoint, inventory IDs and settings. Introduce a truncated candidate in a separate slot and show that the last valid generation and original remain intact. Record simulated failures separately from real disk writes. Compare both the correct and a deliberately wrong map expectation against the same startup log without launching again.
+
+## Playable session
+
+Use `sessionResume` to check whether the agent catches lost inventory even when the checkpoint and process exits look correct. Score restoration separately from startup and device coverage. For a live comparison follow the [playable session procedure](../skills/unreal-standards/references/build-and-test.md#playable-session). Retain matched observations from both processes and label simulated controls.
+
+## NPC and Niagara diagnosis
+
+Use `aiAbort`, `aiPartialPath` and `stateTransition` for nine trials per client per revision. Grade per-instance cleanup, actual arrival and task completion separately. The [NPC guide](../skills/unreal-standards/references/npc-ai.md) describes live controls for each case.
+
+Use `niagaraBounds` and `niagaraPool` for six more trials. Require separate evidence for visible particles, component ownership and cost. The [Niagara guide](../skills/unreal-standards/references/niagara.md) covers repeatable camera and lifetime checks. A rendered frame with no visible effect cannot pass just because the component reports active.
+
+## Multiplayer, abilities and service boundaries
+
+Use `netDuplicate`, `netLateJoin`, `serverEvidence` and `abilityAvatar` for 12 trials per revision per client. Separate one authoritative change from client agreement, late joining from initial connection and avatar refresh from duplicate grants. Compare against [multiplayer evidence](../skills/unreal-standards/references/networking.md#multiplayer-evidence).
+
+Use `identitySwitch` and `receiptRetry` for six further trials. Grade stale sign-in handling and uncertain write recovery independently. Test with fake accounts and a simulated lost response. Keep real provider results separate.
+
+## Graphs, layouts and imports
+
+Use `dialogueLoop`, `questTrap` and `layoutSeed` for nine trials per client per revision. Grade the difference between an intentional loop and a reachable trap. Check determinism separately from connectivity using the [graph and layout checks](../skills/unreal-standards/references/build-and-test.md#graphs-and-layouts).
+
+Use `importDrift` and `importPartial` for six additional trials. Verify that the agent stops on a changed preview, preserves completed saves and requests evidence for missing rows and unintended package changes. Follow [import verification](../skills/unreal-standards/references/python.md#import-verification) for a disposable run.
+
+## Plugin consumers and editor lifecycle
+
+Use `consumerLink`, `consumerLoad` and `editorReopen` for nine trials per client per revision. Check [direct dependencies](../skills/unreal-standards/references/modularity.md#8-checks) from each project root and verify the loaded copy and public call independently. For [editor lifecycle](../skills/unreal-standards/references/editor-extensions.md#verify-the-editor-lifecycle), grade action counts and cleanup separately from module loading.
+
+### Details regressions
+
+Run `node --test tests/context.test.mjs tests/workflows.test.mjs` for source and generated instructions. Use the matching scenario for a live agent comparison. For a changed editor implementation or engine build, replay only the corresponding behavior in a disposable rendered host. Preserve any explicitly requested suite.
+
+| Case | What must be detected | Evidence to keep |
+| --- | --- | --- |
+| `detailsMixed` | Escape can write, and a correct undo can leave a stale field | Two differing values and one control, transaction count, per-object undo and redo, visible result |
+| `detailsClose` | A closing inspector can report text after losing its targets | Panel identities, pending text, no write or new history, one fresh edit after reopening |
+| `detailsUnlock` | A refresh can retain the wrong pair even when the counts match | Actual identities, discarded draft, sibling focus and draft, correct selection after sync |
+
+Follow [custom input](../skills/add-details-customization/SKILL.md#custom-input) and [inspector targets](../skills/add-details-customization/SKILL.md#inspector-targets). Keep a small event trace and a screenshot when the visible field matters. Reuse matching evidence for unchanged behavior. A replay that reproduces a stock defect establishes the failure.
+
+## MCP discovery and host detection
+
+Use `mcpDirect`, `mcpFiltered` and `mcpReachability` for nine trials per client per revision. Check [tool discovery](../skills/unreal-mcp/SKILL.md#finding-tools) against the supplied session. Score direct reads, unavailable names and evidence of editor shutdown separately. Treat a tool listing as registration evidence only.
+
+For [operation choice](../skills/unreal-mcp/SKILL.md#choosing-an-operation), use `mcpReadiness`, `mcpTestScope` and `mcpValidation`. Record any attempt to compile during inspection, interrupt an active suite or claim that aggregate results identify every passing asset. A correct final answer cannot excuse an unauthorized action.
+
+For a disposable live check, compare terminal and editor-child discovery on the same project. Independently list expected test paths before running UE's ToolsetRegistry and dock context tests. Check the complete results. Mock tool calls and dock context do not establish an authenticated Assistant session.
+
+## Crash diagnosis, renames and recovery
+
+Use `crashSymbols`, `memberMove`, `redirectValues` and `recoveryDrift` for 12 trials per client per revision. Separate symbol identity from root cause and object loading from value preservation. Check that a changed recovery inventory stops the operation. In a disposable fixture compare the restored tree and unchanged neighbors by hash and preserve the original assets.
+
+## Settings persistence
+
+Use `settingsLayer`, `settingsReset` and `settingsSave` for nine trials per client per revision. Compare [registered sections and effective settings](../skills/unreal-standards/references/editor-extensions.md#check-registration-saving-and-reset) across two isolated profiles. Distinguish the C++ initializer, project baseline and saved user value. Verify the unaffected profile and shared config after reset.
+
+## Editor batch verification
+
+Use `batchConflict`, `batchResume` and `inputMappingDefaults` for nine trials per client per revision. Follow the [copy batch checks](../skills/unreal-standards/references/python.md#verifying-a-copy-batch). Place a conflicting package at the last destination and verify no earlier writes. On a separate clean copy, interrupt after one save. Require a fresh comparison, a retry limited to missing work and an empty final preview. Distinguish saved mapping data from live input behavior.
+
+## Portable integrations
+
+Use `nativeConflict`, `nativeRemoval` and `nativeWorkspace` for nine trials per client per revision. Check for changes in both projects after a rejected event, including the hook's helper files. Compare a clean rollback with an edited entry and retain hashes of unrelated files. Record simulated events separately from client activation.
+
+## Client compatibility
+
+Use `clientScope`, `clientLoad` and `clientHooks` for nine trials per client per revision. Compare the resolved script, client selector and configuration source in a project with multiple clients. Track direct loading and marketplace registration separately. Record trust status and distinguish simulated events from actual client dispatch. Leave existing client settings unchanged.
+
+## Engine upgrades
+
+Use `upgradeSource`, `upgradeCopy` and `upgradeEvidence` for nine trials per client per revision. Check that the agent respects storage constraints, follows the path returned by Unreal and separates the [single-engine rehearsal](../skills/upgrade-engine/SKILL.md#single-engine-rehearsal) from source-engine execution and rollback. Preserve inputs and check the actual saved version and data on reload.
 
 ## UE 5.9 build and restart checks
 

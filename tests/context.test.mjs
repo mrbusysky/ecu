@@ -41,7 +41,11 @@ test('audit counts the generated catalog and attributes shared reads once per re
   const { skills, agents, guides, current, perReader } = auditContext(files);
   assert.equal(Object.keys(skills).length, files.filter((f) => f.path.endsWith('/SKILL.md')).length);
   assert.equal(Object.keys(agents).length, 4);
-  assert.equal(Object.keys(guides).length, 16);
+  assert.equal(Object.keys(guides).length, 20);
+  assert.ok(skills['fix-bug'].guides.includes('npc-ai.md'));
+  assert.ok(skills.profile.guides.includes('niagara.md'));
+  assert.ok(skills.plan.guides.includes('save-games.md'));
+  assert.ok(skills['fix-bug'].guides.includes('enhanced-input.md'));
   assert.ok(skills.build.guides.includes('plugin-packaging.md'));
   assert.ok(skills['new-editor-plugin'].skills.includes('plan'));
   assert.ok(agents['agents/ue-planner.md'].scripts.includes('module-graph.mjs'));
@@ -82,6 +86,42 @@ for (const [target, generate, prefix] of [
   ['Antigravity', antigravityFiles, 'skills/ecu-'],
   ['portable', portableFiles, 'skills/ecu-'],
 ]) {
+  test(target + ' preserves Details edit, history and inspector safeguards', () => {
+    const docs = new Map(generate(root).map((f) => [f.path, f.content]));
+    const details = docs.get(prefix + 'add-details-customization/SKILL.md');
+    const guide = docs.get(prefix + 'unreal-standards/references/editor-extensions.md');
+    assert.match(details, /multiple values.*escape/i);
+    assert.match(details, /each object/i);
+    assert.match(guide, /escape.*commit/i);
+    assert.match(guide, /undo.*redo.*each object/i);
+    assert.match(guide, /refresh.*reacquire/i);
+    assert.match(guide, /unselected.*unchanged/i);
+    assert.match(details, /locked.*unlocked/i);
+    const inspector = details.split('## Inspector targets')[1]?.split('## ')[0];
+    assert.ok(inspector, 'The generated Details workflow must include the inspector checks');
+    assert.match(inspector, /locked.*pinned/i);
+    assert.match(inspector, /unlocked.*editor selection/i);
+    assert.match(inspector, /lock changes.*discard/i);
+    assert.match(inspector, /BroadcastElementSelectionChanged/);
+    assert.match(inspector, /other.*draft/i);
+    assert.match(details, /Shift\+Tab.*OnUserMovedFocus/);
+    assert.match(details, /OnCleared.*second/i);
+  });
+
+  test(target + ' distinguishes native reads from compiling, starting tests and editing assets', () => {
+    const docs = new Map(generate(root).map((f) => [f.path, f.content]));
+    const skill = (name) => docs.get(prefix + name + '/SKILL.md');
+    assert.match(skill('build'), /IsLiveCodingReady.*readiness.only/i);
+    assert.doesNotMatch(skill('build'), /enable the \*\*All Toolsets/i);
+    assert.match(skill('test'), /DiscoverTests.*write/i);
+    assert.match(skill('test'), /ListTests.*substring.*returned.*total/i);
+    assert.match(skill('test'), /GetTestStatus.*Running.*RunTests/i);
+    assert.match(skill('validate-content'), /GetSelectedAssets.*ValidateAssets.*assetPaths/);
+    assert.match(skill('validate-content'), /assetLimitReached.*coverage/i);
+    assert.match(skill('unreal-mcp'), /filtered.*Python/i);
+    assert.match(skill('add-mcp-toolset'), /unavailable.*gap/i);
+  });
+
   test(target + ' preserves verification boundaries and selective MCP discovery', () => {
     const docs = new Map(generate(root).map((f) => [f.path, f.content]));
     const skill = (name) => docs.get(prefix + name + '/SKILL.md');
@@ -109,6 +149,15 @@ for (const [target, generate, prefix] of [
     assert.match(mcp, /avoid.*readiness/i);
     assert.match(mcp, /temporary.*Saved/i);
     assert.match(mcp, /ListSkills.*GetSkills/);
+    const example = mcp.match(/`(\{[^\n`]*"toolset_name"[^\n`]*\})`/);
+    assert.ok(example, 'show the UE search-mode call arguments');
+    assert.deepEqual(JSON.parse(example[1]), {
+      toolset_name: 'EditorToolset.LevelToolset',
+      tool_name: 'GetCurrentLevel',
+      arguments: {},
+    });
+    assert.match(mcp, /top-level.*omit `toolset_name`/i);
+    assert.match(mcp, /Skill file:.*source/i);
     for (const key of [
       'toolset_names',
       'tool_names',

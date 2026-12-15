@@ -16,6 +16,27 @@ test('a class can move to another module', () => {
   assert.equal(result.line, '+ClassRedirects=(OldName="/Script/MyTool.Thing",NewName="/Script/MyToolCore.Thing")');
 });
 
+test('member and enum value redirects never silently discard a module move', () => {
+  for (const [kind, owner] of [['property', 'FRow'], ['function', 'USettings'], ['enum-value', 'EState']]) {
+    const args = { kind, owner, module: 'Source', oldName: 'Before', newName: 'After' };
+    assert.throws(() => coreRedirect({ ...args, newModule: 'Destination' }), /owner/i);
+    assert.throws(() => coreRedirect({ ...args, newName: 'Before', newModule: 'Destination' }), /owner/i);
+    assert.equal(coreRedirect({ ...args, newModule: 'Source' }).line, coreRedirect(args).line);
+  }
+});
+
+test('redirect checks compare reflected names and require a supported kind', () => {
+  for (const [kind, oldName, newName] of [
+    ['class', 'URecord', 'ARecord'], ['struct', 'FRecord', 'Record'], ['interface', 'IRecord', 'URecord'],
+  ]) {
+    assert.throws(() => coreRedirect({ kind, module: 'M', oldName, newName }), /same/);
+    assert.match(coreRedirect({ kind, module: 'M', newModule: 'N', oldName, newName }).line, /N\.Record/);
+  }
+  for (const kind of ['constructor', '__proto__', 'toString']) {
+    assert.throws(() => coreRedirect({ kind, module: 'M', oldName: 'A', newName: 'B' }), /kind/);
+  }
+});
+
 test('struct redirects drop F; enum redirects keep E', () => {
   assert.equal(
     coreRedirect({ kind: 'struct', module: 'M', oldName: 'FOldRow', newName: 'FNewRow' }).line,

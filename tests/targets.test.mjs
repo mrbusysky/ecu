@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { parseFrontmatter, convertText } from '../scripts/lib/targets/text.mjs';
+import { claudeText, parseFrontmatter, convertText } from '../scripts/lib/targets/text.mjs';
 import { makeTempDir, makeUnrealProject, removeDir } from './helpers.mjs';
 import { snapshot } from '../cli/files.mjs';
 
@@ -43,6 +43,40 @@ function filesUnder(dir) {
 
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const textFiles = (dir) => filesUnder(dir).filter((f) => /\.(md|json|toml|yaml)$/.test(f));
+
+test('rendered project commands select only the intended client, including archive conversions', () => {
+  const files = snapshot(ROOT, ['claude', 'codex', 'antigravity', 'zed']).files;
+  for (const [client, prefix] of Object.entries({
+    claude: 'current/skills/', codex: 'current/.codex-build/skills/', antigravity: 'agy/skills/', portable: 'zed/',
+  })) {
+    const hits = [];
+    for (const [name, bytes] of Object.entries(files)) {
+      if (!name.startsWith(prefix) || !name.endsWith('.md')) continue;
+      const text = Buffer.from(bytes, 'base64').toString();
+      for (const [, args] of text.matchAll(/\/scripts\/ue-env\.mjs"([^`\n]*)/g)) {
+        assert.equal(args.split('--harness').length, 2, name);
+        assert.ok(args.startsWith(' --harness ' + client), name);
+        hits.push(name);
+      }
+    }
+    for (const task of ['plan', 'doctor', 'upgrade-engine']) {
+      assert.ok(hits.some((file) => file.endsWith(task + '/SKILL.md')), client + ' ' + task);
+    }
+  }
+  const file = 'skills/upgrade-engine/SKILL.md';
+  const original = fs.readFileSync(path.join(ROOT, file), 'utf8');
+  for (const harness of ['codex', 'antigravity', 'portable']) {
+    const opts = { harness, file, skills: ['upgrade-engine'] };
+    const fromArchive = convertText(claudeText(original), opts);
+    assert.equal(fromArchive, convertText(original, opts));
+    assert.ok(fromArchive.includes('ue-env.mjs" --harness ' + harness + ' --project "<projectDir>"'));
+  }
+});
+
+test('Codex reviewer references resolve to the converted role guide', () => {
+  const file = path.join(codexSkills(), 'unreal-standards/references/engine-practices.md');
+  assert.ok(fs.readFileSync(file, 'utf8').includes('<ecu>/.codex-build/agents/ue-cpp-reviewer.md'));
+});
 
 test('the generated plugin files match the source (run scripts/build-targets.mjs after edits)', () => {
   const generated = filesUnder(fresh).map((f) => path.relative(fresh, f)).sort();
@@ -264,7 +298,9 @@ test('Claude resolves the neutral root in a checkout and receives native variabl
       const rel = path.relative(ROOT, source);
       const shared = fs.readFileSync(source, 'utf8');
       const installed = fs.readFileSync(path.join(codex, rel), 'utf8');
-      assert.equal(installed, shared.replaceAll('${ECU_ROOT}', '${CLAUDE_PLUGIN_ROOT}'), rel);
+      // Only the plugin root and the explicit client selector may differ.
+      const unscoped = (text) => text.replaceAll('/scripts/ue-env.mjs" --harness claude', '/scripts/ue-env.mjs"');
+      assert.equal(unscoped(installed), unscoped(shared).replaceAll('${ECU_ROOT}', '${CLAUDE_PLUGIN_ROOT}'), rel);
       assert.doesNotMatch(installed, /\$\{ECU_ROOT\}/);
     }
   }

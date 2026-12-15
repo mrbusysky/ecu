@@ -10,7 +10,7 @@ import { sessionNotice } from './lib/update-check.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { harnessOf, readEvent, replySessionContext, replyNothing } from './lib/harness.mjs';
-import { buildSessionContext, isServerUp } from './lib/session.mjs';
+import { buildSessionContext, probeServer } from './lib/session.mjs';
 import { describeProject } from '../../scripts/lib/project.mjs';
 import { findUProject } from '../../scripts/lib/uproject.mjs';
 import { detectEditorHost } from '../../scripts/lib/editor-host.mjs';
@@ -57,7 +57,7 @@ async function contextFor(harness) {
     association: project.engineAssociation,
     engineDir: project.engineDir,
     mcpUrl: project.mcpUrl,
-    mcpUp: inEditor ? true : await isServerUp(project.mcpUrl),
+    mcpStatus: inEditor ? 'unknown' : await probeServer(project.mcpUrl),
     mcpProblem: project.mcpProblem,
     mcpSource: project.mcpSource,
     harness,

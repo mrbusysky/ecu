@@ -136,7 +136,7 @@ When a type's saved layout changes in a way a redirect can't express (custom `Se
 
 ## In review
 
-The reviewer's checklist (`agents/ue-cpp-reviewer.md`) is the one place that sets severities for these rules. For example:
+The reviewer's checklist (`${ECU_ROOT}/agents/ue-cpp-reviewer.md`) sets severities for these rules.
 
 - off-thread UObject access and unsafe deferred lambdas are HIGH;
 - deleting a saved `UPROPERTY` without deprecating it is CRITICAL, because it loses data.

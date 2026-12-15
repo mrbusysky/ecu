@@ -103,6 +103,16 @@ Check that every dependency points down, and that no feature reaches into anothe
 
 ## 8. Checks
 
+For a public API used across projects, run the graph from **each host project directory**. A scan rooted inside a plugin excludes the host and sibling plugins. Derive the expected consumers from the intended calls before examining the graph.
+
+```sh
+node "${ECU_ROOT}/scripts/module-graph.mjs" --path "<projectDir>" --strict --affected InventoryRuntime --require-direct MyGame,InventoryEditor
+```
+
+Replace the sample names with actual module names. The optional `--require-direct` list checks for explicit public or private dependency declarations. Include-only and transitive paths cannot satisfy it. A missing declaration or a consumer outside the scan appears in `direct.missing` and sets exit code 2. Other consumers are allowed. Invalid arguments or an unknown provider return 1.
+
+Inspect `direct.editorOnly` for links found solely behind recognized editor guards. Those declarations count as present. Dynamic rules and other conditions require build evidence. Build the relevant targets, call an exported non-inline function from the consumer and verify the selected descriptor and loaded module paths in each host. Record binary hashes per build. Identical version labels alone cannot identify a loaded copy.
+
 - **Module check:** `node "${ECU_ROOT}/scripts/module-graph.mjs" --path <project or plugin folder>`. It reads the `.uproject`, every `.uplugin` and every `Build.cs`, and reports:
 
   | Problem | Reported as |

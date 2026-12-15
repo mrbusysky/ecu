@@ -101,6 +101,40 @@ test('native selection is explicit, project-only and refuses collisions and link
   await assert.rejects(local(...args, 'kimi'), /linked/);
 });
 
+test('removing an edited native entry leaves its runtime and rollback history intact', async (t) => {
+  const { project, local } = lab(t);
+  await local('install', '--target', 'cursor,kimi,gemini');
+  const plan = await local('install', '--target', 'cursor,kimi,gemini', '--native');
+  for (const id of plan.native) {
+    const entry = path.join(project, nativePaths(id).at(-1));
+    const helper = path.join(plan.skillRoots[id], 'ecu-unreal-standards/cli/native/command.mjs');
+    const original = read(entry);
+    const bytes = read(helper);
+    fs.appendFileSync(entry, '\n');
+    const before = await local('status');
+    for (const command of [['setup', '--target', 'cursor,kimi,gemini'], ['rollback'], ['uninstall']]) {
+      for (const flags of [['--dry-run'], []]) {
+        await assert.rejects(local(...command, ...flags), (error) => {
+          assert.match(error.message, /modified native/i);
+          assert.ok(error.message.includes(entry));
+          return true;
+        });
+      }
+    }
+    assert.equal(read(entry), original + '\n');
+    assert.equal(read(helper), bytes);
+    assert.deepEqual(await local('status'), before);
+    fs.writeFileSync(entry, original);
+  }
+  assert.deepEqual((await local('rollback')).native, []);
+  assert.deepEqual((await local('rollback')).native, plan.native);
+  const skill = path.join(plan.skillRoots.cursor, 'ecu-doctor/SKILL.md');
+  fs.appendFileSync(skill, '\nlocal note\n');
+  const removed = await local('uninstall');
+  assert.deepEqual(removed.preserved, ['cursor/skills/ecu-doctor/SKILL.md']);
+  assert.match(read(skill), /local note/);
+});
+
 test('command adapters use host-specific context, guard decisions and default permissions', async (t) => {
   const { project: cwd, local } = lab(t);
   const ids = nativeTargets.filter((id) => !['opencode', 'pi', 'hermes', 'openclaw'].includes(id));
@@ -190,6 +224,30 @@ test('workspace context hooks are opt-in, idempotent and limited to Unreal proje
     { cwd: project, encoding: 'utf8', windowsHide: true, timeout: 10000 },
   );
   if (python.error?.code !== 'ENOENT') assert.equal(python.status, 0, python.stderr);
+});
+
+test('a formatting event cannot redirect an installed adapter to a different Unreal project', async (t) => {
+  if (spawnSync('clang-format', ['--version']).error) return t.skip('clang-format unavailable');
+  const { project, local } = lab(t);
+  const neighbor = path.join(path.dirname(project), 'Neighbor');
+  makeUnrealProject(neighbor);
+  const { skillRoots } = await local('install', '--target', 'cursor,kiro,opencode,pi', '--native');
+  const original = 'int  main( ){return 0;}\n';
+  for (const folder of [project, neighbor]) {
+    fs.writeFileSync(path.join(folder, '.clang-format'), 'BasedOnStyle: LLVM\n');
+    fs.writeFileSync(path.join(folder, 'main.cpp'), original);
+  }
+  for (const [id, folder] of Object.entries(skillRoots)) {
+    const entry = path.join(folder, 'ecu-unreal-standards/cli/native/runtime.mjs');
+    const { format } = await import(pathToFileURL(entry));
+    format(neighbor, 'main.cpp');
+    assert.equal(read(path.join(neighbor, 'main.cpp')), original, id);
+    const file = path.join(project, 'main.cpp');
+    assert.equal(read(file), original, id);
+    format(project, 'main.cpp');
+    assert.equal(read(file), 'int main() { return 0; }\n', id);
+    fs.writeFileSync(file, original);
+  }
 });
 
 test('Pi and both OpenCode APIs receive edit events from installed extensions', async (t) => {

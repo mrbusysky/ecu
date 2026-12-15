@@ -19,7 +19,8 @@ Build, and run the scope's tests. They must pass before you start. If they don't
 2. Collect candidates. Each one gets an evidence line:
    - **Dead plain C++.** Functions, classes and files with no references. Search the whole project, including other plugins, for the name.
    - **Dead reflected code.** Only when **every** "used outside C++" reason has been checked. A symbol the script didn't list counts as *unknown*, not unused: the parser is heuristic.
-     - *Classes, structs and enums* (*saved in assets*): no asset of the type, or of any subclass, exists. Check with the Unreal MCP's asset tools, or ask the user to check the Reference Viewer and the Content Browser filtered by class.
+     - *Classes and subclasses*: inspect the relevant assets and referencers, including unloaded packages and derived classes. Record the limits of the inventory.
+     - *Structs and enums*: inspect embedded uses such as DataTable row structures, nested properties, serialized enum values and config. Class filtering alone misses these consumers. Keep the symbol when coverage is incomplete.
      - *Functions and properties*: asset references don't show Blueprint calls or saved property values. Both of these must hold:
        1. "Find in Blueprints" (with all Blueprints indexed) finds no use of the name;
        2. no asset of the owning class or any subclass exists.

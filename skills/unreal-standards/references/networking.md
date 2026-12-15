@@ -6,7 +6,7 @@ Unreal multiplayer is client-server. **The server has the final say** on game st
 
 Settle these with the user, and put the answers in the plan:
 
-- **Net mode.** Dedicated server, listen server (one player hosts), or both? A dedicated server needs a `Server` target and a source build or an installed build with verified server support (see `/ecu:add-dedicated-server`).
+- **Net mode.** Dedicated server, listen server (one player hosts), or both? A packaged dedicated server needs a `Server` target and a source build or an installed build with verified server support (see `/ecu:add-dedicated-server`).
 - **Who owns each piece of state.** Unreal replication, an online service (see `online-services.md`), or a backend such as SpacetimeDB or Nakama (see `backend-services.md`). One owner per piece of state. Two owners means two sources of truth, and they drift apart.
 - **What a cheating client could do.** List every value a client sends. Each one gets checked on the server.
 
@@ -119,7 +119,20 @@ Steam and EOS can carry the game's network connection themselves, which lets pla
 - **In the editor:** Play In Editor with 2 or more players and the net mode set to "Play As Client" or "Play As Listen Server". Check each feature from a client that isn't the host. Most replication bugs only show up there.
 - **Bad networks:** turn on network emulation in the multiplayer play settings (lag and packet loss) and test again.
 - **Logs:** `LogNet` and `LogNetTraffic` warnings, such as dropped RPCs and properties that failed to replicate, are bugs.
-- **Dedicated server:** start a server with `-server -log` and clients with `-game`, once the `Server` target builds.
+- **Dedicated server.** The editor can run with `-server` and separate clients with `-game`. Verify a packaged server independently using its own executable.
+
+## Multiplayer evidence
+
+Use a disposable map and a local test profile. Prefer an existing project harness. Record the build, map, net mode and run ID. For a local process test, bind to loopback, confirm the actual game port and wait for server readiness before joining. Give each role its own log and each phase a timeout. On failure preserve the first error and clean up only processes started for that run.
+
+1. Connect two remote clients. Record the initial revision and send one interaction from an owned actor. Check the server mutation and both clients' observations independently.
+2. Replay the same request ID, then send a new ID with a stale revision. Check exactly one authoritative change. Scope IDs to the authenticated player and operation lifetime. A retry after reconnect may require a durable receipt. Reliable delivery alone cannot deduplicate two calls.
+3. Join a third client only after both original clients confirm the change. Compare the current replicated value on all three clients without replaying the action. For a mismatch check relevance, dormancy, replication conditions and whether the value existed only in a multicast.
+4. Check disconnects, server shutdown, log errors and process exits. A missing role, mismatched run or timeout cannot pass. Report editor, packaged server, listen host and impaired network results separately. A loopback run cannot establish packaged server support.
+
+### Gameplay Ability System
+
+Use this check only if the project uses GAS. Trace the ability system component, its owner, current avatar and spec handle before and after respawn. Distinguish an existing grant from a live input binding. Cancel old tasks as appropriate, refresh actor info on the relevant peers and verify the intended grant count. Test a blocked activation, a permitted activation and cleanup. Check tags, effects and input registrations independently. Standalone activation leaves prediction and remote correction unverified.
 
 ## Review checklist
 

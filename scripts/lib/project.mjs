@@ -19,7 +19,9 @@ export function describeProject(startDir, {
   const projectDir = path.dirname(uproject);
   const { association, problem: uprojectProblem } = associationOf(uproject);
   const engine = resolveEngineDir({ association, uprojectDir: projectDir, env, platform });
-  const mcp = inEditor ? { url: null, source: null, problem: null } : readUnrealMcpConfig(projectDir, { harness });
+  const mcp = inEditor || harness === 'portable'
+    ? { url: null, source: null, problem: null }
+    : readUnrealMcpConfig(projectDir, { harness });
   return {
     uproject,
     projectDir,

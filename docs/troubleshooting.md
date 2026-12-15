@@ -14,7 +14,8 @@ For npm, run `npx @mrbusysky/ecu@latest doctor --offline --json`. From an ECU ch
 | Antigravity has an existing plugin | Compare the current folder with the migration source. Migrate matching copies. Back up differing files before moving them aside. |
 | Editor discovery fails | Set `UE_ENGINE_DIR` to the folder containing `Engine`. A detected descriptor only establishes that a plugin exists on disk. |
 | A file is missing | Run `repair --dry-run`, then `repair`. |
-| A managed file has edits | Save a personal copy first. Review `repair --replace-modified --dry-run` before explicitly replacing changed files. Uninstall preserves changed files. |
+| A managed file has edits | Save a personal copy first. Review `repair --replace-modified --dry-run` before explicitly replacing changed files. Uninstall preserves ordinary edited files. |
+| Locally modified native entry | Removal has stopped to keep the hook and its helpers together. Back up the reported file, restore the managed entry or move it aside, then repeat the [removal preview](installation.md#native-hooks-and-plugins). |
 | Interrupted file operation | Run `repair`. A pending journal reverses incomplete writes before the next mutation. ECU stops at unexpected concurrent edits. |
 | Invalid snapshot or journal | Preserve `~/.ecu` and collect the diagnostic. Recover from a known good backup before reinstalling. Avoid editing checksums or deleting state in place. |
 | Operation already running | Let the other process finish. A later run can recover a lock left by an exited process. |
@@ -23,6 +24,21 @@ For npm, run `npx @mrbusysky/ecu@latest doctor --offline --json`. From an ECU ch
 ## Client still shows an older version
 
 The installer updates the managed files. Each client may keep its own cache or a running session with the old skills. Check the marketplace path, run the refresh commands printed for that client and [verify the enabled version](installation.md#verify-the-client-refresh). Check for a second manual copy before removing anything. Antigravity counts two supporting skills in addition to its 27 commands.
+
+## Unreal project skills differ
+
+Run `node cli/ecu.mjs doctor --unreal --project "path/to/project" --offline` from the checkout you want to compare. This reads the project bundle without running its helpers. A mismatch or an installation problem gives a nonzero exit code. The report distinguishes these cases.
+
+- `problems` with a file key means a managed file differs from the installation record. Back up edits before reconciling them.
+- `unrealSkills.missing` and `different` compare the project files to the invoked CLI's generated output. `retired` lists previously managed paths outside the current bundle. A clean installation can differ from a newer checkout even when both declare the same version. Preview `update --unreal --offline --dry-run` with the same project.
+- `sourceHash` identifies the expected generated bundle. Only expected and previously managed paths are checked. `managed: false` means this user has no installation record. Coordinate with the project owner before replacing shared files.
+- `activeSkill` stays unverified. Compare `expectedDoctorKey` and `expectedDoctorFile` to the result of a permitted registry read. Check the client's actual invocation separately.
+
+If `status` reports a missing helper, preview `repair --unreal --project "path/to/project" --offline --dry-run`. Repair restores the recorded bundle. It does not switch to the invoking CLI's instructions. Use the [project update procedure](installation.md#unreal-project-skills) for that change. If a shared copy is unmanaged, agree on ownership before installing over it.
+
+## Enhanced Input errors at startup
+
+On UE 5.9, a packaged game can load its intended map and still log `Null player input` when refreshing input modes. Check the class of the local controller's player input in the failing build. A legacy object can exist while the Enhanced Input subsystem reports no compatible input. Compare the controller override and packaged default with the intended input system. See [startup diagnosis](../skills/unreal-standards/references/enhanced-input.md#diagnose-startup-errors).
 
 ## Portable skills missing or listed twice
 

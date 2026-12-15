@@ -24,6 +24,14 @@ The [release workflow](https://github.com/mrbusysky/ecu/actions/runs/48949001013
 
 ## Unreal validation
 
+**15 December 2026 · Unreleased working copy · Windows x64 · UE 5.9.0 CL 61469031**
+
+Offline Doctor matched all 99 files in a disposable project against both the checkout and the local archive. A separate live Codex MCP check retrieved the project Doctor and the actual unsaved world. The ACP adapter initialized. The disposable editor profile had external agents disabled. Live Assistant conversations and autonomous skill selection remain unverified.
+
+Four game-mode processes verified a saved Enhanced Input remap, restart, isolation and fallback with a missing override. The tests used simulated keys and separate user directories. They did not exercise physical devices or damaged saves.
+
+A Win64 Development game consumed a 21-file binary plugin package. One build and cook with explicit Pak and IoStore output loaded the configured Entry map and returned the expected range count of five. Forcing legacy player input reproduced two startup errors. Using the intended Enhanced Input player class in the same executable cleared both. A profiler toolset warning remained. Shipping execution and other platforms remain unverified.
+
 **14 December 2026 · Windows x64 · Unreal Engine 5.9.0, changelist 61469031**
 
 During binary-only packaging development, UE 5.9 built a mixed plugin with an exported C++ function. A fresh C++ project installed only the 16-file binary package. Both modules loaded, and the consumer called the exported function and verified its return value. All three automation tests passed. The Editor linker used the packaged import library and both Development and Shipping games linked against the packaged objects. The games were not launched. The headless editor reported an AI Assistant browser-window error. A graphics-enabled editor loaded both DLLs from the expected paths with matching hashes, ran the API call and exited with zero logged errors. All 16 delivered files and the original source matched their recorded hashes.
@@ -59,6 +67,19 @@ Ten portable targets support optional project hooks or adapters and four offer o
 [Installer tests](https://github.com/mrbusysky/ecu/blob/main/tests/portable.test.mjs) cover files and helpers. [Adapter tests](https://github.com/mrbusysky/ecu/blob/main/tests/native.test.mjs) simulate client events. Verify MCP, hook execution and editor behavior separately in each client.
 
 On Windows, the [DeepSeek Harness filesystem provider](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/skills.md) (`@deepseek-ai/dsh-skill-filesystem@0.3.0-rc.2`) discovered and loaded all 29 ECU skills from both default layouts in disposable directories. The check covered a nested project working directory, repeat installation and removal. Live model sessions, desktop profiles, hooks and Unreal MCP were outside its scope.
+
+### Windows client checks on 15 December 2026
+
+These checks used ECU 0.4.4 working sources, isolated Windows profiles and a disposable project with conflicting MCP settings. The installed Doctor, Plan and Upgrade Engine instructions selected the expected configuration in 12 helper calls. Zed used the portable layout and skipped managed MCP files. These checks read configuration without connecting to any endpoint.
+
+| Client | Discovery result | Remaining gap |
+| --- | --- | --- |
+| Codex CLI 0.177.4 | A temporary local marketplace installed ECU. The app server listed 30 enabled skills and five enabled hooks from the verified cache. | All five hooks reported untrusted. Live dispatch remains unverified. |
+| Claude Code 2.1.278 | Both manifests validated. Direct loading with `--plugin-dir` listed 30 skills, four agents and four hook events. | Marketplace registration rejected the temporary path as network-shaped or unclassifiable. Direct loading applied to the invocation only. |
+| Antigravity 1.5.29 | Strict validation passed. The enabled plugin listed 29 skills, four agents, one rule and one hook group. | Client-triggered execution remains unverified. |
+| Zed project layout | The offline project install provided 29 skills. The installed helper ran from the shared skills directory. | Editor discovery was not tested. |
+
+Direct script replays checked session context, a rejected generated path and an allowed source path for each managed client. All nine passed. The replays used synthetic events. No model session, trust change or live editor connection was required.
 
 ### Historical Windows client checks during 0.3.0 development
 

@@ -26,6 +26,16 @@ test('a failed cook never implies downstream success', () => {
   assert.equal(packageResult(success + '\nBUILD SUCCESSFUL', 0).verdict, 'incomplete');
 });
 
+test('a generic failure cannot identify a failed stage and an interrupted archive stays incomplete', () => {
+  const generic = packageResult('BUILD FAILED', 1);
+  assert.equal(generic.verdict, 'failed');
+  assert.ok(Object.values(generic.stages).every((stage) => stage === 'unverified'));
+  const interrupted = packageResult(markers.slice(0, -1).join('\n'), 0);
+  assert.equal(interrupted.verdict, 'incomplete');
+  assert.equal(interrupted.stages.archive, 'started');
+  assert.equal(interrupted.stages.package, 'completed');
+});
+
 test('only a completed load of the exact map with a clean exit proves startup', () => {
   const map = '/Game/Maps/Lobby';
   const log = '[2026.12.13][  0]LogLoad: Took 0.345678 seconds to LoadMap(' + map + ')';

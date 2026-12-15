@@ -24,8 +24,9 @@ test('installs path-scoped rules with working links and no plugin variables', (t
   const dir = path.join(root, '.claude', 'rules', 'ecu');
   const names = fs.readdirSync(dir).sort();
   assert.deepEqual(names, [
-    'README.md', 'SOURCE.txt', 'asset-naming.md', 'backend-services.md', 'build-and-test.md', 'coding-standard.md', 'editor-extensions.md', 'engine-practices.md', 'git-workflow.md', 'modularity.md',
-    'networking.md', 'online-services.md', 'platforms.md', 'plugin-packaging.md', 'plugin-structure.md', 'python.md', 'security.md', 'ue6-readiness.md',
+    'README.md', 'SOURCE.txt', 'asset-naming.md', 'backend-services.md', 'build-and-test.md', 'coding-standard.md', 'editor-extensions.md', 'engine-practices.md',
+    'enhanced-input.md', 'git-workflow.md', 'modularity.md', 'networking.md', 'niagara.md', 'npc-ai.md', 'online-services.md', 'platforms.md',
+    'plugin-packaging.md', 'plugin-structure.md', 'python.md', 'save-games.md', 'security.md', 'ue6-readiness.md',
   ]);
   for (const name of names.filter((n) => n.endsWith('.md'))) {
     const text = fs.readFileSync(path.join(dir, name), 'utf8');
@@ -69,7 +70,7 @@ test('--dry-run lists the files without writing', (t) => {
   const root = project(t);
   const result = install(['--project', root, '--dry-run']);
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(JSON.parse(result.stdout).files.length, 18);
+  assert.equal(JSON.parse(result.stdout).files.length, 22);
   assert.equal(fs.existsSync(path.join(root, '.claude')), false);
 });
 
@@ -80,7 +81,7 @@ test('ordinary C++ keeps core and security guidance without loading specialty gu
   const read = (name) => fs.readFileSync(path.join(dir, name + '.md'), 'utf8');
   const paths = (name) => read(name).split('---')[1];
   for (const name of ['README', 'security', 'coding-standard']) assert.match(paths(name), /"\*\*\/\*\.\{h,hpp,cpp,inl/);
-  for (const name of ['backend-services', 'networking', 'online-services', 'editor-extensions', 'python']) {
+  for (const name of ['backend-services', 'networking', 'online-services', 'editor-extensions', 'enhanced-input', 'save-games', 'npc-ai', 'niagara', 'python']) {
     assert.doesNotMatch(paths(name), /"\*\*\/\*\.\{h,hpp,cpp,inl/);
     assert.ok(read('README').includes('./' + name + '.md'));
   }
@@ -104,6 +105,14 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
   for (const [file, expected] of [
     ['Source/Game/Player.cpp', ['README.md', 'security.md', 'coding-standard.md']],
     ['Source/Game/Networking/State.cpp', ['networking.md']],
+    ['Source/Game/Private/AI/SignalTask.cpp', ['npc-ai.md']],
+    ['Source/Game/StateTree/Decision.h', ['npc-ai.md']],
+    ['Source/Game/Private/VFX/Trail.cpp', ['niagara.md']],
+    ['Plugins/Tools/Source/Tools/Private/Niagara/Trail.h', ['niagara.md']],
+    ['Source/Game/Private/Input/Actions.cpp', ['enhanced-input.md']],
+    ['Source/Game/Private/SaveGames/Checkpoint.cpp', ['save-games.md']],
+    ['Source/Game/Public/GameSaveGame.h', ['save-games.md']],
+    ['Plugins/Game/Source/Game/Public/EnhancedInput/Bindings.h', ['enhanced-input.md']],
     ['Plugins/Tools/Source/ToolsEditor/Tab.cpp', ['editor-extensions.md']],
     ['Source/Game/Game.Build.cs', ['plugin-structure.md', 'modularity.md']],
     ['Demo.uproject', ['plugin-structure.md', 'security.md']],
@@ -115,4 +124,11 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
     for (const name of expected) assert.ok(rules.includes(name), file + ' needs ' + name);
   }
   assert.deepEqual(rulesFor('Docs/Overview.md'), []);
+  assert.ok(!rulesFor('Source/Game/Player.cpp').includes('enhanced-input.md'));
+  assert.ok(!rulesFor('Source/Game/Input/Notes.md').includes('enhanced-input.md'));
+  assert.ok(!rulesFor('Source/Game/SaveGames/README.md').includes('save-games.md'));
+  assert.ok(!rulesFor('Source/Game/Backend/Profile.cpp').includes('save-games.md'));
+  for (const file of ['Source/Game/AI/Readme.md', 'Source/Game/Player.cpp', 'Content/VFX/Trail.uasset']) {
+    assert.ok(!rulesFor(file).some((name) => ['npc-ai.md', 'niagara.md'].includes(name)), file);
+  }
 });

@@ -5,7 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { npmCommand } from '../cli/registry.mjs';
-import { digest, readJson } from '../cli/files.mjs';
+import { digest, readJson, snapshot } from '../cli/files.mjs';
 import { PACKAGE } from '../cli/version.mjs';
 import { portable } from '../cli/targets.mjs';
 import { nativeTargets, nativePaths } from '../cli/native.mjs';
@@ -101,8 +101,35 @@ try {
     const skill = path.join(report.skillRoots[id], 'ecu-doctor/SKILL.md');
     assert.ok(fs.readFileSync(skill, 'utf8').includes('name: ecu-doctor'));
   }
+  // Compare the installed archive with the checkout, including generated helper paths.
+  const descriptor = path.join(project, 'Demo.uproject');
+  fs.writeFileSync(descriptor, JSON.stringify({ FileVersion: 3, EngineAssociation: '5.9', Modules: [] }));
+  const unreal = (command, ...flags) => scoped(command, '--unreal', ...flags);
+  const expected = snapshot(process.cwd(), ['unreal']).files;
+  const proposed = unreal('install', '--dry-run');
+  const keys = Object.keys(expected).sort();
+  assert.deepEqual([...proposed.changes].sort(), keys);
+  assert.ok(!fs.existsSync(path.join(project, 'Skills', 'ECU')));
+  assert.deepEqual(unreal('install').changes, proposed.changes);
+  const { unrealSkills } = unreal('doctor');
+  assert.equal(unrealSkills.source, 'package');
+  assert.equal(unrealSkills.matchedFiles, proposed.changes.length);
+  assert.equal(unrealSkills.expectedDoctorKey, '/Skills/Project/ECU/ecu-doctor');
+  for (const [key, content] of Object.entries(expected)) {
+    assert.ok(fs.readFileSync(path.join(project, key)).equals(Buffer.from(content, 'base64')), key);
+  }
+  const helper = 'Skills/ECU/ecu-unreal-standards/scripts/ue-env.mjs';
+  fs.unlinkSync(path.join(project, helper));
+  assert.deepEqual(unreal('repair').changes, [helper]);
+  assert.deepEqual(unreal('uninstall').changes.sort(), keys);
+  const retained = scoped('status');
+  assert.deepEqual(retained.targets, report.targets);
+  assert.deepEqual(retained.problems, []);
+  unreal('rollback');
   scoped('uninstall');
   assert.equal(scoped('status').installed, null);
+  assert.equal(unreal('doctor').unrealSkills.sourceHash, unrealSkills.sourceHash);
+  unreal('uninstall');
   const native = scoped('install', '--target', nativeTargets.join(','), '--native');
   assert.deepEqual(native.native, nativeTargets);
   for (const id of nativeTargets) {

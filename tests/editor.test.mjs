@@ -289,8 +289,11 @@ test('success with an error event or a nonzero error count is contradictory evid
     const report = { tests: [{ ...row, ...evidence }], succeeded: 1 };
     assert.match(automationResult({ status: 0 }, report, ['Demo.One']).problem ?? '', /error/i);
   }
-  const warnings = { tests: [{ ...row, warnings: 1, errors: 0 }], succeeded: 0, succeededWithWarnings: 1 };
+  const event = { type: 'Warning', message: 'Directory watcher failed. Error: The system cannot find the file specified.' };
+  const warnings = { tests: [{ ...row, warnings: 1, errors: 0, entries: [{ event }] }], succeeded: 0, succeededWithWarnings: 1 };
   assert.equal(automationResult({ status: 0 }, warnings, ['Demo.One']).problem, undefined);
+  event.type = 'Error';
+  assert.match(automationResult({ status: 0 }, warnings, ['Demo.One']).problem ?? '', /error/i);
 });
 
 test('test previews reject misspelled manifest options and ambiguous project folders', (t) => {

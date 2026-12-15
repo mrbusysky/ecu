@@ -72,11 +72,11 @@ function engineLine(association, engineDir) {
 const IN_EDITOR_LINES = [
   'ECU mode: in-editor. This session runs inside the Unreal Editor (the Unreal Assistant panel or its Terminal).',
   '- Never close, restart or exit the editor, and never ask to: that ends this session.',
-  '- The editor gives this session its Unreal MCP tools directly; no config file is needed. Their server name may differ from `unreal-mcp`: use the tools named list_toolsets, describe_toolsets, describe_tools and call_tool.',
-  '- Compile function-body changes with Live Coding through the MCP (LiveCodingToolset.CompileLiveCoding). Hand full builds to the user, as the ECU build skill says.',
+  '- Use the current Unreal MCP connection. Check supplied schemas for direct tools. Use list_toolsets only if available and needed. Terminal configuration is skipped here.',
+  '- Check Live Coding with IsLiveCodingReady when available. Use CompileLiveCoding only for requested function-body builds. Hand full builds to the user.',
 ];
 
-function mcpLine({ mcpUrl, mcpUp, mcpProblem, mcpSource, harness, inEditor }) {
+function mcpLine({ mcpUrl, mcpStatus, mcpProblem, mcpSource, harness, inEditor }) {
   if (inEditor) return null;
   const file = mcpSource ? path.basename(mcpSource) : '.mcp.json';
   if (mcpProblem) {
@@ -85,12 +85,14 @@ function mcpLine({ mcpUrl, mcpUp, mcpProblem, mcpSource, harness, inEditor }) {
       file.endsWith('.toml') ? 'needs a valid URL' : 'is not valid JSON';
     return `Unreal MCP: the ${file} that configures it ${issue}. Fix it, or set it up again: ${setupHint(harness)}`;
   }
-  if (!mcpUrl) return `Unreal MCP: not configured for this project. ${setupHint(harness)}`;
+  if (!mcpUrl) return `Unreal MCP: not configured in the checked files. Check client tools before setup. ${setupHint(harness)}`;
   if (!isLoopbackHttpUrl(mcpUrl)) {
     return `Unreal MCP: the unreal-mcp entry in ${file} is not a local address, so ECU did not contact it. The editor only listens on 127.0.0.1; check that file.`;
   }
-  if (mcpUp) return `Unreal MCP: ${shownUrl(mcpUrl)} is reachable, so the editor is open.`;
-  return `Unreal MCP: ${shownUrl(mcpUrl)} is not reachable (the editor is closed, or the MCP plugin is off). Code and builds still work; in-editor checks wait until the editor is open.`;
+  const endpoint = shownUrl(mcpUrl);
+  if (mcpStatus === 'up') return `Unreal MCP: HTTP endpoint ${endpoint} is reachable. Editor identity and tools remain unverified.`;
+  if (mcpStatus === 'down') return `Unreal MCP: ${endpoint} is not reachable (connection refused). Check the endpoint and editor state separately.`;
+  return `Unreal MCP: HTTP probe for ${endpoint} was inconclusive. Check client tools before using the editor.`;
 }
 
 /** Plain text for SessionStart additionalContext. */
@@ -100,13 +102,14 @@ function handoffLine(handoff) {
 }
 
 export function buildSessionContext({
-  uproject, association, engineDir, mcpUrl, mcpUp, mcpProblem = null, mcpSource = null, harness = 'claude', inEditor = false, handoff = null,
+  uproject, association, engineDir, mcpUrl, mcpUp, mcpStatus = mcpUp ? 'up' : 'unknown',
+  mcpProblem = null, mcpSource = null, harness = 'claude', inEditor = false, handoff = null,
 }) {
   return [
     `ECU: this is the Unreal project ${path.basename(uproject)} (${uproject}).`,
     ...(inEditor ? IN_EDITOR_LINES : []),
     engineLine(association, engineDir),
-    mcpLine({ mcpUrl, mcpUp, mcpProblem, mcpSource, harness, inEditor }),
+    mcpLine({ mcpUrl, mcpStatus, mcpProblem, mcpSource, harness, inEditor }),
     handoffLine(handoff),
     'Use the ecu skills for Unreal work; they load the Unreal standards and the MCP workflow. Send Unreal MCP calls one at a time.',
   ].filter(Boolean).join('\n');
