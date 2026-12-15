@@ -36,6 +36,7 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ### Fixed
 
+- Release planning resumes after a verified maintenance sync when earlier dev changes already qualify for a release. Post-release syncs stay idle.
 - Release metadata preparation now checks generated manifests without converting every skill with an older client adapter. Packaging still checks the full conversion.
 - The packaged README links to the matching release's overview, translations and contributor guide. All 17 translated guides cover Unreal project skill previews, direct MCP tools, search mode and the separate panels for personal and shared settings.
 - Unreal MCP guidance shows how to call a discovered toolset method in UE 5.9 search mode and verify the source of a retrieved skill.

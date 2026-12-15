@@ -1,11 +1,11 @@
 name: Resume release planning
-run-name: Resume planning after a dev history repair · ${{ github.ref_name }}
+run-name: Resume planning after a dev repair or maintenance sync · ${{ github.ref_name }}
 
 on:
   workflow_dispatch:
     inputs:
       dev_sha:
-        description: Full merge commit SHA of the current main-to-dev repair
+        description: Full merge commit SHA of the current main-to-dev repair or maintenance sync
         type: string
         required: true
 
@@ -42,7 +42,7 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Verify the repair and resume the signed metadata PR into dev
+      - name: Verify the return merge and resume the signed metadata PR into dev
         working-directory: trusted
         env:
           GH_TOKEN: ${{ github.token }}

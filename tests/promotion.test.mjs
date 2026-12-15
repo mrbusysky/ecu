@@ -4,6 +4,7 @@ import { REPO } from '../cli/version.mjs';
 import { releasePaths } from '../release/metadata.mjs';
 import { additions, promote, promotionDetails, updateRef } from '../release/promotion.mjs';
 import { verifyRepair } from '../release/replan.mjs';
+import { devRoute } from '../release/branches.mjs';
 import fs from 'node:fs';
 
 const main = '1'.repeat(40),
@@ -141,9 +142,94 @@ function repair() {
     parents: [dev, old, main].join(' '),
   };
   const git = (...args) => history[args[0] === 'rev-list' ? 'parents' : args.at(-1)];
-  const check = () => verifyRepair({ main, env, git, api: async (route) => routes[route] });
-  return { check, env, sync, run, history, routes };
+  const api = async (route) => routes[route];
+  const check = () => verifyRepair({ main, env, git, api });
+  return { check, env, sync, run, history, routes, git, api };
 }
+
+// Reproduce a feature on dev, a same-version maintenance merge into main,
+// then the return sync. The tag predates both merges.
+function maintenance() {
+  const f = repair();
+  const prior = '6'.repeat(40);
+  const promotion = {
+    merged_at: '2026-12-14',
+    merge_commit_sha: main,
+    head: { repo: { full_name: REPO }, ref: 'dev', sha: old },
+    base: { repo: { full_name: REPO }, ref: 'main', sha: prior },
+  };
+  f.routes['commits/' + main + '/pulls?per_page=100'] = [promotion];
+  const data = {
+    ...f.history,
+    [main + '^{tree}']: head,
+    [prior + ':package.json']: '{"version":"0.4.3"}',
+    mainParents: [main, prior, old].join(' '),
+    before: 'feat: project skills',
+    sync: 'chore: sync main back into dev',
+  };
+  const git = (cmd, ...args) => {
+    const key = args.at(-1);
+    if (cmd === 'rev-list') return key === main ? data.mainParents : data.parents;
+    if (cmd === 'rev-parse' && key === '--is-shallow-repository') return 'false';
+    if (cmd === 'tag') return 'v0.4.3';
+    if (key === 'refs/tags/v0.4.3^{commit}') return prior;
+    if (cmd === 'merge-base') return prior;
+    if (cmd === 'log') {
+      assert.equal(key, prior + '..' + dev);
+      return [dev, old + ' ' + main, data.sync, old, prior, data.before, ''].join('\0');
+    }
+    return data[key];
+  };
+  const route = () => devRoute(dev, f.api, git);
+  const resume = () => verifyRepair({ main, env: f.env, git, api: f.api });
+  return { ...f, route, resume, data, prior, promotion };
+}
+
+test('a verified maintenance return resumes an outstanding bump automatically and on manual retry', async () => {
+  const f = maintenance();
+  assert.equal(await f.route(), 'plan');
+  assert.equal(await f.resume(), dev);
+  const repairOnly = repair();
+  assert.equal(await devRoute(dev, repairOnly.api, repairOnly.git), 'sync');
+});
+
+test('published, no-bump, altered and unrelated syncs cannot create a proposal', async () => {
+  for (const change of [
+    (f) => (f.data[f.prior + ':package.json'] = '{"version":"0.4.2"}'),
+    (f) => (f.data.before = 'docs: revise instructions'),
+    (f) => (f.data.before = 'unclassified work'),
+    (f) => (f.data.sync = 'chore: sync\n\nRelease-As: 1.0.0'),
+    (f) => (f.data.parents = [dev, main, old].join(' ')),
+    (f) => (f.data.mainParents = [main, old, f.prior].join(' ')),
+    (f) => (f.data[dev + '^{tree}'] = main),
+    (f) => (f.data[old + '^{tree}'] = dev),
+    (f) => (f.promotion.head.ref = 'feature'),
+    (f) => (f.promotion.head.repo.full_name = 'fork/ecu'),
+    (f) => (f.promotion.head.sha = dev),
+    (f) => (f.promotion.base.sha = dev),
+  ]) {
+    const f = maintenance();
+    change(f);
+    assert.equal(await f.route(), 'sync');
+    await assert.rejects(f.resume(), /repair/);
+  }
+});
+
+test('automatic maintenance recovery requires an exact promotion, current tips and successful main CI', async () => {
+  for (const change of [
+    (f) => (f.routes['commits/' + main + '/pulls?per_page=100'] = []),
+    (f) => (f.run.conclusion = 'failure'),
+    (f) => (f.run.conclusion = null),
+    (f) => (f.run.head_sha = old),
+    (f) => (f.routes['branches/dev'].commit.sha = old),
+    (f) => (f.routes['branches/main'].commit.sha = old),
+  ]) {
+    const f = maintenance();
+    change(f);
+    await assert.rejects(f.route(), /Cannot identify|main CI|Branches changed/);
+    await assert.rejects(f.resume(), /Cannot identify|main CI|Branches changed/);
+  }
+});
 
 test('manual recovery accepts only a pinned main-to-dev history repair with green main CI', async () => {
   assert.equal(await repair().check(), dev);

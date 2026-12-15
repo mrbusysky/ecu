@@ -5,6 +5,7 @@ import { github, mergedPull } from './gates.mjs';
 import { releasePaths } from './metadata.mjs';
 import { ensureCurrent, promotionDetails, request } from './promotion.mjs';
 import { reader } from './history.mjs';
+import { canResumeSync } from './recovery.mjs';
 import { finishSync } from './sync.mjs';
 
 const bot = 'github-actions[bot]';
@@ -112,10 +113,13 @@ export async function openMainPromotion(dev, main, api = github, write = request
   return write('pulls', { title: details.title, body: details.body, head: 'dev', base: 'main', draft: false });
 }
 
-export async function devRoute(revision, api = github) {
+export async function devRoute(revision, api = github, git = reader(process.cwd())) {
   const pr = await mergedPull(revision, 'dev', api);
   if (pr.head.repo.full_name !== REPO) return 'plan';
-  if (pr.head.ref === 'main') return 'sync';
+  if (pr.head.ref === 'main') {
+    const resume = await canResumeSync({ dev: revision, main: pr.head.sha, pr, git, api });
+    return resume ? 'plan' : 'sync';
+  }
   if (pr.head.ref === 'automation/ecu-release') {
     requireBotPull(pr, 'automation/ecu-release', 'dev');
     return 'promote';
