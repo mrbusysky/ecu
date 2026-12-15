@@ -20,6 +20,6 @@ Request: `$ARGUMENTS`
 4. Wire it up:
    - Add the new module to the `Build.cs` dependencies of any module that uses it.
    - Put types other modules use in `Public/`, with the `<MODULENAME>_API` export macro.
-5. Run `node "${ECU_ROOT}/scripts/module-graph.mjs" --path "<plugin>"` and fix anything it reports: a Runtime module depending on an Editor one, or a cycle.
+5. Check dependencies with `node "${ECU_ROOT}/scripts/module-graph.mjs" --path "<plugin>"`. For a shared API, scan each host project directory with `--affected <Provider> --require-direct <ConsumerA,ConsumerB>` as described in the modularity guide. Check the actual target before changing a conditional dependency.
 6. Build (`${ECU_ROOT}/skills/build/SKILL.md`). A new module always needs a full build and never loads through Live Coding, so inside the editor the build skill hands it off.
 7. Check that the starter test `<Plugin>.<Module>.Module.IsLoaded` passes (`${ECU_ROOT}/skills/test/SKILL.md`).

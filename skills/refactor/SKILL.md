@@ -32,10 +32,10 @@ Goal: `$ARGUMENTS`
 
       Add it under `[CoreRedirects]`.
    3. Make the rename in code. Then build and run the tests.
-   4. Open the editor, and check through the Unreal MCP that assets using the old name load without warnings, and that the log shows no redirect errors.
+   4. In a fresh process load a preserved consumer saved before the rename. Use available Unreal MCP tools or an existing read-only test. Compare its resolved type, references and non-default values with the baseline. Check for redirect warnings and verify original package hashes. A loaded object with reset values fails the check.
    5. **Don't save any assets until that check passes.** Tell the user the same.
 
-   The kinds are `class`, `interface`, `struct`, `enum`, `enum-value`, `property` and `function`. For a dynamic delegate (kind `delegate` in the symbol list), there is no ready-made redirect. Ask the user before renaming it.
+   The kinds are `class`, `interface`, `struct`, `enum`, `enum-value`, `property` and `function`. Use `--new-module` for type moves only. Member and enum value redirects require the declaring `--owner`. Plan an owner move separately and verify its destination before combining changes. For a dynamic delegate (kind `delegate` in the symbol list), there is no ready-made redirect. Ask the user before renaming it.
 6. **Typical moves toward UE6-friendly code** (`${ECU_ROOT}/skills/unreal-standards/references/ue6-readiness.md`):
    - Move computation out of Actors, Components and widgets into a namespace, an `F` class or a subsystem.
    - Leave the adapter calling the new code.

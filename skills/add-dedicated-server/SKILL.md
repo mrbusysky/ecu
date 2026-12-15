@@ -27,6 +27,7 @@ Request: `$ARGUMENTS`
    - for a packaged server: `"<tools.runUat>" BuildCookRun -project="<uproject>" -server -noclient -serverplatform=<Platform> -build -cook -stage -pak -archive -archivedirectory="<folder>"`;
    - building in the editor's own session isn't possible: from inside the editor, hand these commands to the user, as the build skill says.
 7. **Test:**
+   - follow **Multiplayer evidence** in the networking guide. Keep editor results separate from packaged executable checks.
    - **with any engine:** in the editor, set Play In Editor's net mode to "Play As Client" with 2 or more players, which starts a dedicated server in the background. Or start one by hand: `"<tools.editor>" "<uproject>" <MapName> -server -log`, and join with `"<tools.editor>" "<uproject>" 127.0.0.1 -game -log`;
    - **with the server build:** run `<Project>Server` with `-log`, then join from the game;
    - check the server log for `LogNet` warnings, and that nothing cosmetic or UI-related runs on the server.

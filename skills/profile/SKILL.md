@@ -7,6 +7,8 @@ argument-hint: "<scenario and metric> [target or capture]"
 
 Scenario — `$ARGUMENTS`
 
+For Niagara, use the matched lifecycle and camera checks in `${ECU_ROOT}/skills/unreal-standards/references/niagara.md`.
+
 Read `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md` and [Epic's Timing Insights guide](https://dev.epicgames.com/documentation/unreal-engine/timing-insights-in-unreal-engine).
 
 1. Agree on a metric, units, budget and workload. Record platform, hardware, resolution, scalability, build, map, player count, camera path, frame cap and warm-up. Keep editor and packaged samples separate.

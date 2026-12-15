@@ -102,13 +102,21 @@ node cli/ecu.mjs setup
 
 [GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [ポータブルスキル](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
+ECU のルートで、`Skills/ECU/` に配置する [Unreal プロジェクト用スキル](../installation.md#unreal-project-skills)のインストール内容を確認します。パスを確認してから `--dry-run` を外してください。クライアント側のインストールとは別に管理します。
+
+```sh
+node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run
+```
+
 <a name="mcp"></a>
 
 ## エディタと Unreal MCP
 
-エディタで Unreal MCP と All Toolsets を有効にします。Unreal Assistant で最新版に更新したクライアントを選ぶと、パネルが自動的にエディタに接続します。Unreal MCP には認証機能がないため、接続先はローカルの 127.0.0.1 に限定してください。MCP を呼び出すのはメインセッションのみです。呼び出しは一度に 1 件とし、接続が有効な間は取得済みのツール一覧を再利用します。
+エディタで Unreal MCP と必要なツールセットを有効にします。All Toolsets は任意です。Unreal Assistant で最新版に更新したクライアントを選ぶと、パネルが自動的にエディタに接続します。Unreal MCP には認証機能がないため、接続先はローカルの 127.0.0.1 に限定してください。MCP を呼び出すのはメインセッションのみです。呼び出しは一度に 1 件とし、接続が有効な間は取得済みのツール一覧を再利用します。
 
-- **Edit → Plugins → Unreal MCP + All Toolsets**
+まずは直接利用できるツールを使います。検索モードでは、必要な場合に限り `list_toolsets` を呼び出します。このツールが表示されなくても、エディタが起動している場合があります。
+
+- **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
 ターミナルから利用する場合は、プロジェクトごとに初回のみ接続を設定し、`.uproject` があるフォルダからエージェントを起動します。Claude Code または Codex の接続を設定するには、エディタのコンソールで対応するコマンドを実行してください。
@@ -161,7 +169,7 @@ Codex 用の `.codex/config.toml` はファイルが存在しない場合にの�
 | `/ecu:add-menu-button <where> <label>` | ツールメニュー、ツールバー、またはコンテンツブラウザのコンテキストメニューに項目を追加します。 |
 | `/ecu:add-editor-tab <Name>` | Slate でドッキング可能なタブを作り、タブを開くメニュー項目を追加します。 |
 | `/ecu:add-details-customization <Type>` | UPROPERTY のメタデータだけで対応できるかを確認し、必要に応じて詳細パネルをカスタマイズします。 |
-| `/ecu:add-settings-page <what>` | 個人用またはチーム共有の設定を扱うページをプロジェクト設定に追加します。 |
+| `/ecu:add-settings-page <what>` | 個人用の設定を Editor Preferences に、チームで共有する既定値を Project Settings に追加します。 |
 | `/ecu:add-asset-type <Name>` | 独自のアセットクラス、アセット定義、ファクトリを作成し、名前の接頭辞を決めます。 |
 | `/ecu:add-commandlet <Name>` | ヘッドレスで実行できるバッチ処理を作成します。既定ではプレビューのみです。 |
 | `/ecu:add-mcp-toolset <what>` | エージェントが Unreal MCP 経由でプラグインの機能を呼び出せるようにします。 |

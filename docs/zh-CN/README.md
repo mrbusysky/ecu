@@ -102,13 +102,21 @@ node cli/ecu.mjs setup
 
 [GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [可移植技能](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
+在 ECU 根目录中预览要安装到 `Skills/ECU/` 的 [Unreal 项目技能](../installation.md#unreal-project-skills)。确认路径后再移除 `--dry-run`。项目技能与客户端安装分开管理。
+
+```sh
+node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run
+```
+
 <a name="mcp"></a>
 
 ## 编辑器与 Unreal MCP
 
-在编辑器中启用 Unreal MCP 和 All Toolsets。在 Unreal Assistant 中选择已更新至最新版的客户端，面板会自动将其连接到编辑器。Unreal MCP 不进行身份验证，请仅允许本机通过 127.0.0.1 访问。只有主会话可以调用 MCP，每次只发出一个请求，连接有效时复用工具列表。
+在编辑器中启用 Unreal MCP 和所需的工具集。All Toolsets 为可选项。在 Unreal Assistant 中选择已更新至最新版的客户端，面板会自动将其连接到编辑器。Unreal MCP 不进行身份验证，请仅允许本机通过 127.0.0.1 访问。只有主会话可以调用 MCP，每次只发出一个请求，连接有效时复用工具列表。
 
-- **Edit → Plugins → Unreal MCP + All Toolsets**
+优先使用可以直接调用的工具。在搜索模式下，仅在需要时调用 `list_toolsets`。即使没有显示这个工具，编辑器也可能仍在运行。
+
+- **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
 如果使用终端，请先为每个项目配置一次连接，然后从包含 `.uproject` 文件的目录启动智能体。Claude Code 和 Codex 用户可在编辑器控制台运行各自对应的配置命令。
@@ -161,7 +169,7 @@ node cli/ecu.mjs setup
 | `/ecu:add-menu-button <where> <label>` | 向工具菜单、工具栏或内容浏览器的上下文菜单添加入口。 |
 | `/ecu:add-editor-tab <Name>` | 用 Slate 创建可停靠的选项卡，并添加打开该选项卡的菜单项。 |
 | `/ecu:add-details-customization <Type>` | 先判断 UPROPERTY 元数据是否够用，再按需定制细节面板。 |
-| `/ecu:add-settings-page <what>` | 添加项目设置页，设置可供个人使用或由团队共享。 |
+| `/ecu:add-settings-page <what>` | 在 Editor Preferences 中添加个人偏好设置，或在 Project Settings 中添加团队共享的默认值。 |
 | `/ecu:add-asset-type <Name>` | 创建自定义资产类、资产定义和工厂，并指定命名前缀。 |
 | `/ecu:add-commandlet <Name>` | 创建无需图形界面的批处理任务，默认只预览。 |
 | `/ecu:add-mcp-toolset <what>` | 通过 Unreal MCP 向智能体提供插件功能。 |

@@ -51,6 +51,17 @@ test('core-redirect prints the line to add', () => {
   assert.notEqual(run('scripts/core-redirect.mjs', ['--kind', 'class']).status, 0);
 });
 
+test('core-redirect rejects unsupported or ambiguous destinations without emitting config', () => {
+  const args = ['--kind', 'property', '--module', 'Old', '--owner', 'UOwner', '--old', 'A', '--new', 'B'];
+  for (const extra of [['--new-module', 'Next'], ['--new-module'], ['--new-owner', 'UOther'],
+    ['--new-module', 'Next', '--new-module', 'Old'], ['--new-modul', 'Next']]) {
+    const result = run('scripts/core-redirect.mjs', args.concat(extra));
+    assert.equal(result.status, 1, extra.join(' '));
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /owner|option|module/i);
+  }
+});
+
 test('the edit guard also blocks turning warnings off', (t) => {
   const root = project(t);
   const input = JSON.stringify({
@@ -72,13 +83,17 @@ function closedPort() {
   });
 }
 
-test('the MCP health hook stops calls to a closed editor and lets others through', async (t) => {
+test('the MCP health hook blocks refused connections without inferring editor state', async (t) => {
   const port = await closedPort();
   const root = project(t, { mcp: { mcpServers: { 'unreal-mcp': { type: 'http', url: `http://127.0.0.1:${port}/mcp` } } } });
   const call = JSON.stringify({ tool_name: 'mcp__unreal-mcp__call_tool', tool_input: {} });
+  const start = run('hooks/scripts/session-start.mjs', [], { input: '{}', env: { CLAUDE_PROJECT_DIR: root, ECU_IN_EDITOR: '0' } });
+  assert.equal(start.status, 0, start.stderr);
+  assert.match(JSON.parse(start.stdout).hookSpecificOutput.additionalContext, /not reachable \(connection refused\)/);
   const closed = run('hooks/scripts/mcp-health.mjs', [], { input: call, env: { CLAUDE_PROJECT_DIR: root } });
   assert.equal(closed.status, 2);
-  assert.match(closed.stderr, /isn't running/);
+  assert.match(closed.stderr, /refused/i);
+  assert.doesNotMatch(closed.stderr, /isn't running|open-editor|editor is closed/i);
   const other = JSON.stringify({ tool_name: 'Read', tool_input: {} });
   assert.equal(run('hooks/scripts/mcp-health.mjs', [], { input: other, env: { CLAUDE_PROJECT_DIR: root } }).status, 0);
   assert.equal(run('hooks/scripts/mcp-health.mjs', [], { input: 'nope' }).status, 0);

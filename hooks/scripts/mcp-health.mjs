@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * PreToolUse hook for Unreal MCP tools: if nothing is listening at the editor's MCP address, the
- * editor is closed, so the call is stopped at once instead of failing slowly or being retried.
+ * PreToolUse hook for Unreal MCP tools: stop the call when the configured endpoint refuses it.
+ * A refused connection says nothing about whether the editor process is running.
  * A slow or unclear answer lets the call through, and so does in-editor mode (the editor is running
  * and gives the session its tools itself). Usage: mcp-health.mjs [--harness codex|antigravity]
  */
@@ -22,8 +22,8 @@ async function check(harness) {
   if (!uproject) return null;
   const { url } = readUnrealMcpConfig(path.dirname(uproject), { harness });
   if ((await probeServer(url, { timeoutMs: PROBE_TIMEOUT_MS })) !== 'down') return null;
-  return `The Unreal Editor isn't running: nothing is listening at ${shownUrl(url)}. Don't retry this call. ` +
-    'Tell the user, or open the editor with the open-editor script and wait for the MCP to answer, as the unreal-mcp skill says.';
+  return `The Unreal MCP connection was refused at ${shownUrl(url)}. Don't retry this call. ` +
+    'Check the configured endpoint and editor state separately. The process state is unverified.';
 }
 
 const harness = harnessOf();

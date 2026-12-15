@@ -6,6 +6,7 @@ import { portableFiles } from '../scripts/lib/targets/portable.mjs';
 import { codexBuild } from '../scripts/lib/targets/codex.mjs';
 import { claudeText } from '../scripts/lib/targets/text.mjs';
 import { CODEX_DIR } from '../scripts/lib/targets/common.mjs';
+import { uniqueProject } from '../scripts/lib/uproject.mjs';
 import { isPortable, skillDir } from './targets.mjs';
 import { bundleDir, isBundle, nativeFiles, nativePaths } from './native.mjs';
 import { version } from './version.mjs';
@@ -46,7 +47,9 @@ export function atomic(file, data) {
   }
 }
 
-export function layout(home, folder) {
+const unrealRoot = 'Skills/ECU';
+
+export function layout(home, folder, unreal = false) {
   // Keep rollback data outside the project. Never trust a checkout's installation journal.
   let project;
   if (folder) {
@@ -55,10 +58,17 @@ export function layout(home, folder) {
     if (project === fs.realpathSync(home) || project === path.parse(project).root)
       throw new Error('Choose a project folder outside the home or filesystem root itself');
   }
-  const dir = safe(home, project ? '.ecu/projects/' + digest(project) : '.ecu');
+  // Engine skills have their own journal so removing them never removes a client's copy.
+  let dir = safe(home, project ? '.ecu/projects/' + digest(project) : '.ecu');
+  if (unreal) {
+    if (!project) throw new Error('Unreal skills require --project FOLDER');
+    uniqueProject(project);
+    dir = safe(dir, 'unreal');
+  }
   return {
     home,
     project,
+    unreal: unreal ? safe(project, unrealRoot) : undefined,
     dir,
     current: safe(home, '.ecu/current'),
     agy: safe(home, '.gemini/config/plugins/ecu'),
@@ -73,6 +83,11 @@ export function skillLocation(paths, id, parts = [], bundled = false) {
   return safe(paths.project ?? paths.home, [root, ...parts].join('/'));
 }
 export function location(paths, key) {
+  if (paths.unreal) {
+    if (!key.startsWith(unrealRoot + '/') || !/^ecu-[a-z0-9-]+\//.test(key.slice(unrealRoot.length + 1)))
+      throw new Error('Invalid Unreal skill path');
+    return safe(paths.project, key);
+  }
   const [group, ...parts] = key.split('/');
   if (isPortable(group)) {
     if (paths.project && parts[0] === 'native') {
@@ -181,12 +196,13 @@ export function snapshot(root, selected, native = []) {
       for (const group of groups) {
         const rel =
           native.includes(group) && isBundle(group) ? item.path.replace(/^skills\//, 'bundle/') : item.path;
-        files[group + '/' + rel] = encoded;
+        const key = group === 'unreal' ? rel.replace(/^skills\//, unrealRoot + '/') : group + '/' + rel;
+        files[key] = encoded;
       }
     }
   }
   if (selected.includes('antigravity')) include(antigravityFiles(root), ['agy']);
-  const clients = selected.filter(isPortable);
+  const clients = selected.filter((id) => id === 'unreal' || isPortable(id));
   if (clients.length) include(portableFiles(root), clients);
   for (const id of native) {
     if (!clients.includes(id)) throw new Error('Native target is not selected');

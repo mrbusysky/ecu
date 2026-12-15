@@ -102,13 +102,21 @@ Domyślnie ECU nie sprawdza automatycznie dostępności aktualizacji. Przejrzyj 
 
 [GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Przenośne umiejętności](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
+W katalogu ECU sprawdź podgląd instalacji [umiejętności projektu Unreal](../installation.md#unreal-project-skills) w `Skills/ECU/`. Usuń `--dry-run` dopiero po sprawdzeniu ścieżek. Instalacja klienta jest niezależna.
+
+```sh
+node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run
+```
+
 <a name="mcp"></a>
 
 ## Edytor i Unreal MCP
 
-W edytorze włącz Unreal MCP i All Toolsets. W Unreal Assistant wybierz aktualną wersję klienta. Panel automatycznie połączy go z edytorem. Unreal MCP nie wymaga uwierzytelnienia. Pozostaw serwer pod lokalnym adresem 127.0.0.1 i nie udostępniaj portu na zewnątrz. Wywołuj narzędzia pojedynczo. Dopóki połączenie jest aktywne, korzystaj z pobranej już listy narzędzi.
+W edytorze włącz Unreal MCP i potrzebne zestawy narzędzi. All Toolsets jest opcjonalny. W Unreal Assistant wybierz aktualną wersję klienta. Panel automatycznie połączy go z edytorem. Unreal MCP nie wymaga uwierzytelnienia. Pozostaw serwer pod lokalnym adresem 127.0.0.1 i nie udostępniaj portu na zewnątrz. Wywołuj narzędzia pojedynczo. Dopóki połączenie jest aktywne, korzystaj z pobranej już listy narzędzi.
 
-- **Edit → Plugins → Unreal MCP + All Toolsets**
+Najpierw użyj narzędzi dostępnych bezpośrednio. W trybie wyszukiwania wywołuj `list_toolsets` tylko w razie potrzeby. Brak tego narzędzia nie oznacza, że edytor jest zamknięty.
+
+- **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
 Jeśli korzystasz z terminala, uruchamiaj agenta w folderze z plikiem `.uproject`. Najpierw skonfiguruj połączenie raz dla każdego projektu. Dla Claude Code lub Codex wykonaj odpowiednie polecenie w konsoli edytora.
@@ -161,7 +169,7 @@ Tabela zawiera 27 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpow
 | `/ecu:add-menu-button <where> <label>` | Dodaje polecenie do menu lub paska narzędzi |
 | `/ecu:add-editor-tab <Name>` | Tworzy dokowaną kartę z panelem Slate |
 | `/ecu:add-details-customization <Type>` | Dostosowuje układ panelu Details |
-| `/ecu:add-settings-page <what>` | Dodaje ustawienia projektu lub użytkownika |
+| `/ecu:add-settings-page <what>` | Dodaje ustawienia osobiste w Editor Preferences lub wspólne wartości domyślne w Project Settings. |
 | `/ecu:add-asset-type <Name>` | Definiuje typ zasobu, fabrykę i prefiks nazwy |
 | `/ecu:add-commandlet <Name>` | Pokazuje plan zadania wsadowego bez interfejsu graficznego |
 | `/ecu:add-mcp-toolset <what>` | Udostępnia funkcje wtyczki przez Unreal MCP |

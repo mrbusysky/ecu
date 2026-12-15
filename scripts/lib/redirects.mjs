@@ -35,16 +35,20 @@ function check(value, what) {
 }
 
 function validate({ kind, module, newModule, oldName, newName, owner, plugin }) {
-  if (!SECTIONS[kind]) throw new Error(`Unknown kind "${kind}". Use one of: ${Object.keys(SECTIONS).join(', ')}.`);
+  if (!Object.hasOwn(SECTIONS, kind)) throw new Error(`Unknown kind "${kind}". Use one of: ${Object.keys(SECTIONS).join(', ')}.`);
   if (!module) throw new Error('Missing module: the module that declared the old name.');
   check(module, 'module name');
   if (newModule) check(newModule, 'module name');
   if (plugin) check(plugin, 'plugin name');
   check(oldName, 'old name');
   check(newName, 'new name');
-  if (OWNED_KINDS.has(kind)) check(owner, 'owner (the class, struct or enum that declares it)');
-  if (oldName === newName && (!newModule || newModule === module)) {
-    throw new Error('The old and new names are the same, and the module does not change; no redirect is needed.');
+  const moved = newModule && newModule !== module;
+  if (OWNED_KINDS.has(kind)) {
+    check(owner, 'owner (the class, struct or enum that declares it)');
+    if (moved) throw new Error('A member or enum value redirect cannot specify a different module. Plan the owner move separately.');
+  }
+  if (!moved && storedName(kind, oldName) === storedName(kind, newName)) {
+    throw new Error('The reflected names and modules are the same. No redirect is needed.');
   }
 }
 

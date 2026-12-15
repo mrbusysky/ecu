@@ -37,3 +37,20 @@ test('invalid data survives exit zero and partial coverage', () => {
   assert.deepEqual(failed.invalid, [assets[0]]);
   assert.equal(validationResult('', 0, assets).counts, null);
 });
+
+test('a completed commandlet can still report one broken table alongside valid assets', () => {
+  const broken = '/Game/Negative/DT_Broken.DT_Broken';
+  const mixed = good.replace('2 assets', '3 assets').replace('LogCore: Engine exit', [
+    'AssetCheck: Error: [AssetLog] DT_Broken.uasset: MISSING_TARGET',
+    `AssetCheck: /Script/BranchLab.BranchTable'${broken}' contains invalid data.`,
+    'LogCore: Engine exit',
+  ].join('\n')).replace('Success - 0 error', 'Failure - 1 error');
+  const result = validationResult(mixed, 1, [...assets, broken]);
+  assert.equal(result.verdict, 'failed');
+  assert.deepEqual(result.invalid, [broken]);
+  assert.deepEqual(result.counts, { checked: 3, passed: 2, failed: 1, skipped: null, unable: 0 });
+  assert.deepEqual(validationResult(mixed, 1, assets).unexpected, [broken]);
+  const extra = validationResult(good, 0, [...assets, broken]);
+  assert.equal(extra.verdict, 'incomplete');
+  assert.deepEqual(extra.missing, [broken]);
+});

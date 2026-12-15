@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { checkPath, hasUnrealDescriptor } from '../../hooks/scripts/lib/guard.mjs';
 import { checkWeakening } from '../../hooks/scripts/lib/config-guard.mjs';
 import { shouldFormat, findClangFormatConfig, formatFile } from '../../hooks/scripts/lib/format.mjs';
@@ -56,16 +57,21 @@ export function guard(root, change) {
   return checkWeakening({ toolName: write ? 'Write' : 'Edit', toolInput: input, env: process.env }).reason;
 }
 
+// All formatters live at <project>/<client>/skills/ecu-unreal-standards/cli/native/runtime.mjs.
+// A host can report a different workspace. Never use that event to select a new write root.
+const installedProject = fileURLToPath(new URL('../../../../../', import.meta.url));
+
 export function format(root, file) {
-  if (!shouldFormat(file) || !hasUnrealDescriptor(root)) return;
-  const absolute = path.resolve(root, file);
-  const rel = path.relative(root, absolute);
-  if (rel.startsWith('..') || path.isAbsolute(rel)) return;
-  if (checkPath(absolute, { projectDir: root, env: process.env }).blocked) return;
+  if (!shouldFormat(file)) return;
   try {
+    const project = fs.realpathSync(root);
+    if (path.relative(installedProject, project) || !hasUnrealDescriptor(project)) return;
+    const absolute = path.resolve(root, file);
+    const rel = path.relative(root, absolute);
+    if (rel.startsWith('..') || path.isAbsolute(rel)) return;
+    if (checkPath(absolute, { projectDir: root, env: process.env }).blocked) return;
     const stat = fs.lstatSync(absolute);
-    if (!stat.isFile() || stat.nlink !== 1 || fs.realpathSync(absolute) !== path.join(fs.realpathSync(root), rel))
-      return;
+    if (!stat.isFile() || stat.nlink !== 1 || fs.realpathSync(absolute) !== path.join(project, rel)) return;
     if (findClangFormatConfig(path.dirname(absolute), root)) formatFile(absolute);
   } catch {
     // A concurrent rename or missing formatter must not interrupt an edit.

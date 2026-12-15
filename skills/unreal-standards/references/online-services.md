@@ -102,6 +102,8 @@ void UMyLoginSubsystem::Login(int32 LocalUserNum)
 
 ## Testing
 
+With a fake provider, cancel one sign-in and begin another in the same slot. Deliver the old success after the new one. Check the attempt generation and account before updating state, including after sign-out or an offline transition. Verify that stale callbacks cannot clear a newer delegate or restore the old session.
+
 - **Unit tests** cover your subsystem against a fake: give it an interface you can replace in tests, or run with the Null subsystem (`DefaultPlatformService=Null`).
 - **Confirm the provider in Play In Editor.** Use Null only when it is actually configured. In editor builds, the Steam plugin only starts in standalone game mode (`-game`) or on a dedicated server, never in PIE. Test Steam with **Standalone Game** or a packaged build, with the Steam client running and signed in.
 - **EOS** has its own Dev Auth Tool, so several test accounts can sign in on one machine.

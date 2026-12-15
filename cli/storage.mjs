@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { atomic, digest, json, location, read, readJson, safe } from './files.mjs';
 import { version } from './version.mjs';
@@ -46,14 +47,64 @@ export function load(paths, id) {
     throw new Error('ECU snapshot missing or corrupt. Reinstall from a verified package.');
   const data = JSON.parse(raw);
   version(data.version);
-  if (!data.targets.every((t) => targets.includes(t))) throw new Error('Unknown installed target');
+  const valid = paths.unreal
+    ? data.targets.length === 1 && data.targets[0] === 'unreal'
+    : data.targets.every((t) => targets.includes(t));
+  if (!valid) throw new Error('Unknown installed target');
   return data;
 }
-export function inspect(paths) {
+// Compare only the generated keys and the installed manifest. A neighboring project
+// skill belongs to its author, and the installer need not own a shared checkout.
+function compareUnrealSkills(paths, installed, reference, problems) {
+  const owned = installed?.files ?? {};
+  const expected = reference.files;
+  const keys = Object.keys(expected).sort();
+  const missing = [];
+  const different = [];
+  const retired = [];
+  for (const key of new Set([...keys, ...Object.keys(owned)])) {
+    const file = location(paths, key);
+    const stat = fs.lstatSync(file, { throwIfNoEntry: false });
+    const knownSize = (b64) => b64 !== undefined && stat.size === Buffer.byteLength(b64, 'base64');
+    // Do not open devices or read arbitrarily large local replacements.
+    const actual =
+      stat?.isFile() && (knownSize(expected[key]) || knownSize(owned[key]))
+        ? read(file)?.toString('base64')
+        : undefined;
+    if (Object.hasOwn(owned, key) && actual !== owned[key])
+      problems.push({ key, issue: stat ? 'modified' : 'missing' });
+    if (!Object.hasOwn(expected, key)) retired.push(key);
+    else if (!stat) missing.push(key);
+    else if (actual !== expected[key]) different.push(key);
+  }
+  if (different.length || missing.length || retired.length)
+    problems.push({
+      issue: 'Project skills differ from this ECU source',
+      action: 'Review unrealSkills before updating',
+    });
+  return {
+    managed: Boolean(installed),
+    source: reference.source,
+    sourceVersion: reference.version,
+    sourceHash: digest(JSON.stringify(keys.map((key) => [key, expected[key]]))),
+    expectedFiles: keys.length,
+    matchedFiles: keys.length - missing.length - different.length,
+    missing,
+    different,
+    retired,
+    expectedDoctorKey: '/Skills/Project/ECU/ecu-doctor',
+    expectedDoctorFile: path.join(paths.unreal, 'ecu-doctor', 'SKILL.md'),
+    activeSkill: 'unverified',
+  };
+}
+
+export function inspect(paths, reference) {
   const state = readJson(paths.state, { current: null, previous: null });
   if (state.previousSkills) state.previous = state.previousSkills;
   const data = load(paths, state.current);
   const problems = [];
+  if (reference && paths.unreal)
+    return { state, data, problems, unrealSkills: compareUnrealSkills(paths, data, reference, problems) };
   for (const [key, value] of Object.entries(data?.files ?? {})) {
     const bytes = read(location(paths, key));
     if (bytes?.toString('base64') !== value) problems.push({ key, issue: bytes ? 'modified' : 'missing' });
@@ -127,6 +178,19 @@ function commit(paths, old, next, changes) {
   fs.unlinkSync(paths.journal);
 }
 
+// A surviving entry point could keep invoking helpers removed in this transaction.
+function checkRemoval(paths, key) {
+  if (paths.unreal)
+    throw new Error('Locally modified file ' + key + '. Back up and restore it before removing the bundle.');
+  if (paths.project && key.split('/')[1] === 'native') {
+    throw new Error(
+      'Locally modified native entry ' +
+        location(paths, key) +
+        '. Back up your changes and restore the managed entry or move it aside before removal.',
+    );
+  }
+}
+
 function plan(paths, old, next, options) {
   const changes = [],
     preserved = [];
@@ -136,11 +200,15 @@ function plan(paths, old, next, options) {
     const actual = read(location(paths, key))?.toString('base64') ?? null;
     const wanted = after[key] ?? null;
     if (actual !== null && !Object.hasOwn(before, key) && !(options.migrate && actual === wanted)) {
-      throw new Error('Refusing unmanaged file ' + key + '. Use migrate for matching copies.');
+      const hint = paths.unreal
+        ? '. Review the existing project skill first.'
+        : '. Use migrate for matching copies.';
+      throw new Error('Refusing unmanaged file ' + key + hint);
     }
     if (actual === wanted) continue;
     if (actual !== null && actual !== before[key]) {
       if (wanted === null) {
+        checkRemoval(paths, key);
         preserved.push(key);
         continue;
       }

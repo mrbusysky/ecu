@@ -102,13 +102,21 @@ node cli/ecu.mjs setup
 
 [GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Переносні навички](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
+У каталозі ECU перегляньте, які [навички проєкту Unreal](../installation.md#unreal-project-skills) буде встановлено в `Skills/ECU/`. Вилучіть `--dry-run` лише після перевірки шляхів. Встановлення для клієнта виконується окремо.
+
+```sh
+node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run
+```
+
 <a name="mcp"></a>
 
 ## Редактор і Unreal MCP
 
-Увімкніть Unreal MCP і All Toolsets у редакторі. В Unreal Assistant виберіть клієнт актуальної версії. Панель автоматично під’єднає його до редактора. Unreal MCP не вимагає автентифікації. Залиште сервер на локальній адресі 127.0.0.1 і не відкривайте порт для зовнішніх підключень. Викликайте інструменти по одному. Поки з’єднання активне, використовуйте вже отриманий список інструментів.
+Увімкніть у редакторі Unreal MCP та потрібні набори інструментів. All Toolsets вмикати необов’язково. В Unreal Assistant виберіть клієнт актуальної версії. Панель автоматично під’єднає його до редактора. Unreal MCP не вимагає автентифікації. Залиште сервер на локальній адресі 127.0.0.1 і не відкривайте порт для зовнішніх підключень. Викликайте інструменти по одному. Поки з’єднання активне, використовуйте вже отриманий список інструментів.
 
-- **Edit → Plugins → Unreal MCP + All Toolsets**
+Спочатку використовуйте інструменти, доступні напряму. У режимі пошуку викликайте `list_toolsets` лише за потреби. Навіть якщо цього інструмента немає, редактор може працювати.
+
+- **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
 У терміналі запускайте агента з папки, що містить файл `.uproject`. Спершу налаштуйте з’єднання один раз для кожного проєкту. Для Claude Code або Codex виконайте відповідну команду в консолі редактора.
@@ -161,7 +169,7 @@ Codex створює `.codex/config.toml`, лише якщо такого фай
 | `/ecu:add-menu-button <where> <label>` | Додає команду до меню або на панель інструментів |
 | `/ecu:add-editor-tab <Name>` | Створює вкладку Slate, яку можна закріпити |
 | `/ecu:add-details-customization <Type>` | Налаштовує панель Details |
-| `/ecu:add-settings-page <what>` | Додає налаштування проєкту або окремого користувача |
+| `/ecu:add-settings-page <what>` | Додає особисті налаштування в Editor Preferences або спільні значення за замовчуванням у Project Settings. |
 | `/ecu:add-asset-type <Name>` | Визначає тип ресурсу, фабрику й префікс назви |
 | `/ecu:add-commandlet <Name>` | Показує план пакетного завдання без графічного інтерфейсу |
 | `/ecu:add-mcp-toolset <what>` | Надає доступ до функцій плагіна через Unreal MCP |

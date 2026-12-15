@@ -1,6 +1,8 @@
 # Client folders
 
-Run `ecu doctor --offline` to look for the launchers below. A path shows a candidate executable. Verify skill discovery and any enabled hooks in the client. Configure Unreal MCP separately and test `list_toolsets` with the editor running.
+Run `ecu doctor --offline` to look for the launchers below. A path shows a candidate executable. Verify skill discovery and any enabled hooks in the client. For Unreal MCP, inspect direct tools first. In search mode use `list_toolsets` if needed.
+
+**Unreal project skills.** The [optional project installation](installation.md#unreal-project-skills) uses `<project>/Skills/ECU/` separately from the client folders below. Verify the project Doctor at `Skills/ECU/ecu-doctor/SKILL.md`. Installing it does not select an agent or authorize tool calls.
 
 | Client | Target | Launchers | Scope | Installation | Hooks | Agents |
 | --- | --- | --- | --- | --- | --- | --- |

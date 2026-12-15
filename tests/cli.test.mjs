@@ -103,6 +103,32 @@ test('ue-env reports the project and engine as JSON', (t) => {
   assert.ok(report.tools.build);
 });
 
+test('ue-env separates overlapping client configs and skips managed config for portable skills', (t) => {
+  const endpoint = (port) => 'http://127.0.0.1:' + port + '/mcp';
+  const root = unrealProject(t, { mcp: { 'unreal-mcp': { url: endpoint(8123) } } });
+  fs.mkdirSync(path.join(root, '.codex'));
+  fs.mkdirSync(path.join(root, '.agents'));
+  const toml = path.join(root, '.codex/config.toml');
+  fs.writeFileSync(toml, '[mcp_servers.unreal-mcp]\nurl = "' + endpoint(8111) + '"');
+  fs.writeFileSync(path.join(root, '.agents/mcp_config.json'), JSON.stringify({ 'unreal-mcp': { serverUrl: endpoint(8188) } }));
+  function probe(harness) {
+    const args = harness ? ['--harness', harness] : [];
+    const result = run('scripts/ue-env.mjs', [...args, '--project', root], { env: { ECU_IN_EDITOR: '0' } });
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout);
+  }
+  assert.equal(probe().mcpUrl, endpoint(8123));
+  assert.equal(probe('claude').mcpUrl, endpoint(8123));
+  assert.equal(probe('codex').mcpUrl, endpoint(8111));
+  assert.equal(probe('antigravity').mcpUrl, endpoint(8188));
+  const portable = probe('portable');
+  assert.equal(portable.mcpUrl, null);
+  assert.equal(portable.mcpSource, null);
+  assert.equal(portable.inEditor, false);
+  fs.unlinkSync(toml);
+  assert.equal(probe('codex').mcpUrl, null);
+});
+
 test('ue-env explains a missing engine and gives no tool paths', (t) => {
   const root = unrealProject(t);
   const result = run('scripts/ue-env.mjs', ['--project', root], { env: { UE_ENGINE_DIR: path.join(root, 'nope') } });
@@ -144,7 +170,7 @@ test('session hook is silent outside Unreal projects', (t) => {
   assert.equal(result.stdout.trim(), '');
 });
 
-test('session hook adds project context inside an Unreal project', (t) => {
+test('session hook keeps project context when fetch blocks port 9 before connecting', (t) => {
   const root = unrealProject(t, {
     mcp: { mcpServers: { 'unreal-mcp': { type: 'http', url: 'http://127.0.0.1:9/mcp' } } },
   });
@@ -153,7 +179,8 @@ test('session hook adds project context inside an Unreal project', (t) => {
   const output = JSON.parse(result.stdout);
   assert.equal(output.hookSpecificOutput.hookEventName, 'SessionStart');
   assert.match(output.hookSpecificOutput.additionalContext, /Demo\.uproject/);
-  assert.match(output.hookSpecificOutput.additionalContext, /not reachable/);
+  assert.match(output.hookSpecificOutput.additionalContext, /inconclusive/);
+  assert.doesNotMatch(output.hookSpecificOutput.additionalContext, /connection refused|editor is closed/i);
 });
 
 test('format hook never fails the edit', (t) => {

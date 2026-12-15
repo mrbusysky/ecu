@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { codexMetadata } from '../scripts/lib/targets/codex.mjs';
-import { antigravityFiles, antigravityMetadata } from '../scripts/lib/targets/antigravity.mjs';
+import { antigravityMetadata } from '../scripts/lib/targets/antigravity.mjs';
 import { atomic, json, readJson, sourceVersion, safe } from '../cli/files.mjs';
 import { newer, REPO, version } from '../cli/version.mjs';
 
@@ -59,12 +59,12 @@ export function check(root) {
   if (!readme.includes(badge(v))) throw new Error('README version badge drift');
   if (archiveExamples(readme, v) !== readme) throw new Error('README archive version drift');
   if (!read(root, 'CHANGELOG.md').includes('## [' + v + '] - ')) throw new Error('Missing changelog version');
+  // The trusted writer runs main's code against dev's files. Only render versioned
+  // metadata here. Full skill conversion belongs to the revision being packaged.
   for (const file of generatedMetadata(root)) {
     if (!fs.readFileSync(safe(root, file.path)).equals(Buffer.from(file.content)))
       throw new Error('Generated file drift ' + file.path);
   }
-  const agy = antigravityFiles(root).find((f) => f.path === 'plugin.json');
-  if (JSON.parse(agy.content).version !== v) throw new Error('Antigravity version drift');
   return v;
 }
 

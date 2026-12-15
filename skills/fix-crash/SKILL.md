@@ -15,4 +15,6 @@ Read `${ECU_ROOT}/skills/unreal-standards/references/build-and-test.md` and [Epi
 4. **Correct.** For a diagnosis request, stop at evidence and the next test. For a requested fix, follow `/ecu:fix-bug`. Write a failing test of the underlying condition, make a narrow change, rebuild and rerun the test and original scenario. Preserve assertions and error reporting.
 5. **Report.** Give the observed symptom, supporting frames and source lines, suspected or confirmed cause, files changed, reproduction counts before and after, regression results and any remaining uncertainty.
 
-Example — if a crash follows closing a tab during async work, compare completing work with the tab open and closed. A late callback is a hypothesis until the reproduction or trace ties it to the failure.
+On Windows, compare the incident module's recorded PDB GUID and age with the candidate PDB. A matching filename or version label is insufficient. Record hashes for the retained files and match the source revision independently. A rebuild can produce different symbols. If the original identity is missing or mismatched, preserve the unresolved frame.
+
+For a suspected late callback, compare current and expired requests under the same build. A controlled error return can demonstrate the invalid state safely. It cannot prove that a real process crashed for that reason.

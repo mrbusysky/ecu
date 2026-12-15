@@ -102,13 +102,21 @@ Otomatik güncelleme denetimleri varsayılan olarak kapalıdır. Güncelleme pla
 
 [GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Taşınabilir beceriler](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
+ECU klasöründe [Unreal proje becerilerinin](../installation.md#unreal-project-skills) `Skills/ECU/` dizinine kurulumunu önizleyin. Yolları doğruladıktan sonra `--dry-run` seçeneğini kaldırın. İstemci kurulumu ayrıdır.
+
+```sh
+node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run
+```
+
 <a name="mcp"></a>
 
 ## Editör ve Unreal MCP
 
-Editörde Unreal MCP ve All Toolsets seçeneklerini etkinleştirin. Unreal Assistant içinde güncel bir istemci seçin. Panel, istemciyi editöre otomatik olarak bağlar. Unreal MCP kimlik doğrulaması yapmaz. Sunucuyu yalnızca yerel 127.0.0.1 adresinde çalıştırın ve bağlantı noktasını dışarıya açmayın. Araçları sırayla çağırın. Bağlantı sürdüğü sürece daha önce alınan araç listesini kullanın.
+Editörde Unreal MCP ve gereken araç kümelerini etkinleştirin. All Toolsets isteğe bağlıdır. Unreal Assistant içinde güncel bir istemci seçin. Panel, istemciyi editöre otomatik olarak bağlar. Unreal MCP kimlik doğrulaması yapmaz. Sunucuyu yalnızca yerel 127.0.0.1 adresinde çalıştırın ve bağlantı noktasını dışarıya açmayın. Araçları sırayla çağırın. Bağlantı sürdüğü sürece daha önce alınan araç listesini kullanın.
 
-- **Edit → Plugins → Unreal MCP + All Toolsets**
+Önce doğrudan kullanılabilen araçları kullanın. Arama modunda `list_toolsets` aracını yalnızca gerektiğinde çağırın. Bu araç görünmese bile editör açık olabilir.
+
+- **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
 Terminalde ajanı `.uproject` dosyasının bulunduğu klasörden başlatın. Önce her proje için bağlantıyı bir kez yapılandırın. Claude Code veya Codex için ilgili komutu editör konsolunda çalıştırın.
@@ -161,7 +169,7 @@ Aşağıdaki 27 iş akışı Claude Code söz dizimini kullanır. `/ecu:` öneki
 | `/ecu:add-menu-button <where> <label>` | Menüye veya araç çubuğuna bir işlem ekler |
 | `/ecu:add-editor-tab <Name>` | Sabitlenebilir bir Slate sekmesi oluşturur |
 | `/ecu:add-details-customization <Type>` | Details panelini özelleştirir |
-| `/ecu:add-settings-page <what>` | Proje veya kullanıcı ayarları ekler |
+| `/ecu:add-settings-page <what>` | Kişisel ayarları Editor Preferences bölümüne, ortak varsayılan değerleri Project Settings bölümüne ekler. |
 | `/ecu:add-asset-type <Name>` | Varlık türünü, fabrikasını ve ad önekini tanımlar |
 | `/ecu:add-commandlet <Name>` | Grafik arayüzü olmadan çalışacak bir toplu işlemi önizler |
 | `/ecu:add-mcp-toolset <what>` | Eklenti işlevlerini Unreal MCP üzerinden erişime açar |

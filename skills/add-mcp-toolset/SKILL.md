@@ -8,7 +8,7 @@ argument-hint: "<what agents should be able to do with the plugin>"
 Request: `$ARGUMENTS`
 
 1. Read the "MCP toolset" section of `${ECU_ROOT}/skills/unreal-standards/references/editor-extensions.md`, and `security.md` in the same folder. If the engine source is available (`engineDir` from `node "${ECU_ROOT}/scripts/ue-env.mjs"`), grep `Engine/Plugins/Experimental/ToolsetRegistry` for `UToolsetDefinition` and `RegisterToolsetClass`, and follow what your engine version has.
-2. **Check it's needed.** Agents can already use the shipped toolsets (reuse current discovery per `${ECU_ROOT}/skills/unreal-mcp/SKILL.md`) and editor Python. Add a toolset when the plugin's own features should be callable, with a clear, safe interface.
+2. **Check it's needed.** Reuse current discovery per `${ECU_ROOT}/skills/unreal-mcp/SKILL.md`. Check shipped tools and existing plugin helpers against the requested inputs, outputs and side effects. If one already covers the task, use it within scope and stop. A tool unavailable in this session alone cannot establish a capability gap. Add a toolset only for a specific reusable plugin operation that remains uncovered.
 3. **Design the tools with the user**, in a short list. For each tool:
    - its name (a verb, such as `FindOversizedTextures`);
    - its parameters;

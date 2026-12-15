@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { atomic, digest, distribution, json, payload, readJson, safe } from '../cli/files.mjs';
 import { PACKAGE, REPO } from '../cli/version.mjs';
 import { npmCommand } from '../cli/registry.mjs';
+import { antigravityFiles } from '../scripts/lib/targets/antigravity.mjs';
 import { archiveName, check } from './metadata.mjs';
 
 export function releaseManifest(root) {
@@ -22,6 +23,19 @@ export function releaseManifest(root) {
     bin: { ecu: 'cli/ecu.mjs' },
     publishConfig: { access: 'public' },
   };
+}
+
+// The archive omits translated guides, artwork and contributor instructions.
+// Keep checkout links local and pin only these archive references to the release.
+export function releaseReadme(text, v) {
+  const base = `https://github.com/${REPO}/blob/v${v}/`;
+  return text
+    .replace(/href="(docs\/[a-zA-Z-]+\/README\.md)"/g, `href="${base}$1"`)
+    .replaceAll('](CONTRIBUTING.md', `](${base}CONTRIBUTING.md`)
+    .replaceAll(
+      'src="docs/ecu-overview.svg"',
+      `src="https://raw.githubusercontent.com/${REPO}/v${v}/docs/ecu-overview.svg"`,
+    );
 }
 
 function packFiles(dir, dest, expected) {
@@ -43,6 +57,8 @@ function packFiles(dir, dest, expected) {
 
 export function pack(root, out) {
   const v = check(root);
+  const agy = antigravityFiles(root).find((f) => f.path === 'plugin.json');
+  if (JSON.parse(agy.content).version !== v) throw new Error('Antigravity version drift');
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'ecu pack '));
   const dir = path.join(temp, 'package');
   const dest = path.resolve(out);
@@ -51,7 +67,8 @@ export function pack(root, out) {
     for (const [name, bytes] of distribution(root, payload(root, true))) {
       const file = safe(dir, name);
       fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file, bytes, { flag: 'wx' });
+      const data = name === 'README.md' ? releaseReadme(bytes.toString('utf8'), v) : bytes;
+      fs.writeFileSync(file, data, { flag: 'wx' });
       files.push(name);
     }
     files.sort();

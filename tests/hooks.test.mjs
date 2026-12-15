@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { checkPath } from '../hooks/scripts/lib/guard.mjs';
 import { shouldFormat, findClangFormatConfig, formatFile } from '../hooks/scripts/lib/format.mjs';
-import { buildSessionContext, isServerUp, isLoopbackHttpUrl, safeAssociation } from '../hooks/scripts/lib/session.mjs';
+import { buildSessionContext, isServerUp, isLoopbackHttpUrl, probeServer, safeAssociation } from '../hooks/scripts/lib/session.mjs';
 import { makeTempDir, makeUnrealProject, removeDir } from './helpers.mjs';
 
 function unrealTree(t) {
@@ -87,7 +87,7 @@ test('also accepts _clang-format', (t) => {
   assert.equal(findClangFormatConfig(root, root), path.join(root, '_clang-format'));
 });
 
-test('session context says when the editor MCP is reachable', () => {
+test('HTTP reachability alone establishes neither editor identity nor tool availability', () => {
   const text = buildSessionContext({
     uproject: 'C:/Game/Game.uproject',
     association: '5.9',
@@ -99,6 +99,20 @@ test('session context says when the editor MCP is reachable', () => {
   assert.match(text, /5\.9/);
   assert.match(text, /reachable/);
   assert.doesNotMatch(text, /not reachable/);
+  assert.doesNotMatch(text, /editor is open/i);
+  assert.match(text, /unverified/i);
+});
+
+test('session context distinguishes a refused endpoint from an inconclusive probe', () => {
+  const project = { uproject: '/g/Game.uproject', engineDir: '/ue', mcpUrl: 'http://127.0.0.1:8888/mcp?private=yes' };
+  const down = buildSessionContext({ ...project, mcpStatus: 'down' });
+  const unknown = buildSessionContext({ ...project, mcpStatus: 'unknown' });
+  const up = buildSessionContext({ ...project, mcpStatus: 'up' });
+  assert.match(down, /refused/i);
+  assert.match(unknown, /inconclusive/i);
+  assert.match(up, /HTTP.*reachable/i);
+  assert.doesNotMatch(unknown, /not reachable|refused/i);
+  for (const line of [down, unknown, up]) assert.doesNotMatch(line, /private=yes|editor is (?:open|closed)/i);
 });
 
 test('session context explains what to do when pieces are missing', () => {
@@ -117,7 +131,7 @@ test('session context explains what to do when pieces are missing', () => {
     association: '5.9',
     engineDir: '/ue',
     mcpUrl: 'http://127.0.0.1:8000/mcp',
-    mcpUp: false,
+    mcpStatus: 'down',
   });
   assert.match(down, /not reachable/);
 });
@@ -173,9 +187,10 @@ test('never contacts a non-loopback URL', async () => {
   assert.equal(called, false);
 });
 
-test('a server that never answers counts as down after the timeout', async () => {
+test('a timeout leaves endpoint state unknown', async () => {
   const fetchImpl = (url, { signal }) =>
     new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))));
+  assert.equal(await probeServer('http://127.0.0.1:8000/mcp', { fetchImpl, timeoutMs: 20 }), 'unknown');
   assert.equal(await isServerUp('http://127.0.0.1:8000/mcp', { fetchImpl, timeoutMs: 20 }), false);
 });
 

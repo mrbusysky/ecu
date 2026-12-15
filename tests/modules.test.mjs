@@ -70,6 +70,53 @@ test('impact query reports each downstream module once, with a reason even acros
   assert.equal(query('--affected', 'Data', '--strict').status, 2);
 });
 
+test('a required direct link cannot be inferred from a transitive path or include access', (t) => {
+  const root = makeProject(t, { modules: [['Host', 'Runtime'], ['Bridge', 'Runtime'], ['Reader', 'Runtime']],
+    plugins: { Span: { modules: [['SpanRuntime', 'Runtime'], ['SpanEditor', 'Editor']] } } });
+  addModule(root, 'Span', 'SpanRuntime', {});
+  addModule(root, 'Span', 'SpanEditor', { priv: ['SpanRuntime'] });
+  addModule(root, null, 'Bridge', { pub: ['SpanRuntime'] });
+  addModule(root, null, 'Host', { priv: ['Bridge'] });
+  addModule(root, null, 'Reader', { extra: 'PrivateIncludePathModuleNames.Add("SpanRuntime");' });
+  const query = (dir, names) => run('scripts/module-graph.mjs',
+    ['--path', dir, '--affected', 'SpanRuntime', '--require-direct', names]);
+  const good = query(root, 'SpanEditor,Bridge');
+  assert.equal(good.status, 0, good.stderr);
+  assert.deepEqual(JSON.parse(good.stdout).direct.missing, []);
+  const incomplete = query(root, 'Host,Reader,Unknown,Bridge');
+  assert.equal(incomplete.status, 2);
+  const { impact, direct } = JSON.parse(incomplete.stdout);
+  assert.deepEqual(direct.missing, ['Host', 'Reader', 'Unknown']);
+  assert.deepEqual(direct.required, ['Host', 'Reader', 'Unknown', 'Bridge']);
+  assert.ok(impact.consumers.some(({ name }) => name === 'Host'));
+  assert.equal(query(path.join(root, 'Plugins', 'Span'), 'Bridge').status, 2);
+  addModule(root, null, 'Host', { priv: ['SpanRuntime'] });
+  assert.equal(query(root, 'Host').status, 0);
+});
+
+test('required consumers reject ambiguous input and leave default graph output untouched', (t) => {
+  const root = makeProject(t, { modules: [['Provider', 'Runtime'], ['Client', 'Runtime']] });
+  addModule(root, null, 'Provider', {});
+  addModule(root, null, 'Client', { priv: ['Provider'] });
+  const query = (...args) => run('scripts/module-graph.mjs', ['--path', root, ...args]);
+  const affected = ['--affected', 'Provider'];
+  assert.equal('direct' in JSON.parse(query(...affected).stdout), false);
+  assert.equal(query('--require-direct', 'Client').status, 1);
+  for (const list of ['Client,', 'Client,Client', 'Provider', 'Client/Other', ',']) {
+    assert.equal(query(...affected, '--require-direct', list).status, 1, list);
+  }
+  assert.equal(query(...affected, '--require-direct').status, 1);
+  assert.equal(query(...affected, '--require-direct', 'Missing', '--require-direct', 'Client').status, 1);
+  assert.equal(query(...affected, '--require-direct=Missing').status, 1);
+  assert.equal(query(...affected, '--require-direct', 'Client', '--path', root).status, 1);
+  addModule(root, null, 'Client', { extra: 'if (Target.bBuildEditor) PrivateDependencyModuleNames.Add("Provider");' });
+  const conditional = query(...affected, '--require-direct', 'Client');
+  assert.equal(conditional.status, 0);
+  assert.deepEqual(JSON.parse(conditional.stdout).direct.editorOnly, ['Client']);
+  addModule(root, null, 'Client', { pub: ['Provider'], extra: 'if (Target.bBuildEditor) PrivateDependencyModuleNames.Add("Provider");' });
+  assert.deepEqual(JSON.parse(query(...affected, '--require-direct', 'Client').stdout).direct.editorOnly, []);
+});
+
 test('parseBuildCs reads public, private and include-path dependencies with their lines', () => {
   const deps = parseBuildCs(buildCs('A', { pub: ['Core'], priv: ['Engine', 'Slate'], extra: '\t\tPrivateIncludePathModuleNames.Add("AssetTools");\n' }));
   assert.deepEqual(deps.map((d) => [d.name, d.scope, d.kind, d.editorOnly, d.line]), [

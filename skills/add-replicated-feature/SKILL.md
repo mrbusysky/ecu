@@ -31,6 +31,6 @@ For persistent inventory or account progression, plan `/ecu:add-backend-service`
    - ask the user to play with 2 or more players as clients, then as a listen server, and to try it from a client that isn't the host;
    - read the log for `LogNet` warnings.
 
-   Starting multiplayer sessions is the user's job: tell them exactly what to try.
+   Follow **Multiplayer evidence** in the networking guide. Use an authorized test harness when available. For interactive play, tell the user which roles to start and what to observe.
 7. **Review** with `ecu:ue-cpp-reviewer`, and fix CRITICAL and HIGH findings. A server RPC that trusts a client value is CRITICAL.
 8. Report: the replicated state and its owner, each RPC with what the server checks, the tests, and what the user should try in multiplayer.

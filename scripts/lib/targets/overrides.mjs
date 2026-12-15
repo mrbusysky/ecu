@@ -11,7 +11,7 @@ const MCP_SETUP = Object.freeze({
 });
 
 const CLAUDE_MCP_LINE =
-  "The project's `.mcp.json` should have an `unreal-mcp` entry, usually `http://127.0.0.1:8000/mcp`. The editor writes it when you run the console command `ModelContextProtocol.GenerateClientConfig All`.";
+  "The project's `.mcp.json` should have an `unreal-mcp` entry, usually `http://127.0.0.1:8000/mcp`. The editor writes it when you run the console command `ModelContextProtocol.GenerateClientConfig ClaudeCode`.";
 const MCP_CONFIG_LINE = Object.freeze({
   codex:
     'The project\'s `.codex/config.toml` should have an `[mcp_servers.unreal-mcp]` entry, usually `url = "http://127.0.0.1:8000/mcp"`. The editor writes it when you run the console command `ModelContextProtocol.GenerateClientConfig Codex` (only if the file doesn\'t exist yet).',
@@ -28,17 +28,9 @@ const TIMEOUT = ['Claude Code gives up on a call after about 120 seconds.', 'Lon
 
 const OVERRIDES = {
   'skills/doctor/SKILL.md': (h) => [
-    ['--harness claude', '--harness ' + h],
     [
-      'run `ModelContextProtocol.GenerateClientConfig All` in the editor console, then restart Claude Code in the project folder',
-      MCP_SETUP[h],
-    ],
-    ['because the `.mcp.json` file is broken', 'because the MCP config file it names is broken'],
-    [
-      'or say that `/mcp` may need to reconnect if the editor is open',
-      h === 'codex'
-        ? 'or say that Codex may need a restart to reconnect if the editor is open'
-        : 'or say that `unreal-mcp` may need a refresh in Manage MCP Servers if the editor is open',
+      'For Claude Code, run `ModelContextProtocol.GenerateClientConfig ClaudeCode` in the editor console, then restart Claude Code in the project folder',
+      'For this client, ' + MCP_SETUP[h],
     ],
   ],
   'skills/unreal-mcp/SKILL.md': (h) => [
@@ -51,29 +43,16 @@ const OVERRIDES = {
 // Portable installs carry reference material, with no registration, MCP configuration or lifecycle hooks.
 const PORTABLE = {
   'skills/doctor/SKILL.md': [
-    [' --harness claude', ''],
     ['scripts and hooks', 'scripts'],
     [
-      '`mcpUrl` is null: give the setup steps. Enable the **Unreal MCP** and **All Toolsets** plugins, run `ModelContextProtocol.GenerateClientConfig All` in the editor console, then restart Claude Code in the project folder.',
-      'Look for the Unreal MCP `list_toolsets` tool first. If present, call it once and report the toolset count.',
-    ],
-    [
-      '`mcpProblem` is set: show it, because the `.mcp.json` file is broken.',
-      'The helper only recognizes some client configurations. A missing URL alone cannot establish whether your client is connected.',
-    ],
-    [
-      "`mcpUrl` is set: if `mcp__unreal-mcp__list_toolsets` is available, call it once and report the toolset count. If it isn't available or doesn't connect, report the editor as closed, or say that `/mcp` may need to reconnect if the editor is open.",
-      'If unavailable, follow `<skills>/ecu-unreal-mcp/SKILL.md` and report the connection as unverified.',
+      'For Claude Code, run `ModelContextProtocol.GenerateClientConfig ClaudeCode` in the editor console, then restart Claude Code in the project folder.',
+      'Check client support for HTTP MCP and follow `<skills>/ecu-unreal-mcp/SKILL.md`.',
     ],
   ],
   'skills/unreal-mcp/SKILL.md': [
     [
       CLAUDE_MCP_LINE,
       'Check whether the client supports HTTP MCP. Confirm the editor endpoint (usually `http://127.0.0.1:8000/mcp`) with the user before connecting. Leave existing settings intact.',
-    ],
-    [
-      "Its tools show up as `mcp__unreal-mcp__...`. If they aren't there, or calls fail to connect, the editor is closed or the server is off. Then:",
-      'Look for `list_toolsets` using the names exposed by this client. If unavailable or disconnected:',
     ],
     TIMEOUT,
     [

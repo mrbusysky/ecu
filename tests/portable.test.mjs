@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { execute } from '../cli/ecu.mjs';
 import { portable, targets, clients as registry } from '../cli/targets.mjs';
 import { detectClient } from '../cli/clients.mjs';
-import { snapshot } from '../cli/files.mjs';
+import { payload, snapshot } from '../cli/files.mjs';
 import { sourceAgents, sourceSkills } from '../scripts/lib/targets/common.mjs';
 import { parseFrontmatter } from '../scripts/lib/targets/text.mjs';
 import { makeTempDir, makeUnrealProject, removeDir } from './helpers.mjs';
@@ -143,6 +143,170 @@ test('adding portable skills across versions reports refresh steps only for chan
 const skills = sourceSkills(root)
   .filter((name) => name !== 'install-rules')
   .map((name) => 'ecu-' + name);
+
+test('Unreal project delivery is opt-in and independent of client installs', async (t) => {
+  const { project, home, run, local } = lab(t);
+  const folder = path.join(project, 'Skills/ECU');
+  const preview = await local('install', '--unreal', '--dry-run');
+  assert.equal(preview.skillRoots.unreal, folder);
+  assert.deepEqual(preview.clientCommands, []);
+  assert.ok(preview.changes.every((key) => key.startsWith('Skills/ECU/ecu-')));
+  assert.deepEqual(fs.readdirSync(home), ['Game project']);
+  assert.deepEqual(fs.readdirSync(project), ['Demo.uproject']);
+  await assert.rejects(run('install', '--unreal'), /--project/);
+  for (const flags of [['--target', 'zed'], ['--native'], ['--register']])
+    await assert.rejects(local('install', '--unreal', ...flags), /--unreal/);
+  const other = await local('install', '--target', 'zed');
+  assert.equal(fs.existsSync(folder), false);
+  const neighbor = path.join(project, 'Skills/Other/SKILL.md');
+  fs.mkdirSync(path.dirname(neighbor), { recursive: true });
+  fs.writeFileSync(neighbor, 'user skill');
+  assert.deepEqual((await local('install', '--unreal')).changes, preview.changes);
+  assert.deepEqual(fs.readdirSync(folder).sort(), skills);
+  assert.deepEqual((await local('install', '--unreal')).changes, []);
+  const status = await local('status', '--unreal');
+  assert.equal(status.managedFiles, preview.changes.length);
+  assert.deepEqual(status.problems, []);
+  const helper = path.join(folder, 'ecu-unreal-standards/scripts/ue-env.mjs');
+  const result = spawnSync(process.execPath, [helper, '--harness', 'portable', '--project', project], {
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).projectName, 'Demo');
+  await local('uninstall', '--unreal');
+  assert.equal(fs.existsSync(helper), false);
+  assert.equal(fs.readFileSync(neighbor, 'utf8'), 'user skill');
+  assert.deepEqual((await local('status')).targets, other.targets);
+  assert.deepEqual((await local('status')).problems, []);
+  await local('rollback', '--unreal');
+  await local('uninstall');
+  assert.deepEqual((await local('status', '--unreal')).problems, []);
+  assert.ok(fs.existsSync(helper));
+});
+
+test('Unreal Doctor checks project files without running helpers or trusting a different client copy', async (t) => {
+  const { home, project, local, run } = lab(t);
+  await assert.rejects(run('doctor', '--unreal'), /--project/);
+  await local('install', '--target', 'zed');
+  const absent = await local('doctor', '--unreal');
+  assert.equal(absent.unrealSkills.matchedFiles, 0);
+  assert.equal(absent.unrealSkills.missing.length, absent.unrealSkills.expectedFiles);
+  assert.equal(absent.unrealSkills.managed, false);
+  assert.ok(absent.problems.length);
+  assert.equal(fs.existsSync(path.join(project, 'Skills')), false);
+  await local('install', '--unreal');
+  const doctor = () => run('doctor', '--unreal', '--project', path.join(project, 'Demo.uproject'));
+  const { unrealSkills: clean, problems } = await doctor();
+  assert.deepEqual(problems, []);
+  assert.equal(clean.managed, true);
+  assert.equal(clean.expectedFiles, clean.matchedFiles);
+  assert.equal(clean.expectedDoctorKey, '/Skills/Project/ECU/ecu-doctor');
+  assert.equal(clean.expectedDoctorFile, path.join(project, 'Skills/ECU/ecu-doctor/SKILL.md'));
+  assert.equal(clean.activeSkill, 'unverified');
+  assert.match(clean.sourceHash, /^[a-f0-9]{64}$/);
+  const copiedHome = path.join(home, 'another profile');
+  fs.mkdirSync(copiedHome);
+  const copied = await execute(['doctor', '--unreal', '--project', project, '--offline'], { home: copiedHome });
+  assert.equal(copied.unrealSkills.managed, false);
+  assert.equal(copied.unrealSkills.matchedFiles, clean.expectedFiles);
+  assert.deepEqual(fs.readdirSync(copiedHome), []);
+  const helper = 'Skills/ECU/ecu-unreal-standards/scripts/ue-env.mjs';
+  const skill = 'Skills/ECU/ecu-plan/SKILL.md';
+  const edited = fs.readFileSync(clean.expectedDoctorFile, 'utf8');
+  fs.writeFileSync(clean.expectedDoctorFile, edited.replace('ECU doctor', 'ECU Doctor'));
+  assert.equal(fs.statSync(clean.expectedDoctorFile).size, Buffer.byteLength(edited));
+  const marker = 'locally-modified-helper-must-remain-private';
+  fs.writeFileSync(path.join(project, helper), 'throw Error("' + marker + '");');
+  fs.unlinkSync(path.join(project, skill));
+  const result = await doctor();
+  assert.deepEqual(result.unrealSkills.different, ['Skills/ECU/ecu-doctor/SKILL.md', helper]);
+  assert.deepEqual(result.unrealSkills.missing, [skill]);
+  assert.equal(result.unrealSkills.matchedFiles, clean.expectedFiles - 3);
+  assert.ok(result.problems.some((p) => p.key === helper && p.issue === 'modified'));
+  assert.ok(!JSON.stringify(result).includes(marker));
+  assert.ok(fs.readFileSync(path.join(project, helper), 'utf8').includes(marker));
+  assert.ok(!fs.existsSync(path.join(project, skill)));
+  assert.deepEqual((await local('status')).problems, []);
+});
+
+test('Unreal previews and rolls back a changed checkout with the same version', async (t) => {
+  const { home, project, local } = lab(t);
+  const source = path.join(home, 'changed checkout');
+  for (const rel of payload(root)) {
+    const file = path.join(source, rel);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.copyFileSync(path.join(root, rel), file);
+  }
+  fs.appendFileSync(path.join(source, 'skills/doctor/SKILL.md'), '\nUpdated project check.\n');
+  const update = (...flags) =>
+    execute(['update', '--unreal', '--project', project, '--offline', ...flags], { home, source });
+  const key = 'Skills/ECU/ecu-doctor/SKILL.md';
+  const read = () => fs.readFileSync(path.join(project, key), 'utf8');
+  await local('install', '--unreal');
+  const before = read();
+  const diagnose = () => execute(['doctor', '--unreal', '--project', project, '--offline'], { home, source });
+  const stale = await diagnose();
+  assert.equal(stale.installed, stale.unrealSkills.sourceVersion);
+  assert.deepEqual(stale.unrealSkills.different, [key]);
+  assert.ok(stale.problems.length);
+  assert.deepEqual((await local('status', '--unreal')).problems, []);
+  assert.notEqual(stale.unrealSkills.sourceHash, (await local('doctor', '--unreal')).unrealSkills.sourceHash);
+  assert.deepEqual((await update('--dry-run')).changes, [key]);
+  assert.equal(read(), before);
+  assert.deepEqual((await update()).changes, [key]);
+  assert.match(read(), /Updated project check/);
+  assert.deepEqual((await diagnose()).problems, []);
+  assert.deepEqual((await local('rollback', '--unreal')).changes, [key]);
+  assert.equal(read(), before);
+  assert.deepEqual((await diagnose()).unrealSkills.different, [key]);
+  fs.unlinkSync(path.join(source, 'skills/unreal-standards/references/niagara.md'));
+  const reduced = await diagnose();
+  assert.deepEqual(reduced.unrealSkills.retired, ['Skills/ECU/ecu-unreal-standards/references/niagara.md']);
+  assert.deepEqual((await local('status', '--unreal')).problems, []);
+});
+
+test('Unreal rejects wrong roots, linked destinations and unmanaged skill collisions', async (t) => {
+  const { project, local, run } = lab(t);
+  const install = () => local('install', '--unreal');
+  const outside = path.join(project, 'outside');
+  fs.mkdirSync(outside);
+  await assert.rejects(run('install', '--unreal', '--project', outside), /uproject/);
+  const second = makeUnrealProject(project, { name: 'Other' });
+  await assert.rejects(install(), /uproject/);
+  fs.unlinkSync(second);
+  const folder = path.join(project, 'Skills');
+  fs.symlinkSync(outside, folder, 'junction');
+  await assert.rejects(install(), /linked/);
+  await assert.rejects(local('doctor', '--unreal'), /linked/);
+  assert.deepEqual(fs.readdirSync(outside), []);
+  fs.unlinkSync(folder);
+  const conflict = path.join(folder, 'ECU/ecu-test/SKILL.md');
+  fs.mkdirSync(path.dirname(conflict), { recursive: true });
+  fs.writeFileSync(conflict, 'mine');
+  await assert.rejects(install(), /unmanaged/);
+  assert.equal(fs.readFileSync(conflict, 'utf8'), 'mine');
+  assert.deepEqual(fs.readdirSync(path.join(folder, 'ECU')), ['ecu-test']);
+});
+
+test('Unreal preserves edited instructions and helpers as a complete bundle', async (t) => {
+  const { project, local } = lab(t);
+  await local('install', '--unreal');
+  const skill = path.join(project, 'Skills/ECU/ecu-doctor/SKILL.md');
+  const helper = path.join(project, 'Skills/ECU/ecu-unreal-standards/scripts/ue-env.mjs');
+  for (const file of [skill, helper]) {
+    const original = fs.readFileSync(file);
+    fs.writeFileSync(file, 'local edits');
+    for (const cmd of ['update', 'uninstall', 'repair']) await assert.rejects(local(cmd, '--unreal'), /modified/);
+    assert.equal(fs.readFileSync(file, 'utf8'), 'local edits');
+    assert.ok(fs.existsSync(skill) && fs.existsSync(helper));
+    fs.writeFileSync(file, original);
+  }
+  fs.unlinkSync(helper);
+  assert.deepEqual((await local('repair', '--unreal')).changes, [
+    'Skills/ECU/ecu-unreal-standards/scripts/ue-env.mjs',
+  ]);
+  assert.deepEqual((await local('update', '--unreal')).changes, []);
+});
 
 for (const [, target, userDir, projectDir] of clients) {
   test(target + ' installs and removes skills in both scopes', async (t) => {

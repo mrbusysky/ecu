@@ -124,7 +124,7 @@ The name is a pun. A car’s ECU runs the engine, and this one helps you work in
 | --- | --- |
 | **27 shared workflows** across all clients. Claude Code and Codex each include a setup command for **28 commands** total. | Plan, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, add multiplayer features, online services and dedicated servers, build, validate content, package games, test, review, fix bugs, refactor, clean up, plan backends, automate editor batches, investigate crashes, profile and assess upgrades |
 | **4 specialist roles** | Planner, test writer, build-error fixer and independent C++ reviewer. The plugins support agents and portable clients receive role guides. |
-| **16 rule files** | Epic's coding standard, engine practices, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, plugin packaging, security, UE6 readiness |
+| **20 rule files** | Epic's coding standard, engine practices, Enhanced Input, local saves, NPC AI, Niagara, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, plugin packaging, security, UE6 readiness |
 | **Hooks** | The three managed plugins include session, edit and review checks. Optional portable integrations vary by client. |
 | **16 helper scripts** | Engine discovery, scaffolding, version checks, native builds, plugin packaging, headless tests, evidence checks, module analysis, CoreRedirects and installers |
 
@@ -185,7 +185,7 @@ Use one method per client. The managed installer and manual checkout use differe
 - **Client** — [Claude Code](https://docs.claude.com/en/docs/claude-code/overview), [Codex](https://developers.openai.com/codex), [Antigravity](https://antigravity.google) or a [portable skill client](docs/installation.md#portable-skills).
 - **Node.js** — The checkout declares 18.17 as the minimum for its hooks and scripts. CI tests Node 22 and 24. Use Node 24 for development.
 - **Project** — ECU targets Unreal Engine 5.9. For C++ builds, install the matching toolchain for Windows, macOS or Linux. You can preview installation without opening Unreal.
-- **Editor integration** — Enable **Unreal MCP** and **All Toolsets** under **Edit > Plugins** for the editor workflows.
+- **Editor integration** — Under **Edit > Plugins**, enable **Unreal MCP** and the toolsets your workflow needs. **All Toolsets** is an optional bundle.
 - **Optional formatting** — ECU uses `clang-format` when it can find the executable and a project `.clang-format` file.
 
 ### Managed installation
@@ -328,6 +328,8 @@ Preview removal with `npx @mrbusysky/ecu@latest uninstall --offline --dry-run` f
 
 ## Working inside the editor
 
+To make ECU discoverable through UE 5.9's project skill registry, preview `node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run` from this checkout. Review the paths under `Skills/ECU` before installing. [Manage the Unreal project copy](docs/installation.md#unreal-project-skills) separately from your client plugins.
+
 In UE 5.9, choose an available agent under **Edit > Editor Preferences > Unreal Assistant**. The panel starts the selected client in the project folder and provides the connection to the editor's MCP server (`unreal-mcp`). Installing ECU skills alone does not register a client with the panel.
 
 The panel starts the agent as a child process of the editor, and ends it when the editor closes. ECU notices this (**in-editor mode**) and changes how it works:
@@ -399,7 +401,7 @@ The table uses Claude Code syntax. In Claude Code, invoke `build`, `package-game
 | `/ecu:add-menu-button <where> <label>` | Tools menu, toolbar, or Content Browser menu entry |
 | `/ecu:add-editor-tab <Name>` | A dockable tab with a Slate panel, and a menu entry that opens it |
 | `/ecu:add-details-customization <Type>` | A custom Details panel layout, after checking whether `UPROPERTY` metadata is enough |
-| `/ecu:add-settings-page <what>` | A Project Settings page, per user or shared with the team |
+| `/ecu:add-settings-page <what>` | Personal settings in Editor Preferences or shared defaults in Project Settings |
 | `/ecu:add-asset-type <Name>` | A custom asset: class, asset definition, factory and naming prefix |
 | `/ecu:add-commandlet <Name>` | A headless batch job (`-run=<Name>`), as a dry run by default |
 | `/ecu:add-mcp-toolset <what>` | Makes your plugin's features callable by agents through the Unreal MCP |
@@ -471,6 +473,10 @@ General C++ advice (`std::` containers, RAII everywhere, GoogleTest, CMake) is o
 | --- | --- |
 | `coding-standard.md` | Epic's standard in 20 sections: naming, comments, `const`, modern C++, formatting, includes, API design, platform and third-party code, size limits |
 | `engine-practices.md` | Threads and safe shutdown, performance, asset loading, profiling, console variables, deprecation, save-data versions |
+| `enhanced-input.md` | Local player controls, context ownership, respawn, menu focus and device checks |
+| `save-games.md` | Local checkpoints, slot ownership, version migration, failed writes and recovery |
+| `npc-ai.md` | Possession, Blackboard and Behavior Tree tasks, StateTree transitions, EQS and navigation |
+| `niagara.md` | Effect ownership, rendered bounds checks, pooling, cleanup and matched performance measurements |
 | `modularity.md` | One job per class, folders by feature, one-way dependencies, no module or plugin cycles |
 | `backend-services.md` | Service ownership, SDK checks, adapters, duplicate writes and offline tests |
 | `python.md` | Editor-only batches, previews, recovery and optional Python toolsets |
@@ -524,7 +530,7 @@ The table describes the managed plugin hooks once enabled and trusted. Portable 
 | Session start | Tells the agent the project, engine, MCP state, whether it's inside the editor, and whether a build handoff is waiting | Not needed |
 | Before a file edit | Blocks edits to `Intermediate/`, `Binaries/`, `Saved/`, `DerivedDataCache/` and engine installs | `ECU_ALLOW_ENGINE_EDITS=1` (engine only) |
 | Before a file edit | Blocks edits that turn warnings or lint off instead of fixing the code | `ECU_ALLOW_CONFIG_EDITS=1` |
-| Before an Unreal MCP call | From a terminal, stops the call at once if the editor isn't running | Not needed |
+| Before an Unreal MCP call | Stops a terminal call when the configured endpoint refuses the connection. Editor state needs a separate check. | Not needed |
 | After a C++ edit | Runs `clang-format` when available and the project has a `.clang-format` or `_clang-format` file | No per-session override |
 | When the agent finishes | Checks session changes for debug output, files over 800 code lines, functions over 50 lines and new module dependency issues | `// ecu:allow-debug` on a line, or an explanation in the reply |
 
@@ -569,10 +575,10 @@ Run these scripts with Node.js from the ECU root. For a read-only preview, use `
 | `package-plugin.mjs` | Stage and verify a plugin outside its source tree. Add `--binary-only` for precompiled distribution. |
 | `run-tests.mjs` | Run headless automation. Supply `--expected <file.json>` with a JSON array of distinct full test paths to detect missing, duplicate or unexpected results. |
 | `open-editor.mjs` | Starts the editor in the background |
-| `module-graph.mjs` | Checks module dependencies: Runtime → Editor, cycles, missing plugin entries (`--strict` for CI, `--affected <Module>` for downstream consumers) |
+| `module-graph.mjs` | Checks module dependencies, cycles and plugin entries. Use `--strict` for CI, `--affected <Module>` for downstream consumers and [`--require-direct`](skills/unreal-standards/references/modularity.md#8-checks) for expected direct links. |
 | `check-evidence.mjs` | Read a fresh UE 5.9 validation, packaging or map startup log and report the result without launching Unreal |
 | `reflected-symbols.mjs` | Lists reflected symbols, and why each may be used outside C++ |
-| `core-redirect.mjs` | Prints the CoreRedirect line for a renamed class, struct, enum, property or function |
+| `core-redirect.mjs` | Prints a CoreRedirect for a type or member rename. Use `--new-module` for type moves only and `--owner` for members or enum values. |
 | `install-rules.mjs`, `install-codex-agents.mjs`, `install-antigravity.mjs` | The installers |
 | `build-targets.mjs` | Refreshes client discovery files, the local Codex build and Antigravity metadata, hooks and icon |
 
@@ -616,8 +622,8 @@ Windows has two shells with different syntax: PowerShell and Command Prompt. ECU
 <details>
 <summary><strong>The Unreal MCP isn't reachable from a terminal</strong></summary>
 
-1. Check the editor is open, with **Unreal MCP** and **All Toolsets** enabled.
-2. Generate the config for your tool (see [Connect the Unreal MCP](#connect-the-unreal-mcp)).
+1. Confirm the intended editor and project are open with **Unreal MCP** and the required toolsets enabled.
+2. Check which tools your client exposes. Use direct tools when available. In search mode, use `list_toolsets` if needed. If configuration is missing, follow [Connect the Unreal MCP](#connect-the-unreal-mcp).
 3. Start the agent from the project folder.
 4. If the editor restarted, reconnect the server in your tool (`/mcp` in Claude Code).
 </details>

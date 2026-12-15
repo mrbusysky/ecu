@@ -8,27 +8,40 @@ Skip MCP for source work and explanations. UE 5.9 tools are experimental. Discov
 
 ## Is it there?
 
-**Inside Unreal Assistant** (`inEditor: true`), use its connection directly. Server names can differ. Skip terminal setup.
+**Inside Unreal Assistant** (`inEditor: true`), use the supplied connection if available. Server names vary. Skip terminal setup.
 
 **From a terminal:**
 
-- The project's `.mcp.json` should have an `unreal-mcp` entry, usually `http://127.0.0.1:8000/mcp`. The editor writes it when you run the console command `ModelContextProtocol.GenerateClientConfig All`.
+- The project's `.mcp.json` should have an `unreal-mcp` entry, usually `http://127.0.0.1:8000/mcp`. The editor writes it when you run the console command `ModelContextProtocol.GenerateClientConfig ClaudeCode`.
 - The editor needs these plugins enabled: **Unreal MCP** and **All Toolsets** (or the individual toolset plugins you need).
-- Its tools show up as `mcp__unreal-mcp__...`. If they aren't there, or calls fail to connect, the editor is closed or the server is off. Then:
-  - Carry on with the code and builds.
-  - Tell the user which in-editor checks were skipped.
-  - Never claim something was verified in the editor when it wasn't.
+- Separate configuration, HTTP reachability, visible schemas and successful calls. Continue source work if disconnected. Report skipped editor checks.
 
 ## Finding tools
 
-Prefer native Unreal MCP. Reuse the connection. Never expose headers or duplicate it via shell HTTP. If unavailable, report the gap. Use direct tools with supplied schemas. In search mode skip known steps.
+Reuse native Unreal MCP. Never expose headers or duplicate it via shell HTTP. Direct tools use supplied schemas and can omit search helpers. In search mode skip known steps.
 
 1. Use `list_toolsets` once per connection if needed.
 2. Group relevant `toolset_names` in `describe_toolsets`. Omit `include_schemas` for broad lists.
-3. Request only missing `tool_names` together via `describe_tools`. Check schemas before use.
-4. Use `call_tool` for one operation. Filter at source and check result coverage.
+3. Request only missing `tool_names` together via `describe_tools`. Match each qualified name in the returned `tools` map and check its schema and any errors.
+4. Use `call_tool` for one operation. For a toolset member, pass the full toolset and method separately. For a top-level tool, omit `toolset_name`. Filter at source and check result coverage.
 
-Refresh affected schemas after reconnect, restart, registration, tool-list changes or mismatch. Never cache live state. After a timeout check the outcome before retrying. Never replay an uncertain edit automatically. If a tool is missing, report the gap and use available local evidence.
+When the live UE 5.9 schema exposes `EditorToolset.LevelToolset.GetCurrentLevel` in search mode, use this read-only call.
+
+`{"toolset_name":"EditorToolset.LevelToolset","tool_name":"GetCurrentLevel","arguments":{}}`
+
+Omitting the toolset can yield “not found” even after successful discovery. Check the call shape before diagnosing availability.
+
+Refresh affected schemas after reconnect, restart, registration, tool-list changes or mismatch. Never cache live state. After a timeout check the outcome before retrying. Never replay an uncertain edit automatically.
+
+Filtered and unknown tools can return the same error. Report them as unavailable here. Never bypass a filtered operation through Python, shell commands or a replacement toolset. Preserve permissions and config. Verify shutdown independently.
+
+## Choosing an operation
+
+Confirm the intended project and editor instance before dispatch. Reuse current evidence when it answers the question. Otherwise choose the narrowest exposed operation that covers the requested objects, result and side effects. Check the live schema, access mode and prerequisites. A registration grants no permission. Stop when the request is answered.
+
+- For a readiness question use `IsLiveCodingReady`. For a test already in progress prefer its status or results. Follow the build or test workflow before starting work.
+- For Content Browser selection use `GetSelectedAssets`. For dependencies use `GetDependencies` for what the asset uses or `GetReferencers` for what uses it. For validation follow `/ecu:validate-content`.
+- For a visible control prefer a scoped Slate `Snapshot` when available. Finding the control does not establish click behavior. Leave focus and input unchanged during inspection.
 
 ## Rules for every call
 
@@ -40,7 +53,7 @@ Refresh affected schemas after reconnect, restart, registration, tool-list chang
 
 ## Discovery and logs
 
-Only for missing engine guidance, use available `ListSkills` once and `GetSkills` for one relevant path. Respect filtered results. Fall back to ECU. Never preload or copy the catalog.
+Only for missing engine guidance, use available `ListSkills` once and `GetSkills` for one relevant path. Verify the returned key. When present, check the `Skill file:` header against the intended source before using relative links. Respect filtered results. Fall back to ECU. Never preload or copy the catalog.
 
 Prefer notifications. Avoid repeated readiness checks and discovery on unchanged connections. If polling is necessary, back off, bound the wait and stop on completion or failure. Reuse the test ID and fetch results once.
 
