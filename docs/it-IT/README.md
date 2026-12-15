@@ -102,13 +102,21 @@ La ricerca automatica di aggiornamenti è disattivata per impostazione predefini
 
 [GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Skill portabili](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
+Dalla cartella di ECU, visualizza l’anteprima dell’installazione delle [skill del progetto Unreal](../installation.md#unreal-project-skills) in `Skills/ECU/`. Verifica i percorsi prima di rimuovere `--dry-run`. L’installazione del client è separata.
+
+```sh
+node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run
+```
+
 <a name="mcp"></a>
 
 ## Editor e Unreal MCP
 
-Abilita Unreal MCP e All Toolsets nell’editor. Seleziona un client aggiornato in Unreal Assistant. Il pannello lo collega automaticamente all’editor. Il server MCP è in ascolto su 127.0.0.1 senza autenticazione. Non esporre la porta in rete. Solo la sessione principale deve effettuare le chiamate MCP, una alla volta. Riutilizza i risultati del rilevamento finché la connessione rimane attiva.
+Abilita Unreal MCP e i gruppi di strumenti necessari nell’editor. All Toolsets è facoltativo. Seleziona un client aggiornato in Unreal Assistant. Il pannello lo collega automaticamente all’editor. Il server MCP è in ascolto su 127.0.0.1 senza autenticazione. Non esporre la porta in rete. Solo la sessione principale deve effettuare le chiamate MCP, una alla volta. Riutilizza i risultati del rilevamento finché la connessione rimane attiva.
 
-- **Edit → Plugins → Unreal MCP + All Toolsets**
+Usa prima gli strumenti disponibili direttamente. In modalità di ricerca, chiama `list_toolsets` solo se necessario. L’editor può essere aperto anche se lo strumento non compare.
+
+- **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
 Se usi il terminale, avvia l’agente nella cartella che contiene il file `.uproject`. Prima configura la connessione una volta per progetto. Per Claude Code o Codex, esegui il comando corrispondente nella console dell’editor.
@@ -161,7 +169,7 @@ Questi 27 flussi di lavoro usano la sintassi di Claude Code. Sostituisci `/ecu:`
 | `/ecu:add-menu-button <where> <label>` | Aggiunge un’azione al menu Strumenti, alla barra degli strumenti o al menu del Content Browser. |
 | `/ecu:add-editor-tab <Name>` | Crea una scheda ancorabile con un pannello Slate e una voce di menu per aprirla. |
 | `/ecu:add-details-customization <Type>` | Personalizza il pannello Dettagli dopo aver verificato se bastano i metadati di UPROPERTY. |
-| `/ecu:add-settings-page <what>` | Aggiunge una pagina alle impostazioni del progetto con preferenze personali o condivise con il team. |
+| `/ecu:add-settings-page <what>` | Aggiunge preferenze personali in Editor Preferences o valori predefiniti condivisi in Project Settings. |
 | `/ecu:add-asset-type <Name>` | Definisce un tipo di asset con la sua classe, la definizione, la factory e il prefisso per il nome. |
 | `/ecu:add-commandlet <Name>` | Crea un’attività in batch senza interfaccia grafica. Per impostazione predefinita ne simula l’esecuzione. |
 | `/ecu:add-mcp-toolset <what>` | Consente agli agenti di richiamare le funzioni del plugin tramite Unreal MCP. |

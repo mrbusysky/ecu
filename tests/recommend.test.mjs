@@ -307,9 +307,10 @@ test('applying a plan fills an empty changelog and syncs only release files', (t
 
 test('a reviewed changelog wins and CI exports only validated fields', (t) => {
   const { root, fake, read } = fixture(t);
+  const curated = '- Curated entry about a preview.';
   fs.writeFileSync(
     path.join(root, 'CHANGELOG.md'),
-    read('CHANGELOG.md').replace('## [Unreleased]', '## [Unreleased]\n\n- Curated entry.'),
+    read('CHANGELOG.md').replace(/^## \[Unreleased\]\n[\s\S]*?(?=^## \[)/m, `## [Unreleased]\n\n${curated}\n\n`),
   );
   const plan = planRelease(root, [], fake);
   const env = {
@@ -353,8 +354,7 @@ test('a reviewed changelog wins and CI exports only validated fields', (t) => {
   assert.equal(read('output'), 'ready=true\nnext=' + plan.next + '\n');
   assert.match(read('summary'), /Propose /);
   assert.doesNotMatch(read('summary'), /private body|preview setup/);
-  assert.match(read(result.note), /Curated entry/);
-  assert.doesNotMatch(read(result.note), /preview/);
+  assert.equal(read(result.note), `# ECU ${plan.next}\n\n${curated}\n`);
 });
 
 test('dirty, stale, unapproved and manually edited draft branches fail before writing', (t) => {

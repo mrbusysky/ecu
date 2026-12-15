@@ -70,7 +70,7 @@ On Windows, the [DeepSeek Harness filesystem provider](https://github.com/deepse
 
 ### Windows client checks on 15 December 2026
 
-These checks used ECU 0.4.4 working sources, isolated Windows profiles and a disposable project with conflicting MCP settings. The installed Doctor, Plan and Upgrade Engine instructions selected the expected configuration in 12 helper calls. Zed used the portable layout and skipped managed MCP files. These checks read configuration without connecting to any endpoint.
+These checks used an unreleased checkout based on ECU 0.4.4, isolated Windows profiles and a disposable project with conflicting MCP settings. The installed Doctor, Plan and Upgrade Engine instructions selected the expected configuration in 12 helper calls. Zed used the portable layout and skipped managed MCP files. These checks read configuration without connecting to any endpoint.
 
 | Client | Discovery result | Remaining gap |
 | --- | --- | --- |

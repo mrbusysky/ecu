@@ -85,6 +85,18 @@ For a same-repository `main` → `dev` sync, the verifier confirms both branch t
 
 Before approving a promotion, check that `dev` contains the latest `main` commit. After successful main CI for maintenance or GitHub publication for a release, [sync-dev](../release/branches.mjs) opens or reuses a `main` → `dev` PR when release automation is enabled and dev is missing commits. Approve workflows if prompted. Check both revisions and any conflicts, then use **Create a merge commit** to preserve ancestry, even when file contents match. If automation is off or no PR appears, open that comparison manually. Never push directly to either branch. The writer checks commit ancestry and runs code from main against the dev checkout. Land compatible generation support on main before relying on a change to how the eight release files are produced.
 
+### Check generator compatibility before a release
+
+The signed metadata job runs code from protected `main` against files from `dev`. A passing feature PR tests its own converter. Before merging changes to skill wording and conversion rules, also run the trusted metadata check against a separate clean candidate checkout. From the trusted checkout, replace the path below with the candidate directory.
+
+```sh
+node --input-type=module -e "import { check } from './release/metadata.mjs'; import path from 'node:path'; console.log(check(path.resolve(process.argv[1])))" "../candidate"
+```
+
+If the writer reports an unmatched override, compare the trusted converter with the candidate skill. Repeating the same job with unchanged inputs will fail again. Keep metadata checks limited to the versioned files. The candidate's quality and packaging checks still convert the full skills. Never load candidate scripts into the privileged writer.
+
+If the writer itself needs an update, review the full `dev` to `main` diff before a maintenance promotion. That promotion makes every included change available on main before a version bump. After successful main CI and the return sync, a subsequent approved contributor PR into dev triggers planning again. An equal-tree sync alone does not qualify for **Resume release planning**. Use the [manual procedure](#prepare-a-version) only for an explicitly approved manual release.
+
 ### Optional automatic sync into dev
 
 The [sync job](../release/sync.mjs) considers only a new `main` → `dev` PR opened by its private GitHub App. A human still reviews each promotion into `main`. Automatic review always requires identical Git trees on both branches and zero changed files.

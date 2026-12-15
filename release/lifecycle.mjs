@@ -9,6 +9,7 @@ import { digest, readJson, snapshot } from '../cli/files.mjs';
 import { PACKAGE } from '../cli/version.mjs';
 import { portable } from '../cli/targets.mjs';
 import { nativeTargets, nativePaths } from '../cli/native.mjs';
+import { releaseReadme } from './pack.mjs';
 
 const v = readJson('package.json').version;
 const dir = path.resolve(process.argv[2] ?? 'dist');
@@ -48,6 +49,10 @@ try {
   const bin = path.join(home, 'node_modules/.bin', process.platform === 'win32' ? 'ecu.cmd' : 'ecu');
   assert.ok(fs.existsSync(bin));
   assert.equal(readJson(path.join(installed, 'package.json')).version, v);
+  assert.equal(
+    fs.readFileSync(path.join(installed, 'README.md'), 'utf8'),
+    releaseReadme(fs.readFileSync('README.md', 'utf8'), v),
+  );
   // Exercise the actual npm bin mapping as well as the underlying JavaScript file.
   const viaBin = run(cmd, [
     ...prefix,

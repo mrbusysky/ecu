@@ -30,7 +30,7 @@ The installer updates the managed files. Each client may keep its own cache or a
 Run `node cli/ecu.mjs doctor --unreal --project "path/to/project" --offline` from the checkout you want to compare. This reads the project bundle without running its helpers. A mismatch or an installation problem gives a nonzero exit code. The report distinguishes these cases.
 
 - `problems` with a file key means a managed file differs from the installation record. Back up edits before reconciling them.
-- `unrealSkills.missing` and `different` compare the project files to the invoked CLI's generated output. `retired` lists previously managed paths outside the current bundle. A clean installation can differ from a newer checkout even when both declare the same version. Preview `update --unreal --offline --dry-run` with the same project.
+- `unrealSkills.missing` and `different` compare the project files to the invoked CLI's generated output. `retired` lists previously managed paths outside the current bundle. A clean installation can differ from a newer checkout even when both declare the same version. Preview `node cli/ecu.mjs update --unreal --project "path/to/project" --offline --dry-run` with the same project.
 - `sourceHash` identifies the expected generated bundle. Only expected and previously managed paths are checked. `managed: false` means this user has no installation record. Coordinate with the project owner before replacing shared files.
 - `activeSkill` stays unverified. Compare `expectedDoctorKey` and `expectedDoctorFile` to the result of a permitted registry read. Check the client's actual invocation separately.
 
@@ -69,6 +69,8 @@ Execution requires a closed editor, `--execute` and `--confirm` with the reviewe
 ## What stays on disk
 
 The `~/.ecu` folder contains shared session data and the managed installation. Avoid deleting the whole folder. `install-state.json` records checksums, the current snapshot and its predecessor. `versions/` stores verified file sets. `backups/` contains before and after data for replaced files and may include personal edits. Keep it private. `pending.json` records interrupted changes. `logs/` records local transaction summaries. `cache/` and `config.json` hold update metadata and preferences.
+
+Unreal project skills live in `<project>/Skills/ECU/`. The user who installed them has a separate installation record and rollback history in `~/.ecu/projects/<project-hash>/unreal/`. ECU hashes the resolved project directory. Moving the project or switching users can leave the same files visible without a matching record. Use `doctor --unreal --project "path/to/project" --offline` before changing a shared copy.
 
 Project build handoffs use `Saved/ECU/BuildResult.json` and a platform launcher. The default build preview writes neither. Keep the record until the next session verifies the operation ID, inputs and outputs.
 

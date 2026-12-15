@@ -185,7 +185,7 @@ Use one method per client. The managed installer and manual checkout use differe
 - **Client** — [Claude Code](https://docs.claude.com/en/docs/claude-code/overview), [Codex](https://developers.openai.com/codex), [Antigravity](https://antigravity.google) or a [portable skill client](docs/installation.md#portable-skills).
 - **Node.js** — The checkout declares 18.17 as the minimum for its hooks and scripts. CI tests Node 22 and 24. Use Node 24 for development.
 - **Project** — ECU targets Unreal Engine 5.9. For C++ builds, install the matching toolchain for Windows, macOS or Linux. You can preview installation without opening Unreal.
-- **Editor integration** — Enable **Unreal MCP** and **All Toolsets** under **Edit > Plugins** for the editor workflows.
+- **Editor integration** — Under **Edit > Plugins**, enable **Unreal MCP** and the toolsets your workflow needs. **All Toolsets** is an optional bundle.
 - **Optional formatting** — ECU uses `clang-format` when it can find the executable and a project `.clang-format` file.
 
 ### Managed installation
@@ -622,8 +622,8 @@ Windows has two shells with different syntax: PowerShell and Command Prompt. ECU
 <details>
 <summary><strong>The Unreal MCP isn't reachable from a terminal</strong></summary>
 
-1. Check the editor is open, with **Unreal MCP** and **All Toolsets** enabled.
-2. Generate the config for your tool (see [Connect the Unreal MCP](#connect-the-unreal-mcp)).
+1. Confirm the intended editor and project are open with **Unreal MCP** and the required toolsets enabled.
+2. Check which tools your client exposes. Use direct tools when available. In search mode, use `list_toolsets` if needed. If configuration is missing, follow [Connect the Unreal MCP](#connect-the-unreal-mcp).
 3. Start the agent from the project folder.
 4. If the editor restarted, reconnect the server in your tool (`/mcp` in Claude Code).
 </details>

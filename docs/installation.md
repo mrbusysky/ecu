@@ -70,7 +70,9 @@ Generated workflows pass `--harness claude`, `--harness codex` or `--harness ant
 
 ## Unreal project skills
 
-Use this optional installation when an agent needs ECU through UE 5.9's Markdown skill registry. From this checkout, point the CLI at a trusted folder containing one `.uproject`. Everyone using that folder shares the project skills. The installer keeps ownership and rollback history in your user profile.
+Use this optional installation when an agent needs ECU through UE 5.9's Markdown skill registry. Check that `node cli/ecu.mjs help` lists `install --unreal` before you start. A checkout can include features that the published CLI with the same version lacks. If the option is missing, switch to a checkout or release that includes it.
+
+From the ECU root, point the CLI at a trusted folder containing one `.uproject`. Everyone using that folder shares the project skills. The installer keeps ownership and rollback history in your user profile.
 
 ```sh
 node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run
@@ -133,7 +135,7 @@ Use the root your client scans. Kimi uses the Git repository root and OpenClaw u
 - Adding a user-wide skill client can update existing plugins to the same ECU version. Review the preview and run any printed refresh commands. A skills-only request always leaves registration to you, even with `--register`.
 - `all` selects the three plugins. `portable` selects every row above. Zed’s shared `.agents/skills/` folder can cause duplicate entries in other clients.
 - Each portable target receives 29 skill folders. The 27 shared workflows include `ecu-validate-content` and `ecu-package-game`. The supporting skills are `ecu-unreal-mcp` and `ecu-unreal-standards`. Keep the latter for helpers, templates and four role guides. The default install adds no hooks or native subagents.
-- Restart the client and run `ecu-doctor`. Installer checks cover files only. Test `list_toolsets` separately if your client supports Unreal MCP.
+- Restart the client and run `ecu-doctor`. Installer checks cover files only. For Unreal MCP, inspect direct tools first. In search mode use `list_toolsets` if needed.
 
 ### DeepSeek Harness
 
@@ -227,7 +229,7 @@ Prefix each command with `npx @mrbusysky/ecu@latest`, `node cli/ecu.mjs` from a 
 | `update --version X.Y.Z` | Explicitly request a published version, including a downgrade. A matching bundled copy works offline. |
 | `repair` | Recover interrupted work and restore missing files from the local snapshot. |
 | `rollback` | Swap to the preceding managed snapshot, including its client selection. |
-| `uninstall` | Remove matching managed files. Preserve edited files, user content, configuration and recovery history. Edited native entries stop removal for review. |
+| `uninstall` | Remove matching managed files. Preserve user content, configuration and recovery history. Edited native entries and edited Unreal project skills or helpers stop removal for review. |
 | `config` | Show update preferences. |
 
 Every modifying CLI command supports `--dry-run`. The preview leaves the installation, persistent cache and client registrations untouched. Client commands shown in a plan may require an existing marketplace or an active client session. Review the commands before using them.
