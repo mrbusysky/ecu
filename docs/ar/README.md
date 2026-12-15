@@ -114,6 +114,8 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 
 فعّل Unreal MCP ومجموعات الأدوات المطلوبة فقط. حزمة All Toolsets اختيارية. اختر عميلاً محدّثاً في Unreal Assistant لتوصيله بالمحرر تلقائياً. لا يطلب خادم MCP مصادقة، فأبقِه محلياً على 127.0.0.1 ولا تفتح منفذه للشبكة. أرسل طلباً واحداً في كل مرة وأعد استخدام نتائج اكتشاف الأدوات ما دام الاتصال قائماً.
 
+استخدم الأدوات المتاحة مباشرةً أولًا. في وضع البحث، استدعِ `list_toolsets` عند الحاجة فقط. غياب هذه الأداة لا يعني أن المحرر مغلق.
+
 - **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
@@ -167,7 +169,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 | `/ecu:add-menu-button <where> <label>` | إضافة إجراء إلى قائمة أو شريط أدوات |
 | `/ecu:add-editor-tab <Name>` | إنشاء علامة تبويب Slate قابلة للإرساء |
 | `/ecu:add-details-customization <Type>` | تخصيص لوحة Details |
-| `/ecu:add-settings-page <what>` | إضافة إعدادات للمشروع أو لكل مستخدم |
+| `/ecu:add-settings-page <what>` | الإعدادات الشخصية في Editor Preferences والقيم الافتراضية المشتركة في Project Settings |
 | `/ecu:add-asset-type <Name>` | تعريف نوع أصل ومصنع لإنشائه وبادئة لتسميته |
 | `/ecu:add-commandlet <Name>` | معاينة معالجة دفعة من المهام دون واجهة رسومية |
 | `/ecu:add-mcp-toolset <what>` | إتاحة عمليات الإضافة عبر Unreal MCP |

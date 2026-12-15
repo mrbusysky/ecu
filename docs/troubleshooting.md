@@ -30,7 +30,7 @@ The installer updates the managed files. Each client may keep its own cache or a
 Run `node cli/ecu.mjs doctor --unreal --project "path/to/project" --offline` from the checkout you want to compare. This reads the project bundle without running its helpers. A mismatch or an installation problem gives a nonzero exit code. The report distinguishes these cases.
 
 - `problems` with a file key means a managed file differs from the installation record. Back up edits before reconciling them.
-- `unrealSkills.missing` and `different` compare the project files to the invoked CLI's generated output. `retired` lists previously managed paths outside the current bundle. A clean installation can differ from a newer checkout even when both declare the same version. Preview `update --unreal --offline --dry-run` with the same project.
+- `unrealSkills.missing` and `different` compare the project files to the invoked CLI's generated output. `retired` lists previously managed paths outside the current bundle. A clean installation can differ from a newer checkout even when both declare the same version. Preview `node cli/ecu.mjs update --unreal --project "path/to/project" --offline --dry-run` with the same project.
 - `sourceHash` identifies the expected generated bundle. Only expected and previously managed paths are checked. `managed: false` means this user has no installation record. Coordinate with the project owner before replacing shared files.
 - `activeSkill` stays unverified. Compare `expectedDoctorKey` and `expectedDoctorFile` to the result of a permitted registry read. Check the client's actual invocation separately.
 

@@ -70,7 +70,9 @@ Generated workflows pass `--harness claude`, `--harness codex` or `--harness ant
 
 ## Unreal project skills
 
-Use this optional installation when an agent needs ECU through UE 5.9's Markdown skill registry. From this checkout, point the CLI at a trusted folder containing one `.uproject`. Everyone using that folder shares the project skills. The installer keeps ownership and rollback history in your user profile.
+Use this optional installation when an agent needs ECU through UE 5.9's Markdown skill registry. Check that `node cli/ecu.mjs help` lists `install --unreal` before you start. A checkout can include features that the published CLI with the same version lacks. If the option is missing, switch to a checkout or release that includes it.
+
+From the ECU root, point the CLI at a trusted folder containing one `.uproject`. Everyone using that folder shares the project skills. The installer keeps ownership and rollback history in your user profile.
 
 ```sh
 node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run

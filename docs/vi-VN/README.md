@@ -114,6 +114,8 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 
 Bật Unreal MCP và các bộ công cụ cần thiết trong trình biên tập. All Toolsets là tùy chọn. Chọn ứng dụng đã cập nhật trong Unreal Assistant. Bảng trợ lý sẽ tự kết nối ứng dụng với trình biên tập. MCP không có cơ chế xác thực. Chỉ dùng trên máy cục bộ qua 127.0.0.1, gửi từng yêu cầu một và dùng lại danh sách công cụ khi kết nối còn hiệu lực.
 
+Ưu tiên các công cụ có thể gọi trực tiếp. Trong chế độ tìm kiếm, chỉ gọi `list_toolsets` khi cần. Trình biên tập có thể vẫn đang chạy dù công cụ này không xuất hiện.
+
 - **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
@@ -167,7 +169,7 @@ Bảng dưới đây liệt kê 27 quy trình theo cú pháp Claude Code. Thay `
 | `/ecu:add-menu-button <where> <label>` | Thêm thao tác vào trình đơn hoặc thanh công cụ |
 | `/ecu:add-editor-tab <Name>` | Tạo thẻ Slate có thể neo vào cửa sổ |
 | `/ecu:add-details-customization <Type>` | Tùy chỉnh bảng Details |
-| `/ecu:add-settings-page <what>` | Thêm thiết lập chung cho dự án hoặc riêng cho người dùng |
+| `/ecu:add-settings-page <what>` | Thêm tùy chọn cá nhân vào Editor Preferences hoặc giá trị mặc định dùng chung vào Project Settings. |
 | `/ecu:add-asset-type <Name>` | Định nghĩa loại tài nguyên, lớp tạo tài nguyên và tiền tố tên |
 | `/ecu:add-commandlet <Name>` | Xem trước tác vụ hàng loạt không cần giao diện |
 | `/ecu:add-mcp-toolset <what>` | Cho phép gọi chức năng của plugin qua Unreal MCP |

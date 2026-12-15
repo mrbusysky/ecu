@@ -114,6 +114,8 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 
 เปิดใช้ Unreal MCP และชุดเครื่องมือที่จำเป็นในเอดิเตอร์ โดยจะเปิดใช้ All Toolsets หรือไม่ก็ได้ แล้วเลือกไคลเอนต์ที่อัปเดตเป็นเวอร์ชันล่าสุดใน Unreal Assistant แผงนี้จะเชื่อมต่อไคลเอนต์กับเอดิเตอร์โดยอัตโนมัติ Unreal MCP ไม่มีระบบยืนยันตัวตน จึงควรจำกัดการเข้าถึงไว้เฉพาะเครื่องนี้ผ่าน 127.0.0.1 เท่านั้น ให้เซสชันหลักเพียงเซสชันเดียวเรียกใช้ MCP ทีละคำขอ และใช้รายการเครื่องมือที่ค้นพบแล้วซ้ำตราบใดที่การเชื่อมต่อเดิมยังใช้งานได้
 
+ใช้เครื่องมือที่เรียกได้โดยตรงก่อน ในโหมดค้นหาให้เรียก `list_toolsets` เฉพาะเมื่อจำเป็น แม้จะไม่พบเครื่องมือนี้ ตัวแก้ไขก็อาจยังเปิดอยู่
+
 - **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
@@ -167,7 +169,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 | `/ecu:add-menu-button <where> <label>` | เพิ่มคำสั่งในเมนู Tools แถบเครื่องมือ หรือเมนูคลิกขวาใน Content Browser |
 | `/ecu:add-editor-tab <Name>` | สร้างแท็บ Slate ที่ยึดกับหน้าต่างได้ พร้อมรายการเมนูสำหรับเปิดแท็บ |
 | `/ecu:add-details-customization <Type>` | ตรวจสอบว่าข้อมูลกำกับของ UPROPERTY เพียงพอหรือไม่ ก่อนปรับแต่งแผง Details |
-| `/ecu:add-settings-page <what>` | เพิ่มหน้าตั้งค่าสำหรับผู้ใช้แต่ละคนหรือสำหรับทั้งทีมใน Project Settings |
+| `/ecu:add-settings-page <what>` | เพิ่มการตั้งค่าส่วนตัวใน Editor Preferences หรือค่าเริ่มต้นที่ใช้ร่วมกันใน Project Settings |
 | `/ecu:add-asset-type <Name>` | กำหนดประเภทแอสเซ็ต คลาสสำหรับสร้างแอสเซ็ต และคำนำหน้าชื่อ |
 | `/ecu:add-commandlet <Name>` | สร้างงานประมวลผลแบบกลุ่มโดยไม่มีส่วนติดต่อผู้ใช้ ค่าเริ่มต้นจะแสดงตัวอย่างเท่านั้น |
 | `/ecu:add-mcp-toolset <what>` | เปิดให้เอเจนต์เรียกใช้ฟังก์ชันของปลั๊กอินผ่าน Unreal MCP |

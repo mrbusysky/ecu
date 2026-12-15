@@ -114,6 +114,8 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 
 在編輯器中啟用 Unreal MCP 和所需的工具集。All Toolsets 為選用項目。在 Unreal Assistant 中選取已更新至最新版的用戶端，面板會自動將用戶端連線至編輯器。Unreal MCP 沒有身分驗證機制，請僅允許本機透過 127.0.0.1 存取。只有主工作階段能呼叫 MCP，每次只送出一個請求，連線有效期間可沿用已取得的工具清單。
 
+優先使用可直接呼叫的工具。在搜尋模式下，僅在需要時呼叫 `list_toolsets`。即使未顯示這個工具，編輯器也可能仍在執行。
+
 - **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
@@ -167,7 +169,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 | `/ecu:add-menu-button <where> <label>` | 在工具選單、工具列或內容瀏覽器的快顯選單中新增項目。 |
 | `/ecu:add-editor-tab <Name>` | 使用 Slate 建立可停駐的分頁，並加入開啟該分頁的選單項目。 |
 | `/ecu:add-details-customization <Type>` | 先確認 UPROPERTY 中繼資料能否滿足需求，再視需要自訂詳細資料面板。 |
-| `/ecu:add-settings-page <what>` | 新增專案設定頁面，讓使用者個別設定或與團隊共用設定。 |
+| `/ecu:add-settings-page <what>` | 在 Editor Preferences 中新增個人偏好設定，或在 Project Settings 中新增團隊共用的預設值。 |
 | `/ecu:add-asset-type <Name>` | 建立自訂資產類別、資產定義與工廠，並指定命名前綴。 |
 | `/ecu:add-commandlet <Name>` | 建立不需要圖形介面的批次作業，預設僅預覽。 |
 | `/ecu:add-mcp-toolset <what>` | 讓代理程式透過 Unreal MCP 呼叫外掛程式的功能。 |

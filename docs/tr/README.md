@@ -114,6 +114,8 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 
 Editörde Unreal MCP ve gereken araç kümelerini etkinleştirin. All Toolsets isteğe bağlıdır. Unreal Assistant içinde güncel bir istemci seçin. Panel, istemciyi editöre otomatik olarak bağlar. Unreal MCP kimlik doğrulaması yapmaz. Sunucuyu yalnızca yerel 127.0.0.1 adresinde çalıştırın ve bağlantı noktasını dışarıya açmayın. Araçları sırayla çağırın. Bağlantı sürdüğü sürece daha önce alınan araç listesini kullanın.
 
+Önce doğrudan kullanılabilen araçları kullanın. Arama modunda `list_toolsets` aracını yalnızca gerektiğinde çağırın. Bu araç görünmese bile editör açık olabilir.
+
 - **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
@@ -167,7 +169,7 @@ Aşağıdaki 27 iş akışı Claude Code söz dizimini kullanır. `/ecu:` öneki
 | `/ecu:add-menu-button <where> <label>` | Menüye veya araç çubuğuna bir işlem ekler |
 | `/ecu:add-editor-tab <Name>` | Sabitlenebilir bir Slate sekmesi oluşturur |
 | `/ecu:add-details-customization <Type>` | Details panelini özelleştirir |
-| `/ecu:add-settings-page <what>` | Proje veya kullanıcı ayarları ekler |
+| `/ecu:add-settings-page <what>` | Kişisel ayarları Editor Preferences bölümüne, ortak varsayılan değerleri Project Settings bölümüne ekler. |
 | `/ecu:add-asset-type <Name>` | Varlık türünü, fabrikasını ve ad önekini tanımlar |
 | `/ecu:add-commandlet <Name>` | Grafik arayüzü olmadan çalışacak bir toplu işlemi önizler |
 | `/ecu:add-mcp-toolset <what>` | Eklenti işlevlerini Unreal MCP üzerinden erişime açar |

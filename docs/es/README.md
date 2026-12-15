@@ -114,6 +114,8 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 
 Activa Unreal MCP y los conjuntos de herramientas que necesites en el editor. All Toolsets es opcional. Selecciona un cliente actualizado en Unreal Assistant. El panel lo conecta al editor automáticamente. El servidor MCP escucha en 127.0.0.1 sin autenticación. No expongas el puerto a la red. Solo la sesión principal debe realizar llamadas MCP, una por una. Reutiliza los resultados de detección mientras la conexión siga activa.
 
+Usa primero las herramientas disponibles directamente. En el modo de búsqueda, llama a `list_toolsets` solo si lo necesitas. Si la herramienta no aparece, el editor puede seguir abierto.
+
 - **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
@@ -167,7 +169,7 @@ Estos 27 flujos de trabajo usan la sintaxis de Claude Code. Sustituye `/ecu:` po
 | `/ecu:add-menu-button <where> <label>` | Añade una opción al menú Herramientas, a la barra de herramientas o al menú del explorador de contenido. |
 | `/ecu:add-editor-tab <Name>` | Crea una pestaña acoplable con un panel de Slate y una opción de menú para abrirla. |
 | `/ecu:add-details-customization <Type>` | Personaliza el panel Detalles tras comprobar si bastan los metadatos de UPROPERTY. |
-| `/ecu:add-settings-page <what>` | Añade una página de configuración del proyecto con preferencias personales o compartidas. |
+| `/ecu:add-settings-page <what>` | Añade preferencias personales en Editor Preferences o valores predeterminados compartidos en Project Settings. |
 | `/ecu:add-asset-type <Name>` | Define un tipo de recurso con su clase, definición, fábrica y prefijo de nombre. |
 | `/ecu:add-commandlet <Name>` | Crea un proceso por lotes sin interfaz gráfica. Por defecto, simula la ejecución. |
 | `/ecu:add-mcp-toolset <what>` | Permite a los agentes utilizar funciones del plugin mediante Unreal MCP. |

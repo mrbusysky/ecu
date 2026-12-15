@@ -114,6 +114,8 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 
 エディタで Unreal MCP と必要なツールセットを有効にします。All Toolsets は任意です。Unreal Assistant で最新版に更新したクライアントを選ぶと、パネルが自動的にエディタに接続します。Unreal MCP には認証機能がないため、接続先はローカルの 127.0.0.1 に限定してください。MCP を呼び出すのはメインセッションのみです。呼び出しは一度に 1 件とし、接続が有効な間は取得済みのツール一覧を再利用します。
 
+まずは直接利用できるツールを使います。検索モードでは、必要な場合に限り `list_toolsets` を呼び出します。このツールが表示されなくても、エディタが起動している場合があります。
+
 - **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
@@ -167,7 +169,7 @@ Codex 用の `.codex/config.toml` はファイルが存在しない場合にの�
 | `/ecu:add-menu-button <where> <label>` | ツールメニュー、ツールバー、またはコンテンツブラウザのコンテキストメニューに項目を追加します。 |
 | `/ecu:add-editor-tab <Name>` | Slate でドッキング可能なタブを作り、タブを開くメニュー項目を追加します。 |
 | `/ecu:add-details-customization <Type>` | UPROPERTY のメタデータだけで対応できるかを確認し、必要に応じて詳細パネルをカスタマイズします。 |
-| `/ecu:add-settings-page <what>` | 個人用またはチーム共有の設定を扱うページをプロジェクト設定に追加します。 |
+| `/ecu:add-settings-page <what>` | 個人用の設定を Editor Preferences に、チームで共有する既定値を Project Settings に追加します。 |
 | `/ecu:add-asset-type <Name>` | 独自のアセットクラス、アセット定義、ファクトリを作成し、名前の接頭辞を決めます。 |
 | `/ecu:add-commandlet <Name>` | ヘッドレスで実行できるバッチ処理を作成します。既定ではプレビューのみです。 |
 | `/ecu:add-mcp-toolset <what>` | エージェントが Unreal MCP 経由でプラグインの機能を呼び出せるようにします。 |

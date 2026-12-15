@@ -68,7 +68,7 @@ test('the archive README links to shipped files or the matching release tag', ()
   }
 });
 
-test('project skill setup and MCP discovery stay consistent across the guides', () => {
+test('project skills, settings panels and MCP discovery stay consistent across the guides', () => {
   const preview = 'node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run';
   const issues = [];
   for (const file of pages) {
@@ -76,6 +76,9 @@ test('project skill setup and MCP discovery stay consistent across the guides', 
     if (!text.includes(preview) || !text.includes('Skills/ECU') || !text.includes('installation.md#unreal-project-skills'))
       issues.push(file);
     assert.doesNotMatch(text, /Unreal MCP \+ All Toolsets/);
+    assert.ok(text.includes('`list_toolsets`'), file);
+    const settings = text.split('\n').find((line) => line.startsWith('| `/ecu:add-settings-page '));
+    assert.ok(settings?.includes('Editor Preferences') && settings.includes('Project Settings'), file);
   }
   assert.deepEqual(issues, []);
   for (const file of ['docs/client-folders.md', 'docs/installation.md']) {
