@@ -56,6 +56,8 @@ Only after approval repeat the same project and target options with `--mode clea
 
 Follow [isolated plugin packaging](plugin-packaging.md). Use `node "${ECU_ROOT}/scripts/package-plugin.mjs" --plugin "<file.uplugin>" --project "<uproject>" --output "<new external folder>"` to preview. RunUAT BuildPlugin operates on a staged copy. Verify the package in a clean consumer before reporting it loaded.
 
+UnrealBuildTool may leave a `Module.<Module>.cpp.old` unity backup. Recovery accepts that exact name only alongside its current file in the matching module folder. Both must fit the 256 KiB verification buffer and contain the recognized generator header and C++ includes only. Leave unmatched backups for review. After a restore, compare the full relative file list and hashes with the original inventory and check neighboring files separately.
+
 ## Content validation
 
 Use existing C++ validation rules. For an approved class selection in a closed editor with current binaries, use the engine's discovered commandlet executable. For example, in PowerShell with a new absolute log path outside the project and a verified class path:
@@ -68,20 +70,55 @@ $code = $LASTEXITCODE
 
 Check the Data Validation plugin and project rules first. Include subclasses when determining scope. Never drop a filter on failure. Provide comma-separated object paths such as `/Game/Items/Apple.Apple,/Game/Items/Pear.Pear` from an independent inventory. UE 5.9 may emit only per-asset outcomes. Compare those identities and the commandlet completion with the process exit, errors and warning counts. Record unresolved validation separately from a known failure.
 
+An internal commandlet completion line can say `result 0` even when an asset is invalid and the process exits with an error. Preserve the actual exit, the final error summary and the failing object paths together.
+
+### Graphs and layouts
+
+Use these checks when the requested assets represent connected data. Read the project's schema, entry points, required goals and allowed endings first. Keep the current middleware. A valid package can still contain an impossible path.
+
+- **Dialogue and quests.** Check stable IDs before constructing a lookup. Include duplicates after the importer's name normalization, missing targets and missing localization keys. Separate key presence from translated text. Traverse forward from each entry. Traverse in reverse from allowed endings to find reachable choices that cannot reach any ending. A loop with an exit can be intentional. Report the first affected ID and a path to it.
+- **Conditions.** A structural path may require a key obtained only beyond its own locked door. Check the initial state and transitions, including mutually exclusive flags, costs and one-time rewards. If a validator ignores conditions or reaches a search limit, report runtime feasibility as unverified.
+- **Generated layouts.** Record the generator revision, seed, settings, ordered inputs and start and exit rules. Recreate the same seed in a clean run and compare a canonical list of cells and connections. Preserve order where it affects gameplay. Check bounds, legal edges and disconnected required goals independently of repeatability. Include an invalid seed and a known broken layout. Record the failing seed before any retry.
+
+Separate ID checks, graph reachability, generator repeatability, navigation and actual play. Report only the layers exercised by the selected rules. A passing seed sample cannot establish all possible layouts.
+
 ## Game packaging
 
+### Diagnose an existing run
+
+Use the matching UAT log, cook log and process exit code. Follow the first actionable error back to its stage, source line or package path. Quote only the relevant sanitized line. Use the engine's log triage guide when available. A final `Unknown Cook Failure` or `BUILD FAILED` alone leaves the cause unknown. If markers stop partway, distinguish the last completed stage from the interrupted one. Never rerun a build just to explain a log.
+
+For a missing map, compare the expected long package name, configured default map, cook selection and staged content or container manifest from this run. Check the project's actual pak and IoStore settings. A file extension alone cannot prove a particular map shipped. A successful archive can still open the wrong map. Compare the final completed load without a command-line map override. Report a missing load marker as unverified. Keep packaging, startup and gameplay results separate.
+
+### Create a fresh archive
+
 For Win64 Development use the engine's AutomationTool. Preserve the project's configured map selection and container settings. Check the current target and adjust the example for a verified custom Game target. Use a new archive destination outside the project. Never reuse a previous output folder. Cooking, staging and archiving can each consume significant space.
+
+Check the effective Windows packaging settings, including inherited defaults. The example below assumes a standalone archive with `UsePakFile=True` and `bUseIoStore=True`. Pass `-pak -iostore` explicitly for that combination. For Pak alone use `-pak`. For loose files confirm the cook can produce them. Do not change project settings to fit the example.
 
 ```powershell
 if (Test-Path -LiteralPath $archive) { throw 'Choose a new archive folder.' }
 $started = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
-& "<tools.runUat>" BuildCookRun "-project=<uproject>" -platform=Win64 -clientconfig=Development -build -cook -stage -package -archive "-archivedirectory=$archive" -unattended -nop4 -utf8output
+& "<tools.runUat>" BuildCookRun "-project=<uproject>" -platform=Win64 -clientconfig=Development -build -cook -pak -iostore -stage -package -archive "-archivedirectory=$archive" -unattended -nop4 -utf8output
 $code = $LASTEXITCODE
 ```
 
 Capture the fresh UAT console stream once or use the matching run log. If using an existing UAT log, confirm its format includes the stage markers. A successful prebuilt game package can omit the native build stage. Report missing evidence for requested compilation. Check the exact project executable in the archive. Never run a binary located in the project tree.
 
+Check the archive against the intended delivery mode. In UE 5.9 a root `ue.projectstore` pointing at Zen with no local game containers can indicate file-server staging. A successful archive alone cannot establish standalone readiness. For an IoStore build verify the expected local containers and their mount in the game log. If reusing a cook, keep the original build and cook evidence separate from the staging log and match their project, platform and cooked inputs.
+
 For an unattended startup check use a new log, a fresh start time and a bounded wait. For a compatible 5.9 Development build, `-unattended -AgentMode -nosound -Seconds=10 -ExitTimeout=120` bounds a short run. Use `-nullrhi` only when graphics are outside the check. Record the actual exit code. Compare the final completed map load to the requested long package name. A forced map argument would hide an incorrect default.
+
+## Playable session
+
+Use this check when the developer requests an end-to-end playthrough. Select one observable goal, such as collecting an item, saving at a checkpoint and completing the route after a restart. Record the target, build identity, map, input path and expected state before starting. Use a disposable profile isolated from real saves and cloud sync.
+
+1. Start a fresh session. Check that a single interaction changes state once. Open the inventory, try a gameplay input while it is open and verify the world did not advance. Check selection, cancel and return to gameplay.
+2. Save, return to the title and exit normally. Record the checkpoint, inventory IDs and quantities, settings in scope and save revision. Preserve the original evidence on failure.
+3. Start a second process with the same build and isolated profile. Load through the normal continue path. Compare the recorded state before taking another action, then finish the goal. A successful map load or visible Continue button alone cannot establish restoration.
+4. Verify visible focus, text and controls at the requested aspect ratios. Separate rendered observations from headless assertions. Identify each physical device tested and distinguish simulated keys, injected actions and real input. Mark missing device checks unverified.
+
+Report archive, startup, restored state and gameplay completion independently. A lost item, wrong map, duplicate interaction or blocked route fails the affected check even when the process exits zero. Stop on an unexpected profile, build or save destination.
 
 ## Reading run evidence
 

@@ -11,6 +11,12 @@ Choose the workflow for each part of the request. Use `/ecu:add-backend-service`
 
 For existing data checks use `/ecu:validate-content`. For a packaged game use `/ecu:package-game`. Keep plugin packaging in `/ecu:build --package`. Planning does not run these checks.
 
+For Enhanced Input setup or lost controls after possession or menu changes, use `${ECU_ROOT}/skills/unreal-standards/references/enhanced-input.md`. Identify who owns each binding and context and which checks need a device.
+
+For local checkpoints, save migration or recovery, use `${ECU_ROOT}/skills/unreal-standards/references/save-games.md`. Identify the slot owner and rollback path before changing formats.
+
+For a playable loop, use **Playable session** in `${ECU_ROOT}/skills/unreal-standards/references/build-and-test.md`. Name one player goal, the state that must survive restart and a failure that would block completion.
+
 **Do not edit, create or delete any project file until the user approves the plan.** Reading files and running read-only commands is fine. The one exception is saving the plan itself to `.claude/plans/` (step 5).
 
 1. **Restate** the request in two or three sentences, in the user's terms. If something that changes the design is unclear, ask now. Ask a few short questions, not a list of twenty.

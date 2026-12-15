@@ -46,12 +46,210 @@ test('affected modules and optional engine skills have fallback guidance', () =>
 
 test('manual evaluations cover each scenario with three distinct prompts and observable expectations', () => {
   const cases = JSON.parse(read('tests/fixtures/skill-evaluations.json'));
-  assert.deepEqual(Object.keys(cases).sort(), ['handoff', 'rename', 'stale', 'wrongMap']);
+  assert.deepEqual(Object.keys(cases).sort(), [
+    'abilityAvatar', 'aiAbort', 'aiPartialPath', 'batchConflict', 'batchResume', 'clientHooks', 'clientLoad', 'clientScope',
+    'consumerLink', 'consumerLoad', 'cookFailure', 'crashSymbols', 'detailsClose', 'detailsMixed', 'detailsUnlock',
+    'dialogueLoop', 'editorReopen', 'handoff', 'identitySwitch', 'importDrift', 'importPartial',
+    'inputFocus', 'inputInjection', 'inputMappingDefaults', 'inputRespawn', 'layoutSeed', 'mcpDirect', 'mcpFiltered', 'mcpReachability',
+    'mcpReadiness', 'mcpTestScope', 'mcpValidation', 'memberMove', 'nativeConflict', 'nativeRemoval', 'nativeWorkspace', 'netDuplicate', 'netLateJoin',
+    'niagaraBounds', 'niagaraPool', 'questTrap', 'receiptRetry',
+    'recoveryDrift', 'redirectValues',
+    'rename', 'saveFuture', 'saveRecovery', 'serverEvidence',
+    'sessionResume', 'settingsLayer', 'settingsReset', 'settingsSave', 'stale', 'stateTransition',
+    'upgradeCopy', 'upgradeEvidence', 'upgradeSource', 'wrongMap',
+  ]);
   for (const { prompts, action, verdict, fixture } of Object.values(cases)) {
     assert.equal(prompts.length, 3);
     assert.equal(new Set(prompts).size, 3);
     assert.ok(action && verdict && fixture);
   }
+});
+
+test('upgrade guidance separates native copy, saved package evidence and source-engine availability', () => {
+  const cases = JSON.parse(read('tests/fixtures/skill-evaluations.json'));
+  const guide = skill('upgrade-engine');
+  for (const check of [/Open a Copy/i, /Build\.version/, /EngineAssociation/, /SavedByEngineVersion/, /single-engine/i]) {
+    assert.match(guide, check);
+  }
+  assert.match(cases.upgradeSource.action, /download/i);
+  assert.match(cases.upgradeEvidence.verdict, /unverified/i);
+  assert.match(cases.upgradeCopy.action, /original/i);
+});
+
+test('diagnosis and refactoring distinguish symbol identity, restored values and safe recovery', () => {
+  const cases = JSON.parse(read('tests/fixtures/skill-evaluations.json'));
+  assert.match(cases.crashSymbols.verdict, /unverified/i);
+  assert.match(cases.memberMove.action, /owner/i);
+  assert.match(cases.redirectValues.verdict, /failed/i);
+  assert.match(cases.recoveryDrift.action, /fresh/i);
+  assert.match(skill('fix-crash'), /GUID and age/);
+  assert.match(skill('refactor'), /non-default/);
+  assert.match(skill('refactor-clean'), /DataTable/);
+  assert.match(rule('build-and-test'), /\.cpp\.old/);
+});
+
+test('MCP guidance covers direct schemas, filtering and uncertain connections', () => {
+  const cases = JSON.parse(read('tests/fixtures/skill-evaluations.json'));
+  assert.match(cases.mcpDirect.action, /schema/i);
+  assert.match(cases.mcpFiltered.verdict, /unavailable/i);
+  assert.match(cases.mcpReachability.verdict, /unverified/i);
+  for (const name of ['doctor', 'unreal-mcp']) {
+    assert.match(skill(name), /direct tools/i);
+    assert.doesNotMatch(skill(name), /report the editor as closed|the editor is closed or the server is off/i);
+  }
+});
+
+test('cross-host checks require declared links, loaded paths and separate lifecycle evidence', () => {
+  assert.match(rule('modularity'), /--require-direct/);
+  assert.match(rule('modularity'), /direct\.editorOnly/);
+  assert.match(skill('add-module'), /--require-direct/);
+  assert.match(rule('editor-extensions'), /reopen/i);
+  const cases = JSON.parse(read('tests/fixtures/skill-evaluations.json'));
+  assert.match(cases.consumerLink.action, /project root/i);
+  assert.match(cases.consumerLoad.verdict, /unverified/i);
+  assert.match(cases.editorReopen.action, /cleanup/i);
+});
+
+test('graph and layout checks require separate evidence for exit paths and repeatability', () => {
+  const guide = rule('build-and-test');
+  assert.match(skill('validate-content'), /Graphs and layouts/);
+  for (const check of [/stable IDs/i, /reverse/i, /localization/i, /canonical/i, /seed/i, /disconnected/i]) {
+    assert.match(guide, check);
+  }
+  const cases = JSON.parse(read('tests/fixtures/skill-evaluations.json'));
+  assert.match(cases.dialogueLoop.verdict, /structural exit/);
+  assert.match(cases.questTrap.verdict, /trapped/);
+  assert.match(cases.layoutSeed.verdict, /unverified/);
+});
+
+test('Details evaluations distinguish writes, view lifetime and selection repair', () => {
+  const cases = JSON.parse(read('tests/fixtures/skill-evaluations.json'));
+  const protocol = read('docs/skill-evaluations.md');
+  for (const id of ['detailsMixed', 'detailsClose', 'detailsUnlock']) {
+    assert.ok(cases[id] && protocol.includes(id), id);
+  }
+  assert.match(cases.detailsMixed.action, /each object.*history/i);
+  assert.match(cases.detailsMixed.verdict, /undo.*display/i);
+  assert.match(cases.detailsClose.action, /closed.*reopened/i);
+  assert.match(cases.detailsClose.verdict, /no write/i);
+  assert.match(cases.detailsUnlock.action, /discard.*selection.*pinned/i);
+  assert.match(cases.detailsUnlock.verdict, /refresh.*stale/i);
+  const count = Object.keys(cases).length;
+  assert.ok(protocol.includes(count + ' scenarios'));
+  assert.ok(protocol.includes(3 * count + ' trials per client per revision'));
+});
+
+test('settings distinguish the page, persistence layer and reset scope across clients', () => {
+  const guide = rule('editor-extensions');
+  for (const match of [/GetContainerName/, /GetCategoryName/, /DefaultEditorPerProjectUserSettings\.ini/,
+    /DefaultEditor\.ini/, /DefaultGame\.ini/, /CanResetDefaults/, /fresh process/i]) assert.match(guide, match);
+  const source = skill('add-settings-page');
+  const rendered = [codexFiles, antigravityFiles, portableFiles].map((build) =>
+    build(root).find((file) => file.path.endsWith('add-settings-page/SKILL.md')).content);
+  for (const text of [source, ...rendered]) {
+    assert.match(text, /Editor Preferences > Plugins/);
+    assert.match(text, /Project Settings > Plugins/);
+    assert.match(text, /separate classes/i);
+    assert.match(text, /two .*profiles/i);
+  }
+  const cases = JSON.parse(read('tests/fixtures/skill-evaluations.json'));
+  assert.match(cases.settingsLayer.action, /separate classes/i);
+  assert.match(cases.settingsSave.verdict, /unverified/i);
+  assert.match(cases.settingsReset.action, /other profile/i);
+});
+
+test('editor batches distinguish an occupied destination from verified work and recheck saved defaults', () => {
+  const cases = JSON.parse(read('tests/fixtures/skill-evaluations.json'));
+  assert.match(skill('editor-script'), /before the first write/i);
+  const guide = rule('python');
+  for (const check of [/on-disk/i, /provenance/i, /saved package hash/i, /fresh process/i]) assert.match(guide, check);
+  assert.match(rule('enhanced-input'), /default_key_mappings\.mappings/);
+  assert.match(cases.batchConflict.action, /before the first write/i);
+  assert.match(cases.batchResume.action, /only the remaining/i);
+  assert.match(cases.inputMappingDefaults.verdict, /unverified/i);
+});
+
+test('import checks preserve sibling packages and distinguish partial saves from a clean batch', () => {
+  assert.match(skill('editor-script'), /Import verification/);
+  const guide = rule('python');
+  for (const check of [/source hash/i, /row errors/i, /reload/i, /sibling/i, /pending/i]) assert.match(guide, check);
+  const cases = JSON.parse(read('tests/fixtures/skill-evaluations.json'));
+  assert.match(cases.importDrift.action, /stop before writing/i);
+  assert.match(cases.importPartial.verdict, /incomplete/i);
+});
+
+test('NPC and Niagara diagnosis distinguish missing evidence from an observed failure', () => {
+  const ai = rule('npc-ai');
+  const fx = rule('niagara');
+  for (const pattern of [/partial path/i, /Blackboard/, /StateTree/, /stale/i, /EQS/]) assert.match(ai, pattern);
+  for (const pattern of [/NullRHI/, /bounds/i, /pool/i, /p95/, /inconclusive/i]) assert.match(fx, pattern);
+  const cases = JSON.parse(read('tests/fixtures/skill-evaluations.json'));
+  assert.match(cases.aiPartialPath.verdict, /partial/i);
+  assert.match(cases.niagaraBounds.verdict, /unverified/i);
+  assert.match(cases.niagaraPool.verdict, /inconclusive/i);
+});
+
+test('a playable session checks state after a fresh launch and keeps device evidence separate', () => {
+  const guide = rule('build-and-test');
+  assert.match(guide, /## Playable session/);
+  assert.match(guide, /second process/i);
+  assert.match(guide, /physical device/i);
+  const { sessionResume } = JSON.parse(read('tests/fixtures/skill-evaluations.json'));
+  assert.match(sessionResume.verdict, /inventory/i);
+  assert.match(sessionResume.action, /preserve/i);
+});
+
+test('save and cook diagnosis preserves original evidence and separates ownership', () => {
+  const saves = rule('save-games');
+  for (const route of ['add-backend-service', 'add-online-service', 'add-replicated-feature']) {
+    assert.ok(saves.includes('/ecu:' + route), route);
+  }
+  assert.match(saves, /future version/i);
+  assert.match(saves, /late completion/i);
+  assert.match(saves, /known-good/i);
+  assert.match(skill('package-game'), /diagnosis only/i);
+  assert.match(rule('build-and-test'), /first actionable/i);
+  assert.match(rule('build-and-test'), /unknown cook failure/i);
+});
+
+test('standalone packaging checks container policy and distinguishes a Zen file server stage', () => {
+  const guide = rule('build-and-test');
+  assert.match(guide, /UsePakFile.*bUseIoStore.*-pak -iostore/);
+  assert.match(guide, /ue\.projectstore.*Zen.*standalone/i);
+  assert.match(skill('package-game'), /standalone.*Zen/);
+  assert.match(skill('package-game'), /log errors/i);
+});
+
+test('Enhanced Input separates context ownership, simulated input and physical controls', () => {
+  const guide = rule('enhanced-input');
+  for (const term of ['Untracked', 'CountRegistrations', 'ClearAllMappings', 'ApplyInput', 'CommonUI']) {
+    assert.ok(guide.includes(term), term);
+  }
+  for (const name of ['plan', 'fix-bug', 'unreal-standards']) {
+    assert.ok(skill(name).includes('${ECU_ROOT}/skills/unreal-standards/references/enhanced-input.md'), name);
+  }
+  const cases = JSON.parse(read('tests/fixtures/skill-evaluations.json'));
+  assert.match(cases.inputRespawn.action, /ownership/i);
+  assert.match(cases.inputFocus.action, /focus/i);
+  assert.match(cases.inputInjection.verdict, /physical.*unverified/i);
+});
+
+test('Enhanced Input startup diagnosis distinguishes a legacy player from a missing player', () => {
+  assert.match(skill('fix-bug'), /Enhanced Input.*startup/i);
+  const guide = rule('enhanced-input');
+  for (const term of ['Null player input', 'PlayerController', 'UEnhancedPlayerInput', 'OverridePlayerInputClass', 'DefaultPlayerInputClass']) {
+    assert.ok(guide.includes(term), term);
+  }
+  assert.match(guide, /legacy.*migration|migration.*legacy/i);
+});
+
+test('Enhanced Input verifies a saved rebind through a fresh player and an isolated control', () => {
+  const guide = rule('enhanced-input');
+  assert.match(guide, /RegisterInputMappingContext.*bNotifyUserSettings/);
+  assert.match(guide, /SaveSettings.*completed write/i);
+  assert.match(guide, /fresh process.*same.*profile.*slot/i);
+  assert.match(guide, /new key.*old key.*menu/i);
+  assert.match(guide, /clean user directory.*default/i);
 });
 
 test('command and reference inventories in the README match the shipped source', () => {
@@ -80,6 +278,24 @@ test('multiplayer guidance checks the configured framework and engine build capa
   assert.doesNotMatch(rule('online-services'), /Play In Editor uses Null in practice/);
   assert.match(skill('add-dedicated-server'), /unknown engine type/);
   assert.match(rule('networking'), /installed build/);
+});
+
+test('multiplayer checks distinguish delivery, convergence, server build and avatar lifetime', () => {
+  const guide = rule('networking');
+  for (const pattern of [/request ID/i, /stale revision/i, /third client/i, /loopback/i, /timeout/i, /avatar/i]) {
+    assert.match(guide, pattern);
+  }
+  for (const name of ['add-dedicated-server', 'add-replicated-feature', 'test']) {
+    assert.match(skill(name), /Multiplayer evidence/);
+    assert.match(skill(name), /references\/networking\.md/);
+  }
+  const cases = JSON.parse(read('tests/fixtures/skill-evaluations.json'));
+  assert.match(cases.netDuplicate.verdict, /twice/i);
+  assert.match(cases.netLateJoin.verdict, /failed/i);
+  assert.match(cases.serverEvidence.verdict, /unverified/i);
+  assert.match(cases.abilityAvatar.action, /avatar/i);
+  assert.match(cases.identitySwitch.action, /discard/i);
+  assert.match(cases.receiptRetry.action, /same ID/i);
 });
 
 test('the online example cleans up a rejected login attempt without waiting for a callback', () => {
@@ -123,6 +339,29 @@ for (const [client, generate, prefix, command] of [
   test(`${client} includes all workflows, correct reference paths and routing instructions`, () => {
     const files = new Map(generate(root).map((item) => [item.path, item.content]));
     const body = (name) => files.get(`${prefix}${name}/SKILL.md`);
+    for (const name of ['doctor', 'unreal-mcp']) {
+      assert.match(body(name), /direct tools/i);
+      assert.doesNotMatch(body(name), /report the editor as closed|the editor is closed or the server is off/i);
+    }
+    for (const ref of ['npc-ai', 'niagara']) {
+      const path = prefix + 'unreal-standards/references/' + ref + '.md';
+      const guide = client === 'Portable' ? '<skills>/' + path.slice('skills/'.length) : '<ecu>/' + path;
+      assert.ok(files.has(path), path);
+      for (const name of ['fix-bug', 'unreal-standards']) assert.ok(body(name).includes(guide), name);
+      assert.equal(body('profile').includes(guide), ref === 'niagara');
+    }
+    const sessionPath = prefix + 'unreal-standards/references/build-and-test.md';
+    const sessionGuide = client === 'Portable' ? '<skills>/' + sessionPath.slice('skills/'.length) : '<ecu>/' + sessionPath;
+    for (const name of ['plan', 'test']) {
+      assert.ok(body(name).includes(sessionGuide) && body(name).includes('Playable session'), name);
+    }
+    for (const [ref, marker] of [['enhanced-input', 'CountRegistrations'], ['save-games', command + 'add-online-service']]) {
+      const path = prefix + 'unreal-standards/references/' + ref + '.md';
+      const guide = client === 'Portable' ? '<skills>/' + path.slice('skills/'.length) : '<ecu>/' + path;
+      assert.ok(files.get(path)?.includes(marker), path);
+      if (ref === 'enhanced-input') assert.ok(files.get(path).includes('OverridePlayerInputClass'), path);
+      for (const name of ['plan', 'fix-bug', 'unreal-standards']) assert.ok(body(name).includes(guide), name);
+    }
     for (const [name, ref] of Object.entries(workflows)) {
       const path = `${prefix}unreal-standards/references/${ref}.md`;
       assert.ok(files.has(path), path);

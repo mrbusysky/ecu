@@ -9,9 +9,17 @@ export const TOOL_NAMES = Object.freeze({ codex: 'Codex', antigravity: 'Antigrav
 const SHARED_ROOT = '${ECU_ROOT}';
 const CLAUDE_ROOT = '${CLAUDE_PLUGIN_ROOT}';
 
+// A published archive already contains Claude's flag. Replace it when rendering another client.
+function scopeProjectCommands(text, harness) {
+  return text.replace(
+    /(node "(?:\$\{CLAUDE_PLUGIN_ROOT\}|<ecu>)\/scripts\/ue-env\.mjs")(?: --harness claude\b)?/g,
+    '$1 --harness ' + harness,
+  );
+}
+
 // The archive contains a runnable Claude plugin and is also input to the other adapters.
 export function claudeText(text) {
-  return text.replaceAll(SHARED_ROOT, CLAUDE_ROOT);
+  return scopeProjectCommands(text.replaceAll(SHARED_ROOT, CLAUDE_ROOT), 'claude');
 }
 
 export function withPluginRoot(text) {
@@ -98,7 +106,8 @@ function applyOverrides(text, harness, file) {
 export function convertText(text, { harness, file, skills }) {
   const tool = TOOL_NAMES[harness];
   const names = [...skills].sort((a, b) => b.length - a.length).join('|');
-  const converted = withPluginRoot(applyOverrides(text, harness, file))
+  const converted = scopeProjectCommands(withPluginRoot(applyOverrides(text, harness, file)), harness)
+    .replaceAll('<ecu>/agents/', harness === 'codex' ? `<ecu>/${CODEX_DIR}/agents/` : '<ecu>/agents/')
     .replace(/`\$ARGUMENTS`/g, 'the text given after the skill name')
     .replace(/"\$ARGUMENTS"/g, '"<folder>"')
     .replace(new RegExp(`skills/(${names})/`, 'g'), (_, name) => `${skillPathFor(harness, name)}/`)

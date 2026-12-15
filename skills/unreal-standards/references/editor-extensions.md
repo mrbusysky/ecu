@@ -4,6 +4,12 @@ Each pattern lists its `Build.cs` dependencies. The snippets assume `#define LOC
 
 Keep reusable C++ extensions separate from editor-only Python batches and toolsets. Follow `python.md` for the Python route. Avoid new Blueprint assets and Editor Utility Widgets. If a one-off change needs no lasting tool, a few Unreal MCP calls may be enough. Say so, and ask before building a plugin for it.
 
+## Verify the editor lifecycle
+
+In a disposable host record the starting menu entries, tab spawners, Details customizations and settings sections for the feature. Open the tab twice, confirm one live instance, close it and reopen it. Count one command invocation per action. Check that teardown removes only the feature's registrations. Register again and repeat the checks. Distinguish an explicit registration cycle from an actual module reload or a fresh editor launch.
+
+Test undo and settings persistence separately. Record whether the value belongs to the user or the project and compare the intended config after restarting. Headless registration checks leave rendered layout, pointer input and focus unverified.
+
 ## Menu entry (Tools menu)
 
 Dependencies: `ToolMenus`, `Slate`, `SlateCore`.
@@ -118,6 +124,16 @@ Slate rules:
 
 Dependencies: `PropertyEditor`, `Slate`, `SlateCore`.
 
+### Mixed numeric values
+
+In UE 5.9.0 tests, Escape after typing over **Multiple Values** committed the integer to both actors in stock and standalone Details. A finished-edit callback also fired in a control with no write. Check the target build.
+
+- Test Enter and Escape separately with different starting values. Keep an unselected object unchanged. Check actual writes and history. Verify transaction ownership before undoing an unexpected edit.
+- After undo and redo, compare each object with the aggregate handle and rendered field. Even the text getter can disagree with the screen. If the objects are correct but the field is stale, refresh after the operation and reacquire the handle. Never write the display back.
+- If the view targets the wrong objects, stop writes and recheck the selection. See **Inspector targets** in the Details customization workflow.
+
+### Custom rows
+
 ```cpp
 class FMyAssetDetails final : public IDetailCustomization
 {
@@ -161,7 +177,7 @@ if (FModuleManager::Get().IsModuleLoaded("PropertyEditor"))
 
 For a struct, implement `IPropertyTypeCustomization` (`CustomizeHeader` + `CustomizeChildren`) and register it with `RegisterCustomPropertyTypeLayout(FMyStruct::StaticStruct()->GetFName(), FOnGetPropertyTypeCustomizationInstance::CreateStatic(...))`. Capture `TWeakObjectPtr`s in lambdas, never raw `UObject*`.
 
-## Settings page (Project Settings > Plugins)
+## Settings page
 
 Dependency: `DeveloperSettings`.
 
@@ -179,10 +195,21 @@ public:
 };
 ```
 
-Read settings with `GetDefault<UMyToolSettings>()`. Pick the config to match who the setting belongs to:
+Read settings with `GetDefault<UMyToolSettings>()`. In UE 5.9, `GetContainerName()` selects the viewer and `GetCategoryName()` selects a group within it. Check overrides and `SupportsAutoRegistration()`. The example above belongs in Editor Preferences. Choose the config class separately from its display label.
 
-- `config = EditorPerProjectUserSettings`: per person, stored under `Saved/`, not committed.
-- `config = Editor, defaultconfig`: shared, stored in `Config/DefaultEditor.ini`, committed.
+| Owner | Class specifiers | Default viewer with this category | File to check |
+| --- | --- | --- | --- |
+| Personal editor preference for this project | `config = EditorPerProjectUserSettings` | Editor Preferences > Plugins | Resolve `GEditorPerProjectIni` for the active profile. Keep the generated file local. |
+| Shared editor policy | `config = Editor, defaultconfig` | Project Settings > Plugins | `Config/DefaultEditor.ini` |
+| Shared game setting | `config = Game, defaultconfig` | Project Settings > Plugins | `Config/DefaultGame.ini` and the intended runtime target |
+
+Use separate classes when ownership differs. An editor-only config is unsuitable for a packaged game. Keep viewer dependencies in the Editor module.
+
+### Check registration, saving and reset
+
+1. For a headless UE 5.9 registration check, load `Settings` before `SettingsEditor` and call `ISettingsEditorModule::UpdateSettings(true)` on the editor game thread to register pending sections. Check the expected container, category, section and settings object. Verify the opposite container has no duplicate. Report rendered UI separately.
+2. Use transient copies for logic tests. For persistence, use a disposable project and two separate user directories. Confirm resolved config paths before writing. Set distinct personal values and a shared value. Compare file hashes and reload each profile in a fresh process. A successful `ISettingsSection::Save()` alone cannot prove that a file changed.
+3. Check `CanResetDefaults()` before a section reset. For personal settings, a project baseline in `Config/DefaultEditorPerProjectUserSettings.ini` can supersede a C++ initializer. Verify the effective value after reopening. Preserve the other profile, shared policy and unrelated sections. Review changes to shared defaults separately. Never delete the entire user INI to reset one section.
 
 ## Editor subsystem (shared state and services)
 

@@ -171,6 +171,18 @@ function summary(modules, edges) {
   }));
 }
 
+/** Check explicit Build.cs link declarations using the same scan as the impact graph. */
+function directLinks(modules, { provider, required }) {
+  const missing = [];
+  const editorOnly = [];
+  for (const name of required) {
+    const links = modules.get(name)?.deps.filter((d) => d.name === provider && d.kind === 'link');
+    if (!links?.length) missing.push(name);
+    else if (links.every((d) => d.editorOnly)) editorOnly.push(name);
+  }
+  return { required, missing, editorOnly };
+}
+
 /** { modules, problems } for a project or plugin folder; problems are sorted most severe first. */
 export function checkModules(root, options = {}) {
   const scan = scanModules(root, options);
@@ -183,5 +195,7 @@ export function checkModules(root, options = {}) {
     ...crossOwnerProblems(scan.modules, scan.owners, edges),
     ...descriptorProblems(scan),
   ].sort((a, b) => SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity));
-  return { modules: summary(scan.modules, edges), problems };
+  const result = { modules: summary(scan.modules, edges), problems };
+  if (options.direct) result.direct = directLinks(scan.modules, options.direct);
+  return result;
 }

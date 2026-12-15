@@ -55,7 +55,9 @@ test('in-editor session context forbids closing the editor and needs no MCP conf
   const text = buildSessionContext({ ...base, inEditor: true });
   assert.match(text, /ECU mode: in-editor/);
   assert.match(text, /Never close, restart or exit the editor/);
-  assert.match(text, /CompileLiveCoding/);
+  assert.match(text, /IsLiveCodingReady.*CompileLiveCoding/);
+  assert.match(text, /direct tools/i);
+  assert.match(text, /if available/i);
   assert.doesNotMatch(text, /not configured/);
   const terminal = buildSessionContext({ ...base, inEditor: false });
   assert.doesNotMatch(terminal, /in-editor/);
