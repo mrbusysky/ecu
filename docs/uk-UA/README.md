@@ -102,13 +102,19 @@ node cli/ecu.mjs setup
 
 [GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Переносні навички](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
+У каталозі ECU перегляньте, які [навички проєкту Unreal](../installation.md#unreal-project-skills) буде встановлено в `Skills/ECU/`. Вилучіть `--dry-run` лише після перевірки шляхів. Встановлення для клієнта виконується окремо.
+
+```sh
+node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run
+```
+
 <a name="mcp"></a>
 
 ## Редактор і Unreal MCP
 
-Увімкніть Unreal MCP і All Toolsets у редакторі. В Unreal Assistant виберіть клієнт актуальної версії. Панель автоматично під’єднає його до редактора. Unreal MCP не вимагає автентифікації. Залиште сервер на локальній адресі 127.0.0.1 і не відкривайте порт для зовнішніх підключень. Викликайте інструменти по одному. Поки з’єднання активне, використовуйте вже отриманий список інструментів.
+Увімкніть у редакторі Unreal MCP та потрібні набори інструментів. All Toolsets вмикати необов’язково. В Unreal Assistant виберіть клієнт актуальної версії. Панель автоматично під’єднає його до редактора. Unreal MCP не вимагає автентифікації. Залиште сервер на локальній адресі 127.0.0.1 і не відкривайте порт для зовнішніх підключень. Викликайте інструменти по одному. Поки з’єднання активне, використовуйте вже отриманий список інструментів.
 
-- **Edit → Plugins → Unreal MCP + All Toolsets**
+- **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
 У терміналі запускайте агента з папки, що містить файл `.uproject`. Спершу налаштуйте з’єднання один раз для кожного проєкту. Для Claude Code або Codex виконайте відповідну команду в консолі редактора.

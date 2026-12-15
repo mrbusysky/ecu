@@ -102,13 +102,19 @@ A verificação automática de atualizações vem desativada. Confira a prévia 
 
 [GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Skills portáteis](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
+Na pasta do ECU, confira a prévia da instalação das [skills do projeto Unreal](../installation.md#unreal-project-skills) em `Skills/ECU/`. Remova `--dry-run` só depois de verificar os caminhos. A instalação do cliente é independente.
+
+```sh
+node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run
+```
+
 <a name="mcp"></a>
 
 ## Editor e Unreal MCP
 
-Ative o Unreal MCP e o All Toolsets no editor. No Unreal Assistant, selecione um cliente atualizado. O painel conecta o cliente ao editor automaticamente. O servidor MCP escuta em 127.0.0.1 sem autenticação. Não exponha a porta à rede. Só a sessão principal deve fazer chamadas MCP, uma por vez. Reutilize os resultados da descoberta enquanto a conexão estiver ativa.
+Ative o Unreal MCP e os conjuntos de ferramentas necessários no editor. All Toolsets é opcional. No Unreal Assistant, selecione um cliente atualizado. O painel conecta o cliente ao editor automaticamente. O servidor MCP escuta em 127.0.0.1 sem autenticação. Não exponha a porta à rede. Só a sessão principal deve fazer chamadas MCP, uma por vez. Reutilize os resultados da descoberta enquanto a conexão estiver ativa.
 
-- **Edit → Plugins → Unreal MCP + All Toolsets**
+- **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
 Se usar um terminal, inicie o agente na pasta que contém o arquivo `.uproject`. Antes disso, configure a conexão uma vez por projeto. Para Claude Code ou Codex, execute o comando correspondente no console do editor.

@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { targets } from '../cli/targets.mjs';
+import { payload } from '../cli/files.mjs';
+import { releaseReadme } from '../release/pack.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8').replaceAll('\r', '');
@@ -47,6 +49,41 @@ function checkLinks(file, text) {
 
 test('the English README links to every translation and local reference', () => {
   checkLinks('README.md', english);
+});
+
+test('the archive README links to shipped files or the matching release tag', () => {
+  const version = '1.2.3-rc.4';
+  const text = releaseReadme(english, version);
+  const base = 'https://github.com/mrbusysky/ecu/blob/v' + version + '/';
+  for (const file of [...pages.slice(1), 'CONTRIBUTING.md#readme-translations']) {
+    assert.ok(text.includes(base + file), file);
+  }
+  assert.ok(text.includes('https://raw.githubusercontent.com/mrbusysky/ecu/v' + version + '/docs/ecu-overview.svg'));
+  assert.ok(text.includes('(docs/installation.md#unreal-project-skills)'));
+  const files = payload(root, true);
+  for (const [, link] of text.matchAll(/(?:\]\(|(?:src|href)=")([^")\s]+)/g)) {
+    if (link.startsWith('https://') || link.startsWith('#')) continue;
+    const [dest] = link.split('#');
+    assert.ok(files.includes(dest) || (dest.endsWith('/') && files.some((file) => file.startsWith(dest))), link);
+  }
+});
+
+test('project skill setup and MCP discovery stay consistent across the guides', () => {
+  const preview = 'node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run';
+  const issues = [];
+  for (const file of pages) {
+    const text = read(file);
+    if (!text.includes(preview) || !text.includes('Skills/ECU') || !text.includes('installation.md#unreal-project-skills'))
+      issues.push(file);
+    assert.doesNotMatch(text, /Unreal MCP \+ All Toolsets/);
+  }
+  assert.deepEqual(issues, []);
+  for (const file of ['docs/client-folders.md', 'docs/installation.md']) {
+    const text = read(file);
+    assert.match(text, /direct tools/i);
+    assert.match(text, /search mode.*list_toolsets/i);
+    assert.ok(text.includes('Skills/ECU/'));
+  }
 });
 
 for (const file of pages.slice(1)) {

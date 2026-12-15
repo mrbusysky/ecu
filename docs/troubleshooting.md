@@ -70,6 +70,8 @@ Execution requires a closed editor, `--execute` and `--confirm` with the reviewe
 
 The `~/.ecu` folder contains shared session data and the managed installation. Avoid deleting the whole folder. `install-state.json` records checksums, the current snapshot and its predecessor. `versions/` stores verified file sets. `backups/` contains before and after data for replaced files and may include personal edits. Keep it private. `pending.json` records interrupted changes. `logs/` records local transaction summaries. `cache/` and `config.json` hold update metadata and preferences.
 
+Unreal project skills live in `<project>/Skills/ECU/`. The user who installed them has a separate installation record and rollback history in `~/.ecu/projects/<project-hash>/unreal/`. ECU hashes the resolved project directory. Moving the project or switching users can leave the same files visible without a matching record. Use `doctor --unreal --project "path/to/project" --offline` before changing a shared copy.
+
 Project build handoffs use `Saved/ECU/BuildResult.json` and a platform launcher. The default build preview writes neither. Keep the record until the next session verifies the operation ID, inputs and outputs.
 
 Rollback restores the previous recorded release. It cannot undo arbitrary changes made inside a client. Review registered marketplaces and project-level customizations separately.

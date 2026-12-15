@@ -102,13 +102,19 @@ La recherche automatique de mises à jour est désactivée par défaut. Consulte
 
 [GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Skills portables](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
+Depuis le dossier ECU, prévisualisez l’installation des [skills du projet Unreal](../installation.md#unreal-project-skills) dans `Skills/ECU/`. Vérifiez les chemins avant de retirer `--dry-run`. L’installation du client reste indépendante.
+
+```sh
+node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run
+```
+
 <a name="mcp"></a>
 
 ## Éditeur et Unreal MCP
 
-Activez Unreal MCP et All Toolsets dans l’éditeur. Dans Unreal Assistant, sélectionnez un client à jour. Le panneau le connecte automatiquement à l’éditeur. Le serveur MCP écoute sur 127.0.0.1 sans authentification. N’exposez pas son port au réseau. Seule la session principale doit effectuer les appels MCP, un à la fois. Réutilisez les résultats de détection tant que la connexion reste active.
+Activez Unreal MCP et les outils nécessaires dans l’éditeur. All Toolsets est facultatif. Dans Unreal Assistant, sélectionnez un client à jour. Le panneau le connecte automatiquement à l’éditeur. Le serveur MCP écoute sur 127.0.0.1 sans authentification. N’exposez pas son port au réseau. Seule la session principale doit effectuer les appels MCP, un à la fois. Réutilisez les résultats de détection tant que la connexion reste active.
 
-- **Edit → Plugins → Unreal MCP + All Toolsets**
+- **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
 Si vous utilisez un terminal, lancez l’agent dans le dossier qui contient le fichier `.uproject`. Au préalable, configurez la connexion une fois par projet. Pour Claude Code ou Codex, exécutez la commande correspondante dans la console de l’éditeur.

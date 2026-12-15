@@ -5,11 +5,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { check, prepare } from '../release/metadata.mjs';
-import { releaseManifest } from '../release/pack.mjs';
+import { pack, releaseManifest } from '../release/pack.mjs';
+import { overridesFor } from '../scripts/lib/targets/overrides.mjs';
 import { validateGate, registryState } from '../release/gates.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-test('version consistency and preparation preserve the private working package', (t) => {
+function releaseFixture(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ecu release '));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 4 }));
   for (const name of [
@@ -33,6 +34,25 @@ test('version consistency and preparation preserve the private working package',
   ]) {
     fs.cpSync(path.join(root, name), path.join(dir, name), { recursive: true });
   }
+  return dir;
+}
+
+test('the trusted writer handles newer skill prose while packaging still requires matching conversions', (t) => {
+  const dir = releaseFixture(t);
+  const skill = 'skills/doctor/SKILL.md';
+  const file = path.join(dir, skill);
+  const [sentence] = overridesFor(skill, 'antigravity').find(([from]) => from.includes('GenerateClientConfig'));
+  const changed = fs.readFileSync(file, 'utf8').replace(sentence, 'Revised setup instructions');
+  fs.writeFileSync(file, changed);
+  const next = '9999.1.0-beta.2';
+  assert.equal(prepare(dir, next, false, '- Updated Doctor.').to, next);
+  assert.equal(check(dir), next);
+  assert.equal(fs.readFileSync(file, 'utf8'), changed);
+  assert.throws(() => pack(dir), /Override for skills\/doctor\/SKILL\.md no longer matches/);
+});
+
+test('version consistency and preparation preserve the private working package', (t) => {
+  const dir = releaseFixture(t);
   const lockPath = path.join(dir, 'pnpm-lock.yaml');
   const lock = fs.readFileSync(lockPath, 'utf8');
   const current = check(dir);

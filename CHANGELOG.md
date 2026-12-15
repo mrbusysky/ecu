@@ -36,6 +36,8 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ### Fixed
 
+- Release metadata preparation now checks generated manifests without converting every skill with an older client adapter. Packaging still checks the full conversion.
+- The packaged README links to the matching release's overview, translations and contributor guide. All 17 translated guides show how to use `--dry-run` before installing Unreal project skills.
 - Unreal MCP guidance shows how to call a discovered toolset method in UE 5.9 search mode and verify the source of a retrieved skill.
 
 - Settings guidance now distinguishes Editor Preferences from Project Settings. It checks per-user overrides, shared defaults and reset behavior after restarting.

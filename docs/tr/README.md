@@ -102,13 +102,19 @@ Otomatik güncelleme denetimleri varsayılan olarak kapalıdır. Güncelleme pla
 
 [GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Taşınabilir beceriler](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
+ECU klasöründe [Unreal proje becerilerinin](../installation.md#unreal-project-skills) `Skills/ECU/` dizinine kurulumunu önizleyin. Yolları doğruladıktan sonra `--dry-run` seçeneğini kaldırın. İstemci kurulumu ayrıdır.
+
+```sh
+node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run
+```
+
 <a name="mcp"></a>
 
 ## Editör ve Unreal MCP
 
-Editörde Unreal MCP ve All Toolsets seçeneklerini etkinleştirin. Unreal Assistant içinde güncel bir istemci seçin. Panel, istemciyi editöre otomatik olarak bağlar. Unreal MCP kimlik doğrulaması yapmaz. Sunucuyu yalnızca yerel 127.0.0.1 adresinde çalıştırın ve bağlantı noktasını dışarıya açmayın. Araçları sırayla çağırın. Bağlantı sürdüğü sürece daha önce alınan araç listesini kullanın.
+Editörde Unreal MCP ve gereken araç kümelerini etkinleştirin. All Toolsets isteğe bağlıdır. Unreal Assistant içinde güncel bir istemci seçin. Panel, istemciyi editöre otomatik olarak bağlar. Unreal MCP kimlik doğrulaması yapmaz. Sunucuyu yalnızca yerel 127.0.0.1 adresinde çalıştırın ve bağlantı noktasını dışarıya açmayın. Araçları sırayla çağırın. Bağlantı sürdüğü sürece daha önce alınan araç listesini kullanın.
 
-- **Edit → Plugins → Unreal MCP + All Toolsets**
+- **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
 Terminalde ajanı `.uproject` dosyasının bulunduğu klasörden başlatın. Önce her proje için bağlantıyı bir kez yapılandırın. Claude Code veya Codex için ilgili komutu editör konsolunda çalıştırın.

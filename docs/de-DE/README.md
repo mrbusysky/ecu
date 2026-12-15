@@ -102,13 +102,19 @@ Die automatische Suche nach Updates ist standardmäßig deaktiviert. Prüfe die 
 
 [GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Portable Skills](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
+Prüfe im ECU-Verzeichnis die Installation der [Unreal-Projektskills](../installation.md#unreal-project-skills) unter `Skills/ECU/`. Entferne `--dry-run` erst nach der Pfadprüfung. Die Clientinstallation bleibt getrennt.
+
+```sh
+node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run
+```
+
 <a name="mcp"></a>
 
 ## Editor und Unreal MCP
 
-Aktiviere Unreal MCP und All Toolsets im Editor. Wähle in Unreal Assistant einen aktuellen Client aus. Das Panel verbindet ihn automatisch mit dem Editor. Der MCP-Server lauscht ohne Authentifizierung auf 127.0.0.1. Gib den Port nicht im Netzwerk frei. Nur die Hauptsitzung sollte MCP-Aufrufe ausführen, jeweils einen nach dem anderen. Nutze die Ergebnisse der Werkzeugerkennung erneut, solange die Verbindung besteht.
+Aktiviere im Editor Unreal MCP und die benötigten Toolsets. All Toolsets ist optional. Wähle in Unreal Assistant einen aktuellen Client aus. Das Panel verbindet ihn automatisch mit dem Editor. Der MCP-Server lauscht ohne Authentifizierung auf 127.0.0.1. Gib den Port nicht im Netzwerk frei. Nur die Hauptsitzung sollte MCP-Aufrufe ausführen, jeweils einen nach dem anderen. Nutze die Ergebnisse der Werkzeugerkennung erneut, solange die Verbindung besteht.
 
-- **Edit → Plugins → Unreal MCP + All Toolsets**
+- **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
 Wenn du ein Terminal verwendest, starte den Agenten im Ordner mit der Datei `.uproject`. Richte die Verbindung vorher einmal pro Projekt ein. Führe für Claude Code oder Codex den jeweiligen Befehl in der Konsole des Editors aus.

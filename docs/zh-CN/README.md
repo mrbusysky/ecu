@@ -102,13 +102,19 @@ node cli/ecu.mjs setup
 
 [GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [可移植技能](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
+在 ECU 根目录中预览要安装到 `Skills/ECU/` 的 [Unreal 项目技能](../installation.md#unreal-project-skills)。确认路径后再移除 `--dry-run`。项目技能与客户端安装分开管理。
+
+```sh
+node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run
+```
+
 <a name="mcp"></a>
 
 ## 编辑器与 Unreal MCP
 
-在编辑器中启用 Unreal MCP 和 All Toolsets。在 Unreal Assistant 中选择已更新至最新版的客户端，面板会自动将其连接到编辑器。Unreal MCP 不进行身份验证，请仅允许本机通过 127.0.0.1 访问。只有主会话可以调用 MCP，每次只发出一个请求，连接有效时复用工具列表。
+在编辑器中启用 Unreal MCP 和所需的工具集。All Toolsets 为可选项。在 Unreal Assistant 中选择已更新至最新版的客户端，面板会自动将其连接到编辑器。Unreal MCP 不进行身份验证，请仅允许本机通过 127.0.0.1 访问。只有主会话可以调用 MCP，每次只发出一个请求，连接有效时复用工具列表。
 
-- **Edit → Plugins → Unreal MCP + All Toolsets**
+- **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
 如果使用终端，请先为每个项目配置一次连接，然后从包含 `.uproject` 文件的目录启动智能体。Claude Code 和 Codex 用户可在编辑器控制台运行各自对应的配置命令。

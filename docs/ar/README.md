@@ -102,13 +102,19 @@ node cli/ecu.mjs setup
 
 [GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [المهارات المحمولة](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
+من مجلد ECU، عاين تثبيت [مهارات مشروع Unreal](../installation.md#unreal-project-skills) في `Skills/ECU/`. راجع المسارات قبل إزالة `--dry-run`. يبقى تثبيت العميل منفصلاً.
+
+```sh
+node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run
+```
+
 <a name="mcp"></a>
 
 ## المحرر وUnreal MCP
 
-فعّل Unreal MCP وAll Toolsets في المحرر. اختر عميلاً محدّثاً في Unreal Assistant لتوصيله بالمحرر تلقائياً. لا يطلب خادم MCP مصادقة، فأبقِه محلياً على 127.0.0.1 ولا تفتح منفذه للشبكة. أرسل طلباً واحداً في كل مرة وأعد استخدام نتائج اكتشاف الأدوات ما دام الاتصال قائماً.
+فعّل Unreal MCP ومجموعات الأدوات المطلوبة فقط. حزمة All Toolsets اختيارية. اختر عميلاً محدّثاً في Unreal Assistant لتوصيله بالمحرر تلقائياً. لا يطلب خادم MCP مصادقة، فأبقِه محلياً على 127.0.0.1 ولا تفتح منفذه للشبكة. أرسل طلباً واحداً في كل مرة وأعد استخدام نتائج اكتشاف الأدوات ما دام الاتصال قائماً.
 
-- **Edit → Plugins → Unreal MCP + All Toolsets**
+- **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
 إذا كنت تعمل من الطرفية، فشغّل الوكيل من المجلد الذي يحتوي على ملف `.uproject`. اضبط الاتصال مرة واحدة لكل مشروع قبل التشغيل. مع Claude Code أو Codex، نفّذ الأمر المناسب في وحدة تحكم المحرر.

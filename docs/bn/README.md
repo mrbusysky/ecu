@@ -102,13 +102,19 @@ node cli/ecu.mjs setup
 
 [GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [পোর্টেবল স্কিল](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
+ECU ফোল্ডার থেকে `Skills/ECU/`-তে [Unreal প্রকল্পের স্কিল](../installation.md#unreal-project-skills) ইনস্টল করার আগে পরিবর্তনগুলো দেখুন। পাথ যাচাই করে তবেই `--dry-run` সরান। ক্লায়েন্টের ইনস্টলেশন আলাদা।
+
+```sh
+node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run
+```
+
 <a name="mcp"></a>
 
 ## এডিটর ও Unreal MCP
 
-এডিটরে Unreal MCP ও All Toolsets চালু করুন। Unreal Assistant-এ হালনাগাদ ক্লায়েন্ট বেছে নিন। প্যানেল নিজেই ক্লায়েন্টকে এডিটরের সঙ্গে যুক্ত করবে। Unreal MCP পরিচয় যাচাই করে না। সার্ভার কেবল স্থানীয় ঠিকানা 127.0.0.1-এ চালান। বাইরের সংযোগের জন্য পোর্ট খুলবেন না। একবারে একটি টুল কল করুন। সংযোগ সক্রিয় থাকা পর্যন্ত আগে পাওয়া টুলের তালিকাই ব্যবহার করুন।
+সম্পাদকে Unreal MCP ও প্রয়োজনীয় টুলসেটগুলো চালু করুন। All Toolsets ঐচ্ছিক। Unreal Assistant-এ হালনাগাদ ক্লায়েন্ট বেছে নিন। প্যানেল নিজেই ক্লায়েন্টকে এডিটরের সঙ্গে যুক্ত করবে। Unreal MCP পরিচয় যাচাই করে না। সার্ভার কেবল স্থানীয় ঠিকানা 127.0.0.1-এ চালান। বাইরের সংযোগের জন্য পোর্ট খুলবেন না। একবারে একটি টুল কল করুন। সংযোগ সক্রিয় থাকা পর্যন্ত আগে পাওয়া টুলের তালিকাই ব্যবহার করুন।
 
-- **Edit → Plugins → Unreal MCP + All Toolsets**
+- **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
 টার্মিনাল থেকে এজেন্ট চালু করতে যে ফোল্ডারে `.uproject` ফাইলটি আছে সেখানে যান। তার আগে প্রতিটি প্রকল্পের জন্য একবার সংযোগ কনফিগার করুন। Claude Code বা Codex-এর জন্য এডিটর কনসোলে সংশ্লিষ্ট কমান্ডটি চালান।

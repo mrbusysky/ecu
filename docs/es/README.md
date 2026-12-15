@@ -102,13 +102,19 @@ La búsqueda automática de actualizaciones está desactivada por defecto. Revis
 
 [GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Skills portátiles](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
+Desde la carpeta de ECU, revisa la instalación de las [skills del proyecto de Unreal](../installation.md#unreal-project-skills) en `Skills/ECU/`. Quita `--dry-run` solo después de comprobar las rutas. La instalación del cliente es independiente.
+
+```sh
+node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run
+```
+
 <a name="mcp"></a>
 
 ## El editor y Unreal MCP
 
-Activa Unreal MCP y All Toolsets en el editor. Selecciona un cliente actualizado en Unreal Assistant. El panel lo conecta al editor automáticamente. El servidor MCP escucha en 127.0.0.1 sin autenticación. No expongas el puerto a la red. Solo la sesión principal debe realizar llamadas MCP, una por una. Reutiliza los resultados de detección mientras la conexión siga activa.
+Activa Unreal MCP y los conjuntos de herramientas que necesites en el editor. All Toolsets es opcional. Selecciona un cliente actualizado en Unreal Assistant. El panel lo conecta al editor automáticamente. El servidor MCP escucha en 127.0.0.1 sin autenticación. No expongas el puerto a la red. Solo la sesión principal debe realizar llamadas MCP, una por una. Reutiliza los resultados de detección mientras la conexión siga activa.
 
-- **Edit → Plugins → Unreal MCP + All Toolsets**
+- **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
 Si trabajas desde un terminal, inicia el agente en la carpeta que contiene el archivo `.uproject`. Primero configura la conexión una vez por proyecto. Para Claude Code o Codex, ejecuta el comando correspondiente en la consola del editor.

@@ -102,13 +102,19 @@ Mặc định, ECU không tự kiểm tra bản cập nhật. Xem trước thay 
 
 [GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Kỹ năng độc lập](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
+Từ thư mục ECU, xem trước việc cài đặt [kỹ năng cho dự án Unreal](../installation.md#unreal-project-skills) vào `Skills/ECU/`. Chỉ bỏ `--dry-run` sau khi kiểm tra đường dẫn. Phần cài đặt cho ứng dụng khách được quản lý riêng.
+
+```sh
+node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run
+```
+
 <a name="mcp"></a>
 
 ## Trình biên tập và Unreal MCP
 
-Bật Unreal MCP và All Toolsets trong trình biên tập. Chọn ứng dụng đã cập nhật trong Unreal Assistant. Bảng trợ lý sẽ tự kết nối ứng dụng với trình biên tập. MCP không có cơ chế xác thực. Chỉ dùng trên máy cục bộ qua 127.0.0.1, gửi từng yêu cầu một và dùng lại danh sách công cụ khi kết nối còn hiệu lực.
+Bật Unreal MCP và các bộ công cụ cần thiết trong trình biên tập. All Toolsets là tùy chọn. Chọn ứng dụng đã cập nhật trong Unreal Assistant. Bảng trợ lý sẽ tự kết nối ứng dụng với trình biên tập. MCP không có cơ chế xác thực. Chỉ dùng trên máy cục bộ qua 127.0.0.1, gửi từng yêu cầu một và dùng lại danh sách công cụ khi kết nối còn hiệu lực.
 
-- **Edit → Plugins → Unreal MCP + All Toolsets**
+- **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
 Nếu dùng dòng lệnh, hãy khởi chạy trợ lý từ thư mục chứa tệp `.uproject`. Trước tiên, thiết lập kết nối một lần cho mỗi dự án. Với Claude Code hoặc Codex, nhập lệnh tương ứng trong bảng điều khiển của trình biên tập.

@@ -102,13 +102,19 @@ node cli/ecu.mjs setup
 
 [GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [포터블 스킬](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
+ECU 폴더에서 `Skills/ECU/`에 설치할 [Unreal 프로젝트 스킬](../installation.md#unreal-project-skills)을 미리 확인하세요. 경로를 확인한 후에만 `--dry-run`을 제거하세요. 클라이언트 설치는 별도로 관리됩니다.
+
+```sh
+node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run
+```
+
 <a name="mcp"></a>
 
 ## 에디터와 Unreal MCP
 
-에디터에서 Unreal MCP와 All Toolsets를 활성화하세요. Unreal Assistant에서 최신 버전으로 업데이트한 클라이언트를 선택하면 패널이 자동으로 에디터에 연결합니다. Unreal MCP에는 인증 기능이 없으므로 로컬 주소 127.0.0.1에서만 접근하도록 유지하세요. 메인 세션에서만 MCP를 한 번에 하나씩 호출하고 연결이 유효한 동안은 이미 조회한 툴 목록을 재사용하세요.
+에디터에서 Unreal MCP와 필요한 도구 모음을 활성화하세요. All Toolsets는 선택 사항입니다. Unreal Assistant에서 최신 버전으로 업데이트한 클라이언트를 선택하면 패널이 자동으로 에디터에 연결합니다. Unreal MCP에는 인증 기능이 없으므로 로컬 주소 127.0.0.1에서만 접근하도록 유지하세요. 메인 세션에서만 MCP를 한 번에 하나씩 호출하고 연결이 유효한 동안은 이미 조회한 툴 목록을 재사용하세요.
 
-- **Edit → Plugins → Unreal MCP + All Toolsets**
+- **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
 터미널에서 사용하려면 먼저 프로젝트마다 한 번씩 연결을 설정한 뒤 `.uproject` 파일이 있는 폴더에서 에이전트를 시작하세요. Claude Code 또는 Codex를 사용한다면 에디터 콘솔에서 해당 클라이언트의 설정 명령을 실행하세요.

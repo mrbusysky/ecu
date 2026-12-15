@@ -102,13 +102,19 @@ La ricerca automatica di aggiornamenti è disattivata per impostazione predefini
 
 [GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [Skill portabili](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
+Dalla cartella di ECU, visualizza l’anteprima dell’installazione delle [skill del progetto Unreal](../installation.md#unreal-project-skills) in `Skills/ECU/`. Verifica i percorsi prima di rimuovere `--dry-run`. L’installazione del client è separata.
+
+```sh
+node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run
+```
+
 <a name="mcp"></a>
 
 ## Editor e Unreal MCP
 
-Abilita Unreal MCP e All Toolsets nell’editor. Seleziona un client aggiornato in Unreal Assistant. Il pannello lo collega automaticamente all’editor. Il server MCP è in ascolto su 127.0.0.1 senza autenticazione. Non esporre la porta in rete. Solo la sessione principale deve effettuare le chiamate MCP, una alla volta. Riutilizza i risultati del rilevamento finché la connessione rimane attiva.
+Abilita Unreal MCP e i gruppi di strumenti necessari nell’editor. All Toolsets è facoltativo. Seleziona un client aggiornato in Unreal Assistant. Il pannello lo collega automaticamente all’editor. Il server MCP è in ascolto su 127.0.0.1 senza autenticazione. Non esporre la porta in rete. Solo la sessione principale deve effettuare le chiamate MCP, una alla volta. Riutilizza i risultati del rilevamento finché la connessione rimane attiva.
 
-- **Edit → Plugins → Unreal MCP + All Toolsets**
+- **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
 Se usi il terminale, avvia l’agente nella cartella che contiene il file `.uproject`. Prima configura la connessione una volta per progetto. Per Claude Code o Codex, esegui il comando corrispondente nella console dell’editor.

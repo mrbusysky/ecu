@@ -102,13 +102,19 @@ node cli/ecu.mjs setup
 
 [GitHub Releases](../installation.md#install-from-a-github-release) · [ecu-managed](../installation.md#update-a-managed-installation) · [ecu-local](../../README.md#manual-checkout) · [สกิลแบบพกพา](../installation.md#portable-skills) · [DeepSeek Harness](../installation.md#deepseek-harness) · [DeepSeek + OpenCode](../../README.md#deepseek-with-opencode)
 
+จากโฟลเดอร์ ECU ให้ดูตัวอย่างการติดตั้ง[สกิลสำหรับโปรเจกต์ Unreal](../installation.md#unreal-project-skills) ใน `Skills/ECU/` ตรวจสอบพาธก่อนนำ `--dry-run` ออก การติดตั้งนี้แยกจากการติดตั้งในไคลเอนต์
+
+```sh
+node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run
+```
+
 <a name="mcp"></a>
 
 ## เอดิเตอร์และ Unreal MCP
 
-เปิดใช้งาน Unreal MCP และ All Toolsets ในเอดิเตอร์ แล้วเลือกไคลเอนต์ที่อัปเดตเป็นเวอร์ชันล่าสุดใน Unreal Assistant แผงนี้จะเชื่อมต่อไคลเอนต์กับเอดิเตอร์โดยอัตโนมัติ Unreal MCP ไม่มีระบบยืนยันตัวตน จึงควรจำกัดการเข้าถึงไว้เฉพาะเครื่องนี้ผ่าน 127.0.0.1 เท่านั้น ให้เซสชันหลักเพียงเซสชันเดียวเรียกใช้ MCP ทีละคำขอ และใช้รายการเครื่องมือที่ค้นพบแล้วซ้ำตราบใดที่การเชื่อมต่อเดิมยังใช้งานได้
+เปิดใช้ Unreal MCP และชุดเครื่องมือที่จำเป็นในเอดิเตอร์ โดยจะเปิดใช้ All Toolsets หรือไม่ก็ได้ แล้วเลือกไคลเอนต์ที่อัปเดตเป็นเวอร์ชันล่าสุดใน Unreal Assistant แผงนี้จะเชื่อมต่อไคลเอนต์กับเอดิเตอร์โดยอัตโนมัติ Unreal MCP ไม่มีระบบยืนยันตัวตน จึงควรจำกัดการเข้าถึงไว้เฉพาะเครื่องนี้ผ่าน 127.0.0.1 เท่านั้น ให้เซสชันหลักเพียงเซสชันเดียวเรียกใช้ MCP ทีละคำขอ และใช้รายการเครื่องมือที่ค้นพบแล้วซ้ำตราบใดที่การเชื่อมต่อเดิมยังใช้งานได้
 
-- **Edit → Plugins → Unreal MCP + All Toolsets**
+- **Edit → Plugins → Unreal MCP**
 - **Edit → Editor Preferences → Unreal Assistant**
 
 หากใช้เทอร์มินัล ให้ตั้งค่าการเชื่อมต่อครั้งเดียวต่อโปรเจกต์ จากนั้นเริ่มเอเจนต์ในโฟลเดอร์ที่มีไฟล์ `.uproject` สำหรับ Claude Code หรือ Codex ให้รันคำสั่งตั้งค่าของไคลเอนต์นั้นในคอนโซลของเอดิเตอร์
