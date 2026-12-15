@@ -1,6 +1,6 @@
 {
   "name": "ecu",
-  "version": "0.4.4",
+  "version": "0.5.0",
   "description": "ECU (Engine Control Unit): build Unreal Engine 5.9 editor plugins and C++ in Codex. Plan and test C++ gameplay, multiplayer and backend integration. Preview editor-only Python batches, investigate crashes, profile workloads and assess engine upgrades. Includes build, review and refactor workflows, hooks and Unreal MCP checks.",
   "author": {
     "name": "mrbusysky"

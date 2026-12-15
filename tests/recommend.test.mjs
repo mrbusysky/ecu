@@ -189,6 +189,8 @@ test('dev plans one promotion, ordinary PRs run full CI and main always builds t
   );
   assert.doesNotMatch(ci.split('\n  release-plan:')[1], /needs: sync|outputs\.reuse/);
   const [planner, draft] = ci.split('\n  release-plan:')[1].split('\n  release-draft:');
+  assert.match(planner, /actions: read/);
+  assert.doesNotMatch(planner, /: write/);
   assert.match(planner, /pull-requests: read/);
   assert.match(planner, /id: source[\s\S]*run: node release\/branches\.mjs source/);
   assert.match(
