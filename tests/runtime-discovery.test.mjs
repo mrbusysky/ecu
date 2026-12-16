@@ -187,7 +187,7 @@ test('skill Doctor separates the installed record, versioned caches and shared p
   fs.writeFileSync(cache, source);
   await run('install', '--target', 'zed', '--project', project);
   const mixed = await doctor();
-  const shared = path.join(project, '.agents/skills');
+  const shared = path.join(fs.realpathSync(project), '.agents/skills');
   assert.deepEqual(mixed.competing, [{ skill: 'blueprint', roots: [cached.root, shared] }]);
   assert.deepEqual(mixed.problems, []);
   assert.deepEqual((await run('doctor', '--target', 'codex')).competing, []);
