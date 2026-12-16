@@ -24,6 +24,14 @@ The [release workflow](https://github.com/mrbusysky/ecu/actions/runs/48949001013
 
 ## Unreal validation
 
+**16 December 2026 · Unreleased Fab workflow · Windows x64 · UE 5.9.0 CL 61469031**
+
+In a disposable project, Unreal MCP listed all 32 ECU skills. Explicit retrieval returned the installed `ecu-fab` entry. The [Fab guide](skills/unreal-mcp/references/fab.md) and Unreal MCP instructions matched the installed files.
+
+`SearchFabSellers` resolved a public seller. Two `SearchFabListings` queries used the returned seller ID. All three results listed UE 5.9 and Windows. The two complete projects offered no in-project install option. The asset pack offered one UE 5.9 option. The catalog did not establish ownership or prices for individual licenses. The control asset stayed clean and the project files, settings and skills matched the pre-query baseline after shutdown.
+
+This check covered public reads only. Automatic Unreal Assistant selection, account-specific details, library access and imports remain unverified.
+
 **15 December 2026 · Unreleased working copy · Windows x64 · UE 5.9.0 CL 61469031**
 
 Offline Doctor matched all 99 files in a disposable project against both the checkout and the local archive. A separate live Codex MCP check retrieved the project Doctor and the actual unsaved world. The ACP adapter initialized. The disposable editor profile had external agents disabled. Live Assistant conversations and autonomous skill selection remain unverified.
@@ -60,7 +68,7 @@ Two generated module tests passed in a disposable UE project. This verified the 
 
 ## Portable client coverage
 
-The [22 installer targets](README.md#supported-clients) include three managed plugins and 19 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 29 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
+The [22 installer targets](README.md#supported-clients) include three managed plugins and 19 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 30 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
 
 Ten portable targets support optional project hooks or adapters and four offer optional bundles. Zed, JoyCode, AdaL, Trae and DeepSeek Harness receive skills only. See the [native client matrix](docs/installation.md#native-client-matrix) for activation steps.
 
@@ -117,6 +125,7 @@ The historical checks above cover only the listed clients and versions. A launch
 | [diagnose-missing-assets](skills/diagnose-missing-assets/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [doctor](skills/doctor/SKILL.md) | Yes | Yes | Yes | Helper | Pending | Pending | Pending |
 | [editor-script](skills/editor-script/SKILL.md) | Yes | Yes | Yes | Preview | Pending | Pending | Preview |
+| [fab](skills/fab/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
 | [fix-bug](skills/fix-bug/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [fix-crash](skills/fix-crash/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [install-agents](scripts/install-codex-agents.mjs) | — | Yes | — | Fixture | Pending | Pending | N/A |
@@ -134,7 +143,9 @@ The historical checks above cover only the listed clients and versions. A launch
 | [upgrade-engine](skills/upgrade-engine/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [validate-content](skills/validate-content/SKILL.md) | Yes | Yes | Yes | Helper | Pending | Pending | Headless |
 
-The table shows the three managed plugins. For the other 19 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 29 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 30 commands. Antigravity exposes the 29 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
+The table shows the three managed plugins. For the other 19 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 30 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 31 commands. Antigravity exposes the 30 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
+
+In nine offline Windows trials, Codex CLI 0.177.4 read the portable `fab` entry and [Fab guide](skills/unreal-mcp/references/fab.md) and correctly interpreted synthetic ownership, pricing and import records. The generated portable bundle matched the evaluated candidate. See [Unreal validation](#unreal-validation) for the separate public search checks.
 
 ## Client evidence
 

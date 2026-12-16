@@ -16,6 +16,7 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 - The `blueprint` command traces existing gameplay Blueprints and diagnoses errors without editing assets. Planning, bug diagnosis, review and C++ cleanup share its read-only guide. Three evaluation cases cover instance overrides, `Accessed None` and incomplete evidence about callers.
 - Doctor can compare a client's skill entries and guides with the current ECU build, flag incorrect links and identify possible competing copies without changing installations.
 - The read-only `diagnose-missing-assets` command traces a missing or incorrectly loaded asset from its source data through cooking, staging and the request that should reach its consumer. It shares the existing guidance for bug diagnosis, content checks, packaging and Unreal MCP.
+- The read-only `fab` command searches listings, sellers and your Fab library, compares license prices and editor formats, and explains download and import status without changing your account or project.
 
 ### Fixed
 

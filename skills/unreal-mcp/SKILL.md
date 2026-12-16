@@ -1,10 +1,12 @@
 ---
-description: How to use the Unreal MCP server in the running Unreal Editor (UE 5.9) safely - finding toolsets, one call at a time, closing and reopening the editor, checking UI, running automation tests and reading logs. Use whenever a task needs to look at or act inside the open Unreal Editor.
+description: Use Unreal MCP safely in the open Unreal Editor (UE 5.9). Discover toolsets, compare Fab listings and library items, inspect UI, run automation tests, read logs and handle editor restarts. Use whenever a task needs to look at or act inside the open Unreal Editor.
 ---
 
 # Working with the Unreal MCP
 
 Skip MCP for source work and explanations.
+
+For Fab requests, follow `${ECU_ROOT}/skills/unreal-mcp/references/fab.md` first. Keep searches, comparisons and status reports read-only. For sign-in, purchases, claims or installation, stop before discovery or action. If the guide is unavailable, use supplied evidence only and stop. Skip discovery for offline questions.
 
 For Blueprint graph requests or questions about Blueprint callers of a reflected symbol, follow `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md` first. Reuse the guide if already loaded. If the guide is unavailable, explain the gap, answer from supplied evidence only and stop. Continue below only for a permitted read-only check of the first missing fact.
 
