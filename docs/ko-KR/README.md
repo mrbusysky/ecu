@@ -158,7 +158,7 @@ Codex용 `.codex/config.toml` 파일은 해당 파일이 없을 때만 생성됩
 
 ## 워크플로
 
-다음 워크플로 31개는 Claude Code 명령 형식으로 표기했습니다. 접두사 `/ecu:`를 Codex에서는 `$ecu:`로, Antigravity에서는 `/ecu-`로, 포터블 스킬에서는 `ecu-`로 바꾸세요. 빌드와 게임 패키징은 명령을 명시적으로 호출해야 합니다.
+다음 워크플로 32개는 Claude Code 명령 형식으로 표기했습니다. 접두사 `/ecu:`를 Codex에서는 `$ecu:`로, Antigravity에서는 `/ecu-`로, 포터블 스킬에서는 `ecu-`로 바꾸세요. 빌드와 게임 패키징은 명령을 명시적으로 호출해야 합니다.
 
 | 명령 | 용도 |
 | --- | --- |
@@ -181,6 +181,7 @@ Codex용 `.codex/config.toml` 파일은 해당 파일이 없을 때만 생성됩
 | `/ecu:blueprint [object-path] <question>` | 기존 블루프린트를 변경하지 않고 실행 경로와 데이터 흐름을 추적해 오류를 진단합니다. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | 프로젝트를 변경하지 않고 누락되거나 잘못 로드된 에셋을 원본 참조부터 런타임에 사용하는 지점까지 추적합니다. |
 | `/ecu:review-level-switches <question>` | 현재 값과 저장된 값을 비교하고 레벨을 전환하거나 다시 불러오거나 새로 만들 때 잃을 수 있는 미저장 변경 사항을 알려 줍니다. 에디터 상태는 변경하지 않습니다. |
+| `/ecu:trace-gameplay-ui <question>` | 게임이나 에디터를 변경하지 않고 UMG, Slate, CommonUI에서 포커스, 입력 전달 경로, 콜백 중복 실행, 잘못 표시된 값을 추적합니다. |
 | `/ecu:fab <question>` | Fab 상품과 판매자, 내 라이브러리의 에셋을 검색합니다. 라이선스별 가격과 호환성을 비교하고 다운로드 없이 기존 기록을 바탕으로 임포트 상태를 설명합니다. |
 | `/ecu:fix-crash <symptom or report>` | 크래시 보고서가 빌드와 일치하는지 확인하고 문제를 재현한 뒤 원인에 맞게 수정하고 검증합니다. |
 | `/ecu:profile <scenario and metric>` | 동일한 조건에서 반복 측정한 결과를 비교하고 결론을 내리기 어려운 항목을 표시합니다. |

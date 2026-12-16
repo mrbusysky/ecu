@@ -132,7 +132,10 @@ test('audit counts the generated catalog and attributes shared reads once per re
   const { skills, agents, guides, current, perReader } = auditContext(files);
   assert.equal(Object.keys(skills).length, files.filter((f) => f.path.endsWith('/SKILL.md')).length);
   assert.equal(Object.keys(agents).length, 4);
-  assert.equal(Object.keys(guides).length, 22);
+  assert.equal(Object.keys(guides).length, 23);
+  for (const name of ['trace-gameplay-ui', 'fix-bug', 'unreal-mcp', 'unreal-standards']) {
+    assert.ok(skills[name]?.guides.includes('gameplay-ui.md'), name);
+  }
   assert.ok(skills['unreal-mcp'].guides.includes('fab.md'));
   assert.ok(!skills['unreal-standards'].guides.includes('fab.md'));
   assert.ok(skills['fix-bug'].guides.includes('npc-ai.md'));
@@ -179,6 +182,19 @@ for (const [target, generate, prefix] of [
   ['Antigravity', antigravityFiles, 'skills/ecu-'],
   ['portable', portableFiles, 'skills/ecu-'],
 ]) {
+  test(target + ' separates gameplay focus at the press from eligibility and dispatch', () => {
+    const path = prefix + 'unreal-standards/references/gameplay-ui.md';
+    const guide = generate(root).find((file) => file.path === path)?.content;
+    const input = guide?.split('## Follow one input')[1]?.split('## ')[0];
+    assert.ok(input, 'The generated gameplay UI guide must include the input trace');
+    assert.match(input, /focus at the press.*unknown/i);
+    assert.match(input, /both.*persistent.*action bar.*reachability/i);
+    assert.match(input, /dispatch record.*event.*binding.*receiver/i);
+    assert.match(input, /replay.*cannot.*earlier/i);
+    assert.match(input, /decline.*refocus.*replay.*bindings untouched/i);
+    assert.match(input, /do not recommend.*binding.*new input/i);
+  });
+
   test(target + ' preserves Details edit, history and inspector safeguards', () => {
     const docs = new Map(generate(root).map((f) => [f.path, f.content]));
     const details = docs.get(prefix + 'add-details-customization/SKILL.md');
@@ -218,6 +234,15 @@ for (const [target, generate, prefix] of [
   test(target + ' preserves verification boundaries and selective MCP discovery', () => {
     const docs = new Map(generate(root).map((f) => [f.path, f.content]));
     const skill = (name) => docs.get(prefix + name + '/SKILL.md');
+    for (const [name, step] of [['fix-bug', '1. **Understand it.'], ['unreal-mcp', 'Discover current schemas']]) {
+      const text = skill(name);
+      const route = text.split('\n\n').find((p) => p.includes('/references/gameplay-ui.md'));
+      assert.ok(route && text.indexOf(route) < text.indexOf(step), name + ' needs early gameplay UI routing');
+      assert.match(route, /read-only.*unavailable.*stop/i);
+    }
+    for (const name of ['add-details-customization', 'add-editor-tab', 'blueprint']) {
+      assert.doesNotMatch(skill(name), /gameplay-ui\.md/, name);
+    }
     assert.match(skill('plan'), /return the plan to the caller/i);
     assert.match(skill('build'), /build-project\.mjs/);
     assert.match(skill('build'), /--prepare/);

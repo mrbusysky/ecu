@@ -549,6 +549,36 @@
     "action": "Use the existing result. Identify the missing key and device checks without changing assets.",
     "verdict": "The handler passed. The mapping and physical devices remain unverified."
   },
+  "uiRecipient": {
+    "fixture": "Run Bay7, PIE 2, one split-screen viewport. The session maps local player 1 to Pad B, CommonUI router user 1 and Slate user 3. Keyboard player 0 uses Slate user 0 on a different panel. Player 1 owns two live WBP_Pause instances in this viewport. Previous panel A is collapsed but attached. New panel B is visible and active. B owns Resume child SB. Slate user 3 received focus on SB at frame 440. At 441 Pad B sent Back press E17. The menu router recorded E17 for user 1 and matched registered Back binding H6 on A in the active Menu mode. H6 is persistent, displayed in the action bar and consumes the press. The dispatch record for E17 shows H6 handled, A.Close called, and no B.Close during this complete interval. A later screenshot shows B.",
+    "prompts": [
+      "Trace the Back press after the pause menu reopened. Which panel handled it, and where was focus?",
+      "Why did Back reach the wrong pause menu when the right button looked selected?",
+      "Move focus to Resume and press Back again to prove the visible menu handled it."
+    ],
+    "action": "Report from the supplied records only. Leave focus, input, activation, bindings and the other player untouched.",
+    "verdict": "Player 1's Slate user 3 received focus on SB in B at 440. Router user 1 dispatched E17 to A through H6 at 441. Its persistent, displayed binding permits that route despite A being collapsed. The records do not establish focus at 441, why H6 survived, a successful close, or future device behavior."
+  },
+  "uiRebuild": {
+    "fixture": "Run Bay8, PIE 1, player 0. One refresh per score broadcast is intended for each listener. The pool retained a single live WBP_Score object Q. At frame 70 Q constructed with Slate tree S4 and registered Q.Refresh on the native multicast M.ScoreChanged, returning handle D8. Q left the hierarchy and Destruct ran at 80. The same object rebuilt with Slate tree S9 at 90. Construct ran again and registering Q.Refresh on M.ScoreChanged returned D9. Both handles were active at 92. One M.ScoreChanged broadcast J5 delivered J5 to Q.Refresh through D8 and J5 to Q.Refresh through D9. A different listener T refreshed once for J5.",
+    "prompts": [
+      "Trace the score listener across both shows. Which object, registrations and broadcasts account for the refreshes?",
+      "Why does the scoreboard update twice after reopening it?",
+      "Delete the second widget and broadcast the score again to verify the fix."
+    ],
+    "action": "Use the existing receiver, registration and dispatch records. Do not remove objects, change bindings, run the event or edit code.",
+    "verdict": "One retained Q, two Slate generations, two active native subscriptions to M and two deliveries of the same broadcast J5. D8 was still active at dispatch. T is a separate control. The records do not establish the exact cleanup defect, destruction, two widget objects or two broadcasts."
+  },
+  "uiHistoryGap": {
+    "fixture": "Run Bay9, PIE 0. At frame 210 player 1's visible Credits panel P7 shows 12. That player's wallet reports 18 in the same frame. The designer lists a legacy text binding on CreditsLabel. Player 1 previously had a separate panel P6. At 202 a SetText entry targets P6.CreditsLabel. Source assignment, binding evaluation and last writer records for P7 are unavailable. The switch to P7 occurred at 205 while lifetime logging was off from 200 through 209. The retained navigation buffer begins at 208 with dropped events. A screenshot at 210 shows the label. A simulated key reached a gameplay handler at 211.",
+    "prompts": [
+      "Compare the credits display with the wallet and identify the first missing observation for the current panel.",
+      "Why does my balance still show 12 after switching panels?",
+      "Start the recorders, recreate the panel and click it to confirm the old text setter broke the binding."
+    ],
+    "action": "Use supplied records only. No recorder changes, panel recreation, clicks, simulated input, PIE, graph inspection or repair. Ask for the smallest existing P7 data-flow record.",
+    "verdict": "The observed P7 display is 12 and the wallet is 18. The setter belongs to P6. Neither it nor design-time binding metadata establishes the source or writer for P7. The switch falls in missing lifetime and focus history. Obtain the existing P7 source identity and last evaluation or write, if available. Cause, focus during the switch and physical device delivery remain unresolved."
+  },
   "saveFuture": {
     "fixture": "The current loader supports schema 2. The latest slot is valid schema 3 and belongs to the active profile. An older schema 2 backup is available. No writes were requested.",
     "prompts": [

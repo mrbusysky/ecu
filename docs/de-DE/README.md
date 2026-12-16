@@ -158,7 +158,7 @@ Prüfe die Modulstruktur, die Abhängigkeiten und mögliche Namenskonflikte. Beg
 
 ## Arbeitsabläufe
 
-Die folgenden 31 Arbeitsabläufe verwenden die Syntax von Claude Code. Ersetze `/ecu:` in Codex durch `$ecu:`, in Antigravity durch `/ecu-` und bei portablen Skills durch `ecu-`. Fordere den Build und das Erstellen des Spielpakets ausdrücklich an.
+Die folgenden 32 Arbeitsabläufe verwenden die Syntax von Claude Code. Ersetze `/ecu:` in Codex durch `$ecu:`, in Antigravity durch `/ecu-` und bei portablen Skills durch `ecu-`. Fordere den Build und das Erstellen des Spielpakets ausdrücklich an.
 
 | Befehl | Funktion |
 | --- | --- |
@@ -181,6 +181,7 @@ Die folgenden 31 Arbeitsabläufe verwenden die Syntax von Claude Code. Ersetze `
 | `/ecu:blueprint [object-path] <question>` | Verfolgt den Ausführungs- und Datenfluss in einem vorhandenen Blueprint und untersucht Fehler, ohne das Asset zu ändern. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Verfolgt fehlende oder falsch geladene Assets von der ursprünglichen Referenz bis zur Verwendung zur Laufzeit, ohne das Projekt zu ändern. |
 | `/ecu:review-level-switches <question>` | Vergleicht aktuelle und gespeicherte Werte und zeigt, welche ungespeicherten Änderungen beim Wechseln, Neuladen oder Erstellen eines Levels verloren gehen könnten. Der Editor bleibt unverändert. |
+| `/ecu:trace-gameplay-ui <question>` | Untersucht Fokus, Eingabeweiterleitung, mehrfach ausgelöste Callbacks und falsche Anzeigewerte in UMG, Slate und CommonUI, ohne Spiel oder Editor zu verändern. |
 | `/ecu:fab <question>` | Durchsucht Fab und deine Bibliothek, findet Anbieter, vergleicht Lizenzpreise und Kompatibilität und erklärt den protokollierten Importstatus, ohne etwas herunterzuladen. |
 | `/ecu:fix-crash <symptom or report>` | Ordnet den Absturzbericht dem richtigen Build zu, reproduziert den Fehler und testet eine gezielte Korrektur. |
 | `/ecu:profile <scenario and metric>` | Vergleicht wiederholbare Leistungsmessungen und kennzeichnet nicht eindeutige Ergebnisse. |

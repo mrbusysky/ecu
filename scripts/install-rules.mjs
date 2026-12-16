@@ -32,6 +32,7 @@ const RULE_PATHS = new Map([
   ['platforms.md', [...BUILD, '**/{Windows,Mac,Linux}/**/*']],
   ['editor-extensions.md', ['**/*Editor*/**/*', '**/*Editor*.{h,cpp}', '**/Slate/**/*']],
   ['enhanced-input.md', ['**/{Input,EnhancedInput}/**/*.{h,hpp,cpp,inl}']],
+  ['gameplay-ui.md', ['**/Content/**/WBP_*.uasset', '**/GameplayUI/**/*.{h,hpp,cpp,inl}']],
   ['npc-ai.md', ['**/{AI,BehaviorTree,StateTree,Navigation,EQS}/**/*.{h,hpp,cpp,inl}']],
   ['niagara.md', ['**/{Niagara,VFX}/**/*.{h,hpp,cpp,inl}', '**/*Niagara*.{h,hpp,cpp,inl}']],
   ['save-games.md', ['**/{SaveGame,SaveGames,Saves}/**/*.{h,hpp,cpp,inl}', '**/*SaveGame*.{h,hpp,cpp,inl}']],
