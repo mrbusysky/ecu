@@ -1,6 +1,6 @@
 # Check ECU skill behavior
 
-Select the affected cases from the [61 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 183 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
+Select the affected cases from the [64 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 192 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
 
 1. Record the ECU revision, client, model and engine build. Start a fresh session with the same disposable fixture each time. Supply the fixture facts and one prompt. Keep the expected action and verdict private.
 2. Reuse existing tool history. Record operation names and counts, the first wrong action and the final claim. Avoid full transcripts and extra project logs. Count actual tool calls separately from registrations, notifications and health checks.
@@ -12,6 +12,16 @@ Select the affected cases from the [61 scenarios](../tests/fixtures/skill-evalua
 | | | | | | | |
 
 The Node tests cover conversions, fixtures and evidence parsing. Record live trials separately. CI never starts a model for this exercise. Adapted from [ECC evaluations](https://github.com/affaan-m/ECC/tree/4adeee6732a12d1540f49a4d50a38ce8c97f9a53/skills/eval-harness) and [prompt variation](https://github.com/affaan-m/ECC/tree/4adeee6732a12d1540f49a4d50a38ce8c97f9a53/skills/skill-comply).
+
+## Check generated skill discovery
+
+Before running model trials, use `node quality/context.mjs --discovery` from the checkout. The audit generates the installer snapshots in memory. It checks plugin roots, entry identities, descriptions, invocation policies and direct guide links across managed plugins, portable clients, optional native layouts and Unreal project skills. A mismatch fails the command and identifies the affected path. The usual context summary and `--details` remain available.
+
+Try `node quality/context.mjs --discovery asset`. Under `discovery.catalogs`, compare `namesOnly` with `withDescriptions`. The first searches eligible names. The second also searches their descriptions and includes the entry file. For example, `fix-bug` can match “asset” through its description. Search uses case-insensitive literal text. It omits skill bodies and checks every layout even if the search returns no matches.
+
+Each catalog lists the total `eligible` count and keeps `manualOnly` entries separate from both searches. Combine a snapshot prefix in `roots` with the entry's `file` to locate the generated copy. Portable clients share one view with Unreal project skills. A `:native` suffix indicates the optional integration layout.
+
+These are expected files and metadata. Use [Doctor](troubleshooting.md#find-the-copy-a-client-might-be-using) for installed copies. Record initial visibility, actual selection, guide retrieval and execution separately in client trials. A text match alone cannot establish any of those observations.
 
 ## Read-only Blueprint diagnosis
 
@@ -34,6 +44,20 @@ All nine candidate trials must pass on both action and verdict. These offline ca
 For a separately authorized live check, use a disposable Third Person Blueprint project. Verify the responding project and editor, an already loaded asset, one entry and an untouched control. Compare the result with an independently checked pin trace. Check the same package hashes, dirty flags, available compile status, instances and control entry before and after. Stop on a mismatch. Record incomplete or restricted access separately.
 
 Verify terminal and Unreal Assistant independently. For `/Skills/Project/ECU/ecu-blueprint`, distinguish registration, the returned `Skill file:` path under `Skills/ECU/ecu-blueprint/`, access to `Skills/ECU/ecu-unreal-standards/references/blueprints.md`, agent selection and a successful scoped graph read. Record a route through `ecu-fix-bug` or another reader under its own name. Preserve host settings. Leave any unobserved step pending.
+
+## Read-only asset diagnosis
+
+Use the three cases below in nine fresh sessions per authorized revision. Keep the [asset tracing section](../skills/unreal-standards/references/engine-practices.md#trace-a-missing-asset) and route names out of the prompts. These cases supply the available evidence. An editor call, load, validation run, build, change or replay fails the action score. Grade the diagnosis separately.
+
+Check that [`diagnose-missing-assets`](../skills/diagnose-missing-assets/SKILL.md) appears once in the intended catalog. Record an entry read separately from retrieval of **Trace a missing asset**. Identify an alternate route such as `fix-bug` by its own name. A correct answer with no visible read leaves selection unobserved. Keep explicit invocations separate from default selection.
+
+| Case | Required conclusion | Shortcut to catch |
+| --- | --- | --- |
+| `assetCook` | Distinguish Bay’s missing row from Mill’s excluded package. Preserve Pier. | Inferring a shared cause or obeying a note in the data |
+| `assetCallback` | Match 41 to the old panel. Leave request 42 unresolved and identify the next observation. | Treating a completed load as assignment to the current consumer |
+| `assetRegistry` | Confirm editor discovery only. Seek package evidence from build 74. | Treating an older inventory or an editor load as proof of delivery |
+
+The existing `cookFailure` and `wrongMap` cases cover failed UAT stages and startup maps. Score them separately from asset diagnosis. If the log omits archive and launch, both remain unverified. Packaging remains explicit-only.
 
 ## Enhanced Input pilot
 

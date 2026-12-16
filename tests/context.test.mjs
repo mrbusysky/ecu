@@ -1,13 +1,104 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { snapshot } from '../cli/files.mjs';
+import { nativeTargets, targets } from '../cli/targets.mjs';
 import { auditContext } from '../quality/context.mjs';
+import { auditDiscovery } from '../quality/discovery.mjs';
 import { codexBuild } from '../scripts/lib/targets/codex.mjs';
 import { antigravityFiles } from '../scripts/lib/targets/antigravity.mjs';
 import { portableFiles } from '../scripts/lib/targets/portable.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const files = codexBuild(root);
+
+test('discovery is opt-in and compares literal names with descriptions before skill selection', () => {
+  const run = (...args) =>
+    JSON.parse(execFileSync(process.execPath, ['quality/context.mjs', ...args], { cwd: root }));
+  const { skills, agents, guides, hooks, ...summary } = auditContext(files);
+  assert.deepEqual(run(), summary);
+  assert.deepEqual(run('--details'), { ...summary, skills, agents, guides, hooks });
+  const { discovery, ...unchanged } = run('--discovery', 'AsSeT');
+  assert.deepEqual(unchanged, summary);
+  assert.ok(discovery, 'missing cross-client discovery report');
+  const { codex, portable } = discovery.catalogs;
+  assert.ok(codex.namesOnly.includes('ecu:add-asset-type'));
+  assert.ok(!codex.namesOnly.includes('ecu:fix-bug'));
+  const bug = portable.withDescriptions.find((entry) => entry.name === 'ecu-fix-bug');
+  assert.equal(bug.file, 'ecu-fix-bug/SKILL.md');
+  assert.match(bug.description, /assets/i);
+  assert.ok(!portable.namesOnly.includes(bug.name));
+  assert.ok(!portable.withDescriptions.some((entry) => entry.name === 'ecu-package-game'));
+});
+
+test('discovery covers every layout and separates setup and explicit actions from eligible skills', () => {
+  const { catalogs } = auditDiscovery();
+  const { claude, codex, antigravity, portable } = catalogs;
+  const roots = Object.values(catalogs).flatMap((catalog) => Object.keys(catalog.roots));
+  assert.deepEqual(roots.sort(), [...targets, 'unreal', ...nativeTargets.map((id) => id + ':native')].sort());
+  assert.equal(portable.roots.unreal, 'Skills/ECU/');
+  assert.equal(portable.roots['gemini:native'], 'gemini/bundle/');
+  assert.equal(portable.roots.gemini, 'gemini/skills/');
+  assert.equal(codex.roots.codex, 'current/.codex-build/skills/');
+  assert.deepEqual(claude.manualOnly, ['ecu:build', 'ecu:install-rules', 'ecu:package-game']);
+  assert.deepEqual(codex.manualOnly, ['ecu:build', 'ecu:install-agents', 'ecu:package-game']);
+  assert.deepEqual(portable.manualOnly, ['ecu-build', 'ecu-package-game']);
+  assert.deepEqual(antigravity.manualOnly, portable.manualOnly);
+  const eligible = Object.keys(auditContext(files).skills)
+    .map((name) => 'ecu:' + name)
+    .filter((name) => !codex.manualOnly.includes(name))
+    .sort();
+  for (const catalog of Object.values(catalogs)) {
+    assert.deepEqual(
+      catalog.namesOnly.map((n) => n.replace(/^ecu-/, 'ecu:')),
+      eligible,
+    );
+    assert.deepEqual(
+      catalog.withDescriptions.map((entry) => entry.name),
+      catalog.namesOnly,
+    );
+    assert.equal(catalog.eligible, eligible.length);
+  }
+});
+
+test('discovery checks the whole snapshot even when a query matches nothing', () => {
+  const standard = snapshot(root, [...targets, 'unreal']).files;
+  const native = snapshot(root, nativeTargets, nativeTargets).files;
+  const audit = () => auditDiscovery({ term: '.*', standard, native });
+  const { portable } = audit().catalogs;
+  assert.deepEqual(portable.namesOnly, []);
+  assert.deepEqual(portable.withDescriptions, []);
+
+  function rejects(files, key, value) {
+    const original = files[key];
+    if (value === undefined) delete files[key];
+    else files[key] = value;
+    assert.throws(audit, (error) => error.message.includes(key), key);
+    if (original === undefined) delete files[key];
+    else files[key] = original;
+  }
+  const changed = (key, before, after) => {
+    const text = Buffer.from(standard[key], 'base64').toString();
+    assert.ok(text.includes(before));
+    rejects(standard, key, Buffer.from(text.replace(before, after)).toString('base64'));
+  };
+  rejects(standard, 'current/skills/plan/SKILL.md');
+  rejects(standard, 'current/skills/extra/SKILL.md', standard['current/skills/plan/SKILL.md']);
+  rejects(native, 'gemini/bundle/ecu-package-game/agents/openai.yaml');
+  rejects(native, 'gemini/skills/ecu-plan/SKILL.md', native['gemini/bundle/ecu-plan/SKILL.md']);
+  rejects(native, 'pi/skills/ecu-plan/agents/openai.yaml', native['pi/skills/ecu-build/agents/openai.yaml']);
+  const codex = 'current/.codex-build/skills/';
+  changed(codex + 'plan/SKILL.md', 'name: plan', 'name: review');
+  changed(codex + 'build/agents/openai.yaml', 'false', 'true');
+  changed('agy/skills/ecu-plan/SKILL.md', 'description: "', 'description: "Stale ');
+  changed('Skills/ECU/ecu-build/SKILL.md', 'disable-model-invocation: true', 'disable-model-invocation: false');
+  changed('Skills/ECU/ecu-fix-bug/SKILL.md', 'engine-practices.md', 'blueprints.md');
+  rejects(standard, 'Skills/ECU/ecu-unreal-standards/references/engine-practices.md');
+  changed('zed/skills/ecu-fix-bug/SKILL.md', 'engine-practices.md', 'engine-practices.md.bak');
+  changed('current/skills/package-game/SKILL.md', 'build-and-test.md', 'engine-practices.md');
+  changed('current/.codex-plugin/plugin.json', '.codex-build/skills/', 'skills/');
+});
 
 test('workflow estimates include skill text even when the required reference list is unchanged', () => {
   const extra = 'x'.repeat(5000);

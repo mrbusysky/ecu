@@ -1,5 +1,5 @@
 ---
-description: Diagnose existing gameplay Blueprints, including Accessed None, failed casts and unexpected event behavior. For Unreal C++ bugs, reproduce with a failing automation test, make the smallest fix, verify and review.
+description: Diagnose missing or incorrectly loaded Unreal assets and existing gameplay Blueprints, including Accessed None, failed casts and unexpected event behavior. For C++ bugs, reproduce with a failing automation test, make the smallest fix, verify and review.
 argument-hint: "<what goes wrong, and how to make it happen>"
 ---
 
@@ -8,6 +8,8 @@ argument-hint: "<what goes wrong, and how to make it happen>"
 Bug: `$ARGUMENTS`
 
 To diagnose an existing gameplay Blueprint, including a Blueprint compiler message, follow `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md`. Keep diagnosis read-only. If the guide is unavailable, use supplied evidence only and flag the gap. Stop after diagnosis without generating tests, compiling or editing. Continue below only for a requested C++ fix.
+
+For missing or incorrectly loaded assets, follow **Trace a missing asset** in `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md`. Keep diagnosis read-only and stop before tests or fixes. If unavailable, use supplied evidence only and state the gap.
 
 For Enhanced Input errors at startup or after respawn, remapping or menu changes, trace the failing layer with `${ECU_ROOT}/skills/unreal-standards/references/enhanced-input.md`.
 

@@ -158,7 +158,7 @@ Prüfe die Modulstruktur, die Abhängigkeiten und mögliche Namenskonflikte. Beg
 
 ## Arbeitsabläufe
 
-Die folgenden 28 Arbeitsabläufe verwenden die Syntax von Claude Code. Ersetze `/ecu:` in Codex durch `$ecu:`, in Antigravity durch `/ecu-` und bei portablen Skills durch `ecu-`. Fordere den Build und das Erstellen des Spielpakets ausdrücklich an.
+Die folgenden 29 Arbeitsabläufe verwenden die Syntax von Claude Code. Ersetze `/ecu:` in Codex durch `$ecu:`, in Antigravity durch `/ecu-` und bei portablen Skills durch `ecu-`. Fordere den Build und das Erstellen des Spielpakets ausdrücklich an.
 
 | Befehl | Funktion |
 | --- | --- |
@@ -179,6 +179,7 @@ Die folgenden 28 Arbeitsabläufe verwenden die Syntax von Claude Code. Ersetze `
 | `/ecu:add-backend-service <feature> [provider]` | Klärt, welches System dauerhafte Daten verwaltet, vergleicht Anbieter, kapselt die Anbindung und plant Offline-Tests. |
 | `/ecu:editor-script <task> [folder]` | Zeigt eine Vorschau der Python-Stapelverarbeitung im Editor, erkennt Konflikte und prüft freigegebene Änderungen. |
 | `/ecu:blueprint [object-path] <question>` | Verfolgt den Ausführungs- und Datenfluss in einem vorhandenen Blueprint und untersucht Fehler, ohne das Asset zu ändern. |
+| `/ecu:diagnose-missing-assets [asset path] <question>` | Verfolgt fehlende oder falsch geladene Assets von der ursprünglichen Referenz bis zur Verwendung zur Laufzeit, ohne das Projekt zu ändern. |
 | `/ecu:fix-crash <symptom or report>` | Ordnet den Absturzbericht dem richtigen Build zu, reproduziert den Fehler und testet eine gezielte Korrektur. |
 | `/ecu:profile <scenario and metric>` | Vergleicht wiederholbare Leistungsmessungen und kennzeichnet nicht eindeutige Ergebnisse. |
 | `/ecu:upgrade-engine <current> to <target>` | Prüft Kompatibilität, Build-Targets und Wiederherstellungsmöglichkeiten. Die erste Analyse lässt das Projekt unverändert. |

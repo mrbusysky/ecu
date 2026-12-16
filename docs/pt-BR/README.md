@@ -158,7 +158,7 @@ Confira a estrutura dos módulos, as dependências e os possíveis conflitos de 
 
 ## Fluxos de trabalho
 
-Estes 28 fluxos de trabalho usam a sintaxe do Claude Code. Substitua `/ecu:` por `$ecu:` no Codex, por `/ecu-` no Antigravity e por `ecu-` nas skills portáteis. Solicite explicitamente a compilação e o empacotamento do jogo.
+Estes 29 fluxos de trabalho usam a sintaxe do Claude Code. Substitua `/ecu:` por `$ecu:` no Codex, por `/ecu-` no Antigravity e por `ecu-` nas skills portáteis. Solicite explicitamente a compilação e o empacotamento do jogo.
 
 | Comando | Função |
 | --- | --- |
@@ -179,6 +179,7 @@ Estes 28 fluxos de trabalho usam a sintaxe do Claude Code. Substitua `/ecu:` por
 | `/ecu:add-backend-service <feature> [provider]` | Define qual sistema controla os dados persistentes, compara provedores, isola a integração e planeja testes offline. |
 | `/ecu:editor-script <task> [folder]` | Mostra uma prévia do processamento em lote com Python no editor, identifica conflitos e verifica as alterações aprovadas. |
 | `/ecu:blueprint [object-path] <question>` | Rastreia o fluxo de execução e de dados de um Blueprint existente e diagnostica erros sem alterá-lo. |
+| `/ecu:diagnose-missing-assets [asset path] <question>` | Rastreia um recurso ausente ou carregado incorretamente desde a referência de origem até o uso em tempo de execução, sem alterar o projeto. |
 | `/ecu:fix-crash <symptom or report>` | Confere se o relatório de falha corresponde à compilação, reproduz o problema e verifica uma correção pontual. |
 | `/ecu:profile <scenario and metric>` | Compara medições reproduzíveis e indica quando os resultados são inconclusivos. |
 | `/ecu:upgrade-engine <current> to <target>` | Avalia a compatibilidade, os alvos de compilação e as opções de recuperação. A primeira análise não altera o projeto. |

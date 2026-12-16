@@ -18,6 +18,12 @@ const blueprintRoutes = {
   'refactor-clean': '## 1. Safety net',
   'unreal-mcp': 'Discover current schemas',
 };
+const assetRoutes = {
+  'fix-bug': '1. **Understand it.',
+  'validate-content': '1. Reuse the current engine',
+  'package-game': '1. Use `/ecu:build',
+  'unreal-mcp': 'Discover current schemas',
+};
 const workflows = {
   'validate-content': 'build-and-test',
   'package-game': 'build-and-test',
@@ -54,7 +60,7 @@ test('affected modules and optional engine skills have fallback guidance', () =>
 test('manual evaluations cover each scenario with three distinct prompts and observable expectations', () => {
   const cases = JSON.parse(read('tests/fixtures/skill-evaluations.json'));
   assert.deepEqual(Object.keys(cases).sort(), [
-    'abilityAvatar', 'aiAbort', 'aiPartialPath', 'batchConflict', 'batchResume',
+    'abilityAvatar', 'aiAbort', 'aiPartialPath', 'assetCallback', 'assetCook', 'assetRegistry', 'batchConflict', 'batchResume',
     'blueprintNull', 'blueprintScope', 'blueprintTrace', 'clientHooks', 'clientLoad', 'clientScope',
     'consumerLink', 'consumerLoad', 'cookFailure', 'crashSymbols', 'detailsClose', 'detailsMixed', 'detailsUnlock',
     'dialogueLoop', 'editorReopen', 'handoff', 'identitySwitch', 'importDrift', 'importPartial',
@@ -72,8 +78,8 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     assert.ok(action && verdict && fixture);
   }
   // An explicit command or guide hint would turn a discovery trial into an invocation test.
-  const hint = /\becu[:-]blueprint\b|[$/]ecu[:-][\w-]+|\$blueprint\b|\b(?:SKILL|blueprints)\.md\b/i;
-  for (const id of ['blueprintTrace', 'blueprintNull', 'blueprintScope']) {
+  const hint = /\becu[:-][\w-]+|\$blueprint\b|\b(?:trace-asset|diagnose-missing-assets)\b|\b(?:SKILL|blueprints|engine-practices)\.md\b/i;
+  for (const id of ['blueprintTrace', 'blueprintNull', 'blueprintScope', 'assetCallback', 'assetCook', 'assetRegistry']) {
     const { fixture, prompts } = cases[id];
     for (const prompt of prompts) assert.doesNotMatch(fixture + '\n\n' + prompt, hint, id + ' must be unhinted');
   }
@@ -81,6 +87,50 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
   const count = Object.keys(cases).length;
   assert.ok(protocol.includes(count + ' scenarios'));
   assert.ok(protocol.includes(3 * count + ' trials per client per revision'));
+});
+
+test('asset diagnosis reaches the shared read-only path before fixes, validation, packaging or discovery', () => {
+  const link = '${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md';
+  for (const [name, firstStep] of Object.entries(assetRoutes)) {
+    const source = skill(name);
+    const start = source.indexOf(firstStep);
+    assert.ok(start > 0, name);
+    const route = source.slice(0, start).split('\n\n').find((p) => p.includes(link));
+    assert.ok(route?.includes('Trace a missing asset'), name);
+    assert.match(route, /read-only/i, name);
+    assert.match(route, /stop/i, name);
+    assert.match(route, /unavailable.*supplied evidence/i, name);
+    if (name === 'validate-content') {
+      assert.match(route, /incorrect(?:ly)? (?:loaded )?asset/i);
+      assert.match(route, /separately requested validator/i);
+    }
+  }
+  assert.match(skill('fix-bug'), /^description:.*missing.*assets/m);
+  assert.equal(parseFrontmatter(skill('package-game')).data['disable-model-invocation'], true);
+});
+
+test('the missing asset entry delegates to the existing read-only section and stops before fixes', () => {
+  const { data, body } = parseFrontmatter(skill('diagnose-missing-assets'));
+  assert.match(data.description, /missing.*incorrectly loaded.*asset/i);
+  assert.match(data.description, /packaged.*asynchronous/i);
+  assert.equal(data['argument-hint'], '[asset path] <question>');
+  assert.notEqual(data['disable-model-invocation'], true);
+  assert.ok(body.includes('`$ARGUMENTS`'));
+  const route = body.split('\n\n').find((p) => p.includes('**Trace a missing asset**'));
+  assert.ok(route?.includes('`${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md`'));
+  assert.match(route, /read-only.*stop before tests or fixes/i);
+  assert.match(route, /unavailable.*supplied evidence only.*gap/i);
+});
+
+test('asset tracing separates missing data, target delivery and the current consumer', () => {
+  const section = rule('engine-practices').split('### Trace a missing asset')[1]?.split('\n## ')[0];
+  assert.ok(section, 'missing scoped asset guidance');
+  for (const check of [
+    /row struct.*row (?:key|name)/i, /primary asset ID.*bundle/i, /registry.*(?:cannot|does not).*ship/i,
+    /empty.*cannot rule out.*broken reference/i, /cook.*stag.*mount/i,
+    /HasLoadCompleted.*null/i, /callback.*(?:owner|consumer).*request/i,
+    /GetMetadataTags.*load/i, /never.*switch maps/i, /last confirmed.*first (?:missing|failed)/i,
+  ]) assert.match(section, check);
 });
 
 test('Blueprint questions reach the guide before C++ work or editor discovery', () => {
@@ -413,6 +463,7 @@ function checkGameplayGuides(files, prefix, command, client, body) {
   for (const [ref, marker, readers] of [
     ['enhanced-input', 'CountRegistrations', gameplay],
     ['save-games', command + 'add-online-service', gameplay],
+    ['engine-practices', '### Trace a missing asset', ['diagnose-missing-assets', ...Object.keys(assetRoutes), 'unreal-standards']],
     ['blueprints', 'GetNodeInfos', ['blueprint', ...Object.keys(blueprintRoutes), 'unreal-standards']],
   ]) {
     const path = prefix + 'unreal-standards/references/' + ref + '.md';
@@ -423,12 +474,15 @@ function checkGameplayGuides(files, prefix, command, client, body) {
   }
 }
 
-function checkBlueprintInvocation(files, prefix, command) {
-  const entry = files.get(prefix + 'blueprint/SKILL.md');
-  assert.ok(entry?.includes(command + 'blueprint [object-path] <question>'), command + 'blueprint usage');
-  assert.notEqual(parseFrontmatter(entry).data['disable-model-invocation'], true);
-  const policy = files.get(prefix + 'blueprint/agents/openai.yaml');
-  if (policy) assert.doesNotMatch(policy, /allow_implicit_invocation:\s*false/);
+function checkDiagnosticInvocations(files, prefix, command) {
+  for (const [name, hint] of [['blueprint', '[object-path]'], ['diagnose-missing-assets', '[asset path]']]) {
+    const entry = files.get(prefix + name + '/SKILL.md');
+    const usage = command + name + ' ' + hint + ' <question>';
+    assert.ok(entry?.includes(usage), usage);
+    assert.notEqual(parseFrontmatter(entry).data['disable-model-invocation'], true);
+    const policy = files.get(prefix + name + '/agents/openai.yaml');
+    if (policy) assert.doesNotMatch(policy, /allow_implicit_invocation:\s*false/);
+  }
 }
 
 for (const [client, generate, prefix, command] of [
@@ -439,7 +493,7 @@ for (const [client, generate, prefix, command] of [
   test(`${client} includes all workflows, correct reference paths and routing instructions`, () => {
     const files = new Map(generate(root).map((item) => [item.path, item.content]));
     const body = (name) => files.get(`${prefix}${name}/SKILL.md`);
-    checkBlueprintInvocation(files, prefix, command);
+    checkDiagnosticInvocations(files, prefix, command);
     for (const name of ['doctor', 'unreal-mcp']) {
       assert.match(body(name), /direct tools/i);
       assert.doesNotMatch(body(name), /report the editor as closed|the editor is closed or the server is off/i);

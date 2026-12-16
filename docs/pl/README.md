@@ -158,7 +158,7 @@ Sprawdź układ modułów, zależności i możliwe konflikty nazw. Po zatwierdze
 
 ## Dostępne zadania
 
-Tabela zawiera 28 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpowiednio przez `$ecu:` w Codex, `/ecu-` w Antigravity lub `ecu-` w przypadku przenośnych umiejętności. Kompilację i pakowanie gry wywołuj wprost.
+Tabela zawiera 29 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpowiednio przez `$ecu:` w Codex, `/ecu-` w Antigravity lub `ecu-` w przypadku przenośnych umiejętności. Kompilację i pakowanie gry wywołuj wprost.
 
 | Polecenie | Działanie |
 | --- | --- |
@@ -179,6 +179,7 @@ Tabela zawiera 28 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpow
 | `/ecu:add-backend-service <feature> [provider]` | Wybiera dostawcę usługi i planuje testy offline |
 | `/ecu:editor-script <task> [folder]` | Pokazuje plan operacji wsadowej w Pythonie wykonywanej tylko w edytorze |
 | `/ecu:blueprint [object-path] <question>` | Śledzi przebieg wykonania i przepływ danych w istniejącym Blueprincie oraz diagnozuje błędy bez wprowadzania zmian. |
+| `/ecu:diagnose-missing-assets [asset path] <question>` | Śledzi brakujący lub błędnie wczytany zasób od pierwotnego odwołania po użycie podczas działania gry, bez zmieniania projektu. |
 | `/ecu:fix-crash <symptom or report>` | Dopasowuje raport awarii do kompilacji i odtwarza problem |
 | `/ecu:profile <scenario and metric>` | Porównuje wyniki powtarzalnych pomiarów wydajności |
 | `/ecu:upgrade-engine <current> to <target>` | Sprawdza zgodność i planuje bezpieczną aktualizację silnika |

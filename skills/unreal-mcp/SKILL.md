@@ -8,6 +8,8 @@ Skip MCP for source work and explanations.
 
 For Blueprint graph requests or questions about Blueprint callers of a reflected symbol, follow `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md` first. Reuse the guide if already loaded. If the guide is unavailable, explain the gap, answer from supplied evidence only and stop. Continue below only for a permitted read-only check of the first missing fact.
 
+For missing asset or load diagnosis, reuse **Trace a missing asset** in `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md`. If unavailable, use supplied evidence only and stop. Continue only for a missing fact that a read-only call can resolve without loading content.
+
 UE 5.9 tools are experimental. Discover current schemas.
 
 ## Is it there?

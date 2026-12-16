@@ -118,5 +118,11 @@ export function auditContext(files = codexBuild(root)) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { skills, agents, guides, hooks, ...summary } = auditContext();
   const details = process.argv.includes('--details') ? { skills, agents, guides, hooks } : {};
+  const index = process.argv.indexOf('--discovery');
+  if (index !== -1) {
+    const { auditDiscovery } = await import('./discovery.mjs');
+    const term = process.argv[index + 1];
+    details.discovery = auditDiscovery({ term: term?.startsWith('--') ? '' : term });
+  }
   console.log(JSON.stringify({ ...summary, ...details }, null, 2));
 }
