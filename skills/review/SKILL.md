@@ -1,11 +1,15 @@
 ---
-description: Independent review of Unreal C++ and plugin changes against the Unreal standards and security rules, with CRITICAL/HIGH/MEDIUM/LOW findings, then fix rounds until no CRITICAL or HIGH remain.
+description: Review existing Blueprint graphs and call paths read-only. Independently review Unreal C++ and plugin changes against standards and security rules, then fix findings until no CRITICAL or HIGH remain.
 argument-hint: "[base branch or files to review]"
 ---
 
 # Review
 
-Scope: `$ARGUMENTS`. If it's empty, review uncommitted changes plus commits not on the main branch.
+Scope: `$ARGUMENTS`.
+
+For read-only inspection of an existing gameplay Blueprint, including native callers and reflected functions, use `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md`. If the guide is unavailable, use supplied evidence only and flag the gap. Stop after reporting findings, even when given C++ code as evidence. Continue below only for a separately requested C++ or plugin change review.
+
+For C++ review with an empty scope, review uncommitted changes plus commits not on the main branch.
 
 1. Collect the change: `git diff` (and `git diff <base>...HEAD` if a base was given). Include staged changes and relevant untracked paths. Supply the changed paths and scope so the reviewer can read current files directly. Share missing content only when inaccessible.
 2. Launch the `ecu:ue-cpp-reviewer` agent with:

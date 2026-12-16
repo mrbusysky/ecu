@@ -158,7 +158,7 @@ Sprawdź układ modułów, zależności i możliwe konflikty nazw. Po zatwierdze
 
 ## Dostępne zadania
 
-Tabela zawiera 27 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpowiednio przez `$ecu:` w Codex, `/ecu-` w Antigravity lub `ecu-` w przypadku przenośnych umiejętności. Kompilację i pakowanie gry wywołuj wprost.
+Tabela zawiera 28 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpowiednio przez `$ecu:` w Codex, `/ecu-` w Antigravity lub `ecu-` w przypadku przenośnych umiejętności. Kompilację i pakowanie gry wywołuj wprost.
 
 | Polecenie | Działanie |
 | --- | --- |
@@ -178,6 +178,7 @@ Tabela zawiera 27 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpow
 | `/ecu:add-dedicated-server [platform]` | Sprawdza możliwość kompilacji serwera dedykowanego i wydziela jego kod |
 | `/ecu:add-backend-service <feature> [provider]` | Wybiera dostawcę usługi i planuje testy offline |
 | `/ecu:editor-script <task> [folder]` | Pokazuje plan operacji wsadowej w Pythonie wykonywanej tylko w edytorze |
+| `/ecu:blueprint [object-path] <question>` | Śledzi przebieg wykonania i przepływ danych w istniejącym Blueprincie oraz diagnozuje błędy bez wprowadzania zmian. |
 | `/ecu:fix-crash <symptom or report>` | Dopasowuje raport awarii do kompilacji i odtwarza problem |
 | `/ecu:profile <scenario and metric>` | Porównuje wyniki powtarzalnych pomiarów wydajności |
 | `/ecu:upgrade-engine <current> to <target>` | Sprawdza zgodność i planuje bezpieczną aktualizację silnika |
@@ -291,7 +292,7 @@ Jeśli brakuje umiejętności, sprawdź zakres instalacji, uruchom klienta ponow
 
 **Czy ECU tworzy Blueprinty?**
 
-Nie. ECU zachowuje istniejące odwołania, a nową logikę rozgrywki tworzy w C++.
+Nie. ECU zachowuje istniejące odwołania, a nową logikę rozgrywki tworzy w C++. Polecenie `/ecu:blueprint` pozwala przeanalizować istniejący Blueprint bez kompilowania go ani zapisywania.
 
 **Jaki identyfikator wybrać dla Grok Build?**
 

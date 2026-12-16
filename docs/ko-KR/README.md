@@ -158,7 +158,7 @@ Codex용 `.codex/config.toml` 파일은 해당 파일이 없을 때만 생성됩
 
 ## 워크플로
 
-다음 워크플로 27개는 Claude Code 명령 형식으로 표기했습니다. 접두사 `/ecu:`를 Codex에서는 `$ecu:`로, Antigravity에서는 `/ecu-`로, 포터블 스킬에서는 `ecu-`로 바꾸세요. 빌드와 게임 패키징은 명령을 명시적으로 호출해야 합니다.
+다음 워크플로 28개는 Claude Code 명령 형식으로 표기했습니다. 접두사 `/ecu:`를 Codex에서는 `$ecu:`로, Antigravity에서는 `/ecu-`로, 포터블 스킬에서는 `ecu-`로 바꾸세요. 빌드와 게임 패키징은 명령을 명시적으로 호출해야 합니다.
 
 | 명령 | 용도 |
 | --- | --- |
@@ -178,6 +178,7 @@ Codex용 `.codex/config.toml` 파일은 해당 파일이 없을 때만 생성됩
 | `/ecu:add-dedicated-server [platform]` | 서버 빌드 지원 여부를 확인하고 Server 타깃을 설계한 뒤 Windows 및 Linux용 서버 코드를 분리합니다. |
 | `/ecu:add-backend-service <feature> [provider]` | 영구 데이터를 관리할 주체를 정하고 서비스를 비교합니다. 공급자별 구현을 분리하고 오프라인 테스트를 계획합니다. |
 | `/ecu:editor-script <task> [folder]` | 에디터 전용 Python 일괄 작업을 미리 보고 충돌을 점검한 뒤 승인된 변경 사항을 검증합니다. |
+| `/ecu:blueprint [object-path] <question>` | 기존 블루프린트를 변경하지 않고 실행 경로와 데이터 흐름을 추적해 오류를 진단합니다. |
 | `/ecu:fix-crash <symptom or report>` | 크래시 보고서가 빌드와 일치하는지 확인하고 문제를 재현한 뒤 원인에 맞게 수정하고 검증합니다. |
 | `/ecu:profile <scenario and metric>` | 동일한 조건에서 반복 측정한 결과를 비교하고 결론을 내리기 어려운 항목을 표시합니다. |
 | `/ecu:upgrade-engine <current> to <target>` | 먼저 파일을 변경하지 않고 호환성, 타깃 빌드, 복구 방법을 평가합니다. |
@@ -291,7 +292,7 @@ node scripts/build-project.mjs --project "C:/Projects/Pilot"
 
 **ECU가 블루프린트를 생성하나요?**
 
-아니요. 기존 참조는 유지하고 새 게임플레이 로직은 C++로 구현합니다.
+아니요. 기존 참조는 유지하고 새 게임플레이 로직은 C++로 구현합니다. `/ecu:blueprint`를 사용하면 기존 블루프린트를 컴파일하거나 저장하지 않고 살펴볼 수 있습니다.
 
 **Grok Build에는 어떤 타깃을 사용해야 하나요?**
 

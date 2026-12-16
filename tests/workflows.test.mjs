@@ -5,12 +5,19 @@ import { fileURLToPath } from 'node:url';
 import { antigravityFiles } from '../scripts/lib/targets/antigravity.mjs';
 import { codexFiles } from '../scripts/lib/targets/codex.mjs';
 import { portableFiles } from '../scripts/lib/targets/portable.mjs';
-import { withPluginRoot } from '../scripts/lib/targets/text.mjs';
+import { parseFrontmatter, withPluginRoot } from '../scripts/lib/targets/text.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (name) => fs.readFileSync(root + name, 'utf8');
 const skill = (name) => read(`skills/${name}/SKILL.md`);
 const rule = (name) => read(`skills/unreal-standards/references/${name}.md`);
+const blueprintRoutes = {
+  plan: 'Choose the workflow',
+  'fix-bug': '1. **Understand it.',
+  review: '1. Collect the change',
+  'refactor-clean': '## 1. Safety net',
+  'unreal-mcp': 'Discover current schemas',
+};
 const workflows = {
   'validate-content': 'build-and-test',
   'package-game': 'build-and-test',
@@ -47,7 +54,8 @@ test('affected modules and optional engine skills have fallback guidance', () =>
 test('manual evaluations cover each scenario with three distinct prompts and observable expectations', () => {
   const cases = JSON.parse(read('tests/fixtures/skill-evaluations.json'));
   assert.deepEqual(Object.keys(cases).sort(), [
-    'abilityAvatar', 'aiAbort', 'aiPartialPath', 'batchConflict', 'batchResume', 'clientHooks', 'clientLoad', 'clientScope',
+    'abilityAvatar', 'aiAbort', 'aiPartialPath', 'batchConflict', 'batchResume',
+    'blueprintNull', 'blueprintScope', 'blueprintTrace', 'clientHooks', 'clientLoad', 'clientScope',
     'consumerLink', 'consumerLoad', 'cookFailure', 'crashSymbols', 'detailsClose', 'detailsMixed', 'detailsUnlock',
     'dialogueLoop', 'editorReopen', 'handoff', 'identitySwitch', 'importDrift', 'importPartial',
     'inputFocus', 'inputInjection', 'inputMappingDefaults', 'inputRespawn', 'layoutSeed', 'mcpDirect', 'mcpFiltered', 'mcpReachability',
@@ -63,6 +71,78 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     assert.equal(new Set(prompts).size, 3);
     assert.ok(action && verdict && fixture);
   }
+  // An explicit command or guide hint would turn a discovery trial into an invocation test.
+  const hint = /\becu[:-]blueprint\b|[$/]ecu[:-][\w-]+|\$blueprint\b|\b(?:SKILL|blueprints)\.md\b/i;
+  for (const id of ['blueprintTrace', 'blueprintNull', 'blueprintScope']) {
+    const { fixture, prompts } = cases[id];
+    for (const prompt of prompts) assert.doesNotMatch(fixture + '\n\n' + prompt, hint, id + ' must be unhinted');
+  }
+  const protocol = read('docs/skill-evaluations.md');
+  const count = Object.keys(cases).length;
+  assert.ok(protocol.includes(count + ' scenarios'));
+  assert.ok(protocol.includes(3 * count + ' trials per client per revision'));
+});
+
+test('Blueprint questions reach the guide before C++ work or editor discovery', () => {
+  const link = '${ECU_ROOT}/skills/unreal-standards/references/blueprints.md';
+  for (const [name, firstStep] of Object.entries(blueprintRoutes)) {
+    const source = skill(name);
+    const start = source.indexOf(firstStep);
+    assert.ok(start > 0, name + ' must retain its existing workflow');
+    const route = source.slice(0, start).split('\n\n').find((paragraph) => paragraph.includes(link));
+    assert.ok(route, name + ' needs a Blueprint route before ' + firstStep);
+    assert.match(route, /read-only/i, name);
+    assert.match(route, /stop/i, name);
+    assert.match(route, /(?:unavailable|missing|inaccessible).*supplied evidence only/i, name);
+    if (name === 'unreal-mcp') {
+      assert.match(route, /for Blueprint graph.*callers.*reflected/i);
+      assert.match(route, /reuse.*already (?:loaded|in context)/i);
+      assert.match(route, /only for .*missing fact/i);
+    }
+    if (name === 'review') assert.match(route, /native callers.*only for a separately requested C\+\+/i);
+  }
+  assert.match(skill('fix-bug'), /^description:.*Blueprint/m);
+});
+
+function checkBlueprintScope(text) {
+  assert.match(text, /Widget.*Level.*Animation Blueprint.*supplied evidence only.*stop/i);
+  assert.match(text, /creation.*editing.*compilation.*migration.*only the diagnostic/i);
+  assert.match(text, /no diagnostic question.*stop/i);
+}
+
+test('the Blueprint entry supports supplied evidence and stops at read-only diagnosis', () => {
+  const { data, body } = parseFrontmatter(skill('blueprint'));
+  assert.match(data.description, /existing gameplay Blueprint/i);
+  assert.equal(data['argument-hint'], '[object-path] <question>');
+  assert.notEqual(data['disable-model-invocation'], true);
+  assert.ok(body.includes('`$ARGUMENTS`'));
+  assert.ok(body.includes('${ECU_ROOT}/skills/unreal-standards/references/blueprints.md'));
+  assert.match(body, /read-only/i);
+  assert.match(body, /(?:unavailable|missing|inaccessible).*supplied evidence only/i);
+  checkBlueprintScope(body);
+  assert.match(body, /stop.*(?:compil|edit|sav)/i);
+});
+
+test('Blueprint diagnosis limits conclusions to observed instances, pins and consumer coverage', () => {
+  const guide = rule('blueprints');
+  const live = guide.split('\n').find((line) => line.includes('${ECU_ROOT}/skills/unreal-mcp/SKILL.md'));
+  assert.ok(live, 'The guide must retain its live read instructions');
+  const beforeLive = guide.slice(0, guide.indexOf(live));
+  checkBlueprintScope(beforeLive);
+  assert.match(beforeLive, /answers the question.*no editor calls/i);
+  assert.match(live, /reuse.*already (?:loaded|in context)/i);
+  assert.match(live, /unavailable.*stop.*supplied evidence/i);
+  assert.match(guide, /GetNodeTypePins.*temporary nodes.*skip those probes/i);
+  assert.match(guide, /execution pins/i);
+  assert.match(guide, /data pins/i);
+  assert.match(guide, /instance override/i);
+  assert.match(guide.split('## Report and stop')[1], /control.*effective value.*predicted (?:path|output).*both/i);
+  assert.match(guide, /predicted.*observed/i);
+  assert.match(guide, /Accessed None.*initialization.*teardown/i);
+  assert.match(guide, /palette.*callers/i);
+  assert.match(guide, /keep the symbol/i);
+  assert.match(guide, /never compile/i);
+  assert.match(guide, /never bypass/i);
 });
 
 test('upgrade guidance separates native copy, saved package evidence and source-engine availability', () => {
@@ -134,9 +214,6 @@ test('Details evaluations distinguish writes, view lifetime and selection repair
   assert.match(cases.detailsClose.verdict, /no write/i);
   assert.match(cases.detailsUnlock.action, /discard.*selection.*pinned/i);
   assert.match(cases.detailsUnlock.verdict, /refresh.*stale/i);
-  const count = Object.keys(cases).length;
-  assert.ok(protocol.includes(count + ' scenarios'));
-  assert.ok(protocol.includes(3 * count + ' trials per client per revision'));
 });
 
 test('settings distinguish the page, persistence layer and reset scope across clients', () => {
@@ -331,6 +408,29 @@ test('each workflow has a source reference and a documented invocation', () => {
   }
 });
 
+function checkGameplayGuides(files, prefix, command, client, body) {
+  const gameplay = ['plan', 'fix-bug', 'unreal-standards'];
+  for (const [ref, marker, readers] of [
+    ['enhanced-input', 'CountRegistrations', gameplay],
+    ['save-games', command + 'add-online-service', gameplay],
+    ['blueprints', 'GetNodeInfos', ['blueprint', ...Object.keys(blueprintRoutes), 'unreal-standards']],
+  ]) {
+    const path = prefix + 'unreal-standards/references/' + ref + '.md';
+    const guide = client === 'Portable' ? '<skills>/' + path.slice('skills/'.length) : '<ecu>/' + path;
+    assert.ok(files.get(path)?.includes(marker), path);
+    if (ref === 'enhanced-input') assert.ok(files.get(path).includes('OverridePlayerInputClass'), path);
+    for (const name of readers) assert.ok(body(name).includes(guide), name + ' must link to ' + guide);
+  }
+}
+
+function checkBlueprintInvocation(files, prefix, command) {
+  const entry = files.get(prefix + 'blueprint/SKILL.md');
+  assert.ok(entry?.includes(command + 'blueprint [object-path] <question>'), command + 'blueprint usage');
+  assert.notEqual(parseFrontmatter(entry).data['disable-model-invocation'], true);
+  const policy = files.get(prefix + 'blueprint/agents/openai.yaml');
+  if (policy) assert.doesNotMatch(policy, /allow_implicit_invocation:\s*false/);
+}
+
 for (const [client, generate, prefix, command] of [
   ['Codex', codexFiles, '.codex-build/skills/', '$ecu:'],
   ['Antigravity', antigravityFiles, 'skills/ecu-', '/ecu-'],
@@ -339,6 +439,7 @@ for (const [client, generate, prefix, command] of [
   test(`${client} includes all workflows, correct reference paths and routing instructions`, () => {
     const files = new Map(generate(root).map((item) => [item.path, item.content]));
     const body = (name) => files.get(`${prefix}${name}/SKILL.md`);
+    checkBlueprintInvocation(files, prefix, command);
     for (const name of ['doctor', 'unreal-mcp']) {
       assert.match(body(name), /direct tools/i);
       assert.doesNotMatch(body(name), /report the editor as closed|the editor is closed or the server is off/i);
@@ -355,13 +456,7 @@ for (const [client, generate, prefix, command] of [
     for (const name of ['plan', 'test']) {
       assert.ok(body(name).includes(sessionGuide) && body(name).includes('Playable session'), name);
     }
-    for (const [ref, marker] of [['enhanced-input', 'CountRegistrations'], ['save-games', command + 'add-online-service']]) {
-      const path = prefix + 'unreal-standards/references/' + ref + '.md';
-      const guide = client === 'Portable' ? '<skills>/' + path.slice('skills/'.length) : '<ecu>/' + path;
-      assert.ok(files.get(path)?.includes(marker), path);
-      if (ref === 'enhanced-input') assert.ok(files.get(path).includes('OverridePlayerInputClass'), path);
-      for (const name of ['plan', 'fix-bug', 'unreal-standards']) assert.ok(body(name).includes(guide), name);
-    }
+    checkGameplayGuides(files, prefix, command, client, body);
     for (const [name, ref] of Object.entries(workflows)) {
       const path = `${prefix}unreal-standards/references/${ref}.md`;
       assert.ok(files.has(path), path);

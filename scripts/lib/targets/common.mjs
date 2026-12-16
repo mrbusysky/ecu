@@ -132,8 +132,12 @@ export function convertSkill(root, name, harness, ctx) {
   return { text: withFrontmatter(frontmatter, converted), implicit: !manual };
 }
 
-/** [{ path, content }] for every skill folder: SKILL.md plus converted reference files. */
-export function skillFiles(root, harness, ctx, extraFiles = () => []) {
+export function manualPolicy(dir) {
+  return { path: `${dir}/agents/openai.yaml`, content: 'policy:\n  allow_implicit_invocation: false\n' };
+}
+
+/** [{ path, content }] for each skill, its references and any invocation policy. */
+export function skillFiles(root, harness, ctx) {
   const out = [];
   for (const name of ctx.skills.filter((n) => !CLAUDE_ONLY_SKILLS.has(n))) {
     const skill = convertSkill(root, name, harness, ctx);
@@ -153,7 +157,8 @@ export function skillFiles(root, harness, ctx, extraFiles = () => []) {
         });
       }
     }
-    out.push(...extraFiles(name, skill));
+    // Codex can discover portable skills through a shared skills directory.
+    if (!skill.implicit && (harness === 'codex' || harness === 'portable')) out.push(manualPolicy(dir));
   }
   return out;
 }

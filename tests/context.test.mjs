@@ -41,7 +41,7 @@ test('audit counts the generated catalog and attributes shared reads once per re
   const { skills, agents, guides, current, perReader } = auditContext(files);
   assert.equal(Object.keys(skills).length, files.filter((f) => f.path.endsWith('/SKILL.md')).length);
   assert.equal(Object.keys(agents).length, 4);
-  assert.equal(Object.keys(guides).length, 20);
+  assert.equal(Object.keys(guides).length, 21);
   assert.ok(skills['fix-bug'].guides.includes('npc-ai.md'));
   assert.ok(skills.profile.guides.includes('niagara.md'));
   assert.ok(skills.plan.guides.includes('save-games.md'));

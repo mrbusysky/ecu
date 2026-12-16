@@ -158,7 +158,7 @@ Kiểm tra cấu trúc mô-đun, các phụ thuộc và xung đột tên. Sau kh
 
 ## Quy trình làm việc
 
-Bảng dưới đây liệt kê 27 quy trình theo cú pháp Claude Code. Thay `/ecu:` bằng `$ecu:` cho Codex, `/ecu-` cho Antigravity hoặc `ecu-` cho kỹ năng độc lập. Bạn cần gọi trực tiếp lệnh biên dịch và đóng gói trò chơi.
+Bảng dưới đây liệt kê 28 quy trình theo cú pháp Claude Code. Thay `/ecu:` bằng `$ecu:` cho Codex, `/ecu-` cho Antigravity hoặc `ecu-` cho kỹ năng độc lập. Bạn cần gọi trực tiếp lệnh biên dịch và đóng gói trò chơi.
 
 | Lệnh | Mục đích |
 | --- | --- |
@@ -178,6 +178,7 @@ Bảng dưới đây liệt kê 27 quy trình theo cú pháp Claude Code. Thay `
 | `/ecu:add-dedicated-server [platform]` | Kiểm tra khả năng hỗ trợ và tách riêng mã máy chủ chuyên dụng |
 | `/ecu:add-backend-service <feature> [provider]` | Chọn nhà cung cấp và lập kế hoạch kiểm thử ngoại tuyến |
 | `/ecu:editor-script <task> [folder]` | Xem trước tác vụ Python hàng loạt chỉ chạy trong trình biên tập |
+| `/ecu:blueprint [object-path] <question>` | Theo dõi luồng thực thi và luồng dữ liệu trong Blueprint hiện có, chẩn đoán lỗi mà không thay đổi nội dung. |
 | `/ecu:fix-crash <symptom or report>` | Đối chiếu dữ liệu sự cố với bản biên dịch và tái hiện lỗi |
 | `/ecu:profile <scenario and metric>` | So sánh các phép đo hiệu năng có thể lặp lại |
 | `/ecu:upgrade-engine <current> to <target>` | Kiểm tra khả năng tương thích và lập kế hoạch nâng cấp Unreal an toàn |
@@ -291,7 +292,7 @@ Nếu thiếu kỹ năng, hãy kiểm tra phạm vi cài đặt, khởi động 
 
 **ECU có tạo Blueprint không?**
 
-Không. ECU giữ nguyên các tham chiếu hiện có và dùng C++ cho logic trò chơi mới.
+Không. ECU giữ nguyên các tham chiếu hiện có và dùng C++ cho logic trò chơi mới. Dùng `/ecu:blueprint` để kiểm tra Blueprint hiện có mà không cần biên dịch hoặc lưu.
 
 **Dùng đích nào cho Grok Build?**
 

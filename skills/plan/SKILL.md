@@ -1,11 +1,13 @@
 ---
-description: Planning mode for Unreal C++ work - restate the request, check the project, list risks and write a step-by-step plan, then WAIT for the user's OK before touching any code. Use before any change bigger than a few lines, or when the user asks for a plan.
+description: Explain an existing gameplay Blueprint or plan Unreal C++ work. For changes, check the project, list risks, write a step-by-step plan and wait for approval before coding. Use before any change bigger than a few lines or on request.
 argument-hint: "<what to build or change>"
 ---
 
 # Plan first
 
 Request: `$ARGUMENTS`
+
+To explain an existing gameplay Blueprint or assess a proposed change to its graph, use `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md`. Keep inspection read-only. If the guide is unavailable, use supplied evidence only and flag the gap. For inspection alone, stop after answering, without generating a plan file or scanning modules.
 
 Choose the workflow for each part of the request. Use `/ecu:add-backend-service` for durable shared state, `/ecu:editor-script` for a one-time editor batch, `/ecu:fix-crash` for crash evidence, `/ecu:profile` for measurements and `/ecu:upgrade-engine` for a version assessment. Read only the relevant instructions for the selected workflow. Keep the existing approval step.
 

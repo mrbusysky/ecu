@@ -158,7 +158,7 @@ Prüfe die Modulstruktur, die Abhängigkeiten und mögliche Namenskonflikte. Beg
 
 ## Arbeitsabläufe
 
-Die folgenden 27 Arbeitsabläufe verwenden die Syntax von Claude Code. Ersetze `/ecu:` in Codex durch `$ecu:`, in Antigravity durch `/ecu-` und bei portablen Skills durch `ecu-`. Fordere den Build und das Erstellen des Spielpakets ausdrücklich an.
+Die folgenden 28 Arbeitsabläufe verwenden die Syntax von Claude Code. Ersetze `/ecu:` in Codex durch `$ecu:`, in Antigravity durch `/ecu-` und bei portablen Skills durch `ecu-`. Fordere den Build und das Erstellen des Spielpakets ausdrücklich an.
 
 | Befehl | Funktion |
 | --- | --- |
@@ -178,6 +178,7 @@ Die folgenden 27 Arbeitsabläufe verwenden die Syntax von Claude Code. Ersetze `
 | `/ecu:add-dedicated-server [platform]` | Prüft, ob sich ein dedizierter Server bauen lässt, plant ein Server-Target und trennt den Servercode für Windows und Linux ab. |
 | `/ecu:add-backend-service <feature> [provider]` | Klärt, welches System dauerhafte Daten verwaltet, vergleicht Anbieter, kapselt die Anbindung und plant Offline-Tests. |
 | `/ecu:editor-script <task> [folder]` | Zeigt eine Vorschau der Python-Stapelverarbeitung im Editor, erkennt Konflikte und prüft freigegebene Änderungen. |
+| `/ecu:blueprint [object-path] <question>` | Verfolgt den Ausführungs- und Datenfluss in einem vorhandenen Blueprint und untersucht Fehler, ohne das Asset zu ändern. |
 | `/ecu:fix-crash <symptom or report>` | Ordnet den Absturzbericht dem richtigen Build zu, reproduziert den Fehler und testet eine gezielte Korrektur. |
 | `/ecu:profile <scenario and metric>` | Vergleicht wiederholbare Leistungsmessungen und kennzeichnet nicht eindeutige Ergebnisse. |
 | `/ecu:upgrade-engine <current> to <target>` | Prüft Kompatibilität, Build-Targets und Wiederherstellungsmöglichkeiten. Die erste Analyse lässt das Projekt unverändert. |
@@ -291,7 +292,7 @@ Wenn Skills fehlen, prüfe, ob sie für dein Benutzerkonto oder das Projekt inst
 
 **Erstellt ECU Blueprints?**
 
-Nein. ECU erhält vorhandene Referenzen und implementiert neue Spiellogik in C++.
+Nein. ECU erhält vorhandene Referenzen und implementiert neue Spiellogik in C++. Mit `/ecu:blueprint` kannst du einen vorhandenen Blueprint untersuchen, ohne ihn zu kompilieren oder zu speichern.
 
 **Welche Ziel-ID brauche ich für Grok Build?**
 

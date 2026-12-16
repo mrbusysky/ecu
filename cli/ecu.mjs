@@ -8,6 +8,7 @@ import { atomic, json, layout, readJson, skillLocation, snapshot, sourceVersion 
 import { activate, inspect, load, lock, recover } from './storage.mjs';
 import { download, lookup, notice, settings } from './registry.mjs';
 import { clientSteps, diagnostics, environment, register } from './clients.mjs';
+import { skillRoutes } from './skill-routes.mjs';
 import { compare, version } from './version.mjs';
 import { clientMenu, isPortable, selectTargets, targets } from './targets.mjs';
 import { isBundle, nativeTargets } from './native.mjs';
@@ -24,7 +25,7 @@ const commands = {
   config: 'checks channel skip remind-days',
   versions: 'channel refresh',
   check: 'channel refresh',
-  doctor: 'probe-acp probe-mcp unreal',
+  doctor: 'probe-acp probe-mcp unreal target skill',
   status: 'unreal',
   'list-installed': 'unreal',
   help: '',
@@ -37,7 +38,8 @@ const help = `ECU · Engine Control Unit
   update | rollback | repair [--replace-modified] | uninstall
   status | list-installed | versions | check [--refresh]
   doctor [--probe-acp] [--probe-mcp --project FOLDER]
-  doctor --unreal --project FOLDER    Compare project skills with this ECU copy
+  doctor --target ID [--project FOLDER] [--skill NAME]    Compare local skill routes for one client
+  doctor --unreal --project FOLDER [--skill NAME]         Compare project skills or one skill route
   config [--checks on|off] [--channel stable|beta] [--skip VERSION|none] [--remind-days N]
 
 ${clientMenu()}
@@ -49,7 +51,16 @@ Install or update  --version X.Y.Z
 Client changes     --register also runs the displayed client commands
 Use a dry run before changing clients. Offline mode never invokes client registration.`;
 
+function checkingRoutes(options) {
+  return options.command === 'doctor' && (options.target || options.skill);
+}
+
 function validateScope(options) {
+  if (checkingRoutes(options)) {
+    if (!options.target && !options.unreal) throw new Error('Use --skill with --target ID or --unreal');
+    if (options.target && !targets.includes(options.target)) throw new Error('Choose one client ID from ecu help');
+    if (options.probeAcp || options.probeMcp) throw new Error('Skill route checks cannot run active probes');
+  }
   if (options.unreal && (!options.project || options.target || options.native || options.register))
     throw new Error('Use --unreal with --project FOLDER and without --target, --native or --register');
   if ((options.probeAcp || options.probeMcp) && (options.offline || options.dryRun))
@@ -96,7 +107,7 @@ function parse(argv) {
   validateScope(options);
   if (options.register && options.offline) throw new Error('Registration requires a separate online client step');
   if (options.version) version(options.version);
-  if (options.target) options.target = selectTargets(options.target, options.project);
+  if (options.target && command !== 'doctor') options.target = selectTargets(options.target, options.project);
   if (options.native && (!options.project || !options.target?.every((id) => nativeTargets.includes(id))))
     throw new Error('Use --native with --project and explicit supported --target IDs. See ecu help.');
   return options;
@@ -299,6 +310,7 @@ export async function execute(argv, { home = os.homedir(), source = root } = {})
     options.uproject = path.resolve(options.project);
     options.project = path.dirname(options.uproject);
   }
+  if (checkingRoutes(options)) return skillRoutes(home, source, options);
   const paths = layout(home, options.project, options.unreal);
   const config = settings(paths, options);
   if (cmd === 'config') return configure(paths, options);
