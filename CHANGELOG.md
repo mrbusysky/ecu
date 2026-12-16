@@ -18,6 +18,7 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 - The read-only `diagnose-missing-assets` command traces a missing or incorrectly loaded asset from its source data through cooking, staging and the request that should reach its consumer. It shares the existing guidance for bug diagnosis, content checks, packaging and Unreal MCP.
 - The read-only `fab` command searches listings, sellers and your Fab library, compares license prices and editor formats, and explains download and import status without changing your account or project.
 - The read-only `review-level-switches` command compares live and saved actor values and identifies risks to unsaved work before switching, reloading or creating a level in Unreal Editor.
+- `trace-gameplay-ui` traces focus, input routing, repeated callbacks and incorrect displays in UMG, Slate and CommonUI. It shares a read-only guide with bug diagnosis and Unreal MCP and skips unreliable package checks during Play In Editor.
 
 ### Fixed
 

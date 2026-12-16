@@ -158,7 +158,7 @@ Kiểm tra cấu trúc mô-đun, các phụ thuộc và xung đột tên. Sau kh
 
 ## Quy trình làm việc
 
-Bảng dưới đây liệt kê 31 quy trình theo cú pháp Claude Code. Thay `/ecu:` bằng `$ecu:` cho Codex, `/ecu-` cho Antigravity hoặc `ecu-` cho kỹ năng độc lập. Bạn cần gọi trực tiếp lệnh biên dịch và đóng gói trò chơi.
+Bảng dưới đây liệt kê 32 quy trình theo cú pháp Claude Code. Thay `/ecu:` bằng `$ecu:` cho Codex, `/ecu-` cho Antigravity hoặc `ecu-` cho kỹ năng độc lập. Bạn cần gọi trực tiếp lệnh biên dịch và đóng gói trò chơi.
 
 | Lệnh | Mục đích |
 | --- | --- |
@@ -181,6 +181,7 @@ Bảng dưới đây liệt kê 31 quy trình theo cú pháp Claude Code. Thay `
 | `/ecu:blueprint [object-path] <question>` | Theo dõi luồng thực thi và luồng dữ liệu trong Blueprint hiện có, chẩn đoán lỗi mà không thay đổi nội dung. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Theo dõi tài nguyên bị thiếu hoặc tải sai từ tham chiếu ban đầu đến nơi sử dụng khi chạy mà không thay đổi dự án. |
 | `/ecu:review-level-switches <question>` | So sánh giá trị hiện tại với giá trị đã lưu và chỉ ra những thay đổi chưa lưu có thể bị mất khi chuyển màn, tải lại màn hoặc tạo màn mới. Giữ nguyên trạng thái trình biên tập. |
+| `/ecu:trace-gameplay-ui <question>` | Theo dõi tiêu điểm, đường đi của dữ liệu đầu vào, các lần gọi hàm callback lặp lại và giá trị hiển thị sai trong UMG, Slate và CommonUI mà không thay đổi trò chơi hay trình chỉnh sửa. |
 | `/ecu:fab <question>` | Tìm sản phẩm và người bán trên Fab cùng các tài nguyên trong thư viện của bạn. So sánh giá theo giấy phép và khả năng tương thích, giải thích trạng thái nhập dựa trên nhật ký mà không tải tệp xuống. |
 | `/ecu:fix-crash <symptom or report>` | Đối chiếu dữ liệu sự cố với bản biên dịch và tái hiện lỗi |
 | `/ecu:profile <scenario and metric>` | So sánh các phép đo hiệu năng có thể lặp lại |

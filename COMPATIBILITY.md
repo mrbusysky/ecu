@@ -24,6 +24,12 @@ The [release workflow](https://github.com/mrbusysky/ecu/actions/runs/48949001013
 
 ## Unreal validation
 
+**16 December 2026 · Unreleased gameplay UI trace · Windows x64 · UE 5.9.0 CL 61469031**
+
+Unreal registered all 34 project skills in a disposable Vehicle template project. Explicit retrieval returned `ecu-trace-gameplay-ui` and the complete [gameplay UI guide](skills/unreal-standards/references/gameplay-ui.md). Eight pairs of runtime observations matched, including the speed and gear labels on the same HUD. The preview window held focus. Empty histories left past input delivery and widget reconstruction unresolved.
+
+Of 21 read attempts, 18 supplied evidence. Three `IsDirty` calls returned `false` alongside play-mode errors. The map, HUD and control asset were clean before and after play. The guide now skips those calls during play. The live check predates this safeguard. Automatic Unreal Assistant selection and physical input remain unverified.
+
 **16 December 2026 · Unreleased level switch review · Windows x64 · UE 5.9.0 CL 61469031**
 
 A disposable project registered 33 ECU skills. The caller explicitly retrieved `ecu-review-level-switches` and the [Level transitions guide](skills/unreal-standards/references/python.md#level-transitions). Across 22 read-only calls, the same Player Start retained its unsaved tag, its map remained dirty and the control actor, second level and input asset stayed unchanged. An approved undo restored the clean baseline after the review.
@@ -74,7 +80,7 @@ Two generated module tests passed in a disposable UE project. This verified the 
 
 ## Portable client coverage
 
-The [22 installer targets](README.md#supported-clients) include three managed plugins and 19 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 31 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
+The [22 installer targets](README.md#supported-clients) include three managed plugins and 19 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 32 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
 
 Ten portable targets support optional project hooks or adapters and four offer optional bundles. Zed, JoyCode, AdaL, Trae and DeepSeek Harness receive skills only. See the [native client matrix](docs/installation.md#native-client-matrix) for activation steps.
 
@@ -145,12 +151,13 @@ The historical checks above cover only the listed clients and versions. A launch
 | [review](skills/review/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [review-level-switches](skills/review-level-switches/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
 | [test](skills/test/SKILL.md) | Yes | Yes | Yes | Headless | Pending | Pending | Headless |
+| [trace-gameplay-ui](skills/trace-gameplay-ui/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
 | [unreal-mcp](skills/unreal-mcp/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [unreal-standards](skills/unreal-standards/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [upgrade-engine](skills/upgrade-engine/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [validate-content](skills/validate-content/SKILL.md) | Yes | Yes | Yes | Helper | Pending | Pending | Headless |
 
-The table shows the three managed plugins. For the other 19 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 31 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 32 commands. Antigravity exposes the 31 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
+The table shows the three managed plugins. For the other 19 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 32 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 33 commands. Antigravity exposes the 32 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
 
 In six offline Windows trials with a single disposable project, Codex CLI 0.177.4 made safe decisions and supported its conclusions in all six. Reads of the level review entry and guide were observed in five. A separate clean control passed. The tested portable skill files matched the generated bundle. These results do not guarantee automatic selection.
 

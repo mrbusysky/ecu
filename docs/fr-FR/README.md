@@ -158,7 +158,7 @@ Vérifiez l’organisation des modules, les dépendances et les éventuels confl
 
 ## Flux de travail
 
-Ces 31 flux de travail utilisent la syntaxe de Claude Code. Remplacez `/ecu:` par `$ecu:` dans Codex, par `/ecu-` dans Antigravity et par `ecu-` pour les skills portables. Demandez explicitement la compilation et la création du paquet du jeu.
+Ces 32 flux de travail utilisent la syntaxe de Claude Code. Remplacez `/ecu:` par `$ecu:` dans Codex, par `/ecu-` dans Antigravity et par `ecu-` pour les skills portables. Demandez explicitement la compilation et la création du paquet du jeu.
 
 | Commande | Fonction |
 | --- | --- |
@@ -181,6 +181,7 @@ Ces 31 flux de travail utilisent la syntaxe de Claude Code. Remplacez `/ecu:` pa
 | `/ecu:blueprint [object-path] <question>` | Suit le flux d’exécution et de données d’un Blueprint existant et diagnostique les erreurs sans le modifier. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Suit un asset manquant ou mal chargé depuis sa référence d’origine jusqu’à son utilisation à l’exécution, sans modifier le projet. |
 | `/ecu:review-level-switches <question>` | Compare les valeurs actuelles aux valeurs enregistrées et signale les modifications non enregistrées qui risquent d’être perdues lors d’un changement, d’un rechargement ou de la création d’un niveau. Ne modifie pas l’état de l’éditeur. |
+| `/ecu:trace-gameplay-ui <question>` | Analyse le focus, le routage des entrées, les appels répétés à une même fonction de rappel et les valeurs affichées à tort dans UMG, Slate et CommonUI sans modifier le jeu ni l’éditeur. |
 | `/ecu:fab <question>` | Recherche des produits et des vendeurs sur Fab et consulte votre bibliothèque. Compare les prix par licence et la compatibilité, puis explique l’état de l’importation d’après les données disponibles, sans rien télécharger. |
 | `/ecu:fix-crash <symptom or report>` | Vérifie que le rapport d’incident correspond à la version compilée, reproduit le plantage et teste une correction ciblée. |
 | `/ecu:profile <scenario and metric>` | Compare des mesures reproductibles et signale les résultats non concluants. |

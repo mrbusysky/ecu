@@ -7,6 +7,11 @@ import { fileURLToPath } from 'node:url';
 import { makeTempDir, makeUnrealProject, removeDir } from './helpers.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const expectedFiles = [
+  'README.md', 'SOURCE.txt', 'asset-naming.md', 'backend-services.md', 'blueprints.md', 'build-and-test.md', 'coding-standard.md', 'editor-extensions.md', 'engine-practices.md',
+  'enhanced-input.md', 'gameplay-ui.md', 'git-workflow.md', 'modularity.md', 'networking.md', 'niagara.md', 'npc-ai.md', 'online-services.md', 'platforms.md',
+  'plugin-packaging.md', 'plugin-structure.md', 'python.md', 'save-games.md', 'security.md', 'ue6-readiness.md',
+];
 const install = (args) =>
   spawnSync(process.execPath, [path.join(ROOT, 'scripts/install-rules.mjs'), ...args], { encoding: 'utf8' });
 
@@ -23,11 +28,7 @@ test('installs path-scoped rules with working links and no plugin variables', (t
   assert.equal(result.status, 0, result.stderr);
   const dir = path.join(root, '.claude', 'rules', 'ecu');
   const names = fs.readdirSync(dir).sort();
-  assert.deepEqual(names, [
-    'README.md', 'SOURCE.txt', 'asset-naming.md', 'backend-services.md', 'blueprints.md', 'build-and-test.md', 'coding-standard.md', 'editor-extensions.md', 'engine-practices.md',
-    'enhanced-input.md', 'git-workflow.md', 'modularity.md', 'networking.md', 'niagara.md', 'npc-ai.md', 'online-services.md', 'platforms.md',
-    'plugin-packaging.md', 'plugin-structure.md', 'python.md', 'save-games.md', 'security.md', 'ue6-readiness.md',
-  ]);
+  assert.deepEqual(names, expectedFiles);
   for (const name of names.filter((n) => n.endsWith('.md'))) {
     const text = fs.readFileSync(path.join(dir, name), 'utf8');
     assert.match(text, /^---\npaths:\n/, `${name} is path-scoped`);
@@ -70,7 +71,7 @@ test('--dry-run lists the files without writing', (t) => {
   const root = project(t);
   const result = install(['--project', root, '--dry-run']);
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(JSON.parse(result.stdout).files.length, 23);
+  assert.deepEqual(JSON.parse(result.stdout).files.sort(), expectedFiles);
   assert.equal(fs.existsSync(path.join(root, '.claude')), false);
 });
 
@@ -81,7 +82,7 @@ test('ordinary C++ keeps core and security guidance without loading specialty gu
   const read = (name) => fs.readFileSync(path.join(dir, name + '.md'), 'utf8');
   const paths = (name) => read(name).split('---')[1];
   for (const name of ['README', 'security', 'coding-standard']) assert.match(paths(name), /"\*\*\/\*\.\{h,hpp,cpp,inl/);
-  for (const name of ['backend-services', 'blueprints', 'networking', 'online-services', 'editor-extensions', 'enhanced-input', 'save-games', 'npc-ai', 'niagara', 'python']) {
+  for (const name of ['backend-services', 'blueprints', 'networking', 'online-services', 'editor-extensions', 'enhanced-input', 'gameplay-ui', 'save-games', 'npc-ai', 'niagara', 'python']) {
     assert.doesNotMatch(paths(name), /"\*\*\/\*\.\{h,hpp,cpp,inl/);
     assert.ok(read('README').includes('./' + name + '.md'));
   }
@@ -120,11 +121,21 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
     ['Source/Game/Private/Tests/Name.cpp', ['build-and-test.md']],
     ['Content/Python/check.py', ['python.md', 'security.md']],
     ['Content/Lab/BP_Sign.uasset', ['blueprints.md']],
+    ['Content/HUD/WBP_Pause.uasset', ['gameplay-ui.md']],
+    ['Source/Game/Private/GameplayUI/PausePanel.cpp', ['gameplay-ui.md']],
+    ['Plugins/Game/Source/Game/Public/GameplayUI/HUD/Score.h', ['gameplay-ui.md']],
   ]) {
     const rules = rulesFor(file);
     for (const name of expected) assert.ok(rules.includes(name), file + ' needs ' + name);
   }
   assert.deepEqual(rulesFor('Docs/Overview.md'), []);
+  for (const file of [
+    'Content/Lab/BP_Sign.uasset', 'Content/HUD/EUW_Tools.uasset', 'Source/Game/GameplayUI/Notes.md',
+    'Source/Game/Player.cpp', 'Source/Game/Slate/Panel.cpp', 'Source/GameEditor/Details.cpp',
+    'Plugins/Tools/Source/ToolsEditor/Tab.cpp', 'Source/Game/Game.Build.cs', 'Demo.uproject', 'Plugins/Tools/Tools.uplugin',
+  ]) {
+    assert.ok(!rulesFor(file).includes('gameplay-ui.md'), file);
+  }
   for (const file of ['Source/Game/Player.cpp', 'Demo.uproject', 'Content/Lab/SM_Sign.uasset']) {
     assert.ok(!rulesFor(file).includes('blueprints.md'), file);
   }

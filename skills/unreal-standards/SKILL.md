@@ -66,6 +66,7 @@ Use only the sections needed for the current task. Reuse material already in con
 - `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md` — threads, performance, loading, read-only diagnosis of missing assets, saved data.
 - `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md` — read-only diagnosis of existing gameplay Blueprints and calls into C++.
 - `${ECU_ROOT}/skills/unreal-standards/references/enhanced-input.md` — local bindings, respawn and menu focus.
+- `${ECU_ROOT}/skills/unreal-standards/references/gameplay-ui.md` — read-only gameplay widget diagnosis, focus, input routing, duplicate callbacks and stale displays.
 - `${ECU_ROOT}/skills/unreal-standards/references/save-games.md` — local checkpoints, migration and recovery.
 - `${ECU_ROOT}/skills/unreal-standards/references/npc-ai.md` — NPC decisions, tasks and navigation.
 - `${ECU_ROOT}/skills/unreal-standards/references/niagara.md` — effect visibility, lifetime and cost.

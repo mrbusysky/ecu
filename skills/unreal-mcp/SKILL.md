@@ -1,10 +1,12 @@
 ---
-description: Use Unreal MCP safely in the open Unreal Editor (UE 5.9). Discover toolsets, compare Fab listings and library items, inspect UI, run automation tests, read logs and handle editor restarts. Use whenever a task needs to look at or act inside the open Unreal Editor.
+description: Use Unreal MCP safely in the open Unreal Editor (UE 5.9). Discover toolsets, compare Fab listings and library items, inspect editor UI, diagnose gameplay UI focus and routing, run automation tests, read logs and handle editor restarts. Use whenever a task needs to look at or act inside the open Unreal Editor.
 ---
 
 # Working with the Unreal MCP
 
 Skip MCP for source work and explanations.
+
+For gameplay UI symptoms in UMG, Slate or CommonUI, use `${ECU_ROOT}/skills/unreal-standards/references/gameplay-ui.md` for read-only diagnosis. Reuse it if already loaded. If unavailable, use supplied evidence only and stop. Skip discovery for Widget Blueprint graph or designer questions and whenever existing records suffice. Otherwise consider only a permitted read for the first missing fact.
 
 For Fab requests, follow `${ECU_ROOT}/skills/unreal-mcp/references/fab.md` first. Keep searches, comparisons and status reports read-only. For sign-in, purchases, claims or installation, stop before discovery or action. If the guide is unavailable, use supplied evidence only and stop. Skip discovery for offline questions.
 
@@ -35,7 +37,7 @@ Reuse native Unreal MCP. Never expose headers or duplicate it via shell HTTP. Di
 3. Request only missing `tool_names` together via `describe_tools`. Match each qualified name in the returned `tools` map and check its schema and any errors.
 4. Use `call_tool` for one operation. For a toolset member, pass the full toolset and method separately. For a top-level tool, omit `toolset_name`. Filter at source and check result coverage.
 
-When the live UE 5.9 schema exposes `EditorToolset.LevelToolset.GetCurrentLevel` in search mode, use this read-only call.
+Only outside Play In Editor (PIE), when the live UE 5.9 schema exposes `EditorToolset.LevelToolset.GetCurrentLevel` in search mode, use this read-only call.
 
 `{"toolset_name":"EditorToolset.LevelToolset","tool_name":"GetCurrentLevel","arguments":{}}`
 

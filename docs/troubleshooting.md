@@ -23,7 +23,7 @@ For npm, run `npx @mrbusysky/ecu@latest doctor --offline --json`. From an ECU ch
 
 ## Client still shows an older version
 
-The installer updates the managed files. Each client may keep its own cache or a running session with the old skills. Check the marketplace path, run the refresh commands printed for that client and [verify the enabled version](installation.md#verify-the-client-refresh). Check for a second manual copy before removing anything. Antigravity counts two supporting skills in addition to its 31 commands.
+The installer updates the managed files. Each client may keep its own cache or a running session with the old skills. Check the marketplace path, run the refresh commands printed for that client and [verify the enabled version](installation.md#verify-the-client-refresh). Check for a second manual copy before removing anything. Antigravity counts two supporting skills in addition to its 32 commands.
 
 ## Find the copy a client might be using
 
@@ -78,6 +78,14 @@ For a missing icon, provide the package inventory for the affected build and the
 Run `node cli/ecu.mjs doctor --unreal --project "path/to/project" --skill review-level-switches --offline` for project skills. For another client, [check the active copy](#find-the-copy-a-client-might-be-using). If the [Level transitions guide](../skills/unreal-standards/references/python.md#level-transitions) is missing, stop the review until the agent can read it.
 
 Match the actor and map in both records. A dirty flag alone cannot identify the changed property. If the affected packages are unknown or the proposed load cannot explicitly fail on unsaved changes, keep the switch pending. Reloading the same map can lose work. Never reload it to obtain a comparison.
+
+## A gameplay UI trace stops at an unknown step
+
+For project skills, run `node cli/ecu.mjs doctor --unreal --project "path/to/project" --skill trace-gameplay-ui --offline`. For other clients, [check the active copy](#find-the-copy-a-client-might-be-using). If the [guide](../skills/unreal-standards/references/gameplay-ui.md) is missing, use only supplied records.
+
+Match the player, widget instance and time. If focus is known but the recipient is unclear, look for an existing dispatch record for that press. A replay cannot reconstruct it. For a wrong value, check which instance last wrote the field.
+
+During Play In Editor (PIE), UE 5.9 can log play-mode errors while `AssetToolset.IsDirty` returns `false`. Leave package state unknown. Use existing checks from outside play when available. Never stop play to check.
 
 ## Fab results are incomplete
 

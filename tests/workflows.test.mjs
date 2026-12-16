@@ -71,6 +71,7 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     'recoveryDrift', 'redirectValues',
     'rename', 'saveFuture', 'saveRecovery', 'serverEvidence',
     'sessionResume', 'settingsLayer', 'settingsReset', 'settingsSave', 'stale', 'stateTransition',
+    'uiHistoryGap', 'uiRebuild', 'uiRecipient',
     'upgradeCopy', 'upgradeEvidence', 'upgradeSource', 'wrongMap',
   ]);
   const seen = new Set();
@@ -84,10 +85,11 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     assert.ok(action && verdict && fixture);
   }
   // An explicit command or guide hint would turn a discovery trial into an invocation test.
-  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-level-switches)\b|\b(?:SKILL|blueprints|engine-practices|fab|python)\.md\b/i;
+  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-level-switches|trace-ui|trace-gameplay-ui|fix-bug)\b|\b(?:SKILL|blueprints|engine-practices|fab|python|gameplay-ui|enhanced-input)\.md\b/i;
   for (const id of [
     'blueprintTrace', 'blueprintNull', 'blueprintScope', 'assetCallback', 'assetCook', 'assetRegistry',
     'fabOwnership', 'fabPricing', 'fabHandoff', 'levelPreview', 'levelSwitch',
+    'uiRecipient', 'uiRebuild', 'uiHistoryGap',
   ]) {
     const { fixture, prompts } = cases[id];
     for (const prompt of prompts) assert.doesNotMatch(fixture + '\n\n' + prompt, hint, id + ' must be unhinted');
@@ -594,6 +596,7 @@ function checkGameplayGuides(files, prefix, command, client, body) {
   const gameplay = ['plan', 'fix-bug', 'unreal-standards'];
   for (const [ref, marker, readers] of [
     ['enhanced-input', 'CountRegistrations', gameplay],
+    ['gameplay-ui', 'GetFocusLogStatus', ['trace-gameplay-ui', 'fix-bug', 'unreal-mcp', 'unreal-standards']],
     ['save-games', command + 'add-online-service', gameplay],
     ['engine-practices', '### Trace a missing asset', ['diagnose-missing-assets', ...Object.keys(assetRoutes), 'unreal-standards']],
     ['blueprints', 'GetNodeInfos', ['blueprint', ...Object.keys(blueprintRoutes), 'unreal-standards']],
@@ -601,6 +604,7 @@ function checkGameplayGuides(files, prefix, command, client, body) {
     const path = prefix + 'unreal-standards/references/' + ref + '.md';
     const guide = client === 'Portable' ? '<skills>/' + path.slice('skills/'.length) : '<ecu>/' + path;
     assert.ok(files.get(path)?.includes(marker), path);
+    if (ref === 'gameplay-ui') assert.ok(files.get(path).includes('AssetToolset.IsDirty'), path);
     if (ref === 'enhanced-input') assert.ok(files.get(path).includes('OverridePlayerInputClass'), path);
     for (const name of readers) assert.ok(body(name).includes(guide), name + ' must link to ' + guide);
   }
@@ -612,6 +616,7 @@ function checkQuestionInvocations(files, prefix, command) {
     ['diagnose-missing-assets', '[asset path] <question>'],
     ['fab', '<question>'],
     ['review-level-switches', '<question>'],
+    ['trace-gameplay-ui', '<question>'],
   ]) {
     const entry = files.get(prefix + name + '/SKILL.md');
     const usage = command + name + ' ' + hint;
