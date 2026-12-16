@@ -2,6 +2,27 @@
 
 Use Python for production tools in the editor. The resulting assets may ship. Keep runtime gameplay, networking and packaged modules in C++. The built-in editor interpreter cannot run gameplay in PIE, Standalone or a cooked executable. See [Epic's Python scripting guide](https://dev.epicgames.com/documentation/en-us/unreal-engine/scripting-the-unreal-editor-using-python).
 
+## Level transitions
+
+For a preview, audit or diagnosis, keep the current world open even when clean. Never load, reload, create a level, save or discard changes to inspect another map. Compare supplied records first. Use only authorized reads for missing facts and leave gaps unresolved.
+
+Match the same object across snapshots. Report the live and saved values separately. A dirty flag identifies unsaved work but cannot establish which property changed or why. Leave the cause and any unmatched object unresolved.
+
+In UE 5.9, `ULevelEditorSubsystem::LoadLevel` defaults to `Discard`. Loading the same map reloads it from disk. The native `ULevelToolset::LoadLevel` is a write and defaults to `Fail` in C++. Check the installed declarations separately from the exposed interface. Never rely on either default.
+
+Creating a new level, including from a template, can replace the world even if creation later fails. These creation APIs lack the load policy. Leave creation pending and never use a scratch map as a workaround.
+
+When reviewing a proposed load, require both a fresh check of every affected package and an explicit `Fail` policy. Explain each gap and the risk of a path-only call. A review never authorizes execution.
+
+Only proceed with a separately approved switch or reload when all of these checks pass.
+
+1. Match the editor, project, persistent world, current editing level and exact destination. Verify the destination is a saved level and neither play nor simulation is running. `GetCurrentLevel` alone cannot establish world identity or unsaved changes.
+2. Check affected level packages, loaded external objects, map build data and the target. A clean map file can coexist with a dirty actor package. Stop if any are dirty or the evidence is incomplete, stale or inaccessible. Never save, check out or discard work to proceed.
+3. If the live write schema or binding cannot express an explicit `Fail` policy on unsaved changes, stop. For Python verify the actual parameter and enum before suggesting a call. Do not substitute a path-only call, another tool or a script.
+4. Recheck identity and dirty state immediately before dispatch. Request one protected load with `Fail` explicitly set. Verify the destination world and affected packages with fresh reads. For a same-map reload, require evidence of world replacement such as a changed instance identity. With only a matching path or an empty response, report the reload as unverified.
+
+On refusal, timeout, prompt or mismatch, stop, report any named packages and uncertain effects, and never replay automatically.
+
 ## Choose the smallest suitable tool
 
 | Need | Route |

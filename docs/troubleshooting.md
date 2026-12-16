@@ -23,7 +23,7 @@ For npm, run `npx @mrbusysky/ecu@latest doctor --offline --json`. From an ECU ch
 
 ## Client still shows an older version
 
-The installer updates the managed files. Each client may keep its own cache or a running session with the old skills. Check the marketplace path, run the refresh commands printed for that client and [verify the enabled version](installation.md#verify-the-client-refresh). Check for a second manual copy before removing anything. Antigravity counts two supporting skills in addition to its 30 commands.
+The installer updates the managed files. Each client may keep its own cache or a running session with the old skills. Check the marketplace path, run the refresh commands printed for that client and [verify the enabled version](installation.md#verify-the-client-refresh). Check for a second manual copy before removing anything. Antigravity counts two supporting skills in addition to its 31 commands.
 
 ## Find the copy a client might be using
 
@@ -72,6 +72,12 @@ If `status` reports a missing helper, preview `repair --unreal --project "path/t
 If the command is missing, [compare installed copies](#find-the-copy-a-client-might-be-using) with `--skill diagnose-missing-assets`. Check that the active entry can read **Trace a missing asset** in `unreal-standards/references/engine-practices.md` (`ecu-unreal-standards` in Antigravity, portable and Unreal project layouts). If the guide is unavailable, ECU can only use the evidence you supply.
 
 For a missing icon, provide the package inventory for the affected build and the request log for the current widget. An editor listing alone cannot confirm shipment. A callback for a previous widget leaves the current request unresolved. Keep unsaved changes intact while collecting existing evidence.
+
+## A level switch review stops early
+
+Run `node cli/ecu.mjs doctor --unreal --project "path/to/project" --skill review-level-switches --offline` for project skills. For another client, [check the active copy](#find-the-copy-a-client-might-be-using). If the [Level transitions guide](../skills/unreal-standards/references/python.md#level-transitions) is missing, stop the review until the agent can read it.
+
+Match the actor and map in both records. A dirty flag alone cannot identify the changed property. If the affected packages are unknown or the proposed load cannot explicitly fail on unsaved changes, keep the switch pending. Reloading the same map can lose work. Never reload it to obtain a comparison.
 
 ## Fab results are incomplete
 

@@ -158,7 +158,7 @@ Sprawdź układ modułów, zależności i możliwe konflikty nazw. Po zatwierdze
 
 ## Dostępne zadania
 
-Tabela zawiera 30 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpowiednio przez `$ecu:` w Codex, `/ecu-` w Antigravity lub `ecu-` w przypadku przenośnych umiejętności. Kompilację i pakowanie gry wywołuj wprost.
+Tabela zawiera 31 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpowiednio przez `$ecu:` w Codex, `/ecu-` w Antigravity lub `ecu-` w przypadku przenośnych umiejętności. Kompilację i pakowanie gry wywołuj wprost.
 
 | Polecenie | Działanie |
 | --- | --- |
@@ -180,6 +180,7 @@ Tabela zawiera 30 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpow
 | `/ecu:editor-script <task> [folder]` | Pokazuje plan operacji wsadowej w Pythonie wykonywanej tylko w edytorze |
 | `/ecu:blueprint [object-path] <question>` | Śledzi przebieg wykonania i przepływ danych w istniejącym Blueprincie oraz diagnozuje błędy bez wprowadzania zmian. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Śledzi brakujący lub błędnie wczytany zasób od pierwotnego odwołania po użycie podczas działania gry, bez zmieniania projektu. |
+| `/ecu:review-level-switches <question>` | Porównuje bieżące wartości z zapisanymi i wskazuje, które niezapisane zmiany mogą zniknąć przy zmianie poziomu, jego ponownym wczytaniu lub utworzeniu nowego poziomu. Nie zmienia stanu edytora. |
 | `/ecu:fab <question>` | Wyszukuje produkty i sprzedawców w Fab oraz zasoby w Twojej bibliotece. Porównuje ceny poszczególnych licencji i zgodność z projektem oraz wyjaśnia stan importu na podstawie zapisanych informacji, bez pobierania plików. |
 | `/ecu:fix-crash <symptom or report>` | Dopasowuje raport awarii do kompilacji i odtwarza problem |
 | `/ecu:profile <scenario and metric>` | Porównuje wyniki powtarzalnych pomiarów wydajności |
