@@ -9,6 +9,8 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-16
+
 ### Added
 
 - The `blueprint` command traces existing gameplay Blueprints and diagnoses errors without editing assets. Planning, bug diagnosis, review and C++ cleanup share its read-only guide. Three evaluation cases cover instance overrides, `Accessed None` and incomplete evidence about callers.
@@ -328,7 +330,8 @@ The first versioned release. Earlier builds (0.1.0 to 0.1.2) were internal; thei
 - The Antigravity plugin follows Antigravity's documentation, but hasn't been checked with `agy plugin validate` yet.
 - UE 5.9's Unreal MCP and Toolset Registry are experimental, so their names may change.
 
-[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/mrbusysky/ecu/releases/tag/v0.6.0
 [0.5.0]: https://github.com/mrbusysky/ecu/releases/tag/v0.5.0
 [0.4.4]: https://github.com/mrbusysky/ecu/releases/tag/v0.4.4
 [0.4.3]: https://github.com/mrbusysky/ecu/releases/tag/v0.4.3
