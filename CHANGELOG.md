@@ -9,6 +9,15 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+### Added
+
+- The `blueprint` command traces existing gameplay Blueprints and diagnoses errors without editing assets. Planning, bug diagnosis, review and C++ cleanup share its read-only guide. Three evaluation cases cover instance overrides, `Accessed None` and incomplete evidence about callers.
+- Doctor can compare a client's skill entries and guides with the current ECU build, flag incorrect links and identify possible competing copies without changing installations.
+
+### Fixed
+
+- Codex now omits portable `ecu-build` and `ecu-package-game` from automatic selection while keeping both available by explicit request. Doctor reports missing or changed invocation policies.
+
 ## [0.5.0] - 2026-12-15
 
 ### Added

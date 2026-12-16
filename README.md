@@ -77,7 +77,7 @@ ECU supports **22 installer targets**. Choose a target ID in parentheses. The th
 | Optional hooks | Grok Build editor / Cursor (`cursor`), OpenCode (`opencode`), GitHub Copilot (`copilot`), Grok Build terminal (`grok`), Qwen Code (`qwen`), Mistral Vibe (`mistral-vibe`), Hermes Agent (`hermes`), OpenClaw (`openclaw`), Kiro (`kiro`), Pi Coding Agent (`pi`) |
 | Skills only | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`), DeepSeek Harness (`deepseek`) |
 
-All 19 portable targets get 27 workflows, two supporting skills and four role guides. Ask your client to use `ecu-plan` or `ecu-doctor`. Command syntax and skill discovery vary by client. Role guides describe separate review passes and do not start subagents.
+All 19 portable targets get 28 workflows, two supporting skills and four role guides. Ask your client to use `ecu-plan` or `ecu-doctor`. Command syntax and skill discovery vary by client. Role guides describe separate review passes and do not start subagents.
 
 To preview adding Cursor and OpenCode to the current project, run this from its root. Remove `--dry-run` after reviewing the paths.
 
@@ -122,9 +122,9 @@ The name is a pun. A car’s ECU runs the engine, and this one helps you work in
 
 | What you get | |
 | --- | --- |
-| **27 shared workflows** across all clients. Claude Code and Codex each include a setup command for **28 commands** total. | Plan, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, add multiplayer features, online services and dedicated servers, build, validate content, package games, test, review, fix bugs, refactor, clean up, plan backends, automate editor batches, investigate crashes, profile and assess upgrades |
+| **28 shared workflows** across all clients. Claude Code and Codex each include a setup command for **29 commands** total. | Plan, inspect gameplay Blueprints, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, add multiplayer features, online services and dedicated servers, build, validate content, package games, test, review, fix bugs, refactor, clean up, plan backends, automate editor batches, investigate crashes, profile and assess upgrades |
 | **4 specialist roles** | Planner, test writer, build-error fixer and independent C++ reviewer. The plugins support agents and portable clients receive role guides. |
-| **20 rule files** | Epic's coding standard, engine practices, Enhanced Input, local saves, NPC AI, Niagara, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, plugin packaging, security, UE6 readiness |
+| **21 rule files** | Epic's coding standard, engine practices, Blueprint diagnosis, Enhanced Input, local saves, NPC AI, Niagara, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, plugin packaging, security, UE6 readiness |
 | **Hooks** | The three managed plugins include session, edit and review checks. Optional portable integrations vary by client. |
 | **16 helper scripts** | Engine discovery, scaffolding, version checks, native builds, plugin packaging, headless tests, evidence checks, module analysis, CoreRedirects and installers |
 
@@ -358,6 +358,7 @@ The panel starts the agent as a child process of the editor, and ends it when th
 | What you're doing | Claude Code command |
 | --- | --- |
 | Checking your setup | `/ecu:doctor` |
+| Understanding a Blueprint | `/ecu:blueprint "Why does this door open for only one player?"` with a graph screenshot or log |
 | Anything bigger than a few lines | `/ecu:plan "what you want"`. It waits for your OK |
 | A new editor tool | `/ecu:new-editor-plugin MyTool "what it should do"` |
 | Fixing a bug | `/ecu:fix-bug "what goes wrong and how to make it happen"` |
@@ -413,6 +414,7 @@ The table uses Claude Code syntax. In Claude Code, invoke `build`, `package-game
 | `/ecu:add-backend-service <feature> [provider]` | Choose the owner of persistent data, compare service options, isolate the provider and plan offline tests |
 | `/ecu:editor-script <task> [folder]` | Preview an editor-only Python batch, check conflicts and verify approved changes |
 | **Diagnostics** | |
+| `/ecu:blueprint [object-path] <question>` | Traces an existing gameplay Blueprint, explains instance differences and diagnoses errors without changing the asset |
 | `/ecu:fix-crash <symptom or report>` | Match crash evidence to the build, reproduce the cause and check a focused fix |
 | `/ecu:profile <scenario and metric>` | Compare repeatable measurements and flag inconclusive results |
 | `/ecu:upgrade-engine <current> to <target>` | Assess compatibility, target builds and recovery in a read-only first pass |
@@ -473,6 +475,7 @@ General C++ advice (`std::` containers, RAII everywhere, GoogleTest, CMake) is o
 | --- | --- |
 | `coding-standard.md` | Epic's standard in 20 sections: naming, comments, `const`, modern C++, formatting, includes, API design, platform and third-party code, size limits |
 | `engine-practices.md` | Threads and safe shutdown, performance, asset loading, profiling, console variables, deprecation, save-data versions |
+| `blueprints.md` | Read-only inspection of existing gameplay Blueprints, execution and data paths, instance overrides, runtime errors and C++ calls |
 | `enhanced-input.md` | Local player controls, context ownership, respawn, menu focus and device checks |
 | `save-games.md` | Local checkpoints, slot ownership, version migration, failed writes and recovery |
 | `npc-ai.md` | Possession, Blackboard and Behavior Tree tasks, StateTree transitions, EQS and navigation |
@@ -542,14 +545,14 @@ The hooks watch each tool's file-editing tools, not shell commands.
 | --- | --- | --- | --- |
 | Manual install | Local marketplace or plugin folder | Local marketplace | `install-antigravity.mjs` |
 | Run a command | `/ecu:plan` | `$ecu:plan` | `/ecu-plan` |
-| Commands | 28 including `install-rules` | 28 including `install-agents` | 27 |
+| Commands | 29 including `install-rules` | 29 including `install-agents` | 28 |
 | Agents | Included | `$ecu:install-agents` | Included, as subagents |
 | Always-on standard | Optional, with `/ecu:install-rules` | Loads as a skill when relevant | Includes C++, `Build.cs`, descriptors and scripts under `Content/Python/` |
 | Hooks | Automatic | After you trust them in `/hooks` | Automatic |
 | Unreal MCP from a terminal | `.mcp.json` | `.codex/config.toml` | Antigravity's MCP config |
 | Plans and handoffs | `.claude/plans/` | `.agents/plans/` | `.agents/plans/` |
 
-All clients share 27 workflows and two supporting skills, `unreal-standards` and `unreal-mcp`. Including setup commands, Claude Code and Codex each have 30 skill folders. Antigravity and each portable target have 29. See the [skill inventory](COMPATIBILITY.md#skill-inventory) and [portable client coverage](COMPATIBILITY.md#portable-client-coverage).
+All clients share 28 workflows and two supporting skills, `unreal-standards` and `unreal-mcp`. Including setup commands, Claude Code and Codex each have 31 skill folders. Antigravity and each portable target have 30. See the [skill inventory](COMPATIBILITY.md#skill-inventory) and [portable client coverage](COMPATIBILITY.md#portable-client-coverage).
 
 ## Settings
 
@@ -644,7 +647,11 @@ Review the requested action in the panel. Approve only the specific action you i
 
 ## FAQ
 
-**Does ECU work with Blueprints?** It doesn't create them or add new Blueprint exposure, but it respects them: clean-up and refactors treat Blueprint use as a reason to keep or redirect code.
+**Does ECU work with Blueprints?** Yes. Use [`/ecu:blueprint`](skills/blueprint/SKILL.md) in Claude Code, `$ecu:blueprint` in Codex, `/ecu-blueprint` in Antigravity or `ecu-blueprint` in a portable client. Supply a graph screenshot, excerpt or diagnostic. You can omit the object path when the supplied evidence answers the question.
+
+For a live inspection, open the asset in the intended project and ask a focused question such as `$ecu:blueprint /Game/ThirdPerson/Blueprints/BP_ThirdPersonCharacter.BP_ThirdPersonCharacter "Which pins feed Move from IA_Move in EventGraph?"` ECU needs access to the relevant Unreal MCP reads. The [inspection guide](skills/unreal-standards/references/blueprints.md) separates possible paths from execution observed on a specific instance.
+
+Inspection stops before compilation, edits or saves. ECU keeps uncertain Blueprint consumers safe during C++ cleanup and refactoring. It doesn't create Blueprint assets or add new Blueprint exposure.
 
 **Can I build a game or a runtime plugin?** Yes. The [plugin scaffolder](#build-a-project-or-plugin) supports Editor, Runtime and mixed layouts. Use `build-project.mjs --kind Game` to preview a native Game target. Use `package-game` for a Win64 Development archive.
 

@@ -4,7 +4,11 @@ description: How to use the Unreal MCP server in the running Unreal Editor (UE 5
 
 # Working with the Unreal MCP
 
-Skip MCP for source work and explanations. UE 5.9 tools are experimental. Discover current schemas.
+Skip MCP for source work and explanations.
+
+For Blueprint graph requests or questions about Blueprint callers of a reflected symbol, follow `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md` first. Reuse the guide if already loaded. If the guide is unavailable, explain the gap, answer from supplied evidence only and stop. Continue below only for a permitted read-only check of the first missing fact.
+
+UE 5.9 tools are experimental. Discover current schemas.
 
 ## Is it there?
 

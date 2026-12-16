@@ -158,7 +158,7 @@ Modül yapısını, bağımlılıkları ve ad çakışmalarını kontrol edin. O
 
 ## İş akışları
 
-Aşağıdaki 27 iş akışı Claude Code söz dizimini kullanır. `/ecu:` öneki yerine Codex için `$ecu:`, Antigravity için `/ecu-`, taşınabilir beceriler için `ecu-` kullanın. Derleme ve oyun paketleme komutlarını açıkça çağırın.
+Aşağıdaki 28 iş akışı Claude Code söz dizimini kullanır. `/ecu:` öneki yerine Codex için `$ecu:`, Antigravity için `/ecu-`, taşınabilir beceriler için `ecu-` kullanın. Derleme ve oyun paketleme komutlarını açıkça çağırın.
 
 | Komut | İşlev |
 | --- | --- |
@@ -178,6 +178,7 @@ Aşağıdaki 27 iş akışı Claude Code söz dizimini kullanır. `/ecu:` öneki
 | `/ecu:add-dedicated-server [platform]` | Özel sunucu desteğini denetler ve sunucu kodunu ayırır |
 | `/ecu:add-backend-service <feature> [provider]` | Hizmet sağlayıcıyı seçer ve çevrimdışı testleri planlar |
 | `/ecu:editor-script <task> [folder]` | Yalnızca editörde çalışacak bir Python toplu işlemini önizler |
+| `/ecu:blueprint [object-path] <question>` | Mevcut bir Blueprint üzerinde değişiklik yapmadan yürütme ve veri akışını izler, hataları teşhis eder. |
 | `/ecu:fix-crash <symptom or report>` | Çökme raporunu ilgili derlemeyle eşleştirir ve hatayı yeniden üretir |
 | `/ecu:profile <scenario and metric>` | Tekrarlanabilir performans ölçümlerini karşılaştırır |
 | `/ecu:upgrade-engine <current> to <target>` | Uyumluluğu denetler ve güvenli bir motor yükseltmesi planlar |
@@ -291,7 +292,7 @@ Beceriler görünmüyorsa kurulum kapsamını kontrol edin, istemciyi yeniden ba
 
 **ECU Blueprint oluşturur mu?**
 
-Hayır. Mevcut başvuruları korur ve yeni oynanış mantığını C++ ile yazar.
+Hayır. Mevcut başvuruları korur ve yeni oynanış mantığını C++ ile yazar. `/ecu:blueprint` ile mevcut bir Blueprint’i derlemeden veya kaydetmeden inceleyebilirsiniz.
 
 **Grok Build için hangi hedefi seçmeliyim?**
 

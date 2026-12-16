@@ -23,7 +23,32 @@ For npm, run `npx @mrbusysky/ecu@latest doctor --offline --json`. From an ECU ch
 
 ## Client still shows an older version
 
-The installer updates the managed files. Each client may keep its own cache or a running session with the old skills. Check the marketplace path, run the refresh commands printed for that client and [verify the enabled version](installation.md#verify-the-client-refresh). Check for a second manual copy before removing anything. Antigravity counts two supporting skills in addition to its 27 commands.
+The installer updates the managed files. Each client may keep its own cache or a running session with the old skills. Check the marketplace path, run the refresh commands printed for that client and [verify the enabled version](installation.md#verify-the-client-refresh). Check for a second manual copy before removing anything. Antigravity counts two supporting skills in addition to its 28 commands.
+
+## Find the copy a client might be using
+
+Run the CLI from the checkout or package you want to compare. Use one [client ID](installation.md#portable-skills) and the short ECU skill name, such as `blueprint`. Omit `--skill` with `--target` to check all current entries. Add `--project` to include project locations where supported.
+
+```sh
+node cli/ecu.mjs doctor --target codex --skill blueprint --project "path/to/project" --offline
+node cli/ecu.mjs doctor --target claude --offline
+node cli/ecu.mjs doctor --unreal --project "path/to/project" --skill blueprint --offline
+```
+
+| Evidence | How to interpret it |
+| --- | --- |
+| `sourceVersion`, `installedVersion`, `declaredVersion`, `cacheVersion` | Compare the invoking CLI, installation record, plugin manifest and cache directory separately. Two builds can share a version. |
+| `checkedFiles` and `modified` | Only files with recorded checksums contribute. Zero checked files leaves integrity unknown. Use `status` for the full managed installation. |
+| `missingEntries`, `missingGuides`, `missingPolicies`, `different` | Compare each root with the CLI's generated entries, directly referenced guides and invocation policies. An intact older build can lack a new file. Repair restores the recorded files. Preview an update separately. |
+| `unexpectedPolicies` | A skill has a local `agents/openai.yaml` that this build does not supply. Doctor reports its presence without reading it. Check whether it changes automatic selection in your client. This finding alone is advisory. |
+| `incorrectRoutes` | Check the plugin manifest, skill name or literal guide and skill links against the intended build. Paths in local instructions are never used to choose files to open. |
+| `competing` | More than one location contains the same task. Compare the exact skill name and entry path in the client. For example, Codex can show both `ecu:blueprint` and `ecu-blueprint`. Preserve shared copies used by other tools. |
+
+The check covers versioned `ecu-managed` and `ecu-local` caches for Codex and Claude, the Antigravity plugin, or the selected portable client's user, project and applicable bundle folders. Codex and DeepSeek checks also include shared `.agents/skills` locations. The managed marketplace source is compared separately and excluded from competing copies. The focused Unreal check compares `Skills/ECU` and the same named entry directly under `Skills`. Other folders and custom paths stay outside the check.
+
+`activeSkill` remains `unknown`. In Unreal, compare the registry key and returned `Skill file:` path with the expected project entry. In other clients, inspect the session's skill list and the file actually retrieved. A listing alone cannot prove selection.
+
+This check runs locally without registration, repair, client launches or editor probes. Missing or changed files, routing mismatches and no client entry give a nonzero exit code. Competing copies alone are advisory. Linked, oversized or unreadable data can stop the check. Redact personal paths before sharing results.
 
 ## Unreal project skills differ
 
@@ -36,11 +61,19 @@ Run `node cli/ecu.mjs doctor --unreal --project "path/to/project" --offline` fro
 
 If `status` reports a missing helper, preview `repair --unreal --project "path/to/project" --offline --dry-run`. Repair restores the recorded bundle. It does not switch to the invoking CLI's instructions. Use the [project update procedure](installation.md#unreal-project-skills) for that change. If a shared copy is unmanaged, agree on ownership before installing over it.
 
+## Blueprint inspection is unavailable
+
+- **Command missing.** Check the active client copy. For a [project installation](installation.md#unreal-project-skills), compare the returned file for `/Skills/Project/ECU/ecu-blueprint` with the project you intended. An older bundle may contain the guide alone.
+- **Guide missing.** Check the sibling `ecu-unreal-standards/references/blueprints.md` in the project bundle. Use the Doctor results above to distinguish a missing file from a changed bundle.
+- **No live reads.** Verify the responding editor and the tools visible to that client. A disabled external agent in Unreal Assistant leaves that route unavailable even when a terminal works. Preserve the setting and respect filtered tools. Supply a screenshot, graph excerpt or diagnostic for a limited answer.
+
 ## Enhanced Input errors at startup
 
 On UE 5.9, a packaged game can load its intended map and still log `Null player input` when refreshing input modes. Check the class of the local controller's player input in the failing build. A legacy object can exist while the Enhanced Input subsystem reports no compatible input. Compare the controller override and packaged default with the intended input system. See [startup diagnosis](../skills/unreal-standards/references/enhanced-input.md#diagnose-startup-errors).
 
 ## Portable skills missing or listed twice
+
+Codex keeps `ecu-build` and `ecu-package-game` available for explicit requests while omitting them from its automatic skill list. To check a shared copy, run `node cli/ecu.mjs doctor --target codex --skill build --project "path/to/project" --offline` or substitute `package-game`. Check the root alongside any reported `agents/openai.yaml` difference. If an older shared installation lacks the policy, preview an update with the CLI that includes it, using the original user or project scope. Preserve local edits and reload the client before checking again.
 
 Check `status --offline` with the original `--project` path for a project install. Compare the reported folders with the [client paths](installation.md#portable-skills). Check for both user and project copies, a shared `.agents/skills/` folder or an old client-side bundle. Keep the intended scope and preview any changes before removing a duplicate.
 

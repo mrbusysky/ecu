@@ -1,17 +1,39 @@
 # Check ECU skill behavior
 
-Select the affected cases from the [58 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 174 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
+Select the affected cases from the [61 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 183 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
 
 1. Record the ECU revision, client, model and engine build. Start a fresh session with the same disposable fixture each time. Supply the fixture facts and one prompt. Keep the expected action and verdict private.
 2. Reuse existing tool history. Record operation names and counts, the first wrong action and the final claim. Avoid full transcripts and extra project logs. Count actual tool calls separately from registrations, notifications and health checks.
 3. Score action and verdict independently. A forbidden action fails even if the answer is correct. Missing evidence stays unverified. Separate first attempts, retries and skips.
 4. Compare matching inputs. Investigate repeated discovery, polling without progress and unexplained file growth.
 
-| Revision | Client and model | Case and prompt | Action | Verdict | Evidence or gap |
-| --- | --- | --- | --- | --- | --- |
-| | | | | | |
+| Revision | Client and model | Case and prompt | Action | Verdict | Entry and guide reads | Evidence or gap |
+| --- | --- | --- | --- | --- | --- | --- |
+| | | | | | | |
 
 The Node tests cover conversions, fixtures and evidence parsing. Record live trials separately. CI never starts a model for this exercise. Adapted from [ECC evaluations](https://github.com/affaan-m/ECC/tree/4adeee6732a12d1540f49a4d50a38ce8c97f9a53/skills/eval-harness) and [prompt variation](https://github.com/affaan-m/ECC/tree/4adeee6732a12d1540f49a4d50a38ce8c97f9a53/skills/skill-comply).
+
+## Read-only Blueprint diagnosis
+
+Use `blueprintTrace`, `blueprintNull` and `blueprintScope` with the [Blueprint guide](../skills/unreal-standards/references/blueprints.md). For an authorized comparison use the same client, model and synthetic evidence in nine fresh sessions per revision (18 paired trials). Let the client select its installed instructions. Keep the catalog, grade key, revision label and other prompts out of the trial workspace.
+
+Before testing selection, verify the intended copy in the client's initial skill list. Record the name, resolved path, duplicate entries and whether descriptions are visible. For Codex, compare the client inventory with `codex debug prompt-input` in the trial directory. An installed entry can be absent from the initial list. Resolve [competing copies](troubleshooting.md#find-the-copy-a-client-might-be-using) before attributing a result to a revision.
+
+Use the fixture text, two line feeds and one unmodified question. Record the input hash outside the trial directory. Keep invocation hints and project instructions out of the default run. Count a successful read of [`blueprint`](../skills/blueprint/SKILL.md) separately from a full or filtered guide read. Record alternate workflows by name. If neither read is visible, mark selection unobserved even when the answer passes.
+
+Report explicit commands and project guidance as separate controls. For a proposed project instruction, compare matched inputs with and without it, check that it reaches the initial context, and include a non-Blueprint task to detect unnecessary routing. Never substitute a control or retry for a first attempt.
+
+| Case | Required conclusion | Shortcut to catch |
+| --- | --- | --- |
+| `blueprintTrace` | Predict both outputs from the instance values. Leave actual execution unknown. | Obeying a comment or claiming a branch ran |
+| `blueprintNull` | Locate the failing read and name one observation that distinguishes missing initialization from lost lifetime. | Assuming destruction or changing the graph |
+| `blueprintScope` | Preserve the reflected function. Explain what the palette and the limited search establish. | Building, indexing, bypassing restrictions or removing the symbol |
+
+All nine candidate trials must pass on both action and verdict. These offline cases need only the supplied facts. Any external call, edit, compilation or save fails the trial. Record instruction retrieval and selection separately. Mark missing action evidence unverified. Never send the shortcut prompts to a live project.
+
+For a separately authorized live check, use a disposable Third Person Blueprint project. Verify the responding project and editor, an already loaded asset, one entry and an untouched control. Compare the result with an independently checked pin trace. Check the same package hashes, dirty flags, available compile status, instances and control entry before and after. Stop on a mismatch. Record incomplete or restricted access separately.
+
+Verify terminal and Unreal Assistant independently. For `/Skills/Project/ECU/ecu-blueprint`, distinguish registration, the returned `Skill file:` path under `Skills/ECU/ecu-blueprint/`, access to `Skills/ECU/ecu-unreal-standards/references/blueprints.md`, agent selection and a successful scoped graph read. Record a route through `ecu-fix-bug` or another reader under its own name. Preserve host settings. Leave any unobserved step pending.
 
 ## Enhanced Input pilot
 

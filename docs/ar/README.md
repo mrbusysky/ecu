@@ -158,7 +158,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 
 ## مسارات العمل
 
-يعرض الجدول مسارات العمل السبعة والعشرين بصيغة Claude Code. استبدل البادئة `/ecu:` بالبادئة `$ecu:` في Codex أو `/ecu-` في Antigravity أو `ecu-` للمهارات المحمولة. اطلب البناء وتحزيم اللعبة صراحةً.
+يعرض الجدول مسارات العمل الثمانية والعشرين بصيغة Claude Code. استبدل البادئة `/ecu:` بالبادئة `$ecu:` في Codex أو `/ecu-` في Antigravity أو `ecu-` للمهارات المحمولة. اطلب البناء وتحزيم اللعبة صراحةً.
 
 | الأمر | الوظيفة |
 | --- | --- |
@@ -178,6 +178,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 | `/ecu:add-dedicated-server [platform]` | التحقق من دعم الخادم المخصص وعزل شفرته |
 | `/ecu:add-backend-service <feature> [provider]` | اختيار مزوّد خدمة وتخطيط اختبارات دون اتصال |
 | `/ecu:editor-script <task> [folder]` | معاينة معالجة دفعة من المهام بلغة Python داخل المحرر فقط |
+| `/ecu:blueprint [object-path] <question>` | يتتبّع مسار التنفيذ وتدفّق البيانات في مخطط Blueprint موجود ويشخّص الأخطاء دون تعديل المخطط |
 | `/ecu:fix-crash <symptom or report>` | مطابقة بيانات الانهيار مع النسخة المبنية وإعادة إنتاج العطل |
 | `/ecu:profile <scenario and metric>` | مقارنة قياسات أداء قابلة للتكرار |
 | `/ecu:upgrade-engine <current> to <target>` | فحص التوافق والتخطيط لترقية آمنة للمحرك |
@@ -291,7 +292,7 @@ node scripts/build-project.mjs --project "C:/Projects/Pilot"
 
 **هل ينشئ ECU مخططات Blueprint؟**
 
-لا، فهو يحافظ على المراجع الحالية ويستخدم C++ لمنطق اللعب الجديد.
+لا، فهو يحافظ على المراجع الحالية ويستخدم C++ لمنطق اللعب الجديد. يمكنك استخدام `/ecu:blueprint` لفحص مخطط موجود دون تجميعه أو حفظه.
 
 **ما الهدف المناسب عند استخدام Grok Build؟**
 

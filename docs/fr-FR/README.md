@@ -158,7 +158,7 @@ Vérifiez l’organisation des modules, les dépendances et les éventuels confl
 
 ## Flux de travail
 
-Ces 27 flux de travail utilisent la syntaxe de Claude Code. Remplacez `/ecu:` par `$ecu:` dans Codex, par `/ecu-` dans Antigravity et par `ecu-` pour les skills portables. Demandez explicitement la compilation et la création du paquet du jeu.
+Ces 28 flux de travail utilisent la syntaxe de Claude Code. Remplacez `/ecu:` par `$ecu:` dans Codex, par `/ecu-` dans Antigravity et par `ecu-` pour les skills portables. Demandez explicitement la compilation et la création du paquet du jeu.
 
 | Commande | Fonction |
 | --- | --- |
@@ -178,6 +178,7 @@ Ces 27 flux de travail utilisent la syntaxe de Claude Code. Remplacez `/ecu:` pa
 | `/ecu:add-dedicated-server [platform]` | Vérifie la prise en charge de la compilation d’un serveur dédié, prépare la cible Server et isole le code pour Windows et Linux. |
 | `/ecu:add-backend-service <feature> [provider]` | Détermine quel système gère les données persistantes, compare les fournisseurs, isole l’intégration et prévoit des tests hors ligne. |
 | `/ecu:editor-script <task> [folder]` | Affiche un aperçu du traitement Python réservé à l’éditeur, repère les conflits et vérifie les modifications approuvées. |
+| `/ecu:blueprint [object-path] <question>` | Suit le flux d’exécution et de données d’un Blueprint existant et diagnostique les erreurs sans le modifier. |
 | `/ecu:fix-crash <symptom or report>` | Vérifie que le rapport d’incident correspond à la version compilée, reproduit le plantage et teste une correction ciblée. |
 | `/ecu:profile <scenario and metric>` | Compare des mesures reproductibles et signale les résultats non concluants. |
 | `/ecu:upgrade-engine <current> to <target>` | Évalue la compatibilité, les cibles de compilation et les possibilités de restauration. La première analyse se fait en lecture seule. |
@@ -291,7 +292,7 @@ S’il manque des skills, vérifiez si elles ont été installées pour votre co
 
 **ECU crée-t-il des Blueprints ?**
 
-Non. Il conserve les références existantes et implémente la nouvelle logique de jeu en C++.
+Non. Il conserve les références existantes et implémente la nouvelle logique de jeu en C++. Utilisez `/ecu:blueprint` pour examiner un Blueprint existant sans le compiler ni l’enregistrer.
 
 **Quelle cible choisir pour Grok Build ?**
 

@@ -39,6 +39,7 @@ const RULE_PATHS = new Map([
   ['online-services.md', ['**/{Online,OnlineServices}/**/*', '**/*Online*.Build.cs']],
   ['backend-services.md', ['**/{Backend,BackendServices}/**/*']],
   ['asset-naming.md', ['**/*.{uasset,umap}', '**/{Assets,Importers}/**/*']],
+  ['blueprints.md', ['**/Content/**/BP_*.uasset']],
   ['python.md', [PYTHON, '**/*Python*.{h,cpp,Build.cs}']],
   ['ue6-readiness.md', [DESCRIPTORS, '**/*.Target.cs']],
 ]);

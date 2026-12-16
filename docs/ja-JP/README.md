@@ -158,7 +158,7 @@ Codex 用の `.codex/config.toml` はファイルが存在しない場合にの�
 
 ## ワークフロー
 
-以下の 27 個のワークフローでは Claude Code のコマンド表記を使っています。接頭辞 `/ecu:` は、Codex では `$ecu:`、Antigravity では `/ecu-`、ポータブルスキルでは `ecu-` に置き換えます。ビルドとゲームのパッケージ化は明示的に呼び出してください。
+以下の 28 個のワークフローでは Claude Code のコマンド表記を使っています。接頭辞 `/ecu:` は、Codex では `$ecu:`、Antigravity では `/ecu-`、ポータブルスキルでは `ecu-` に置き換えます。ビルドとゲームのパッケージ化は明示的に呼び出してください。
 
 | コマンド | 用途 |
 | --- | --- |
@@ -178,6 +178,7 @@ Codex 用の `.codex/config.toml` はファイルが存在しない場合にの�
 | `/ecu:add-dedicated-server [platform]` | サーバーをビルドできるかを調べ、Server ターゲットを設計し、Windows と Linux のサーバー用コードを分離します。 |
 | `/ecu:add-backend-service <feature> [provider]` | 永続データの管理主体を決め、サービスを比較し、プロバイダーごとの処理を分離してオフラインテストを計画します。 |
 | `/ecu:editor-script <task> [folder]` | エディタ専用の Python バッチ処理をプレビューし、競合を調べ、承認された変更の結果を検証します。 |
+| `/ecu:blueprint [object-path] <question>` | 既存のブループリントを変更せずに実行経路とデータの流れをたどり、エラーの原因を調べます。 |
 | `/ecu:fix-crash <symptom or report>` | クラッシュレポートとビルドを照合し、現象を再現して原因箇所の修正を検証します。 |
 | `/ecu:profile <scenario and metric>` | 同じ条件で繰り返し測定して比較し、判断に必要なデータが足りない箇所を示します。 |
 | `/ecu:upgrade-engine <current> to <target>` | まずファイルを変更せずに、互換性、ターゲットのビルド、復旧手順を評価します。 |
@@ -291,7 +292,7 @@ node scripts/build-project.mjs --project "C:/Projects/Pilot"
 
 **ECU はブループリントを作成しますか？**
 
-いいえ。既存の参照を維持し、新しいゲームプレイロジックは C++ で実装します。
+いいえ。既存の参照を維持し、新しいゲームプレイロジックは C++ で実装します。`/ecu:blueprint` を使うと、既存のブループリントをコンパイルしたり保存したりせずに調査できます。
 
 **Grok Build ではどのターゲットを選びますか？**
 

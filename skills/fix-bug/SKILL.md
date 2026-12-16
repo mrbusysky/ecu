@@ -1,11 +1,13 @@
 ---
-description: Fix a bug in Unreal C++ the safe way - reproduce it as a failing automation test first, make the smallest fix, prove the test passes and nothing else broke, then review.
+description: Diagnose existing gameplay Blueprints, including Accessed None, failed casts and unexpected event behavior. For Unreal C++ bugs, reproduce with a failing automation test, make the smallest fix, verify and review.
 argument-hint: "<what goes wrong, and how to make it happen>"
 ---
 
 # Fix a bug
 
 Bug: `$ARGUMENTS`
+
+To diagnose an existing gameplay Blueprint, including a Blueprint compiler message, follow `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md`. Keep diagnosis read-only. If the guide is unavailable, use supplied evidence only and flag the gap. Stop after diagnosis without generating tests, compiling or editing. Continue below only for a requested C++ fix.
 
 For Enhanced Input errors at startup or after respawn, remapping or menu changes, trace the failing layer with `${ECU_ROOT}/skills/unreal-standards/references/enhanced-input.md`.
 

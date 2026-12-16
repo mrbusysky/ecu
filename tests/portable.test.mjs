@@ -143,6 +143,8 @@ test('adding portable skills across versions reports refresh steps only for chan
 const skills = sourceSkills(root)
   .filter((name) => name !== 'install-rules')
   .map((name) => 'ecu-' + name);
+const manualActions = ['ecu-build', 'ecu-package-game'];
+const policyPath = 'agents/openai.yaml';
 
 test('Unreal project delivery is opt-in and independent of client installs', async (t) => {
   const { project, home, run, local } = lab(t);
@@ -184,6 +186,38 @@ test('Unreal project delivery is opt-in and independent of client installs', asy
   assert.ok(fs.existsSync(helper));
 });
 
+async function checkBlueprintGuide(project, doctor) {
+  const key = 'Skills/ECU/ecu-unreal-standards/references/blueprints.md';
+  const guide = path.join(project, key);
+  const bytes = fs.readFileSync(guide);
+  for (const name of ['blueprint', 'plan', 'fix-bug', 'review', 'refactor-clean', 'unreal-mcp']) {
+    const entry = path.join(project, 'Skills/ECU', 'ecu-' + name, 'SKILL.md');
+    const body = fs.readFileSync(entry, 'utf8');
+    const link = body.match(/<skills>\/([\w./-]+\/blueprints\.md)/);
+    assert.ok(link, entry);
+    assert.equal(path.resolve(path.dirname(entry), '..', link[1]), guide);
+  }
+  fs.unlinkSync(guide);
+  assert.deepEqual((await doctor()).unrealSkills.missing, [key]);
+  assert.ok(!fs.existsSync(guide));
+  fs.writeFileSync(guide, bytes);
+}
+
+async function checkNeighboringBlueprint(project, local) {
+  const neighbor = path.join(project, 'Skills/ecu-blueprint/SKILL.md');
+  fs.mkdirSync(path.dirname(neighbor), { recursive: true });
+  const original = path.join(project, 'Skills/ECU/ecu-blueprint/SKILL.md');
+  fs.copyFileSync(original, neighbor);
+  const routes = await local('doctor', '--unreal', '--skill', 'blueprint');
+  assert.deepEqual(routes.competing, [
+    { skill: 'blueprint', roots: [path.join(project, 'Skills/ECU'), path.join(project, 'Skills')] },
+  ]);
+  assert.equal(routes.roots[1].checkedFiles, 0);
+  assert.deepEqual(routes.roots[1].missingGuides, ['ecu-unreal-standards/references/blueprints.md']);
+  assert.deepEqual(fs.readFileSync(neighbor), fs.readFileSync(original));
+  assert.equal(routes.activeSkill, 'unknown');
+}
+
 test('Unreal Doctor checks project files without running helpers or trusting a different client copy', async (t) => {
   const { home, project, local, run } = lab(t);
   await assert.rejects(run('doctor', '--unreal'), /--project/);
@@ -203,6 +237,9 @@ test('Unreal Doctor checks project files without running helpers or trusting a d
   assert.equal(clean.expectedDoctorKey, '/Skills/Project/ECU/ecu-doctor');
   assert.equal(clean.expectedDoctorFile, path.join(project, 'Skills/ECU/ecu-doctor/SKILL.md'));
   assert.equal(clean.activeSkill, 'unverified');
+  await checkBlueprintGuide(project, doctor);
+  await checkNeighboringBlueprint(project, local);
+  assert.deepEqual((await doctor()).problems, []);
   assert.match(clean.sourceHash, /^[a-f0-9]{64}$/);
   const copiedHome = path.join(home, 'another profile');
   fs.mkdirSync(copiedHome);
@@ -246,6 +283,13 @@ test('Unreal previews and rolls back a changed checkout with the same version', 
   const before = read();
   const diagnose = () => execute(['doctor', '--unreal', '--project', project, '--offline'], { home, source });
   const stale = await diagnose();
+  const focused = await execute(['doctor', '--unreal', '--project', project, '--skill', 'doctor'], {
+    home,
+    source,
+  });
+  assert.equal(focused.roots[0].installedVersion, focused.sourceVersion);
+  assert.deepEqual(focused.roots[0].different, ['ecu-doctor/SKILL.md']);
+  assert.deepEqual(focused.roots[0].modified, []);
   assert.equal(stale.installed, stale.unrealSkills.sourceVersion);
   assert.deepEqual(stale.unrealSkills.different, [key]);
   assert.ok(stale.problems.length);
@@ -293,7 +337,8 @@ test('Unreal preserves edited instructions and helpers as a complete bundle', as
   await local('install', '--unreal');
   const skill = path.join(project, 'Skills/ECU/ecu-doctor/SKILL.md');
   const helper = path.join(project, 'Skills/ECU/ecu-unreal-standards/scripts/ue-env.mjs');
-  for (const file of [skill, helper]) {
+  const policy = path.join(project, 'Skills/ECU/ecu-package-game', policyPath);
+  for (const file of [skill, helper, policy]) {
     const original = fs.readFileSync(file);
     fs.writeFileSync(file, 'local edits');
     for (const cmd of ['update', 'uninstall', 'repair']) await assert.rejects(local(cmd, '--unreal'), /modified/);
@@ -306,6 +351,26 @@ test('Unreal preserves edited instructions and helpers as a complete bundle', as
     'Skills/ECU/ecu-unreal-standards/scripts/ue-env.mjs',
   ]);
   assert.deepEqual((await local('update', '--unreal')).changes, []);
+});
+
+test('skill Doctor distinguishes a native bundle from a user copy and flags misnamed entries', async (t) => {
+  const { home, project, run, local } = lab(t);
+  await run('install', '--target', 'kimi');
+  await local('install', '--target', 'kimi', '--native');
+  const key = 'ecu-plan/SKILL.md';
+  const user = path.join(home, '.kimi-code/skills');
+  const bundle = path.join(project, '.ecu-plugins/kimi/skills');
+  const file = path.join(bundle, key);
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('name: ecu-plan', 'name: ecu-test'));
+  const result = await local('doctor', '--target', 'kimi', '--skill', 'plan');
+  assert.deepEqual(
+    result.roots.map((r) => r.root),
+    [user, bundle],
+  );
+  assert.deepEqual(result.roots[0].different, []);
+  assert.deepEqual(result.roots[1].incorrectRoutes, [key]);
+  assert.deepEqual(result.roots[1].modified, [key]);
+  assert.ok(result.problems.length);
 });
 
 for (const [, target, userDir, projectDir] of clients) {
@@ -333,6 +398,24 @@ for (const [, target, userDir, projectDir] of clients) {
   });
 }
 
+function checkPortableMetadata(folder) {
+  for (const name of skills) {
+    const { data, body } = parseFrontmatter(fs.readFileSync(path.join(folder, name, 'SKILL.md'), 'utf8'));
+    assert.equal(data.name, name);
+    assert.match(name, /^ecu-[a-z0-9-]+$/);
+    assert.ok(data.description.length > 0 && data.description.length <= 1024);
+    const manual = manualActions.includes(name);
+    assert.equal(data['disable-model-invocation'] === true, manual, name);
+    const policy = path.join(folder, name, policyPath);
+    assert.equal(fs.existsSync(policy), manual, name);
+    if (manual) {
+      assert.equal(fs.readFileSync(policy, 'utf8'), 'policy:\n  allow_implicit_invocation: false\n');
+      assert.match(data.description, /^Run only on explicit request\./);
+      assert.match(body.trimStart(), /^Run only on explicit request\./);
+    }
+  }
+}
+
 test('the shared skill bundle has valid references, role guides and editor safeguards', async (t) => {
   const { run, project } = lab(t);
   const { skillRoots } = await run('install', '--target', 'kimi');
@@ -350,12 +433,7 @@ test('the shared skill bundle has valid references, role guides and editor safeg
   }
   const agents = sourceAgents(root).map((name) => name + '.md');
   assert.deepEqual(fs.readdirSync(path.join(runtime, 'agents')).sort(), agents);
-  for (const name of skills) {
-    const { data } = parseFrontmatter(fs.readFileSync(path.join(folder, name, 'SKILL.md'), 'utf8'));
-    assert.equal(data.name, name);
-    assert.match(name, /^ecu-[a-z0-9-]+$/);
-    assert.ok(data.description.length > 0 && data.description.length <= 1024);
-  }
+  checkPortableMetadata(folder);
   for (const file of fs.readdirSync(folder, { recursive: true }).filter((f) => f.endsWith('.md'))) {
     const body = fs.readFileSync(path.join(folder, file), 'utf8');
     assert.doesNotMatch(
@@ -367,7 +445,6 @@ test('the shared skill bundle has valid references, role guides and editor safeg
       assert.ok(fs.existsSync(path.join(base === 'ecu' ? runtime : folder, rel)), file + ' -> ' + rel);
   }
   const build = fs.readFileSync(path.join(folder, 'ecu-build/SKILL.md'), 'utf8');
-  assert.match(build, /explicit request/);
   assert.match(build, /Never close, restart or exit the editor/);
   const result = spawnSync(process.execPath, [path.join(runtime, 'scripts/ue-env.mjs')], {
     cwd: project,
@@ -377,6 +454,46 @@ test('the shared skill bundle has valid references, role guides and editor safeg
   });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(JSON.parse(result.stdout).inEditor, true);
+});
+
+test('shared project skill policies are diagnosed, repaired when missing and preserved when edited', async (t) => {
+  const { local } = lab(t);
+  const { skillRoots } = await local('install', '--target', 'zed');
+  const key = 'ecu-build/' + policyPath;
+  const file = path.join(skillRoots.zed, key);
+  const doctor = () => local('doctor', '--target', 'codex', '--skill', 'build');
+  const clean = await doctor();
+  assert.deepEqual(clean.problems, []);
+  assert.deepEqual(clean.roots[0].missingPolicies, []);
+  const extra = 'ecu-blueprint/' + policyPath;
+  const custom = path.join(skillRoots.zed, extra);
+  fs.mkdirSync(path.dirname(custom), { recursive: true });
+  const customBytes = 'policy:\n  allow_implicit_invocation: false\n# local preference\n';
+  fs.writeFileSync(custom, customBytes);
+  const blueprint = await local('doctor', '--target', 'codex', '--skill', 'blueprint');
+  assert.deepEqual(blueprint.roots[0].unexpectedPolicies, [extra]);
+  assert.deepEqual(blueprint.problems, []);
+  assert.equal(blueprint.activeSkill, 'unknown');
+  assert.ok(!JSON.stringify(blueprint).includes('local preference'));
+  const original = fs.readFileSync(file);
+  fs.unlinkSync(file);
+  const missing = await doctor();
+  assert.deepEqual(missing.roots[0].unexpectedPolicies, []);
+  assert.deepEqual(missing.roots[0].missingPolicies, [key]);
+  assert.deepEqual(missing.roots[0].missingGuides, []);
+  assert.ok(missing.problems.length);
+  assert.ok(!fs.existsSync(file));
+  assert.deepEqual((await local('repair')).changes, ['zed/skills/' + key]);
+  assert.deepEqual(fs.readFileSync(file), original);
+  const edited = 'policy:\n  allow_implicit_invocation: true\n';
+  fs.writeFileSync(file, edited);
+  const changed = await doctor();
+  assert.deepEqual(changed.roots[0].different, [key]);
+  assert.deepEqual(changed.roots[0].modified, [key]);
+  for (const command of ['update', 'repair']) await assert.rejects(local(command), /modified/);
+  assert.deepEqual((await local('uninstall')).preserved, ['zed/skills/' + key]);
+  assert.equal(fs.readFileSync(file, 'utf8'), edited);
+  assert.equal(fs.readFileSync(custom, 'utf8'), customBytes);
 });
 
 test('project installs reject plugin targets, links and unowned files before writing', async (t) => {

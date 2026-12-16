@@ -141,7 +141,7 @@ It runs type checks, lint, formatting checks, repository validation, the full su
 
 - **Tests first.** Add or update a test under `tests/` that fails without your change.
 - **Small and focused.** Functions stay under 50 code lines and files under 800, the same limits ECU checks in Unreal code.
-- **C++ gameplay and shipped modules.** Python is limited to editor tooling as described in [python.md](skills/unreal-standards/references/python.md). ECU doesn't add Blueprint workflows; see `skills/unreal-standards/references/ue6-readiness.md`.
+- **C++ gameplay and shipped modules.** Python is limited to [editor tooling](skills/unreal-standards/references/python.md). [Inspect existing gameplay Blueprints](skills/unreal-standards/references/blueprints.md) read-only. Preserve existing consumers. Keep Blueprint creation, edits, compilation and new C++ exposure outside diagnosis. Follow [UE6 readiness](skills/unreal-standards/references/ue6-readiness.md) for new features.
 - **Follow Epic's standard.** Unreal rules go in `skills/unreal-standards/references/`. Mark rules that are ECU's own, rather than Epic's, with "(ECU)".
 - **Plain words.** Skills and docs use short sentences and US spelling.
 - **No new dependencies** without discussing them first.

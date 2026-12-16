@@ -49,7 +49,7 @@ export function atomic(file, data) {
 
 const unrealRoot = 'Skills/ECU';
 
-export function layout(home, folder, unreal = false) {
+export function installScope(home, folder, unreal = false) {
   // Keep rollback data outside the project. Never trust a checkout's installation journal.
   let project;
   if (folder) {
@@ -65,11 +65,14 @@ export function layout(home, folder, unreal = false) {
     uniqueProject(project);
     dir = safe(dir, 'unreal');
   }
+  return { home, project, unreal: unreal ? safe(project, unrealRoot) : undefined, dir };
+}
+
+export function layout(home, folder, unreal = false) {
+  const scope = installScope(home, folder, unreal);
+  const { dir } = scope;
   return {
-    home,
-    project,
-    unreal: unreal ? safe(project, unrealRoot) : undefined,
-    dir,
+    ...scope,
     current: safe(home, '.ecu/current'),
     agy: safe(home, '.gemini/config/plugins/ecu'),
     state: safe(dir, 'install-state.json'),
