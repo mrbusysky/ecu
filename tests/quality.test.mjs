@@ -7,6 +7,7 @@ import { findOnPath } from '../scripts/lib/which.mjs';
 import { fileURLToPath } from 'node:url';
 import { problems, registryErrors, skillErrors, validateRepository } from '../quality/validate.mjs';
 import { payload } from '../cli/files.mjs';
+import { verifyDevChecks } from '../release/replan.mjs';
 import { releaseManifest } from '../release/pack.mjs';
 import { markdownInputs } from '../quality/markdown.mjs';
 import { checkoutFiles } from '../scripts/lib/targets/checkout.mjs';
@@ -245,6 +246,28 @@ function promotionFixture({ full = false, branch = 'dev' } = {}) {
   return { check, prior, promotion, comparison, push, routes };
 }
 
+test('release requests require the exact tested PR tree even after branch deletion', async () => {
+  const { prior, routes } = promotionFixture();
+  const check = () =>
+    verifyDevChecks(
+      prior.pr,
+      async (route) => routes.get(route),
+      () => 'd'.repeat(40),
+    );
+  await check();
+  prior.pr.head.repo = { full_name: 'fork/ecu' };
+  await assert.rejects(check(), /platform CI/);
+  for (const run of prior.runs) run.head_repository = prior.pr.head.repo;
+  await check();
+  prior.tested.tree = { sha: 'e'.repeat(40) };
+  await assert.rejects(check(), /tested merge/);
+  prior.tested.tree = prior.actual.tree;
+  prior.tested.parents = [];
+  await assert.rejects(check(), /tested merge/);
+  prior.jobs[2].conclusion = 'failure';
+  await assert.rejects(check(), /platform CI/);
+});
+
 test('an unchanged promotion reuses full dev PR checks and revalidates them after merge', async () => {
   const f = promotionFixture();
   assert.equal(await f.check(), true);
@@ -367,7 +390,8 @@ test('only CI on the same PR can cancel an older run and marking ready does not 
     ),
   );
   assert.ok(ci.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}"));
-  assert.match(ci, /group: ecu-release-draft\s+cancel-in-progress: false/);
+  for (const workflow of [ci, read('.github/workflows/replan.yml')])
+    assert.match(workflow, /group: ecu-release-draft\s+cancel-in-progress: false/);
   assert.match(feedback, /pull_request:\s+types: \[opened, edited, reopened, synchronize\]/);
   assert.doesNotMatch(feedback, /ready_for_review|cancel-in-progress/);
   const groups = release.split('\nconcurrency:')[1].split('\njobs:')[0];

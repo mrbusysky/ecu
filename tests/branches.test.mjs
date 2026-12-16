@@ -54,11 +54,14 @@ test('a local main sync without proven recovery history stays idle regardless of
     base: { repo, ref: 'dev' },
     head: { repo, ref: 'main' },
   };
-  const check = (...pulls) => devRoute(dev, client({ ['commits/' + dev + '/pulls?per_page=100']: pulls }));
+  const check = (...pulls) => devRoute(dev, client({ ['commits/' + dev + '/pulls?per_page=100']: pulls }), () => '{"version":"0.5.0"}');
   for (const changed_files of [0, 8, 12])
     assert.equal(await check({ ...merge, changed_files }, { ...merge, merge_commit_sha: head }), 'sync');
   assert.equal(await check({ ...merge, head: { repo, ref: 'feature/example' } }), 'plan');
   assert.equal(await check({ ...merge, head: { repo: { full_name: 'fork/ecu' }, ref: 'main' } }), 'plan');
+  const feature = { ...merge, head: { repo, ref: 'feature/example' } };
+  const versions = (_, ref) => JSON.stringify({ version: ref.startsWith(dev) ? '0.6.0' : '0.5.0' });
+  assert.equal(await devRoute(dev, async () => [feature], versions), 'hold');
   assert.equal(await check({ ...merge, ...pr }), 'promote');
   await assert.rejects(check({ ...merge, ...pr, user: { login: 'owner' } }), /release bot/);
   for (const pulls of [

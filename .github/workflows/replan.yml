@@ -1,11 +1,11 @@
-name: Resume release planning
-run-name: Resume planning after a dev repair or maintenance sync · ${{ github.ref_name }}
+name: Prepare ECU release
+run-name: Prepare ECU release · ${{ github.actor }} · ${{ github.ref_name }}
 
 on:
   workflow_dispatch:
     inputs:
       dev_sha:
-        description: Full merge commit SHA of the current main-to-dev repair or maintenance sync
+        description: Full current dev SHA from the successful CI preview
         type: string
         required: true
 
@@ -13,10 +13,14 @@ permissions:
   contents: read
 
 jobs:
-  resume:
+  prepare:
     if: >-
       github.repository == 'mrbusysky/ecu' && github.ref == 'refs/heads/main' &&
-      vars.ECU_RELEASE_PR_ENABLED == 'true'
+      github.event_name == 'workflow_dispatch' && github.ref_protected &&
+      github.workflow_ref == 'mrbusysky/ecu/.github/workflows/replan.yml@refs/heads/main' &&
+      github.actor_id != '' && github.repository_owner_id != '' &&
+      github.actor_id == github.repository_owner_id && github.actor == github.triggering_actor &&
+      github.run_attempt == '1' && vars.ECU_MANUAL_RELEASE_PR_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
@@ -27,6 +31,15 @@ jobs:
       pull-requests: write
       actions: read
     steps:
+      - name: Check the pinned branches before checkout
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_DEV: ${{ inputs.dev_sha }}
+        shell: bash
+        run: |
+          [[ "$EXPECTED_DEV" =~ ^[a-f0-9]{40}$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/dev" --jq .commit.sha)" = "$EXPECTED_DEV"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
@@ -34,7 +47,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/heads/dev
+          ref: ${{ inputs.dev_sha }}
           path: source
           fetch-depth: 0
           persist-credentials: false
@@ -42,10 +55,11 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Verify the return merge and resume the signed metadata PR into dev
+      - name: Verify the owner request and prepare signed metadata for review into dev
         working-directory: trusted
         env:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_DEV: ${{ inputs.dev_sha }}
-          ECU_RELEASE_PR_ENABLED: ${{ vars.ECU_RELEASE_PR_ENABLED }}
+          ECU_PUBLISH_ENABLED: ${{ vars.ECU_PUBLISH_ENABLED }}
+          ECU_MANUAL_RELEASE_PR_ENABLED: ${{ vars.ECU_MANUAL_RELEASE_PR_ENABLED }}
         run: node release/replan.mjs ../source

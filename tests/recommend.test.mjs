@@ -6,7 +6,7 @@ import path from 'node:path';
 import { recommend } from '../release/bump.mjs';
 import { history } from '../release/history.mjs';
 import { releaseManifest } from '../release/pack.mjs';
-import { planRelease, reportCI } from '../release/plan.mjs';
+import { checkDraft, planRelease, reportCI } from '../release/plan.mjs';
 import { matchesReleaseEdits } from '../release/automatic.mjs';
 import { releasePaths } from '../release/metadata.mjs';
 
@@ -188,7 +188,7 @@ test('dev plans one promotion, ordinary PRs run full CI and main always builds t
     /needs: sync\s+if: >-\s+!cancelled\(\) && \(github\.event_name == 'pull_request' \|\|\s+\(github\.ref == 'refs\/heads\/main' && needs\.sync\.outputs\.reuse != 'true'\)\)/,
   );
   assert.doesNotMatch(ci.split('\n  release-plan:')[1], /needs: sync|outputs\.reuse/);
-  const [planner, draft] = ci.split('\n  release-plan:')[1].split('\n  release-draft:');
+  const [planner, draft] = ci.split('\n  release-plan:')[1].split('\n  release-promotion:');
   assert.match(planner, /actions: read/);
   assert.doesNotMatch(planner, /: write/);
   assert.match(planner, /pull-requests: read/);
@@ -197,20 +197,19 @@ test('dev plans one promotion, ordinary PRs run full CI and main always builds t
     planner,
     /steps\.source\.outputs\.plan == 'true'\s+id: plan[\s\S]*run: node release\/plan\.mjs --ci/,
   );
-  assert.match(draft, /needs\.release-plan\.outputs\.ready == 'true'/);
-  assert.match(ci, /github\.ref == 'refs\/heads\/dev'/);
-  assert.match(ci, /vars\.ECU_RELEASE_PR_ENABLED == 'true'/);
-  assert.match(ci, /fetch-depth: 0/);
-  assert.match(ci, /ref: main/);
+  assert.match(draft, /needs\.release-plan\.outputs\.promote == 'true'/);
+  assert.match(draft, /github\.ref == 'refs\/heads\/dev'/);
+  assert.match(draft, /vars\.ECU_MANUAL_RELEASE_PR_ENABLED == 'true'/);
+  assert.match(planner, /fetch-depth: 0/);
+  assert.match(draft, /ref: main/);
   assert.match(planner, /promote: \$\{\{ steps\.source\.outputs\.promote \}\}/);
-  assert.match(
-    draft,
-    /if: needs\.release-plan\.outputs\.promote != 'true'\s+working-directory: trusted[\s\S]*?run: node release\/promotion\.mjs/,
+  assert.match(draft, /contents: read\s+pull-requests: write/);
+  assert.match(draft, /working-directory: trusted[\s\S]*run: node release\/branches\.mjs promote/);
+  assert.doesNotMatch(
+    ci,
+    /contents: write|ECU_RELEASE_PR_ENABLED|outputs\.(ready|next)|--write|release\/(promotion|replan)\.mjs/,
   );
-  assert.match(
-    draft,
-    /if: needs\.release-plan\.outputs\.promote == 'true'\s+working-directory: trusted[\s\S]*?run: node release\/branches\.mjs promote/,
-  );
+  assert.doesNotMatch(fs.readFileSync('release/promotion.mjs', 'utf8'), /process\.argv|planRelease/);
   assert.doesNotMatch(ci, /npm publish|git push|git tag -s|gh pr merge|create-pull-request@/);
 });
 
@@ -307,7 +306,7 @@ test('applying a plan fills an empty changelog and syncs only release files', (t
   assert.ok(!examples.includes('ecu-' + current + '.tgz'));
 });
 
-test('a reviewed changelog wins and CI exports only validated fields', (t) => {
+test('a reviewed changelog wins and CI stays read-only even with both switches enabled', (t) => {
   const { root, fake, read } = fixture(t);
   const curated = '- Curated entry about a preview.';
   fs.writeFileSync(
@@ -319,6 +318,7 @@ test('a reviewed changelog wins and CI exports only validated fields', (t) => {
     GITHUB_SHA: head,
     GITHUB_STEP_SUMMARY: path.join(root, 'summary'),
     GITHUB_OUTPUT: path.join(root, 'output'),
+    ECU_MANUAL_RELEASE_PR_ENABLED: 'true',
     EXPECTED_VERSION: plan.next,
     ECU_RELEASE_PR_ENABLED: 'true',
     GITHUB_REF: 'refs/heads/dev',
@@ -349,11 +349,15 @@ test('a reviewed changelog wins and CI exports only validated fields', (t) => {
       args[0] === key && !args.includes('--first-parent') && !args.includes('--diff-filter=A')
         ? value
         : draft(...args);
-    assert.throws(() => planRelease(root, ['--ci', '--write'], manual, env), /draft branch/);
+    assert.throws(() => checkDraft(manual, head), /draft branch/);
   }
-  const result = planRelease(root, ['--ci', '--write'], draft, env);
-  reportCI(result, env);
-  assert.equal(read('output'), 'ready=true\nnext=' + plan.next + '\n');
+  checkDraft(draft, head);
+  assert.throws(() => planRelease(root, ['--ci', '--write'], draft, env), /CI/);
+  const preview = planRelease(root, ['--ci'], draft, env);
+  assert.equal(preview.written, false);
+  reportCI(preview, env);
+  assert.equal(fs.existsSync(env.GITHUB_OUTPUT), false);
+  const result = planRelease(root, ['--write'], draft);
   assert.match(read('summary'), /Propose /);
   assert.doesNotMatch(read('summary'), /private body|preview setup/);
   assert.equal(read(result.note), `# ECU ${plan.next}\n\n${curated}\n`);
@@ -384,6 +388,6 @@ test('dirty, stale, unapproved and manually edited draft branches fail before wr
   ])
     assert.throws(() => planRelease(root, ['--ci', '--write'], fake, { ...env, ...override }), /CI/);
   const edited = (...args) => (args[0] === 'for-each-ref' ? base : args[0] === 'rev-list' ? '2' : fake(...args));
-  assert.throws(() => planRelease(root, ['--ci', '--write'], edited, env), /draft branch/);
+  assert.throws(() => checkDraft(edited, head), /draft branch/);
   assert.equal(read('package.json'), before);
 });
