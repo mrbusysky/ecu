@@ -19,24 +19,27 @@ export function validateGate({ tag, version: v, main, sha, verified, tagSha, ci 
   validateCI(sha, ci);
   return true;
 }
-function validateCI(sha, ci) {
+function validateCI(sha, ci, branch = 'main') {
   if (
     ci?.head_sha !== sha ||
-    ci.head_branch !== 'main' ||
+    ci.head_branch !== branch ||
     ci.event !== 'push' ||
     ci.path !== '.github/workflows/ci.yml' ||
     ci.conclusion !== 'success'
   ) {
-    throw new Error('Wait for main CI to pass for this exact commit');
+    throw new Error('Wait for ' + branch + ' CI to pass for this exact commit');
   }
 }
-async function latestCI(sha, api) {
-  const runs = await api('actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=' + sha);
+async function latestCI(sha, api, branch = 'main') {
+  const runs = await api('actions/workflows/ci.yml/runs?event=push&branch=' + branch + '&head_sha=' + sha);
   const ci = runs.workflow_runs.sort((a, b) => b.run_number - a.run_number)[0];
   return ci;
 }
 export async function requireCI(sha, api) {
   validateCI(sha, await latestCI(sha, api));
+}
+export async function requireDevCI(sha, api) {
+  validateCI(sha, await latestCI(sha, api, 'dev'), 'dev');
 }
 // A push has no PR payload. Identify the exact merge, regardless of title or actor.
 export async function mergedPull(revision, branch, api = github) {

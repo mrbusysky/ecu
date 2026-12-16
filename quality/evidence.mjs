@@ -5,13 +5,13 @@ const platforms = ['ubuntu-latest', 'macos-latest', 'windows-latest'];
 const tests = platforms.flatMap((os) => [22, 24].map((node) => 'Tests (' + os + ', Node ' + node + ')'));
 const lifecycle = platforms.map((os) => 'distribution / lifecycle (' + os + ')');
 
-async function passedRuns(pr, api) {
+async function passedRuns(pr, api, sourceRepo) {
   const result = await api('actions/runs?event=pull_request&head_sha=' + pr.head.sha + '&per_page=100');
   if (result.total_count !== result.workflow_runs.length) return null;
   const runs = result.workflow_runs.filter(
     (run) =>
       run.event === 'pull_request' &&
-      run.head_repository?.full_name === REPO &&
+      run.head_repository?.full_name === sourceRepo &&
       run.head_sha === pr.head.sha &&
       run.head_branch === pr.head.ref &&
       run.created_at >= pr.created_at,
@@ -38,8 +38,8 @@ function testedOnMac(job, revision) {
 
 // GitHub reports the source SHA on PR runs and can drop the PR link after merge.
 // Each successful check records the actual refs/pull/N/merge checkout instead.
-export async function testedMerge(pr, api) {
-  const run = await passedRuns(pr, api);
+export async function testedMerge(pr, api, sourceRepo = REPO) {
+  const run = await passedRuns(pr, api, sourceRepo);
   if (!run || !Number.isSafeInteger(run.id) || !Number.isSafeInteger(pr.number)) return null;
   const result = await api('actions/runs/' + run.id + '/jobs?per_page=100');
   const jobs = new Map(result.jobs.map((job) => [job.name, job]));

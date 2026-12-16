@@ -20,6 +20,10 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 - The read-only `review-level-switches` command compares live and saved actor values and identifies risks to unsaved work before switching, reloading or creating a level in Unreal Editor.
 - `trace-gameplay-ui` traces focus, input routing, repeated callbacks and incorrect displays in UMG, Slate and CommonUI. It shares a read-only guide with bug diagnosis and Unreal MCP and skips unreliable package checks during Play In Editor.
 
+### Changed
+
+- Dev CI previews the next ECU version without editing files. The repository owner can request a signed release proposal for a specific dev commit. Merging the verified proposal still opens a separate review into main when enabled.
+
 ### Fixed
 
 - Codex now omits portable `ecu-build` and `ecu-package-game` from automatic selection while keeping both available by explicit request. Doctor reports missing or changed invocation policies.

@@ -319,7 +319,7 @@ test('automation outputs a validated tag or an explicit skip and never writes a 
   assert.match(fs.readFileSync(summary, 'utf8'), /No merged ECU release PR/);
   await assert.rejects(runAutomation('publish', input), /detect or guard/);
 });
-test('CI explains disabled drafts, manual review and enabled release automation', (t) => {
+test('CI reports preview, manual review and no change without granting write access', (t) => {
   const root = dir(t),
     summary = path.join(root, 'summary');
   const settings = { GITHUB_SHA: sha, GITHUB_OUTPUT: path.join(root, 'output'), GITHUB_STEP_SUMMARY: summary };
@@ -334,15 +334,19 @@ test('CI explains disabled drafts, manual review and enabled release automation'
     ready: true,
   };
   for (const [data, vars, re] of [
-    [report, {}, /ECU_RELEASE_PR_ENABLED/],
+    [report, {}, /Preview only/],
     [{ ...report, bump: 'override' }, {}, /Release-As/],
     [{ ...report, review: [sha], ready: false }, {}, /Manual review/],
-    [report, { ECU_RELEASE_PR_ENABLED: 'true', ECU_AUTO_RELEASE_ENABLED: 'true' }, /signed tag/],
+    [report, { ECU_RELEASE_PR_ENABLED: 'true', ECU_MANUAL_RELEASE_PR_ENABLED: 'true' }, /Prepare ECU release/],
     [{ ...report, next: null, ready: false }, {}, /No version change/],
   ]) {
     fs.writeFileSync(summary, '');
     reportCI(data, { ...settings, ...vars });
-    assert.match(fs.readFileSync(summary, 'utf8'), re);
+    const text = fs.readFileSync(summary, 'utf8');
+    assert.match(text, re);
+    assert.ok(text.includes(sha));
+    assert.doesNotMatch(text, /ECU_RELEASE_PR_ENABLED|release-draft/);
+    assert.equal(fs.existsSync(settings.GITHUB_OUTPUT), false);
   }
 });
 test('GitHub-only health checks validate the checksum manifest against the asset digest', async () => {
@@ -416,6 +420,7 @@ test('workflow limits automated release writes to checked pushes and keeps npm s
     assert.ok(index > last, needle);
     last = index;
   }
-  assert.match(read('ci'), /ECU_AUTO_RELEASE_ENABLED/);
+  assert.doesNotMatch(read('ci'), /ECU_AUTO_RELEASE_ENABLED|ECU_RELEASE_PR_ENABLED/);
+  assert.match(read('ci'), /ECU_MANUAL_RELEASE_PR_ENABLED/);
   assert.match(read('maintenance'), /monitor-github/);
 });

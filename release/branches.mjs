@@ -115,16 +115,17 @@ export async function openMainPromotion(dev, main, api = github, write = request
 
 export async function devRoute(revision, api = github, git = reader(process.cwd())) {
   const pr = await mergedPull(revision, 'dev', api);
-  if (pr.head.repo.full_name !== REPO) return 'plan';
-  if (pr.head.ref === 'main') {
+  const local = pr.head.repo.full_name === REPO;
+  if (local && pr.head.ref === 'main') {
     const resume = await canResumeSync({ dev: revision, main: pr.head.sha, pr, git, api });
     return resume ? 'plan' : 'sync';
   }
-  if (pr.head.ref === 'automation/ecu-release') {
+  if (local && pr.head.ref === 'automation/ecu-release') {
     requireBotPull(pr, 'automation/ecu-release', 'dev');
     return 'promote';
   }
-  return 'plan';
+  const versionAt = (ref) => JSON.parse(git('show', ref + ':package.json')).version;
+  return versionAt(revision) === versionAt('refs/remotes/origin/main') ? 'plan' : 'hold';
 }
 
 export async function syncDev(main, api = github, write = request, finish) {
@@ -171,6 +172,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       process.env.GITHUB_OUTPUT,
       'plan=' + (route === 'plan') + '\npromote=' + (route === 'promote') + '\n',
     );
+    if (route === 'hold')
+      fs.appendFileSync(
+        process.env.GITHUB_STEP_SUMMARY,
+        'Dev and main versions differ. Complete or reverse the pending release before planning again.\n',
+      );
     if (route === 'sync')
       fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, 'Main synced into dev. Release planning skipped.\n');
   } else if (
@@ -178,7 +184,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     event === 'push' &&
     process.env.GITHUB_REF === 'refs/heads/dev' &&
     process.env.GITHUB_ACTIONS === 'true' &&
-    process.env.ECU_RELEASE_PR_ENABLED === 'true'
+    process.env.ECU_MANUAL_RELEASE_PR_ENABLED === 'true'
   ) {
     const main = reader(process.cwd())('rev-parse', 'HEAD').trim();
     const pr = await openMainPromotion(revision, main);

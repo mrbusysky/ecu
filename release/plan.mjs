@@ -50,8 +50,7 @@ export function checkDraft(git, head) {
 }
 
 function checkCI(head, env) {
-  if (!env.GITHUB_OUTPUT || !env.GITHUB_STEP_SUMMARY || env.GITHUB_SHA !== head)
-    throw new Error('Expected CI on the planned commit');
+  if (!env.GITHUB_STEP_SUMMARY || env.GITHUB_SHA !== head) throw new Error('Expected CI on the planned commit');
 }
 
 export function planRelease(root, args, git = reader(root), env = process.env) {
@@ -63,17 +62,7 @@ export function planRelease(root, args, git = reader(root), env = process.env) {
   if (flags.has('--ci')) {
     checkCI(head, env);
     if (flags.has('--channel') || flags.has('--since')) throw new Error('CI requires default options');
-    if (write) {
-      if (
-        env.GITHUB_REPOSITORY !== 'mrbusysky/ecu' ||
-        env.GITHUB_REF !== 'refs/heads/dev' ||
-        env.GITHUB_EVENT_NAME !== 'push' ||
-        env.ECU_RELEASE_PR_ENABLED !== 'true' ||
-        env.EXPECTED_VERSION !== result.next
-      )
-        throw new Error('CI draft is disabled or stale');
-      checkDraft(git, head);
-    }
+    if (write) throw new Error('CI previews are read-only');
   }
   const report = {
     head,
@@ -108,7 +97,8 @@ export function reportCI(report, env) {
   const { current, next, ready, review, base, source, qualifying } = report;
   const decision = review.length ? 'Manual review required' : next ? 'Propose ' + next : 'No version change';
   const lines = [
-    '### ECU release plan',
+    '### ECU release plan · Preview only',
+    'Dev SHA `' + report.head + '`',
     decision,
     '',
     'Current version: `' + current + '`. Baseline: ' + source + ' `' + base + '`.',
@@ -116,20 +106,9 @@ export function reportCI(report, env) {
   ];
   if (report.bump === 'override') lines.push('A Release-As footer sets the proposed version.');
   if (review.length) lines.push('Check unclassified commits: ' + review.map((sha) => '`' + sha + '`').join(', '));
-  if (ready) {
-    lines.push(
-      env.ECU_RELEASE_PR_ENABLED === 'true'
-        ? 'Check the release-draft job for the metadata PR into dev. Merge it to open dev to main.'
-        : 'Draft skipped. Set ECU_RELEASE_PR_ENABLED=true and allow Actions to create pull requests.',
-    );
-  }
-  lines.push(
-    env.ECU_AUTO_RELEASE_ENABLED === 'true'
-      ? 'A verified release PR merge can trigger a signed tag and GitHub release after main CI.'
-      : 'Automatic tagging is off. Configure signing before setting ECU_AUTO_RELEASE_ENABLED=true.',
-  );
+  if (ready)
+    lines.push('To request a proposal, the owner can run **Prepare ECU release** on main with this dev SHA.');
   fs.appendFileSync(env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
-  fs.appendFileSync(env.GITHUB_OUTPUT, 'ready=' + ready + '\nnext=' + (next ?? '') + '\n');
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

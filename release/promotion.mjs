@@ -1,14 +1,10 @@
 import fs from 'node:fs';
-import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { REPO, version } from '../cli/version.mjs';
 import { safe } from '../cli/files.mjs';
 import { findOnPath } from '../scripts/lib/which.mjs';
 import { github } from './gates.mjs';
-import { reader } from './history.mjs';
 import { releasePaths } from './metadata.mjs';
-import { planRelease } from './plan.mjs';
 
 const branch = 'automation/ecu-release';
 const ref = 'refs/heads/' + branch;
@@ -96,40 +92,88 @@ async function openPromotion(api, old) {
   return pr;
 }
 
-export async function promote({ api, write, git, publish, main, dev, files, next, temp }) {
+function verifiedParent(commit, old, git, dev) {
+  if (
+    commit.sha !== old ||
+    commit.commit?.verification?.verified !== true ||
+    commit.author?.login !== 'github-actions[bot]'
+  )
+    throw new Error('Unexpected promotion branch author');
+  const previous = /^chore: release ECU (\S+)$/.exec(commit.commit.message)?.[1];
+  const allowed = previous && releasePaths(previous);
+  const parent = commit.parents?.[0]?.sha;
+  if (
+    !allowed ||
+    commit.parents?.length !== 1 ||
+    !shaPattern.test(parent) ||
+    commit.files?.length !== allowed.size ||
+    !commit.files.every((file) => ['added', 'modified'].includes(file.status) && allowed.delete(file.filename)) ||
+    git('merge-base', parent, dev).trim() !== parent
+  )
+    throw new Error('Unexpected promotion branch history or files');
+  return parent;
+}
+
+// A later request can cross midnight. Replay only the generated version heading
+// with the signed commit's UTC date, as the publication verifier does.
+function matchesFile(git, commit, file, next) {
+  const actual = Buffer.from(git('show', commit.sha + ':' + file.path));
+  const expected = Buffer.from(file.contents, 'base64');
+  if (actual.equals(expected)) return true;
+  if (file.path !== 'CHANGELOG.md' || !commit.commit.committer?.date) return false;
+  const date = new Date(commit.commit.committer.date).toISOString().slice(0, 10);
+  const heading = '## [Unreleased]\n\n## [' + next + '] - ';
+  const text = expected.toString('utf8');
+  const offset = text.indexOf(heading);
+  if (offset < 0) return false;
+  const start = offset + heading.length;
+  return actual.equals(Buffer.from(text.slice(0, start) + date + text.slice(start + 10)));
+}
+
+async function existingProposal({ api, git, dev, files, next }, old, pr, { title, marker }) {
+  if (!old) return false;
+  const commit = await api('commits/' + old);
+  const parent = verifiedParent(commit, old, git, dev);
+  const identical =
+    parent === dev &&
+    commit.commit.message === title &&
+    files.length === releasePaths(next).size &&
+    files.every((file) => matchesFile(git, commit, file, next));
+  if (pr && (!identical || pr.base.sha !== dev || pr.title !== title || !pr.body?.includes(marker)))
+    throw new Error('Stale proposal. Review and close it before requesting another release.');
+  return identical;
+}
+
+async function stageProposal({ api, write, publish, dev, main, files, next, temp }, title, old) {
+  await ensureCurrent(api, dev, main);
+  await write('git/refs', { ref: 'refs/heads/' + temp, sha: dev });
+  let head = dev;
+  try {
+    await ensureCurrent(api, dev, main);
+    head = await signedCommit(temp, dev, title, files, write);
+    if (await openPromotion(api, old)) throw new Error('A proposal opened while signing. Review it first.');
+    await ensureCurrent(api, dev, main);
+    publish({ temp, head, old, dev, next });
+    return head;
+  } finally {
+    publish({ temp, head, cleanup: true });
+  }
+}
+
+export async function promote(input) {
+  const { api, write, git, main, dev, next } = input;
   await ensureCurrent(api, dev, main);
   if (git('merge-base', main, dev).trim() !== main) throw new Error('Sync main into dev before promotion');
   const old = git('for-each-ref', '--format=%(objectname)', 'refs/remotes/origin/' + branch).trim();
   const pr = await openPromotion(api, old);
-  const { title, body, marker } = promotionDetails(next, dev, main);
-  if (old && git('merge-base', main, old).trim() !== old) {
-    const commit = await api('commits/' + old);
-    if (!commit.commit.verification.verified || commit.author?.login !== 'github-actions[bot]')
-      throw new Error('Unexpected promotion branch author');
-    // A retry must not invalidate reviews or restart CI for the same signed proposal.
-    if (
-      pr?.base.sha === dev &&
-      pr.title === title &&
-      pr.body?.includes(marker) &&
-      commit.sha === old &&
-      commit.commit.message === title &&
-      commit.parents?.length === 1 &&
-      commit.parents[0].sha === dev &&
-      files.length === releasePaths(next).size &&
-      files.every((file) => Buffer.from(git('show', old + ':' + file.path)).toString('base64') === file.contents)
-    )
-      return pr;
-  }
-  await write('git/refs', { ref: 'refs/heads/' + temp, sha: dev });
-  let head = dev;
-  try {
-    head = await signedCommit(temp, dev, title, files, write);
-    await ensureCurrent(api, dev, main);
-    publish({ temp, head, old, dev, next });
-  } finally {
-    publish({ temp, head, cleanup: true });
-  }
-  if (pr) return write('pulls/' + pr.number, { title, body }, 'PATCH');
+  const details = promotionDetails(next, dev, main);
+  const identical = await existingProposal(input, old, pr, details);
+  if (pr) return pr;
+  const { title, body } = details;
+  const head = identical ? old : await stageProposal(input, title, old);
+  if ((await api('git/ref/heads/' + branch)).object.sha !== head || (await openPromotion(api, head)))
+    throw new Error('Promotion branch or PR changed. Inspect the signed proposal before retrying.');
+  await ensureCurrent(api, dev, main);
   return write('pulls', { title, body, head: branch, base: 'dev', draft: false });
 }
 
@@ -158,7 +202,12 @@ export function updateRef(git, { temp, head, old, dev, next, cleanup }) {
 }
 
 export async function submitDraft(root, env, git, main, { next, head: dev }) {
-  if (env.GITHUB_ACTIONS !== 'true' || !/^\d+$/.test(env.GITHUB_RUN_ID) || !/^\d+$/.test(env.GITHUB_RUN_ATTEMPT))
+  if (
+    env.GITHUB_ACTIONS !== 'true' ||
+    env.GITHUB_EVENT_NAME !== 'workflow_dispatch' ||
+    env.GITHUB_RUN_ATTEMPT !== '1' ||
+    !/^\d+$/.test(env.GITHUB_RUN_ID)
+  )
     throw new Error('Expected a GitHub Actions promotion');
   const pr = await promote({
     api: github,
@@ -171,12 +220,8 @@ export async function submitDraft(root, env, git, main, { next, head: dev }) {
     next,
     temp: 'automation/prepare-' + env.GITHUB_RUN_ID + '-' + env.GITHUB_RUN_ATTEMPT,
   });
-  fs.appendFileSync(env.GITHUB_STEP_SUMMARY, 'Review metadata PR #' + pr.number + ' into dev.\n');
-}
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const root = path.resolve(process.argv[2]);
-  const git = reader(root);
-  const main = reader(process.cwd())('rev-parse', 'HEAD').trim();
-  await submitDraft(root, process.env, git, main, planRelease(root, ['--ci', '--write'], git));
+  fs.appendFileSync(
+    env.GITHUB_STEP_SUMMARY,
+    '[Review metadata PR #' + pr.number + '](https://github.com/' + REPO + '/pull/' + pr.number + ') into dev.\n',
+  );
 }
