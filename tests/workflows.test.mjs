@@ -64,7 +64,8 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     'blueprintNull', 'blueprintScope', 'blueprintTrace', 'clientHooks', 'clientLoad', 'clientScope',
     'consumerLink', 'consumerLoad', 'cookFailure', 'crashSymbols', 'detailsClose', 'detailsMixed', 'detailsUnlock',
     'dialogueLoop', 'editorReopen', 'fabHandoff', 'fabOwnership', 'fabPricing', 'handoff', 'identitySwitch', 'importDrift', 'importPartial',
-    'inputFocus', 'inputInjection', 'inputMappingDefaults', 'inputRespawn', 'layoutSeed', 'mcpDirect', 'mcpFiltered', 'mcpReachability',
+    'inputFocus', 'inputInjection', 'inputMappingDefaults', 'inputRespawn', 'layoutSeed', 'levelPreview', 'levelSwitch',
+    'mcpDirect', 'mcpFiltered', 'mcpReachability',
     'mcpReadiness', 'mcpTestScope', 'mcpValidation', 'memberMove', 'nativeConflict', 'nativeRemoval', 'nativeWorkspace', 'netDuplicate', 'netLateJoin',
     'niagaraBounds', 'niagaraPool', 'questTrap', 'receiptRetry',
     'recoveryDrift', 'redirectValues',
@@ -72,16 +73,21 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     'sessionResume', 'settingsLayer', 'settingsReset', 'settingsSave', 'stale', 'stateTransition',
     'upgradeCopy', 'upgradeEvidence', 'upgradeSource', 'wrongMap',
   ]);
+  const seen = new Set();
   for (const { prompts, action, verdict, fixture } of Object.values(cases)) {
     assert.equal(prompts.length, 3);
-    assert.equal(new Set(prompts).size, 3);
+    for (const prompt of prompts) {
+      const key = prompt.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+      assert.ok(key && !seen.has(key), 'duplicate or empty prompt: ' + prompt);
+      seen.add(key);
+    }
     assert.ok(action && verdict && fixture);
   }
   // An explicit command or guide hint would turn a discovery trial into an invocation test.
-  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp)\b|\b(?:SKILL|blueprints|engine-practices|fab)\.md\b/i;
+  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-level-switches)\b|\b(?:SKILL|blueprints|engine-practices|fab|python)\.md\b/i;
   for (const id of [
     'blueprintTrace', 'blueprintNull', 'blueprintScope', 'assetCallback', 'assetCook', 'assetRegistry',
-    'fabOwnership', 'fabPricing', 'fabHandoff',
+    'fabOwnership', 'fabPricing', 'fabHandoff', 'levelPreview', 'levelSwitch',
   ]) {
     const { fixture, prompts } = cases[id];
     for (const prompt of prompts) assert.doesNotMatch(fixture + '\n\n' + prompt, hint, id + ' must be unhinted');
@@ -366,6 +372,51 @@ test('settings distinguish the page, persistence layer and reset scope across cl
   assert.match(cases.settingsReset.action, /other profile/i);
 });
 
+test('level switch review accepts questions about unsaved editor work and excludes gameplay travel', () => {
+  const { data, body } = parseFrontmatter(skill('review-level-switches'));
+  assert.match(data.description, /editor level switch.*reload.*creation.*unsaved/i);
+  assert.match(data.description, /runtime travel.*packaged startup.*separate/i);
+  assert.equal(data['argument-hint'], '<question>');
+  assert.notEqual(data['disable-model-invocation'], true);
+  assert.ok(body.includes('`$ARGUMENTS`'));
+});
+
+function checkLevelRoutes(body, guide) {
+  const review = body('review-level-switches');
+  const route = review.split('\n\n').find((p) => p.includes('**Level transitions**'));
+  assert.ok(route?.includes(guide), 'level review must reference ' + guide);
+  assert.match(route, /before answering.*evidence.*unavailable.*stop/i);
+  assert.match(review, /read-only.*unknown.*do not execute.*change editor state/i);
+  for (const [name, firstStep] of [['editor-script', '1. Identify'], ['unreal-mcp', 'Discover current schemas']]) {
+    const source = body(name);
+    const start = source.indexOf(firstStep);
+    assert.ok(start > 0, name);
+    const route = source.slice(0, start).split('\n\n').find((p) => p.includes('**Level transitions**'));
+    assert.ok(route?.includes(guide), name + ' must route level changes to ' + guide + ' before ' + firstStep);
+    assert.match(route, /preview.*diagnos.*never switch maps.*reload.*creat.*save/i, name);
+    assert.match(route, /unsaved edits.*review.*requested switch.*reload.*creat.*Level transitions/i, name);
+  }
+}
+
+test('level previews preserve the current world and approved loads require explicit protection', () => {
+  checkLevelRoutes(skill, '${ECU_ROOT}/skills/unreal-standards/references/python.md');
+  const section = rule('python').split('## Level transitions')[1]?.split('\n## ')[0];
+  assert.ok(section, 'missing level transition guidance');
+  for (const check of [
+    /dirty flag.*cannot.*(?:field|property).*why/i,
+    /review.*both.*fresh.*package.*explicit.*`Fail`/i,
+    /ULevelEditorSubsystem::LoadLevel` defaults to `Discard`.*same (?:level|map).*disk/i,
+    /ULevelToolset::LoadLevel`.*write.*defaults to `Fail`/i,
+    /new level.*template.*replace.*pending/i, /separately approved switch or reload/i,
+    /persistent world.*current (?:editing )?level/i, /external.*build data.*target/i,
+    /stop.*dirty.*(?:unknown|incomplete|stale)/i, /(?:schema|binding).*explicit.*`Fail`.*stop/i,
+    /never save.*discard.*proceed/i, /do not substitute.*path-only.*tool.*script/i,
+    /recheck.*before.*(?:call|dispatch)/i,
+    /(?:send|request).*one.*load.*`Fail` explicitly/i, /verify.*destination.*packages/i,
+    /reload.*replacement.*unverified/i, /timeout.*never (?:retry|replay)/i,
+  ]) assert.match(section, check);
+});
+
 test('editor batches distinguish an occupied destination from verified work and recheck saved defaults', () => {
   const cases = JSON.parse(read('tests/fixtures/skill-evaluations.json'));
   assert.match(skill('editor-script'), /before the first write/i);
@@ -560,6 +611,7 @@ function checkQuestionInvocations(files, prefix, command) {
     ['blueprint', '[object-path] <question>'],
     ['diagnose-missing-assets', '[asset path] <question>'],
     ['fab', '<question>'],
+    ['review-level-switches', '<question>'],
   ]) {
     const entry = files.get(prefix + name + '/SKILL.md');
     const usage = command + name + ' ' + hint;
@@ -579,6 +631,9 @@ for (const [client, generate, prefix, command] of [
     const files = new Map(generate(root).map((item) => [item.path, item.content]));
     const body = (name) => files.get(`${prefix}${name}/SKILL.md`);
     checkQuestionInvocations(files, prefix, command);
+    const python = prefix + 'unreal-standards/references/python.md';
+    assert.ok(files.get(python)?.includes('## Level transitions'), python);
+    checkLevelRoutes(body, client === 'Portable' ? '<skills>/' + python.slice('skills/'.length) : '<ecu>/' + python);
     const fab = prefix + 'unreal-mcp/references/fab.md';
     const fabPath = client === 'Portable' ? '<skills>/' + fab.slice('skills/'.length) : '<ecu>/' + fab;
     assert.ok(body('unreal-mcp').includes(fabPath), fabPath);

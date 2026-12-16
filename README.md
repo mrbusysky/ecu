@@ -77,7 +77,7 @@ ECU supports **22 installer targets**. Choose a target ID in parentheses. The th
 | Optional hooks | Grok Build editor / Cursor (`cursor`), OpenCode (`opencode`), GitHub Copilot (`copilot`), Grok Build terminal (`grok`), Qwen Code (`qwen`), Mistral Vibe (`mistral-vibe`), Hermes Agent (`hermes`), OpenClaw (`openclaw`), Kiro (`kiro`), Pi Coding Agent (`pi`) |
 | Skills only | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`), DeepSeek Harness (`deepseek`) |
 
-All 19 portable targets get 30 workflows, two supporting skills and four role guides. Ask your client to use `ecu-plan` or `ecu-doctor`. Command syntax and skill discovery vary by client. Role guides describe separate review passes and do not start subagents.
+All 19 portable targets get 31 workflows, two supporting skills and four role guides. Ask your client to use `ecu-plan` or `ecu-doctor`. Command syntax and skill discovery vary by client. Role guides describe separate review passes and do not start subagents.
 
 To preview adding Cursor and OpenCode to the current project, run this from its root. Remove `--dry-run` after reviewing the paths.
 
@@ -122,7 +122,7 @@ The name is a pun. A car’s ECU runs the engine, and this one helps you work in
 
 | What you get | |
 | --- | --- |
-| **30 shared workflows** across all clients. Claude Code and Codex each include a setup command for **31 commands** total. | Plan, inspect gameplay Blueprints, diagnose missing assets, compare Fab listings, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, add multiplayer features, online services and dedicated servers, build, validate content, package games, test, review, fix bugs, refactor, clean up, plan backends, automate editor batches, investigate crashes, profile and assess upgrades |
+| **31 shared workflows** across all clients. Claude Code and Codex each include a setup command for **32 commands** total. | Plan, inspect gameplay Blueprints, diagnose missing assets, compare Fab listings, review level switches, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, add multiplayer features, online services and dedicated servers, build, validate content, package games, test, review, fix bugs, refactor, clean up, plan backends, automate editor batches, investigate crashes, profile and assess upgrades |
 | **4 specialist roles** | Planner, test writer, build-error fixer and independent C++ reviewer. The plugins support agents and portable clients receive role guides. |
 | **21 rule files** | Epic's coding standard, engine practices, Blueprint diagnosis, Enhanced Input, local saves, NPC AI, Niagara, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, plugin packaging, security, UE6 readiness |
 | **Hooks** | The three managed plugins include session, edit and review checks. Optional portable integrations vary by client. |
@@ -360,6 +360,7 @@ The panel starts the agent as a child process of the editor, and ends it when th
 | Checking your setup | `/ecu:doctor` |
 | Understanding a Blueprint | `/ecu:blueprint "Why does this door open for only one player?"` with a graph screenshot or log |
 | Tracking a missing icon | `/ecu:diagnose-missing-assets /Game/UI/T_Map.T_Map "Why is the icon blank in the Win64 build?"` with the matching log or package inventory |
+| Checking a proposed map reload | `/ecu:review-level-switches "The floor moved in the editor. What would I lose by reloading this map?"` with the live and saved transforms for the same actor |
 | Comparing Fab assets | `/ecu:fab "Which of these packs offers a UE 5.9 format and what does the Professional license cost?"` with the two listing details |
 | Anything bigger than a few lines | `/ecu:plan "what you want"`. It waits for your OK |
 | A new editor tool | `/ecu:new-editor-plugin MyTool "what it should do"` |
@@ -418,6 +419,7 @@ The table uses Claude Code syntax. In Claude Code, invoke `build`, `package-game
 | **Diagnostics** | |
 | `/ecu:blueprint [object-path] <question>` | Traces an existing gameplay Blueprint, explains instance differences and diagnoses errors without changing the asset |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Traces a missing or incorrectly loaded asset from its source reference through delivery and runtime use without changing the project |
+| `/ecu:review-level-switches <question>` | Compares live and saved values and flags risks to unsaved work before a level switch, reload or creation. Leaves the editor unchanged. |
 | `/ecu:fab <question>` | Searches Fab listings, sellers and your library, compares licenses and compatibility, and explains recorded import status without downloading anything |
 | `/ecu:fix-crash <symptom or report>` | Match crash evidence to the build, reproduce the cause and check a focused fix |
 | `/ecu:profile <scenario and metric>` | Compare repeatable measurements and flag inconclusive results |
@@ -549,14 +551,14 @@ The hooks watch each tool's file-editing tools, not shell commands.
 | --- | --- | --- | --- |
 | Manual install | Local marketplace or plugin folder | Local marketplace | `install-antigravity.mjs` |
 | Run a command | `/ecu:plan` | `$ecu:plan` | `/ecu-plan` |
-| Commands | 31 including `install-rules` | 31 including `install-agents` | 30 |
+| Commands | 32 including `install-rules` | 32 including `install-agents` | 31 |
 | Agents | Included | `$ecu:install-agents` | Included, as subagents |
 | Always-on standard | Optional, with `/ecu:install-rules` | Loads as a skill when relevant | Includes C++, `Build.cs`, descriptors and scripts under `Content/Python/` |
 | Hooks | Automatic | After you trust them in `/hooks` | Automatic |
 | Unreal MCP from a terminal | `.mcp.json` | `.codex/config.toml` | Antigravity's MCP config |
 | Plans and handoffs | `.claude/plans/` | `.agents/plans/` | `.agents/plans/` |
 
-All clients share 30 workflows and two supporting skills, `unreal-standards` and `unreal-mcp`. Including setup commands, Claude Code and Codex each have 33 skill folders. Antigravity and each portable target have 32. See the [skill inventory](COMPATIBILITY.md#skill-inventory) and [portable client coverage](COMPATIBILITY.md#portable-client-coverage).
+All clients share 31 workflows and two supporting skills, `unreal-standards` and `unreal-mcp`. Including setup commands, Claude Code and Codex each have 34 skill folders. Antigravity and each portable target have 33. See the [skill inventory](COMPATIBILITY.md#skill-inventory) and [portable client coverage](COMPATIBILITY.md#portable-client-coverage).
 
 ## Settings
 
@@ -660,6 +662,10 @@ Inspection stops before compilation, edits or saves. ECU keeps uncertain Bluepri
 **Why is an asset visible in the editor but missing in the game?** Use [`/ecu:diagnose-missing-assets`](skills/diagnose-missing-assets/SKILL.md) in Claude Code, `$ecu:diagnose-missing-assets` in Codex, `/ecu-diagnose-missing-assets` in Antigravity or `ecu-diagnose-missing-assets` in a portable client. Give the affected build, the object that should use the asset and any existing logs or inventories. The asset path is optional.
 
 The [read-only trace](skills/unreal-standards/references/engine-practices.md#trace-a-missing-asset) distinguishes editor discovery, package delivery and assignment to the current consumer. ECU reports the first failed or unverified step and the smallest safe check. It stops before a load, map change, validation run, recook or fix.
+
+**Can I reload the current map without losing work?** Ask [`/ecu:review-level-switches`](skills/review-level-switches/SKILL.md) in Claude Code, `$ecu:review-level-switches` in Codex, `/ecu-review-level-switches` in Antigravity or `ecu-review-level-switches` in a portable client. Supply the current map, the proposed operation and the available package and actor records. A clean map can still have unsaved changes in a separate actor package.
+
+The [review](skills/unreal-standards/references/python.md#level-transitions) explains what could be lost and which checks are missing. It never loads, reloads, creates or saves a level. Runtime travel and packaged startup are separate questions.
 
 **Can ECU check a Fab asset before I download it?** Use [`/ecu:fab`](skills/fab/SKILL.md) in Claude Code, `$ecu:fab` in Codex, `/ecu-fab` in Antigravity or `ecu-fab` in a portable client. Supply a listing or an existing download record for an offline answer. For live searches, the connected editor must expose the relevant Fab tools. Library and listing detail reads require a confirmed active session for the intended account.
 

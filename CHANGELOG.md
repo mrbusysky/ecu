@@ -17,10 +17,12 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 - Doctor can compare a client's skill entries and guides with the current ECU build, flag incorrect links and identify possible competing copies without changing installations.
 - The read-only `diagnose-missing-assets` command traces a missing or incorrectly loaded asset from its source data through cooking, staging and the request that should reach its consumer. It shares the existing guidance for bug diagnosis, content checks, packaging and Unreal MCP.
 - The read-only `fab` command searches listings, sellers and your Fab library, compares license prices and editor formats, and explains download and import status without changing your account or project.
+- The read-only `review-level-switches` command compares live and saved actor values and identifies risks to unsaved work before switching, reloading or creating a level in Unreal Editor.
 
 ### Fixed
 
 - Codex now omits portable `ecu-build` and `ecu-package-game` from automatic selection while keeping both available by explicit request. Doctor reports missing or changed invocation policies.
+- Editor scripting and Unreal MCP guidance now keep the current map open during previews and diagnosis. A separately approved switch or reload requires fresh package checks and an explicit policy that blocks the load on unsaved changes.
 
 ## [0.5.0] - 2026-12-15
 
