@@ -7,6 +7,8 @@ argument-hint: "<asset, folder or class>"
 
 Scope — `$ARGUMENTS`
 
+For a missing asset, failed load or incorrectly loaded asset, follow **Trace a missing asset** in `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md`. Keep diagnosis read-only and stop before validation. If unavailable, use supplied evidence only. Continue below only for a separately requested validator check.
+
 For dialogue, quests or generated levels, use **Graphs and layouts** in the build and test guide below. Identify which properties the existing rules actually check. Report gaps without generating content or adding a validator.
 
 1. Reuse the current engine, project, editor host and target or run `node "${ECU_ROOT}/scripts/ue-env.mjs"`. Read **Content validation** in `${ECU_ROOT}/skills/unreal-standards/references/build-and-test.md`. Identify the applicable C++ rules and the intended object paths independently of the results. Separate unsaved editor state from disk.

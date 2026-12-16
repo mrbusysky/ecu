@@ -63,7 +63,7 @@ Apply Epic’s C++20 conventions and the ECU rules below. For an explanation, an
 Use only the sections needed for the current task. Reuse material already in context, including installed project rules. Use this index for work outside conventional folders. Group related reads and expand when scope is uncertain.
 
 - `${ECU_ROOT}/skills/unreal-standards/references/coding-standard.md` — C++ conventions and UObject rules.
-- `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md` — threads, performance, loading, saved data.
+- `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md` — threads, performance, loading, read-only diagnosis of missing assets, saved data.
 - `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md` — read-only diagnosis of existing gameplay Blueprints and calls into C++.
 - `${ECU_ROOT}/skills/unreal-standards/references/enhanced-input.md` — local bindings, respawn and menu focus.
 - `${ECU_ROOT}/skills/unreal-standards/references/save-games.md` — local checkpoints, migration and recovery.

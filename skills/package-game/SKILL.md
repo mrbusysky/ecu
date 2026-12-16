@@ -8,6 +8,8 @@ disable-model-invocation: true
 
 Request — `$ARGUMENTS`
 
+For a missing or incorrect asset in an existing build, follow **Trace a missing asset** in `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md`. Keep diagnosis read-only and stop before packaging or launch. If unavailable, use supplied evidence only.
+
 For diagnosis only, read **Game packaging** in `${ECU_ROOT}/skills/unreal-standards/references/build-and-test.md` and inspect the supplied evidence. Report the failing stage, first actionable error and any missing log. Stop before running UAT, launching the game or changing content.
 
 1. Use `/ecu:build --package` for a plugin and `/ecu:add-dedicated-server` for a server. For a game, reuse current project and host facts or run `node "${ECU_ROOT}/scripts/ue-env.mjs"`. Follow **Game packaging** in `${ECU_ROOT}/skills/unreal-standards/references/build-and-test.md`.

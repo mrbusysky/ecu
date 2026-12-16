@@ -23,7 +23,7 @@ For npm, run `npx @mrbusysky/ecu@latest doctor --offline --json`. From an ECU ch
 
 ## Client still shows an older version
 
-The installer updates the managed files. Each client may keep its own cache or a running session with the old skills. Check the marketplace path, run the refresh commands printed for that client and [verify the enabled version](installation.md#verify-the-client-refresh). Check for a second manual copy before removing anything. Antigravity counts two supporting skills in addition to its 28 commands.
+The installer updates the managed files. Each client may keep its own cache or a running session with the old skills. Check the marketplace path, run the refresh commands printed for that client and [verify the enabled version](installation.md#verify-the-client-refresh). Check for a second manual copy before removing anything. Antigravity counts two supporting skills in addition to its 29 commands.
 
 ## Find the copy a client might be using
 
@@ -66,6 +66,12 @@ If `status` reports a missing helper, preview `repair --unreal --project "path/t
 - **Command missing.** Check the active client copy. For a [project installation](installation.md#unreal-project-skills), compare the returned file for `/Skills/Project/ECU/ecu-blueprint` with the project you intended. An older bundle may contain the guide alone.
 - **Guide missing.** Check the sibling `ecu-unreal-standards/references/blueprints.md` in the project bundle. Use the Doctor results above to distinguish a missing file from a changed bundle.
 - **No live reads.** Verify the responding editor and the tools visible to that client. A disabled external agent in Unreal Assistant leaves that route unavailable even when a terminal works. Preserve the setting and respect filtered tools. Supply a screenshot, graph excerpt or diagnostic for a limited answer.
+
+## A missing asset diagnosis stops early
+
+If the command is missing, [compare installed copies](#find-the-copy-a-client-might-be-using) with `--skill diagnose-missing-assets`. Check that the active entry can read **Trace a missing asset** in `unreal-standards/references/engine-practices.md` (`ecu-unreal-standards` in Antigravity, portable and Unreal project layouts). If the guide is unavailable, ECU can only use the evidence you supply.
+
+For a missing icon, provide the package inventory for the affected build and the request log for the current widget. An editor listing alone cannot confirm shipment. A callback for a previous widget leaves the current request unresolved. Keep unsaved changes intact while collecting existing evidence.
 
 ## Enhanced Input errors at startup
 

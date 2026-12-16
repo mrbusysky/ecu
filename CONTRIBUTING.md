@@ -126,6 +126,7 @@ It runs type checks, lint, formatting checks, repository validation, the full su
 - `pnpm run validate` checks text, JSON, command inventories, hook mappings, generated files, release metadata and compatibility. Use portable paths in examples and escape invisible characters in test data.
 - `node quality/context.mjs` compares generated Codex instructions with the baseline at `a6c1ace`. Add `--details` for per-skill references, agent and script names, hook mappings and guide sizes. These are static references, not measured calls. Discovery uses ECC's estimate of four UTF-8 bytes per token, rounded up per metadata record. Warnings flag estimates above 2,500 tokens or less than a 25% reduction in core reading.
 - Keep unconditional standards paths on each **Core reading** line in the new plugin, planner and reviewer instructions. The audit counts full files once per reader. Separate warnings track growth in two fixed sets of skill files for editor tabs and bug fixes. These totals overlap. Conditional sections, live tool output and cache hits require separate measurement.
+- Run `node quality/context.mjs --discovery` to check the generated client catalogs before changing a skill name or description. Add a literal search term, as in `node quality/context.mjs --discovery asset`, to [compare the two discovery views](docs/skill-evaluations.md#check-generated-skill-discovery). This checkout-only check runs offline.
 
 ## How ECU is laid out
 

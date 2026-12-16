@@ -158,7 +158,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 
 ## কাজের ধারা
 
-এই 28টি কাজের জন্য Claude Code-এর কমান্ড দেখানো হয়েছে। কমান্ডের শুরুতে `/ecu:` এর বদলে Codex-এর জন্য `$ecu:`, Antigravity-র জন্য `/ecu-` এবং পোর্টেবল স্কিলের জন্য `ecu-` ব্যবহার করুন। বিল্ড ও গেম প্যাকেজ করার কমান্ড সরাসরি চালান।
+এই 29টি কাজের জন্য Claude Code-এর কমান্ড দেখানো হয়েছে। কমান্ডের শুরুতে `/ecu:` এর বদলে Codex-এর জন্য `$ecu:`, Antigravity-র জন্য `/ecu-` এবং পোর্টেবল স্কিলের জন্য `ecu-` ব্যবহার করুন। বিল্ড ও গেম প্যাকেজ করার কমান্ড সরাসরি চালান।
 
 | কমান্ড | কাজ |
 | --- | --- |
@@ -179,6 +179,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 | `/ecu:add-backend-service <feature> [provider]` | সেবাদাতা বেছে নেয় ও অফলাইনে পরীক্ষার পরিকল্পনা করে |
 | `/ecu:editor-script <task> [folder]` | কেবল এডিটরে চলবে এমন Python ব্যাচ কাজের পরিকল্পনা দেখায় |
 | `/ecu:blueprint [object-path] <question>` | বিদ্যমান Blueprint-এ কোন পথে নির্দেশ চলে ও ডেটা যায় তা অনুসরণ করে, কোনো পরিবর্তন ছাড়াই ত্রুটি নির্ণয় করে |
+| `/ecu:diagnose-missing-assets [asset path] <question>` | অনুপস্থিত বা ভুলভাবে লোড হওয়া অ্যাসেটের উৎসের রেফারেন্স থেকে রানটাইমে সেটির ব্যবহার পর্যন্ত অনুসরণ করে। প্রকল্পে কোনো পরিবর্তন করে না। |
 | `/ecu:fix-crash <symptom or report>` | ক্র্যাশের তথ্য সংশ্লিষ্ট বিল্ডের সঙ্গে মিলিয়ে সমস্যাটি আবার ঘটিয়ে দেখায় |
 | `/ecu:profile <scenario and metric>` | একইভাবে বারবার মাপা পারফরম্যান্সের ফলাফল তুলনা করে |
 | `/ecu:upgrade-engine <current> to <target>` | সামঞ্জস্য যাচাই করে নিরাপদে ইঞ্জিন আপগ্রেডের পরিকল্পনা করে |
