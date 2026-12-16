@@ -158,7 +158,7 @@ Kiểm tra cấu trúc mô-đun, các phụ thuộc và xung đột tên. Sau kh
 
 ## Quy trình làm việc
 
-Bảng dưới đây liệt kê 29 quy trình theo cú pháp Claude Code. Thay `/ecu:` bằng `$ecu:` cho Codex, `/ecu-` cho Antigravity hoặc `ecu-` cho kỹ năng độc lập. Bạn cần gọi trực tiếp lệnh biên dịch và đóng gói trò chơi.
+Bảng dưới đây liệt kê 30 quy trình theo cú pháp Claude Code. Thay `/ecu:` bằng `$ecu:` cho Codex, `/ecu-` cho Antigravity hoặc `ecu-` cho kỹ năng độc lập. Bạn cần gọi trực tiếp lệnh biên dịch và đóng gói trò chơi.
 
 | Lệnh | Mục đích |
 | --- | --- |
@@ -180,6 +180,7 @@ Bảng dưới đây liệt kê 29 quy trình theo cú pháp Claude Code. Thay `
 | `/ecu:editor-script <task> [folder]` | Xem trước tác vụ Python hàng loạt chỉ chạy trong trình biên tập |
 | `/ecu:blueprint [object-path] <question>` | Theo dõi luồng thực thi và luồng dữ liệu trong Blueprint hiện có, chẩn đoán lỗi mà không thay đổi nội dung. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Theo dõi tài nguyên bị thiếu hoặc tải sai từ tham chiếu ban đầu đến nơi sử dụng khi chạy mà không thay đổi dự án. |
+| `/ecu:fab <question>` | Tìm sản phẩm và người bán trên Fab cùng các tài nguyên trong thư viện của bạn. So sánh giá theo giấy phép và khả năng tương thích, giải thích trạng thái nhập dựa trên nhật ký mà không tải tệp xuống. |
 | `/ecu:fix-crash <symptom or report>` | Đối chiếu dữ liệu sự cố với bản biên dịch và tái hiện lỗi |
 | `/ecu:profile <scenario and metric>` | So sánh các phép đo hiệu năng có thể lặp lại |
 | `/ecu:upgrade-engine <current> to <target>` | Kiểm tra khả năng tương thích và lập kế hoạch nâng cấp Unreal an toàn |

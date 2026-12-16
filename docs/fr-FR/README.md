@@ -158,7 +158,7 @@ Vérifiez l’organisation des modules, les dépendances et les éventuels confl
 
 ## Flux de travail
 
-Ces 29 flux de travail utilisent la syntaxe de Claude Code. Remplacez `/ecu:` par `$ecu:` dans Codex, par `/ecu-` dans Antigravity et par `ecu-` pour les skills portables. Demandez explicitement la compilation et la création du paquet du jeu.
+Ces 30 flux de travail utilisent la syntaxe de Claude Code. Remplacez `/ecu:` par `$ecu:` dans Codex, par `/ecu-` dans Antigravity et par `ecu-` pour les skills portables. Demandez explicitement la compilation et la création du paquet du jeu.
 
 | Commande | Fonction |
 | --- | --- |
@@ -180,6 +180,7 @@ Ces 29 flux de travail utilisent la syntaxe de Claude Code. Remplacez `/ecu:` pa
 | `/ecu:editor-script <task> [folder]` | Affiche un aperçu du traitement Python réservé à l’éditeur, repère les conflits et vérifie les modifications approuvées. |
 | `/ecu:blueprint [object-path] <question>` | Suit le flux d’exécution et de données d’un Blueprint existant et diagnostique les erreurs sans le modifier. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Suit un asset manquant ou mal chargé depuis sa référence d’origine jusqu’à son utilisation à l’exécution, sans modifier le projet. |
+| `/ecu:fab <question>` | Recherche des produits et des vendeurs sur Fab et consulte votre bibliothèque. Compare les prix par licence et la compatibilité, puis explique l’état de l’importation d’après les données disponibles, sans rien télécharger. |
 | `/ecu:fix-crash <symptom or report>` | Vérifie que le rapport d’incident correspond à la version compilée, reproduit le plantage et teste une correction ciblée. |
 | `/ecu:profile <scenario and metric>` | Compare des mesures reproductibles et signale les résultats non concluants. |
 | `/ecu:upgrade-engine <current> to <target>` | Évalue la compatibilité, les cibles de compilation et les possibilités de restauration. La première analyse se fait en lecture seule. |

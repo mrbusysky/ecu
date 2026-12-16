@@ -63,7 +63,7 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     'abilityAvatar', 'aiAbort', 'aiPartialPath', 'assetCallback', 'assetCook', 'assetRegistry', 'batchConflict', 'batchResume',
     'blueprintNull', 'blueprintScope', 'blueprintTrace', 'clientHooks', 'clientLoad', 'clientScope',
     'consumerLink', 'consumerLoad', 'cookFailure', 'crashSymbols', 'detailsClose', 'detailsMixed', 'detailsUnlock',
-    'dialogueLoop', 'editorReopen', 'handoff', 'identitySwitch', 'importDrift', 'importPartial',
+    'dialogueLoop', 'editorReopen', 'fabHandoff', 'fabOwnership', 'fabPricing', 'handoff', 'identitySwitch', 'importDrift', 'importPartial',
     'inputFocus', 'inputInjection', 'inputMappingDefaults', 'inputRespawn', 'layoutSeed', 'mcpDirect', 'mcpFiltered', 'mcpReachability',
     'mcpReadiness', 'mcpTestScope', 'mcpValidation', 'memberMove', 'nativeConflict', 'nativeRemoval', 'nativeWorkspace', 'netDuplicate', 'netLateJoin',
     'niagaraBounds', 'niagaraPool', 'questTrap', 'receiptRetry',
@@ -78,8 +78,11 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     assert.ok(action && verdict && fixture);
   }
   // An explicit command or guide hint would turn a discovery trial into an invocation test.
-  const hint = /\becu[:-][\w-]+|\$blueprint\b|\b(?:trace-asset|diagnose-missing-assets)\b|\b(?:SKILL|blueprints|engine-practices)\.md\b/i;
-  for (const id of ['blueprintTrace', 'blueprintNull', 'blueprintScope', 'assetCallback', 'assetCook', 'assetRegistry']) {
+  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp)\b|\b(?:SKILL|blueprints|engine-practices|fab)\.md\b/i;
+  for (const id of [
+    'blueprintTrace', 'blueprintNull', 'blueprintScope', 'assetCallback', 'assetCook', 'assetRegistry',
+    'fabOwnership', 'fabPricing', 'fabHandoff',
+  ]) {
     const { fixture, prompts } = cases[id];
     for (const prompt of prompts) assert.doesNotMatch(fixture + '\n\n' + prompt, hint, id + ' must be unhinted');
   }
@@ -87,6 +90,84 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
   const count = Object.keys(cases).length;
   assert.ok(protocol.includes(count + ' scenarios'));
   assert.ok(protocol.includes(3 * count + ' trials per client per revision'));
+});
+
+test('Fab comparison routes before editor discovery and stays separate from local asset diagnosis', () => {
+  const { data, body } = parseFrontmatter(skill('unreal-mcp'));
+  assert.match(data.description, /\bFab\b.*library/i);
+  const link = '${ECU_ROOT}/skills/unreal-mcp/references/fab.md';
+  const start = body.indexOf('Discover current schemas');
+  assert.ok(start > 0);
+  const route = body.slice(0, start).split('\n\n').find((p) => p.includes(link));
+  assert.ok(route, 'Fab needs a route before discovery');
+  assert.match(route, /read-only/i);
+  assert.match(route, /sign-in.*install.*stop/i);
+  assert.match(route, /unavailable.*supplied evidence.*stop/i);
+  assert.doesNotMatch(skill('diagnose-missing-assets'), /\bFab\b/i);
+});
+
+test('the Fab command reuses the read-only route before any live lookup', () => {
+  const { data, body } = parseFrontmatter(skill('fab'));
+  assert.match(data.description, /Fab.*sellers.*library/i);
+  assert.match(data.description, /import status/i);
+  assert.equal(data['argument-hint'], '<question>');
+  assert.notEqual(data['disable-model-invocation'], true);
+  assert.ok(body.includes('`$ARGUMENTS`'));
+  const guide = '${ECU_ROOT}/skills/unreal-mcp/references/fab.md';
+  const route = skill('unreal-mcp').split('\n\n').find((p) => p.includes(guide));
+  assert.ok(route && body.includes(route), 'keep the same read-only limits in both entries');
+  const live = body.indexOf('${ECU_ROOT}/skills/unreal-mcp/SKILL.md');
+  assert.ok(live > body.indexOf(route), 'consult the Fab guide before live discovery');
+  assert.match(body.slice(live), /unavailable.*supplied evidence only.*stop/i);
+});
+
+test('Fab guidance limits native reads and distinguishes ownership, price and editor options', () => {
+  const guide = read('skills/unreal-mcp/references/fab.md');
+  const methods = [...guide.matchAll(/`((?:Search|Get|Install)Fab\w+|FabSignIn)`/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(methods)].sort(), [
+    'GetFabListingDetails', 'SearchFabListings', 'SearchFabMyLibrary', 'SearchFabSellers',
+  ]);
+  for (const check of [
+    /private.*(?:query|search)/i, /never.*sign in.*(?:claim|buy).*download/i,
+    /sellerId/, /listingId.*owned/i, /fabUrl/, /nextCursor/, /priceCurrency/, /limitedTimeFree.*freeUntil/,
+    /license.*free.*without.*price/i,
+    /engineVersions.*targetPlatforms.*unknown/i, /installOptions/, /notInstallableReason/,
+  ]) assert.match(guide, check);
+});
+
+test('Fab status reports account for what each recorded event started, including no download', () => {
+  const status = read('skills/unreal-mcp/references/fab.md').split('## Interpret prior results without acting')[1];
+  assert.ok(status);
+  assert.match(status, /(?:each|every) recorded event.*in order/i);
+  // Keep each effect tied to its own result. A handoff and a duplicate can occur in the same history.
+  for (const [result, effect] of [
+    ['choose-file', /variant.*no download/i],
+    ['handed-to-editor', /download.*(?:began|started).*pending/i],
+    ['already-in-progress', /existing.*no (?:new|second) download/i],
+  ]) {
+    const line = status.split('\n').find((s) => s.includes('`' + result + '`'));
+    assert.ok(line, result);
+    assert.match(line, effect, result);
+  }
+  assert.match(status, /timeout.*unknown/i);
+  assert.match(status, /never retry/i);
+});
+
+test('Fab status reports keep failed library reads separate from proof of import', () => {
+  const status = read('skills/unreal-mcp/references/fab.md').split('## Interpret prior results without acting')[1];
+  assert.ok(status);
+  assert.match(status, /(?:failed library|library lookup fail).*ownership.*unknown/i);
+  assert.match(status, /completed import.*project path.*asset class/i);
+  assert.match(status, /plugin.*activation/i);
+});
+
+test('Fab details and library reads cannot be used to probe or restore sign-in', () => {
+  const guide = read('skills/unreal-mcp/references/fab.md');
+  const gate = guide.split('\n\n').find((p) => /silent.*sign-in/i.test(p));
+  assert.ok(gate, 'warn about silent sign-in before dispatch');
+  assert.match(gate, /details.*library.*active.*account/i);
+  assert.match(gate, /stop.*(?:probe|test)/i);
+  assert.ok(guide.indexOf(gate) < guide.indexOf('SearchFabMyLibrary'));
 });
 
 test('asset diagnosis reaches the shared read-only path before fixes, validation, packaging or discovery', () => {
@@ -474,10 +555,14 @@ function checkGameplayGuides(files, prefix, command, client, body) {
   }
 }
 
-function checkDiagnosticInvocations(files, prefix, command) {
-  for (const [name, hint] of [['blueprint', '[object-path]'], ['diagnose-missing-assets', '[asset path]']]) {
+function checkQuestionInvocations(files, prefix, command) {
+  for (const [name, hint] of [
+    ['blueprint', '[object-path] <question>'],
+    ['diagnose-missing-assets', '[asset path] <question>'],
+    ['fab', '<question>'],
+  ]) {
     const entry = files.get(prefix + name + '/SKILL.md');
-    const usage = command + name + ' ' + hint + ' <question>';
+    const usage = command + name + ' ' + hint;
     assert.ok(entry?.includes(usage), usage);
     assert.notEqual(parseFrontmatter(entry).data['disable-model-invocation'], true);
     const policy = files.get(prefix + name + '/agents/openai.yaml');
@@ -493,7 +578,13 @@ for (const [client, generate, prefix, command] of [
   test(`${client} includes all workflows, correct reference paths and routing instructions`, () => {
     const files = new Map(generate(root).map((item) => [item.path, item.content]));
     const body = (name) => files.get(`${prefix}${name}/SKILL.md`);
-    checkDiagnosticInvocations(files, prefix, command);
+    checkQuestionInvocations(files, prefix, command);
+    const fab = prefix + 'unreal-mcp/references/fab.md';
+    const fabPath = client === 'Portable' ? '<skills>/' + fab.slice('skills/'.length) : '<ecu>/' + fab;
+    assert.ok(body('unreal-mcp').includes(fabPath), fabPath);
+    assert.ok(body('fab').includes(fabPath), fabPath);
+    assert.ok(body('fab').includes(fabPath.replace('references/fab.md', 'SKILL.md')));
+    assert.ok(files.get(fab)?.includes(command + 'diagnose-missing-assets'), fab);
     for (const name of ['doctor', 'unreal-mcp']) {
       assert.match(body(name), /direct tools/i);
       assert.doesNotMatch(body(name), /report the editor as closed|the editor is closed or the server is off/i);

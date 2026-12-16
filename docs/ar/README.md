@@ -158,7 +158,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 
 ## مسارات العمل
 
-يعرض الجدول مسارات العمل التسعة والعشرين بصيغة Claude Code. استبدل البادئة `/ecu:` بالبادئة `$ecu:` في Codex أو `/ecu-` في Antigravity أو `ecu-` للمهارات المحمولة. اطلب البناء وتحزيم اللعبة صراحةً.
+يعرض الجدول مسارات العمل الثلاثين بصيغة Claude Code. استبدل البادئة `/ecu:` بالبادئة `$ecu:` في Codex أو `/ecu-` في Antigravity أو `ecu-` للمهارات المحمولة. اطلب البناء وتحزيم اللعبة صراحةً.
 
 | الأمر | الوظيفة |
 | --- | --- |
@@ -180,6 +180,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 | `/ecu:editor-script <task> [folder]` | معاينة معالجة دفعة من المهام بلغة Python داخل المحرر فقط |
 | `/ecu:blueprint [object-path] <question>` | يتتبّع مسار التنفيذ وتدفّق البيانات في مخطط Blueprint موجود ويشخّص الأخطاء دون تعديل المخطط |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | يتتبّع الأصل المفقود أو المحمّل بشكل غير صحيح من مرجعه في المصدر إلى موضع استخدامه وقت التشغيل دون تعديل المشروع. |
+| `/ecu:fab <question>` | يبحث عن المنتجات والبائعين في Fab وعن الأصول في مكتبتك. يقارن أسعار التراخيص ومدى التوافق ويشرح حالة الاستيراد المسجّلة دون تنزيل أي ملفات. |
 | `/ecu:fix-crash <symptom or report>` | مطابقة بيانات الانهيار مع النسخة المبنية وإعادة إنتاج العطل |
 | `/ecu:profile <scenario and metric>` | مقارنة قياسات أداء قابلة للتكرار |
 | `/ecu:upgrade-engine <current> to <target>` | فحص التوافق والتخطيط لترقية آمنة للمحرك |

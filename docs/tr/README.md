@@ -158,7 +158,7 @@ Modül yapısını, bağımlılıkları ve ad çakışmalarını kontrol edin. O
 
 ## İş akışları
 
-Aşağıdaki 29 iş akışı Claude Code söz dizimini kullanır. `/ecu:` öneki yerine Codex için `$ecu:`, Antigravity için `/ecu-`, taşınabilir beceriler için `ecu-` kullanın. Derleme ve oyun paketleme komutlarını açıkça çağırın.
+Aşağıdaki 30 iş akışı Claude Code söz dizimini kullanır. `/ecu:` öneki yerine Codex için `$ecu:`, Antigravity için `/ecu-`, taşınabilir beceriler için `ecu-` kullanın. Derleme ve oyun paketleme komutlarını açıkça çağırın.
 
 | Komut | İşlev |
 | --- | --- |
@@ -180,6 +180,7 @@ Aşağıdaki 29 iş akışı Claude Code söz dizimini kullanır. `/ecu:` öneki
 | `/ecu:editor-script <task> [folder]` | Yalnızca editörde çalışacak bir Python toplu işlemini önizler |
 | `/ecu:blueprint [object-path] <question>` | Mevcut bir Blueprint üzerinde değişiklik yapmadan yürütme ve veri akışını izler, hataları teşhis eder. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Eksik veya hatalı yüklenen bir varlığı, projeyi değiştirmeden kaynak başvurusundan çalışma zamanında kullanıldığı yere kadar izler. |
+| `/ecu:fab <question>` | Fab’da ürün ve satıcıları, kitaplığınızda ise varlıkları arar. Lisans türüne göre fiyatları ve uyumluluğu karşılaştırır, dosya indirmeden mevcut kayıtlara göre içe aktarma durumunu açıklar. |
 | `/ecu:fix-crash <symptom or report>` | Çökme raporunu ilgili derlemeyle eşleştirir ve hatayı yeniden üretir |
 | `/ecu:profile <scenario and metric>` | Tekrarlanabilir performans ölçümlerini karşılaştırır |
 | `/ecu:upgrade-engine <current> to <target>` | Uyumluluğu denetler ve güvenli bir motor yükseltmesi planlar |

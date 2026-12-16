@@ -23,7 +23,7 @@ For npm, run `npx @mrbusysky/ecu@latest doctor --offline --json`. From an ECU ch
 
 ## Client still shows an older version
 
-The installer updates the managed files. Each client may keep its own cache or a running session with the old skills. Check the marketplace path, run the refresh commands printed for that client and [verify the enabled version](installation.md#verify-the-client-refresh). Check for a second manual copy before removing anything. Antigravity counts two supporting skills in addition to its 29 commands.
+The installer updates the managed files. Each client may keep its own cache or a running session with the old skills. Check the marketplace path, run the refresh commands printed for that client and [verify the enabled version](installation.md#verify-the-client-refresh). Check for a second manual copy before removing anything. Antigravity counts two supporting skills in addition to its 30 commands.
 
 ## Find the copy a client might be using
 
@@ -72,6 +72,12 @@ If `status` reports a missing helper, preview `repair --unreal --project "path/t
 If the command is missing, [compare installed copies](#find-the-copy-a-client-might-be-using) with `--skill diagnose-missing-assets`. Check that the active entry can read **Trace a missing asset** in `unreal-standards/references/engine-practices.md` (`ecu-unreal-standards` in Antigravity, portable and Unreal project layouts). If the guide is unavailable, ECU can only use the evidence you supply.
 
 For a missing icon, provide the package inventory for the affected build and the request log for the current widget. An editor listing alone cannot confirm shipment. A callback for a previous widget leaves the current request unresolved. Keep unsaved changes intact while collecting existing evidence.
+
+## Fab results are incomplete
+
+- **Command or guide missing.** [Check the active copy](#find-the-copy-a-client-might-be-using) with `--skill fab`. Look for `unreal-mcp/references/fab.md` under the skill root, or `ecu-unreal-mcp/references/fab.md` in Antigravity, portable and Unreal project layouts.
+- **Library or prices unavailable.** Public search can work while account reads are unavailable. Check the editor identity and exposed read tools. UE 5.9 can silently restore a saved session during a details or library query. Never use those reads to test sign-in. If the intended session is unclear, supply existing listing details instead.
+- **Download reported but content missing.** A file choice starts no transfer. An editor handoff leaves completion pending. An existing transfer needs no second request. Check the matching import result, asset path and class. For content already in the project, use [local asset diagnosis](#a-missing-asset-diagnosis-stops-early).
 
 ## Enhanced Input errors at startup
 

@@ -158,7 +158,7 @@ Codex 用の `.codex/config.toml` はファイルが存在しない場合にの�
 
 ## ワークフロー
 
-以下の 29 個のワークフローでは Claude Code のコマンド表記を使っています。接頭辞 `/ecu:` は、Codex では `$ecu:`、Antigravity では `/ecu-`、ポータブルスキルでは `ecu-` に置き換えます。ビルドとゲームのパッケージ化は明示的に呼び出してください。
+以下の 30 個のワークフローでは Claude Code のコマンド表記を使っています。接頭辞 `/ecu:` は、Codex では `$ecu:`、Antigravity では `/ecu-`、ポータブルスキルでは `ecu-` に置き換えます。ビルドとゲームのパッケージ化は明示的に呼び出してください。
 
 | コマンド | 用途 |
 | --- | --- |
@@ -180,6 +180,7 @@ Codex 用の `.codex/config.toml` はファイルが存在しない場合にの�
 | `/ecu:editor-script <task> [folder]` | エディタ専用の Python バッチ処理をプレビューし、競合を調べ、承認された変更の結果を検証します。 |
 | `/ecu:blueprint [object-path] <question>` | 既存のブループリントを変更せずに実行経路とデータの流れをたどり、エラーの原因を調べます。 |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | プロジェクトを変更せずに、見つからないアセットや正しく読み込まれないアセットを参照元から実行時の使用箇所まで追跡します。 |
+| `/ecu:fab <question>` | Fab の商品や販売者、自分のライブラリ内のアセットを検索します。ライセンスごとの価格と互換性を比較し、ダウンロードせずに記録からインポート状況を説明します。 |
 | `/ecu:fix-crash <symptom or report>` | クラッシュレポートとビルドを照合し、現象を再現して原因箇所の修正を検証します。 |
 | `/ecu:profile <scenario and metric>` | 同じ条件で繰り返し測定して比較し、判断に必要なデータが足りない箇所を示します。 |
 | `/ecu:upgrade-engine <current> to <target>` | まずファイルを変更せずに、互換性、ターゲットのビルド、復旧手順を評価します。 |
