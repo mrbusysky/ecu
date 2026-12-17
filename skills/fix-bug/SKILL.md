@@ -1,5 +1,5 @@
 ---
-description: Diagnose gameplay UI in UMG, Slate and CommonUI, focus, repeated callbacks and stale displays. Trace skeletal animation, montages, Gameplay Ability System (GAS) activation, Gameplay Tags, missing or incorrectly loaded assets and gameplay Blueprints, including Accessed None, failed casts and unexpected events. For C++ bugs, reproduce with a failing automation test, make the smallest fix, verify and review.
+description: Diagnose gameplay UI (UMG, Slate, CommonUI), focus, repeated callbacks and stale displays. Trace material appearance, skeletal animation, montages, Gameplay Ability System (GAS) activation, Gameplay Tags, missing or incorrectly loaded assets and gameplay Blueprints (Accessed None, failed casts, unexpected events). For C++ bugs, start with a failing automation test, make the smallest fix, verify and review.
 argument-hint: "<what goes wrong, and how to make it happen>"
 ---
 
@@ -12,6 +12,8 @@ For gameplay UI symptoms in UMG, Slate or CommonUI, follow `${ECU_ROOT}/skills/u
 For an explicit GAS question or an unresolved ability step in a confirmed GAS call or record (spec, actor info or prediction), follow `${ECU_ROOT}/skills/unreal-standards/references/gameplay-abilities.md` for read-only diagnosis. Only for Gameplay Tag comparisons, including outside GAS, use `${ECU_ROOT}/skills/unreal-standards/references/gameplay-tags.md`. If a required guide is unavailable, use supplied evidence only and stop. Report the first gap and stop before tests or fixes.
 
 For an Animation Blueprint pose, skeletal motion, montage playback or an animation notify, follow `${ECU_ROOT}/skills/unreal-standards/references/gameplay-animation.md` for a read-only trace, including after confirmed playback initiated by GAS. Use supplied evidence only and stop before editor discovery or live graph export. If the guide is unavailable, explain the gap and stop. Report what is known and stop before tests or fixes. Keep asset loading and gameplay callers on their own routes.
+
+For the appearance of a loaded material, trace its mesh slot, material instance or graph with `${ECU_ROOT}/skills/unreal-standards/references/materials.md`. Use supplied evidence only and stop before editor discovery, tests or fixes. If the guide is unavailable, explain the gap and stop. Keep asset loading, Niagara emitter visibility and Blueprint caller failures on their own routes.
 
 To diagnose an existing gameplay Blueprint, including a Blueprint compiler message, follow `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md`. Keep diagnosis read-only. If the guide is unavailable, use supplied evidence only and flag the gap. Stop after diagnosis without generating tests, compiling or editing. Continue below only for a requested C++ fix.
 

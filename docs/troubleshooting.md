@@ -23,7 +23,7 @@ For npm, run `npx @mrbusysky/ecu@latest doctor --offline --json`. From an ECU ch
 
 ## Client still shows an older version
 
-The installer updates the managed files. Each client may keep its own cache or a running session with the old skills. Check the marketplace path, run the refresh commands printed for that client and [verify the enabled version](installation.md#verify-the-client-refresh). Check for a second manual copy before removing anything. Antigravity counts two supporting skills in addition to its 32 commands.
+The installer updates the managed files. Each client may keep its own cache or a running session with the old skills. Check the marketplace path, run the refresh commands printed for that client and [verify the enabled version](installation.md#verify-the-client-refresh). Check for a second manual copy before removing anything. When comparing Antigravity with the [skill inventory](../COMPATIBILITY.md#skill-inventory), count two supporting skills in addition to the shared commands.
 
 ## Find the copy a client might be using
 
@@ -93,6 +93,14 @@ Compare the playback receiver with the animation instance driving the visible me
 
 The skill stops before editor discovery. A UE 5.9 graph read can create temporary nodes and restore the dirty flag afterward, even for an already loaded asset. Use existing screenshots, exports or logs. Do not trigger a new export to fill the gap.
 
+## Material inspection is missing or stops early
+
+Ask for [material inspection](../skills/inspect-material-shaders/SKILL.md) explicitly. Use `$ecu:inspect-material-shaders` for the Codex plugin or `$ecu-inspect-material-shaders` for shared portable skills. The [optional safety instruction](installation.md#optional-material-safety-instruction) guides the agent before selection and leaves this command manual.
+
+For project skills, check the installation separately with `node cli/ecu.mjs doctor --unreal --project "path/to/project" --skill inspect-material-shaders --offline`. For other clients, [check the active copy](#find-the-copy-a-client-might-be-using). Confirm the entry and [material guide](../skills/unreal-standards/references/materials.md) come from the same installation.
+
+If the guide is available but the answer is inconclusive, supply the smallest existing record that distinguishes the possibilities. For a brightness mismatch, match the parameter write to the instance bound to the visible slot in that frame. For an unsaved preview, a clean package cannot establish which pins are connected. Leave the preview intact.
+
 ## A gameplay UI trace stops at an unknown step
 
 For project skills, run `node cli/ecu.mjs doctor --unreal --project "path/to/project" --skill trace-gameplay-ui --offline`. For other clients, [check the active copy](#find-the-copy-a-client-might-be-using). If the [guide](../skills/unreal-standards/references/gameplay-ui.md) is missing, use only supplied records.
@@ -113,7 +121,7 @@ On UE 5.9, a packaged game can load its intended map and still log `Null player 
 
 ## Portable skills missing or listed twice
 
-Codex keeps `ecu-build` and `ecu-package-game` available for explicit requests while omitting them from its automatic skill list. To check a shared copy, run `node cli/ecu.mjs doctor --target codex --skill build --project "path/to/project" --offline` or substitute `package-game`. Check the root alongside any reported `agents/openai.yaml` difference. If an older shared installation lacks the policy, preview an update with the CLI that includes it, using the original user or project scope. Preserve local edits and reload the client before checking again.
+Codex keeps `ecu-build`, `ecu-package-game` and `ecu-inspect-material-shaders` available for explicit requests while omitting them from its automatic skill list. To check a shared copy, run `node cli/ecu.mjs doctor --target codex --skill build --project "path/to/project" --offline` or substitute `package-game` or `inspect-material-shaders`. Check the root alongside any reported `agents/openai.yaml` difference. If an older shared installation lacks the policy, preview an update with the CLI that includes it, using the original user or project scope. Preserve local edits and reload the client before checking again.
 
 Check `status --offline` with the original `--project` path for a project install. Compare the reported folders with the [client paths](installation.md#portable-skills). Check for both user and project copies, a shared `.agents/skills/` folder or an old client-side bundle. Keep the intended scope and preview any changes before removing a duplicate.
 

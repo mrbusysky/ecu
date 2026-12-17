@@ -41,9 +41,9 @@ test('discovery covers every layout and separates setup and explicit actions fro
   assert.equal(portable.roots['gemini:native'], 'gemini/bundle/');
   assert.equal(portable.roots.gemini, 'gemini/skills/');
   assert.equal(codex.roots.codex, 'current/.codex-build/skills/');
-  assert.deepEqual(claude.manualOnly, ['ecu:build', 'ecu:install-rules', 'ecu:package-game']);
-  assert.deepEqual(codex.manualOnly, ['ecu:build', 'ecu:install-agents', 'ecu:package-game']);
-  assert.deepEqual(portable.manualOnly, ['ecu-build', 'ecu-package-game']);
+  assert.deepEqual(claude.manualOnly, ['ecu:build', 'ecu:inspect-material-shaders', 'ecu:install-rules', 'ecu:package-game']);
+  assert.deepEqual(codex.manualOnly, ['ecu:build', 'ecu:inspect-material-shaders', 'ecu:install-agents', 'ecu:package-game']);
+  assert.deepEqual(portable.manualOnly, ['ecu-build', 'ecu-inspect-material-shaders', 'ecu-package-game']);
   assert.deepEqual(antigravity.manualOnly, portable.manualOnly);
   const eligible = Object.keys(auditContext(files).skills)
     .map((name) => 'ecu:' + name)
@@ -59,6 +59,10 @@ test('discovery covers every layout and separates setup and explicit actions fro
       catalog.namesOnly,
     );
     assert.equal(catalog.eligible, eligible.length);
+    const descriptions = new Map(catalog.withDescriptions.map(({ name, description }) =>
+      [name.replace(/^ecu[:-]/, ''), description]));
+    assert.match(descriptions.get('fix-bug'), /material/i);
+    assert.match(descriptions.get('profile'), /material.*shader|shader.*material/i);
   }
 });
 
@@ -97,6 +101,10 @@ test('discovery checks the whole snapshot even when a query matches nothing', ()
   rejects(standard, 'Skills/ECU/ecu-unreal-standards/references/engine-practices.md');
   changed('Skills/ECU/ecu-unreal-mcp/SKILL.md', 'gameplay-animation.md', 'blueprints.md');
   rejects(standard, 'Skills/ECU/ecu-unreal-standards/references/gameplay-animation.md');
+  rejects(standard, 'Skills/ECU/ecu-inspect-material-shaders/agents/openai.yaml');
+  changed('Skills/ECU/ecu-inspect-material-shaders/SKILL.md', 'materials.md', 'niagara.md');
+  changed('Skills/ECU/ecu-profile/SKILL.md', 'materials.md', 'niagara.md');
+  rejects(standard, 'Skills/ECU/ecu-unreal-standards/references/materials.md');
   changed('zed/skills/ecu-fix-bug/SKILL.md', 'engine-practices.md', 'engine-practices.md.bak');
   changed('current/skills/package-game/SKILL.md', 'build-and-test.md', 'engine-practices.md');
   changed('current/.codex-plugin/plugin.json', '.codex-build/skills/', 'skills/');
@@ -134,9 +142,13 @@ test('audit counts the generated catalog and attributes shared reads once per re
   const { skills, agents, guides, current, perReader } = auditContext(files);
   assert.equal(Object.keys(skills).length, files.filter((f) => f.path.endsWith('/SKILL.md')).length);
   assert.equal(Object.keys(agents).length, 4);
-  assert.equal(Object.keys(guides).length, 26);
+  assert.equal(Object.keys(guides).length, 27);
   const animationReaders = Object.keys(skills).filter((name) => skills[name].guides.includes('gameplay-animation.md'));
   assert.deepEqual(animationReaders.sort(), ['fix-bug', 'trace-animation', 'unreal-mcp', 'unreal-standards']);
+  const materialReaders = Object.keys(skills).filter((name) => skills[name].guides.includes('materials.md'));
+  assert.deepEqual(materialReaders.sort(), [
+    'editor-script', 'fix-bug', 'inspect-material-shaders', 'profile', 'unreal-mcp', 'unreal-standards',
+  ]);
   for (const name of ['trace-ability', 'fix-bug', 'unreal-mcp', 'unreal-standards']) {
     for (const ref of ['gameplay-abilities.md', 'gameplay-tags.md']) {
       assert.ok(skills[name]?.guides.includes(ref), name + ' needs a direct link to ' + ref);
@@ -249,27 +261,46 @@ for (const [target, generate, prefix] of [
     const poseGuide = docs.get(prefix + 'unreal-standards/references/gameplay-animation.md');
     assert.match(poseGuide, /supplied evidence only.*no editor calls/i);
     assert.doesNotMatch(poseGuide, /unreal-mcp/);
+    const routeFor = (text, guide) => text.split('\n\n').find((p) => p.includes('/references/' + guide + '.md'));
+    function materialRoute(name, stop) {
+      const route = routeFor(skill(name), 'materials');
+      assert.ok(route, name + ' needs a material diagnosis route');
+      assert.match(route, /supplied evidence only/i, name);
+      assert.match(route, /(?:unavailable|missing).*stop/i, name);
+      assert.match(route, stop, name);
+      assert.doesNotMatch(route, /authorized read|first missing fact/i, name);
+      return route;
+    }
     for (const [name, step] of [['fix-bug', '1. **Understand it.'], ['unreal-mcp', 'Discover current schemas']]) {
       const text = skill(name);
-      const paragraphs = text.split('\n\n');
-      const routeFor = (guide) => paragraphs.find((p) => p.includes('/references/' + guide + '.md'));
-      const route = routeFor('gameplay-ui');
+      const route = routeFor(text, 'gameplay-ui');
       assert.ok(route && text.indexOf(route) < text.indexOf(step), name + ' needs early gameplay UI routing');
       assert.match(route, /read-only.*unavailable.*stop/i);
-      const ability = routeFor('gameplay-abilities');
+      const ability = routeFor(text, 'gameplay-abilities');
       assert.ok(ability && text.indexOf(route) < text.indexOf(ability) && text.indexOf(ability) < text.indexOf(step),
         name + ' must keep UI delivery separate and route GAS before fixes or discovery');
       assert.match(ability, /read-only.*unavailable.*supplied evidence only.*stop/i);
       assert.match(ability, /only (?:when|for|if).*tag.*gameplay-tags\.md/i);
-      const animation = routeFor('gameplay-animation');
-      const blueprint = routeFor('blueprints');
+      const animation = routeFor(text, 'gameplay-animation');
+      const material = materialRoute(name, name === 'fix-bug' ? /stop before.*(?:tests|fixes)/i : /stop before.*discovery/i);
+      assert.match(material, /material (?:instance|parameter|graph)/i, name);
+      for (const neighbor of ['asset', 'Niagara', 'Blueprint']) {
+        assert.ok(material.includes(neighbor), name + ' must distinguish ' + neighbor + ' questions');
+      }
+      const blueprint = routeFor(text, 'blueprints');
       assert.ok(animation && blueprint && text.indexOf(ability) < text.indexOf(animation) &&
-        text.indexOf(animation) < text.indexOf(blueprint) && text.indexOf(blueprint) < text.indexOf(step),
-        name + ' must route skeletal animation after GAS and before generic Blueprint diagnosis');
+        text.indexOf(animation) < text.indexOf(material) && text.indexOf(material) < text.indexOf(blueprint) &&
+        text.indexOf(blueprint) < text.indexOf(step),
+        name + ' must route animation then materials after GAS and before generic Blueprint diagnosis');
       assert.match(animation, /read-only.*supplied evidence only.*stop before editor discovery/i);
       assert.match(animation, /unavailable.*stop/i);
       assert.doesNotMatch(animation, /authorized read|first missing fact/i);
     }
+    const profile = materialRoute('profile', /stop before.*capture/i);
+    const editor = materialRoute('editor-script', /stop before.*(?:preview|batch|Python)/i);
+    assert.match(profile, /material shader|shader.*(?:of|for) (?:a |the )?material/i);
+    assert.ok(skill('profile').indexOf(profile) < skill('profile').indexOf('/references/engine-practices.md'));
+    assert.ok(skill('editor-script').indexOf(editor) < skill('editor-script').indexOf('Start in **preview**'));
     for (const name of ['add-details-customization', 'add-editor-tab', 'blueprint']) {
       assert.doesNotMatch(skill(name), /gameplay-ui\.md/, name);
     }

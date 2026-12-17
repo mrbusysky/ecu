@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="ECU · Engine Control Unit · Unreal Engine C++" />
+  <img src="../ecu-overview.svg" width="100%" alt="ECU cho Unreal Engine · Phát triển bằng C++ và kiểm tra Blueprint ở chế độ chỉ đọc" />
 </h1>
 
-<p align="center" lang="vi-VN"><strong>Cùng trợ lý lập trình AI lên kế hoạch, biên dịch, kiểm thử và rà soát plugin cũng như mã C++ cho trò chơi trên Unreal Engine 5.9. ECU hỗ trợ 22 ứng dụng.</strong></p>
+<p align="center" lang="vi-VN"><strong>Cùng trợ lý lập trình AI lên kế hoạch, biên dịch, kiểm thử và rà soát plugin cũng như mã điều khiển lối chơi trên Unreal Engine 5.9 với C++ là ngôn ngữ chính. Bạn cũng có thể chẩn đoán lỗi trong Blueprint điều khiển lối chơi hiện có mà không thay đổi nội dung. ECU hỗ trợ 22 ứng dụng.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -158,7 +158,7 @@ Kiểm tra cấu trúc mô-đun, các phụ thuộc và xung đột tên. Sau kh
 
 ## Quy trình làm việc
 
-Bảng dưới đây liệt kê 34 quy trình theo cú pháp Claude Code. Thay `/ecu:` bằng `$ecu:` cho Codex, `/ecu-` cho Antigravity hoặc `ecu-` cho kỹ năng độc lập. Bạn cần gọi trực tiếp lệnh biên dịch và đóng gói trò chơi.
+Bảng dưới đây liệt kê 35 quy trình theo cú pháp Claude Code. Thay `/ecu:` bằng `$ecu:` cho Codex, `/ecu-` cho Antigravity hoặc `ecu-` cho kỹ năng độc lập. Khi cần biên dịch, đóng gói trò chơi hoặc kiểm tra vật liệu, bạn phải gọi trực tiếp lệnh tương ứng.
 
 | Lệnh | Mục đích |
 | --- | --- |
@@ -183,6 +183,7 @@ Bảng dưới đây liệt kê 34 quy trình theo cú pháp Claude Code. Thay `
 | `/ecu:review-level-switches <question>` | So sánh giá trị hiện tại với giá trị đã lưu và chỉ ra những thay đổi chưa lưu có thể bị mất khi chuyển màn, tải lại màn hoặc tạo màn mới. Giữ nguyên trạng thái trình biên tập. |
 | `/ecu:trace-ability <question>` | Dựa vào nhật ký có sẵn để chẩn đoán các vấn đề về cấp và kích hoạt kỹ năng, chi phí sử dụng, thời gian hồi chiêu và dự đoán phía máy khách trong GAS. Không kích hoạt kỹ năng hay thay đổi trạng thái trò chơi. |
 | `/ecu:trace-animation <question>` | Chỉ dùng đồ thị hoặc bản ghi tư thế bạn cung cấp để tìm nguyên nhân các xương cần chuyển động vẫn đứng yên khi phát montage. Không truy vấn trình chỉnh sửa hay xuất đồ thị từ đó. |
+| `/ecu:inspect-material-shaders <question>` | Chỉ dùng các bản ghi bạn cung cấp để kiểm tra vật liệu được gán cho lưới, các giá trị tham số bị ghi đè và các kết nối trong đồ thị. Phân biệt số liệu thống kê shader với thời gian xử lý đo được trên GPU. Không thay đổi trình chỉnh sửa hay bản xem trước chưa lưu. |
 | `/ecu:trace-gameplay-ui <question>` | Theo dõi tiêu điểm, đường đi của dữ liệu đầu vào, các lần gọi hàm callback lặp lại và giá trị hiển thị sai trong UMG, Slate và CommonUI mà không thay đổi trò chơi hay trình chỉnh sửa. |
 | `/ecu:fab <question>` | Tìm sản phẩm và người bán trên Fab cùng các tài nguyên trong thư viện của bạn. So sánh giá theo giấy phép và khả năng tương thích, giải thích trạng thái nhập dựa trên nhật ký mà không tải tệp xuống. |
 | `/ecu:fix-crash <symptom or report>` | Đối chiếu dữ liệu sự cố với bản biên dịch và tái hiện lỗi |

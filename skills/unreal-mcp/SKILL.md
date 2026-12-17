@@ -12,13 +12,15 @@ For an explicit GAS question or an unresolved ability step in a confirmed GAS ca
 
 For an Animation Blueprint pose, skeletal motion, montage playback or an animation notify, use `${ECU_ROOT}/skills/unreal-standards/references/gameplay-animation.md` for a read-only trace, including after confirmed playback initiated by GAS. Use supplied evidence only and stop before editor discovery or live graph export, even for a loaded graph. If the guide is unavailable, explain the gap and stop. Keep asset loading and gameplay callers on their own routes.
 
+For material inspection, including material graph wiring, unsaved previews, instance overrides or shader statistics, follow `${ECU_ROOT}/skills/unreal-standards/references/materials.md`. Reuse the guide if already loaded. Use supplied evidence only and stop before editor discovery or calls, even for a loaded material. If the guide is unavailable, explain the gap and stop. For material-only questions, skip other guides and answer here. Keep asset loading, Niagara emitter visibility and Blueprint caller failures on their own routes.
+
 For Fab requests, follow `${ECU_ROOT}/skills/unreal-mcp/references/fab.md` first. Keep searches, comparisons and status reports read-only. For sign-in, purchases, claims or installation, stop before discovery or action. If the guide is unavailable, use supplied evidence only and stop. Skip discovery for offline questions.
 
 For Blueprint graph requests outside skeletal diagnosis or questions about Blueprint callers of a reflected symbol, follow `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md` first. Reuse the guide if already loaded. For general Animation Blueprint inspection or if the guide is unavailable, answer from supplied evidence only and stop. Continue below only for a permitted read-only check of the first missing fact.
 
 For missing asset or load diagnosis, reuse **Trace a missing asset** in `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md`. If unavailable, use supplied evidence only and stop. Continue only for a missing fact that a read-only call can resolve without loading content.
 
-During previews and diagnosis, never switch maps, reload the current map, create a level or save. A dirty flag alone cannot explain a value difference. When reporting unsaved edits or reviewing a requested switch, reload or level creation, follow **Level transitions** in `${ECU_ROOT}/skills/unreal-standards/references/python.md`. Apply the same checks before acting. If unavailable, stop. Native reads need no Python setup.
+During previews and diagnosis, never switch maps, reload the current map, create a level or save. A dirty flag alone cannot explain a value difference. When reporting unsaved map edits (including external packages) or reviewing a requested level switch, reload or creation, follow **Level transitions** in `${ECU_ROOT}/skills/unreal-standards/references/python.md`. Apply the same checks before acting. If unavailable, stop. Native reads need no Python setup.
 
 UE 5.9 tools are experimental. Discover current schemas.
 

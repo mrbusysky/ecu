@@ -143,7 +143,7 @@ test('adding portable skills across versions reports refresh steps only for chan
 const skills = sourceSkills(root)
   .filter((name) => name !== 'install-rules')
   .map((name) => 'ecu-' + name);
-const manualActions = ['ecu-build', 'ecu-package-game'];
+const manualActions = ['ecu-build', 'ecu-inspect-material-shaders', 'ecu-package-game'];
 const policyPath = 'agents/openai.yaml';
 
 test('Unreal project delivery is opt-in and independent of client installs', async (t) => {
@@ -266,14 +266,72 @@ test('Unreal Doctor checks project files without running helpers or trusting a d
   assert.deepEqual((await local('status')).problems, []);
 });
 
-test('Unreal previews and rolls back a changed checkout with the same version', async (t) => {
-  const { home, project, local } = lab(t);
+function copyCheckout(home, omit) {
   const source = path.join(home, 'changed checkout');
   for (const rel of payload(root)) {
+    if (rel === omit) continue;
     const file = path.join(source, rel);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.copyFileSync(path.join(root, rel), file);
   }
+  return source;
+}
+
+for (const target of ['zed', 'unreal']) {
+  test(`material safety template leaves ${target} project instructions under user control`, async (t) => {
+    const { home, project, local } = lab(t);
+    const file = 'templates/MaterialInspection.md.tmpl';
+    const source = copyCheckout(home, file);
+    const current = fs.readFileSync(path.join(root, file), 'utf8');
+    // Cover an upgrade from the safety-only template and a project that never had one.
+    const previous = target === 'zed' ? current.trimEnd().split('\n\n', 1)[0] + '\n' : null;
+    if (previous) fs.writeFileSync(path.join(source, file), previous);
+    const scope = target === 'unreal' ? ['--unreal'] : [];
+    const flags = target === 'unreal' ? scope : ['--target', target];
+    const relative = 'ecu-unreal-standards/' + file;
+    const key = (target === 'unreal' ? 'Skills/ECU/' : 'zed/skills/') + relative;
+    const installed = path.join(project, target === 'unreal' ? 'Skills/ECU' : '.agents/skills', relative);
+    const owner = path.join(project, 'AGENTS.md');
+    const rules = '# Project rules\r\nKeep my edits.\r\n';
+    let instructions = previous && rules + previous;
+    if (instructions) fs.writeFileSync(owner, instructions);
+    function check(expected) {
+      if (expected) assert.equal(fs.readFileSync(installed, 'utf8'), expected);
+      else assert.ok(!fs.existsSync(installed));
+      if (instructions) assert.equal(fs.readFileSync(owner, 'utf8'), instructions);
+      else assert.ok(!fs.existsSync(owner));
+      for (const name of ['AGENTS.override.md', 'CLAUDE.md', 'GEMINI.md']) {
+        assert.ok(!fs.existsSync(path.join(project, name)), name);
+      }
+    }
+    await execute(['install', ...flags, '--project', project, '--offline'], { home, source });
+    check(previous);
+    assert.deepEqual((await local('update', ...scope, '--dry-run')).changes, [key]);
+    check(previous);
+    assert.deepEqual((await local('update', ...scope)).changes, [key]);
+    check(current);
+    // Only the owner replaces the old paragraph in project instructions.
+    if (instructions) {
+      instructions = rules + current;
+      fs.writeFileSync(owner, instructions);
+    }
+    fs.unlinkSync(installed);
+    assert.deepEqual((await local('repair', ...scope)).changes, [key]);
+    check(current);
+    assert.deepEqual((await local('rollback', ...scope)).changes, [key]);
+    check(previous);
+    await local('update', ...scope);
+    check(current);
+    await local('uninstall', ...scope);
+    check(null);
+    await local('install', ...flags);
+    check(current);
+  });
+}
+
+test('Unreal previews and rolls back a changed checkout with the same version', async (t) => {
+  const { home, project, local } = lab(t);
+  const source = copyCheckout(home);
   fs.appendFileSync(path.join(source, 'skills/doctor/SKILL.md'), '\nUpdated project check.\n');
   const update = (...flags) =>
     execute(['update', '--unreal', '--project', project, '--offline', ...flags], { home, source });

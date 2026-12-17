@@ -68,6 +68,24 @@ Check the active plugin path before troubleshooting a shared project. A direct C
 
 Generated workflows pass `--harness claude`, `--harness codex` or `--harness antigravity` to `ue-env.mjs`. Check `mcpSource` before relying on a reported URL. Portable workflows pass `--harness portable` to skip managed MCP files. For manual calls, omitting the selector preserves the standalone search across clients. A URL in a file cannot confirm a working connection.
 
+## Optional material safety instruction
+
+The [material safety instruction](../templates/MaterialInspection.md.tmpl) has two paragraphs. The first limits diagnosis to supplied records. The second asks the agent to read the relevant local ECU skill and material guide before answering. ECU installs the template as a file. It never activates it or edits your project instructions.
+
+The [material inspection command](../skills/inspect-material-shaders/SKILL.md) requires an explicit request. Use `/ecu:inspect-material-shaders` in Claude Code, `$ecu:inspect-material-shaders` in the Codex plugin or `/ecu-inspect-material-shaders` in Antigravity. Include the existing records and your question. The optional instruction also applies to other material diagnosis routes. It never selects the command for you.
+
+| Installation | Template location |
+| --- | --- |
+| Checkout, unpacked archive or managed plugin | `templates/MaterialInspection.md.tmpl` under the ECU root |
+| Portable skills, including optional bundles | `ecu-unreal-standards/templates/MaterialInspection.md.tmpl` under the active skills folder |
+| Unreal project skills | `Skills/ECU/ecu-unreal-standards/templates/MaterialInspection.md.tmpl` under the project root |
+
+Use one delivery method. For one task, paste both paragraphs before your question and existing records. For repeated use, review both paragraphs and add them once to a project instruction file your client already loads at startup. Preserve existing rules and resolve conflicts before adopting the text. A link alone requires the agent to read another file first.
+
+Start a fresh session and check that each paragraph appears once in the initial context. If your client cannot confirm that, skip the project copy and use the request itself. The text guides the agent but cannot block tools or startup checks. For strict isolation, disable startup probes and limit the session to supplied records and local guidance reads.
+
+After an update or rollback, compare your copy with the installed template if present. If you already use the original safety paragraph, add only the second paragraph to enable the guidance request. ECU leaves your copy in place even on uninstall. To opt out, remove only the text you added.
+
 ## Unreal project skills
 
 Use this optional installation when an agent needs ECU through UE 5.9's Markdown skill registry. Check that `node cli/ecu.mjs help` lists `install --unreal` before you start. A checkout can include features that the published CLI with the same version lacks. If the option is missing, switch to a checkout or release that includes it.
@@ -78,7 +96,7 @@ From the ECU root, point the CLI at a trusted folder containing one `.uproject`.
 node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run
 ```
 
-Review the preview, then repeat without `--dry-run` to install. This puts 34 workflows, two supporting skills and their scripts, templates and role guides under `Skills/ECU/`. It leaves your project descriptor, assets, client installations, hooks and agent settings alone. Use `--unreal` separately from `--target`, `--native` and `--register`.
+Review the preview, then repeat without `--dry-run` to install. This puts 35 workflows, two supporting skills and their scripts, templates and role guides under `Skills/ECU/`. It leaves your project descriptor, assets, client installations, hooks and agent settings alone. Use `--unreal` separately from `--target`, `--native` and `--register`.
 
 In a connected editor, use the available `ListSkills` and `GetSkills` operations to verify `/Skills/Project/ECU/ecu-doctor`. Check that the returned source points to `Skills/ECU/ecu-doctor/SKILL.md`, especially when your client has another copy. Registration alone cannot establish which instructions an agent used.
 
@@ -91,6 +109,8 @@ For [level switch reviews](../skills/review-level-switches/SKILL.md), verify tha
 For [ability diagnosis](../skills/trace-ability/SKILL.md), verify that `/Skills/Project/ECU/ecu-trace-ability` resolves to `Skills/ECU/ecu-trace-ability/SKILL.md`. Check `Skills/ECU/ecu-unreal-standards/references/gameplay-abilities.md` and, for tag comparisons, `gameplay-tags.md` in the same folder. Existing records are enough to start. Live inspection depends on the connected editor’s permissions and a verified actor reference.
 
 For [skeletal animation diagnosis](../skills/trace-animation/SKILL.md), check that `/Skills/Project/ECU/ecu-trace-animation` points to `Skills/ECU/ecu-trace-animation/SKILL.md` and the client can read `Skills/ECU/ecu-unreal-standards/references/gameplay-animation.md`. The skill works from supplied evidence only. It needs no editor connection or live graph export.
+
+For [material inspection](../skills/inspect-material-shaders/SKILL.md), check the installed entry at `Skills/ECU/ecu-inspect-material-shaders/SKILL.md` and guide at `Skills/ECU/ecu-unreal-standards/references/materials.md`. If checking editor registration separately, the expected project key is `/Skills/Project/ECU/ecu-inspect-material-shaders`. Ask for the skill by name. Diagnosis needs only the records you provide.
 
 For [gameplay UI diagnosis](../skills/trace-gameplay-ui/SKILL.md), verify that `/Skills/Project/ECU/ecu-trace-gameplay-ui` resolves to `Skills/ECU/ecu-trace-gameplay-ui/SKILL.md`. Check that the client can read `Skills/ECU/ecu-unreal-standards/references/gameplay-ui.md`. Try a question with existing widget and input records. No play session is required.
 
@@ -148,8 +168,8 @@ Use the root your client scans. Kimi uses the Git repository root and OpenClaw u
 - `install` adds clients. `setup` replaces your selection. Use the same `--project` path for maintenance. Uninstall before moving a project because `~/.ecu/projects/` stores recovery records by path.
 - Adding a user-wide skill client can update existing plugins to the same ECU version. Review the preview and run any printed refresh commands. A skills-only request always leaves registration to you, even with `--register`.
 - `all` selects the three plugins. `portable` selects every row above. Zed’s shared `.agents/skills/` folder can cause duplicate entries in other clients.
-- Each portable target receives 36 skill folders. The 34 shared workflows include `ecu-blueprint`, `ecu-diagnose-missing-assets`, `ecu-review-level-switches`, `ecu-trace-ability`, `ecu-trace-animation`, `ecu-trace-gameplay-ui`, `ecu-fab`, `ecu-validate-content` and `ecu-package-game`. The supporting skills are `ecu-unreal-mcp` and `ecu-unreal-standards`. Keep the latter for helpers, templates and four role guides. The default install adds no hooks or native subagents.
-- Request builds and game packaging explicitly. When Codex discovers a shared portable folder, use `$ecu-build` or `$ecu-package-game`. Each of these two skills includes an [invocation policy](https://learn.chatgpt.com/docs/build-skills#optional-metadata) in `agents/openai.yaml` that excludes it from automatic selection in Codex. Other clients may rely on the instructions in `SKILL.md`.
+- Each portable target receives 37 skill folders. The 35 shared workflows include `ecu-blueprint`, `ecu-diagnose-missing-assets`, `ecu-inspect-material-shaders`, `ecu-review-level-switches`, `ecu-trace-ability`, `ecu-trace-animation`, `ecu-trace-gameplay-ui`, `ecu-fab`, `ecu-validate-content` and `ecu-package-game`. The supporting skills are `ecu-unreal-mcp` and `ecu-unreal-standards`. Keep the latter for helpers, templates and four role guides. The default install adds no hooks or native subagents.
+- Request builds, game packaging and material inspection explicitly. In Codex with a shared portable folder, use `$ecu-build`, `$ecu-package-game` or `$ecu-inspect-material-shaders`. Each includes an [invocation policy](https://learn.chatgpt.com/docs/build-skills#optional-metadata) in `agents/openai.yaml` that excludes it from automatic selection in Codex. Other clients may rely on the instructions in `SKILL.md`.
 - Restart the client and run `ecu-doctor`. Installer checks cover files only. For Unreal MCP, inspect direct tools first. In search mode use `list_toolsets` if needed.
 
 ### DeepSeek Harness

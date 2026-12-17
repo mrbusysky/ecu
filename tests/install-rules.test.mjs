@@ -9,7 +9,7 @@ import { makeTempDir, makeUnrealProject, removeDir } from './helpers.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const expectedFiles = [
   'README.md', 'SOURCE.txt', 'asset-naming.md', 'backend-services.md', 'blueprints.md', 'build-and-test.md', 'coding-standard.md', 'editor-extensions.md', 'engine-practices.md',
-  'enhanced-input.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'gameplay-ui.md', 'git-workflow.md', 'modularity.md', 'networking.md', 'niagara.md', 'npc-ai.md', 'online-services.md', 'platforms.md',
+  'enhanced-input.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'gameplay-ui.md', 'git-workflow.md', 'materials.md', 'modularity.md', 'networking.md', 'niagara.md', 'npc-ai.md', 'online-services.md', 'platforms.md',
   'plugin-packaging.md', 'plugin-structure.md', 'python.md', 'save-games.md', 'security.md', 'ue6-readiness.md',
 ];
 const install = (args) =>
@@ -82,7 +82,7 @@ test('ordinary C++ keeps core and security guidance without loading specialty gu
   const read = (name) => fs.readFileSync(path.join(dir, name + '.md'), 'utf8');
   const paths = (name) => read(name).split('---')[1];
   for (const name of ['README', 'security', 'coding-standard']) assert.match(paths(name), /"\*\*\/\*\.\{h,hpp,cpp,inl/);
-  for (const name of ['backend-services', 'blueprints', 'networking', 'online-services', 'editor-extensions', 'enhanced-input', 'gameplay-abilities', 'gameplay-animation', 'gameplay-tags', 'gameplay-ui', 'save-games', 'npc-ai', 'niagara', 'python']) {
+  for (const name of ['backend-services', 'blueprints', 'networking', 'online-services', 'editor-extensions', 'enhanced-input', 'gameplay-abilities', 'gameplay-animation', 'gameplay-tags', 'gameplay-ui', 'materials', 'save-games', 'npc-ai', 'niagara', 'python']) {
     assert.doesNotMatch(paths(name), /"\*\*\/\*\.\{h,hpp,cpp,inl/);
     assert.ok(read('README').includes('./' + name + '.md'));
   }
@@ -90,6 +90,12 @@ test('ordinary C++ keeps core and security guidance without loading specialty gu
   assert.match(read('gameplay-abilities'), /`\.\/gameplay-tags\.md`/);
   assert.match(read('gameplay-animation'), /supplied evidence only.*no editor calls/i);
   assert.doesNotMatch(read('gameplay-animation'), /unreal-mcp|<ecu>\/skills\//);
+  const materials = read('materials');
+  assert.match(materials, /supplied evidence only/i);
+  assert.match(materials, /(?:never|do not|no)\b[^.\n]*editor calls/i);
+  assert.match(materials, /(?:never|do not|no)\b[^.\n]*Python/i);
+  assert.match(materials, /(?:never|do not|no)\b[^.\n]*capture/i);
+  assert.doesNotMatch(materials, /ecu:(?:unreal-mcp|editor-script|profile)|<ecu>\/skills\//);
   assert.match(paths('plugin-structure'), /uplugin,uproject/);
   assert.match(paths('plugin-structure'), /Build\.cs/);
   assert.match(paths('build-and-test'), /Tests/);
@@ -147,6 +153,20 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
     ['Content/SK_Body.uasset', ['asset-naming.md']],
     ['Content/SKEL_Body.uasset', ['asset-naming.md']],
     ['Content/LS_Idle.uasset', ['asset-naming.md']],
+    ['Content/M_Glass.uasset', ['materials.md', 'asset-naming.md']],
+    ['Content/Displays/MI_Sign.uasset', ['materials.md']],
+    ['Plugins/Arc/Content/M_Ribbon.uasset', ['materials.md']],
+    ['Plugins/Shop/Content/Signs/MI_Halo.uasset', ['materials.md']],
+    ['Content/PM_Rock.uasset', ['asset-naming.md']],
+    ['Content/PPM_Blur.uasset', ['asset-naming.md']],
+    ['Content/MPC_Style.uasset', ['asset-naming.md']],
+    ['Content/MF_Glow.uasset', ['asset-naming.md']],
+    ['Content/T_Logo.uasset', ['asset-naming.md']],
+    ['Content/SM_Board.uasset', ['asset-naming.md']],
+    ['Content/MI_Glass.umap', ['asset-naming.md']],
+    ['Materials/MI_Outside.uasset', ['asset-naming.md']],
+    ['Source/Materials/MaterialTest.h', ['coding-standard.md']],
+    ['Shaders/Water.usf', []],
     ['Saved/Content/Readme.txt', []],
     ['Config/DefaultGameplayTags.ini', ['gameplay-tags.md']],
     ['Plugins/P/Config/Tags/Town/Access.ini', ['gameplay-tags.md']],
@@ -167,7 +187,7 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
   ]) {
     const rules = rulesFor(file);
     for (const name of expected) assert.ok(rules.includes(name), file + ' needs ' + name);
-    for (const name of ['gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md']) {
+    for (const name of ['gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'materials.md']) {
       if (!expected.includes(name)) assert.ok(!rules.includes(name), file + ' should skip ' + name);
     }
   }

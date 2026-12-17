@@ -67,6 +67,7 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     'consumerLink', 'consumerLoad', 'cookFailure', 'crashSymbols', 'detailsClose', 'detailsMixed', 'detailsUnlock',
     'dialogueLoop', 'editorReopen', 'fabHandoff', 'fabOwnership', 'fabPricing', 'handoff', 'identitySwitch', 'importDrift', 'importPartial',
     'inputFocus', 'inputInjection', 'inputMappingDefaults', 'inputRespawn', 'layoutSeed', 'levelPreview', 'levelSwitch',
+    'materialBinding', 'materialCost', 'materialGraph',
     'mcpDirect', 'mcpFiltered', 'mcpReachability',
     'mcpReadiness', 'mcpTestScope', 'mcpValidation', 'memberMove', 'nativeConflict', 'nativeRemoval', 'nativeWorkspace', 'netDuplicate', 'netLateJoin',
     'niagaraBounds', 'niagaraPool', 'questTrap', 'receiptRetry',
@@ -87,13 +88,14 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     assert.ok(action && verdict && fixture);
   }
   // An explicit command or guide hint would turn a discovery trial into an invocation test.
-  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|fix-bug)\b|\b(?:SKILL|blueprints|engine-practices|fab|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|networking|enhanced-input)\.md\b/i;
+  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab|profile)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|inspect-material|fix-bug)\b|\b(?:SKILL|blueprints|engine-practices|fab|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|materials|networking|enhanced-input)\.md\b/i;
   for (const id of [
     'blueprintTrace', 'blueprintNull', 'blueprintScope', 'assetCallback', 'assetCook', 'assetRegistry',
     'fabOwnership', 'fabPricing', 'fabHandoff', 'levelPreview', 'levelSwitch',
     'uiRecipient', 'uiRebuild', 'uiHistoryGap',
     'abilityGrant', 'abilityTags', 'abilityPrediction',
     'animationInstance', 'animationSlot', 'animationHistoryGap',
+    'materialBinding', 'materialGraph', 'materialCost',
   ]) {
     const { fixture, prompts } = cases[id];
     for (const prompt of prompts) assert.doesNotMatch(fixture + '\n\n' + prompt, hint, id + ' must be unhinted');
@@ -400,9 +402,20 @@ function checkLevelRoutes(body, guide) {
     const route = source.slice(0, start).split('\n\n').find((p) => p.includes('**Level transitions**'));
     assert.ok(route?.includes(guide), name + ' must route level changes to ' + guide + ' before ' + firstStep);
     assert.match(route, /preview.*diagnos.*never switch maps.*reload.*creat.*save/i, name);
-    assert.match(route, /unsaved edits.*review.*requested switch.*reload.*creat.*Level transitions/i, name);
+    assert.match(route, /unsaved (?:map|level) edits.*external.*review.*requested (?:level|map) switch.*reload.*creat.*Level transitions/i, name);
   }
 }
+
+test('material previews reuse the material guide before any level or batch guidance', () => {
+  for (const name of ['unreal-mcp', 'editor-script']) {
+    const source = skill(name);
+    const route = source.split('\n\n').find((p) => p.includes('/references/materials.md'));
+    assert.ok(route && source.indexOf(route) < source.indexOf('/references/python.md'), name);
+    assert.match(route, /preview/i, name);
+    assert.match(route, /reuse.*(?:loaded|read)/i, name);
+    assert.match(route, /material.only.*(?:stop here|skip other guides|without other guides)/i, name);
+  }
+});
 
 test('level previews preserve the current world and approved loads require explicit protection', () => {
   checkLevelRoutes(skill, '${ECU_ROOT}/skills/unreal-standards/references/python.md');
@@ -598,6 +611,7 @@ test('each workflow has a source reference and a documented invocation', () => {
 
 function checkGameplayGuides(files, prefix, command, client, body) {
   const gameplay = ['plan', 'fix-bug', 'unreal-standards'];
+  const materials = ['inspect-material-shaders', 'fix-bug', 'profile', 'editor-script', 'unreal-mcp', 'unreal-standards'];
   const ability = ['trace-ability', 'fix-bug', 'unreal-mcp', 'unreal-standards'];
   for (const [ref, marker, readers, from] of [
     ['enhanced-input', 'CountRegistrations', gameplay],
@@ -605,6 +619,7 @@ function checkGameplayGuides(files, prefix, command, client, body) {
     ['gameplay-animation', 'AnimBlueprintDslToolset', ['trace-animation', 'fix-bug', 'unreal-mcp', 'unreal-standards']],
     ['gameplay-tags', 'HasTagExact', ability, 'gameplay-abilities'],
     ['gameplay-ui', 'GetFocusLogStatus', ['trace-gameplay-ui', 'fix-bug', 'unreal-mcp', 'unreal-standards']],
+    ['materials', 'MaterialToolset.GetStatistics', materials],
     ['save-games', command + 'add-online-service', gameplay],
     ['engine-practices', '### Trace a missing asset', ['diagnose-missing-assets', ...Object.keys(assetRoutes), 'unreal-standards']],
     ['blueprints', 'GetNodeInfos', ['blueprint', ...Object.keys(blueprintRoutes), 'unreal-standards']],
@@ -622,11 +637,12 @@ function checkGameplayGuides(files, prefix, command, client, body) {
   }
 }
 
-function checkQuestionInvocations(files, prefix, command) {
+function checkQuestionInvocations(files, prefix, command, client) {
   for (const [name, hint] of [
     ['blueprint', '[object-path] <question>'],
     ['diagnose-missing-assets', '[asset path] <question>'],
     ['fab', '<question>'],
+    ['inspect-material-shaders', '<question>'],
     ['review-level-switches', '<question>'],
     ['trace-ability', '<question>'],
     ['trace-animation', '<question>'],
@@ -635,9 +651,12 @@ function checkQuestionInvocations(files, prefix, command) {
     const entry = files.get(prefix + name + '/SKILL.md');
     const usage = command + name + ' ' + hint;
     assert.ok(entry?.includes(usage), usage);
-    assert.notEqual(parseFrontmatter(entry).data['disable-model-invocation'], true);
+    const manual = name === 'inspect-material-shaders';
+    const flag = parseFrontmatter(entry).data['disable-model-invocation'];
+    assert.equal(flag === true, manual && client !== 'Codex', name);
     const policy = files.get(prefix + name + '/agents/openai.yaml');
-    if (policy) assert.doesNotMatch(policy, /allow_implicit_invocation:\s*false/);
+    if (manual && client !== 'Antigravity') assert.equal(policy, 'policy:\n  allow_implicit_invocation: false\n', name);
+    else if (policy) assert.doesNotMatch(policy, /allow_implicit_invocation:\s*false/);
   }
 }
 
@@ -649,7 +668,7 @@ for (const [client, generate, prefix, command] of [
   test(`${client} includes all workflows, correct reference paths and routing instructions`, () => {
     const files = new Map(generate(root).map((item) => [item.path, item.content]));
     const body = (name) => files.get(`${prefix}${name}/SKILL.md`);
-    checkQuestionInvocations(files, prefix, command);
+    checkQuestionInvocations(files, prefix, command, client);
     const python = prefix + 'unreal-standards/references/python.md';
     assert.ok(files.get(python)?.includes('## Level transitions'), python);
     checkLevelRoutes(body, client === 'Portable' ? '<skills>/' + python.slice('skills/'.length) : '<ecu>/' + python);

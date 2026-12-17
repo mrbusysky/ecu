@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="ECU · Engine Control Unit · Unreal Engine C++" />
+  <img src="../ecu-overview.svg" width="100%" alt="ECU para a Unreal Engine — Desenvolvimento em C++ e inspeção de Blueprints em modo somente leitura" />
 </h1>
 
-<p align="center" lang="pt-BR"><strong>Use seu agente de programação com IA para planejar, compilar, testar e revisar plugins e código de jogo em C++ para a Unreal Engine 5.9. O ECU é compatível com 22 clientes.</strong></p>
+<p align="center" lang="pt-BR"><strong>O ECU prioriza o desenvolvimento em C++ para a Unreal Engine 5.9. Use seu agente de programação com IA para planejar, compilar, testar e revisar plugins e código de jogo. Você também pode diagnosticar erros nos Blueprints de jogabilidade existentes sem alterá-los. O ECU é compatível com 22 clientes.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -158,7 +158,7 @@ Confira a estrutura dos módulos, as dependências e os possíveis conflitos de 
 
 ## Fluxos de trabalho
 
-Estes 34 fluxos de trabalho usam a sintaxe do Claude Code. Substitua `/ecu:` por `$ecu:` no Codex, por `/ecu-` no Antigravity e por `ecu-` nas skills portáteis. Solicite explicitamente a compilação e o empacotamento do jogo.
+Estes 35 fluxos de trabalho usam a sintaxe do Claude Code. Substitua `/ecu:` por `$ecu:` no Codex, por `/ecu-` no Antigravity e por `ecu-` nas skills portáteis. Solicite explicitamente a compilação, o empacotamento do jogo e a inspeção de materiais.
 
 | Comando | Função |
 | --- | --- |
@@ -183,6 +183,7 @@ Estes 34 fluxos de trabalho usam a sintaxe do Claude Code. Substitua `/ecu:` por
 | `/ecu:review-level-switches <question>` | Compara os valores atuais com os salvos e indica quais alterações não salvas podem ser perdidas ao trocar de nível, recarregá-lo ou criar um novo. Mantém o estado do editor intacto. |
 | `/ecu:trace-ability <question>` | Analisa os registros existentes para identificar problemas na concessão e ativação de habilidades, nos custos, nos tempos de recarga e na predição do cliente no GAS, sem ativar habilidades nem alterar o estado do jogo. |
 | `/ecu:trace-animation <question>` | Usa apenas os grafos e registros de poses fornecidos para investigar por que os ossos esperados não se movem durante a reprodução de uma montagem de animação. Não consulta o editor nem exporta grafos. |
+| `/ecu:inspect-material-shaders <question>` | Mediante solicitação explícita, verifica as atribuições de materiais, os parâmetros sobrescritos e as conexões do grafo usando apenas os registros fornecidos. Distingue as estatísticas dos shaders do tempo de execução medido na GPU. Não altera o editor nem as prévias não salvas. |
 | `/ecu:trace-gameplay-ui <question>` | Investiga o foco, o encaminhamento de entradas, a execução repetida de callbacks e os valores incorretos exibidos em UMG, Slate e CommonUI sem alterar o jogo nem o editor. |
 | `/ecu:fab <question>` | Busca produtos e vendedores no Fab e consulta sua biblioteca. Compara preços por licença e compatibilidade e explica o estado da importação com base nos registros, sem baixar arquivos. |
 | `/ecu:fix-crash <symptom or report>` | Confere se o relatório de falha corresponde à compilação, reproduz o problema e verifica uma correção pontual. |
