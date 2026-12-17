@@ -68,6 +68,7 @@ Use only the sections needed for the current task. Reuse material already in con
 - `${ECU_ROOT}/skills/unreal-standards/references/enhanced-input.md` — local bindings, respawn and menu focus.
 - `${ECU_ROOT}/skills/unreal-standards/references/gameplay-ui.md` — read-only gameplay widget diagnosis, focus, input routing, duplicate callbacks and stale displays.
 - `${ECU_ROOT}/skills/unreal-standards/references/gameplay-abilities.md` — read-only Gameplay Ability System diagnosis, grants, avatar changes, activation, costs and prediction.
+- `${ECU_ROOT}/skills/unreal-standards/references/gameplay-animation.md` — diagnose skeletal poses, Animation Blueprints, transitions, montages, slots, layers and notifies from supplied evidence only. Skip editor discovery and live graph exports.
 - `${ECU_ROOT}/skills/unreal-standards/references/gameplay-tags.md` — only for Gameplay Tag comparisons, including exact and hierarchical matches outside GAS.
 - `${ECU_ROOT}/skills/unreal-standards/references/save-games.md` — local checkpoints, migration and recovery.
 - `${ECU_ROOT}/skills/unreal-standards/references/npc-ai.md` — NPC decisions, tasks and navigation.

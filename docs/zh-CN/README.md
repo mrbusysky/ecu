@@ -158,7 +158,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 
 ## 工作流
 
-以下 33 个工作流使用 Claude Code 的命令格式。请将 `/ecu:` 替换为所用客户端的前缀。Codex 使用 `$ecu:`，Antigravity 使用 `/ecu-`，可移植技能使用 `ecu-`。构建和游戏打包命令需要显式调用。
+以下 34 个工作流使用 Claude Code 的命令格式。请将 `/ecu:` 替换为所用客户端的前缀。Codex 使用 `$ecu:`，Antigravity 使用 `/ecu-`，可移植技能使用 `ecu-`。构建和游戏打包命令需要显式调用。
 
 | 命令 | 用途 |
 | --- | --- |
@@ -182,6 +182,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 | `/ecu:diagnose-missing-assets [asset path] <question>` | 从源引用追踪到运行时的使用位置，诊断资源缺失或加载错误的原因，不修改项目。 |
 | `/ecu:review-level-switches <question>` | 比较编辑器中的当前值与已保存的值，指出切换、重新加载或新建关卡时可能丢失的未保存更改。不会改变编辑器状态。 |
 | `/ecu:trace-ability <question>` | 根据现有记录排查 GAS 中的技能授予、激活、资源消耗、冷却和客户端预测问题，不激活技能或更改游戏状态。 |
+| `/ecu:trace-animation <question>` | 仅根据你提供的图表或姿势记录，排查动画蒙太奇播放时目标骨骼仍不动的原因。不查询编辑器，也不从中导出图表。 |
 | `/ecu:trace-gameplay-ui <question>` | 排查 UMG、Slate 和 CommonUI 中的焦点、输入路由、回调重复执行和数值显示错误等问题，不更改游戏或编辑器的状态。 |
 | `/ecu:fab <question>` | 搜索 Fab 商品、卖家和个人库中的资源，比较不同许可证的价格和资源兼容性，并根据现有记录说明导入状态，无需下载文件。 |
 | `/ecu:fix-crash <symptom or report>` | 核对崩溃报告与构建版本，复现问题，并验证针对性修复。 |

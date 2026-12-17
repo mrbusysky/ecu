@@ -1,5 +1,5 @@
 ---
-description: Use Unreal MCP safely in the open Unreal Editor (UE 5.9). Discover toolsets, compare Fab listings and library items, inspect editor UI, diagnose gameplay UI focus and routing, inspect Gameplay Ability System (GAS) activation and Gameplay Tags, run automation tests, read logs and handle editor restarts. Use whenever a task needs to look at or act inside the open Unreal Editor.
+description: Use Unreal MCP safely for any task inside the open Unreal Editor (UE 5.9). Discover toolsets, compare Fab listings and library items, inspect editor UI, diagnose gameplay UI focus and routing, skeletal animation, montages, Gameplay Ability System (GAS) activation and Gameplay Tags, run automation tests, read logs and handle editor restarts.
 ---
 
 # Working with the Unreal MCP
@@ -8,11 +8,13 @@ Skip MCP for source work and explanations.
 
 For gameplay UI symptoms in UMG, Slate or CommonUI, use `${ECU_ROOT}/skills/unreal-standards/references/gameplay-ui.md` for read-only diagnosis. Reuse it if already loaded. If unavailable, use supplied evidence only and stop. Skip discovery for Widget Blueprint graph or designer questions and whenever existing records suffice. Otherwise consider only a permitted read for the first missing fact.
 
-For an explicit GAS question, a confirmed GAS call or a matching GAS record (spec, actor info or prediction), use `${ECU_ROOT}/skills/unreal-standards/references/gameplay-abilities.md` for read-only diagnosis. Only for Gameplay Tag comparisons, including outside GAS, use `${ECU_ROOT}/skills/unreal-standards/references/gameplay-tags.md`. Reuse loaded guidance. If a required guide is unavailable, use supplied evidence only and stop. Skip discovery for offline or sufficient records. Otherwise consider only an authorized read for the first missing fact.
+For an explicit GAS question or an unresolved ability step in a confirmed GAS call or record (spec, actor info or prediction), use `${ECU_ROOT}/skills/unreal-standards/references/gameplay-abilities.md` for read-only diagnosis. Only for Gameplay Tag comparisons, including outside GAS, use `${ECU_ROOT}/skills/unreal-standards/references/gameplay-tags.md`. Reuse loaded guidance. If a required guide is unavailable, use supplied evidence only and stop. Skip discovery for offline or sufficient records. Otherwise consider only an authorized read for the first missing fact.
+
+For an Animation Blueprint pose, skeletal motion, montage playback or an animation notify, use `${ECU_ROOT}/skills/unreal-standards/references/gameplay-animation.md` for a read-only trace, including after confirmed playback initiated by GAS. Use supplied evidence only and stop before editor discovery or live graph export, even for a loaded graph. If the guide is unavailable, explain the gap and stop. Keep asset loading and gameplay callers on their own routes.
 
 For Fab requests, follow `${ECU_ROOT}/skills/unreal-mcp/references/fab.md` first. Keep searches, comparisons and status reports read-only. For sign-in, purchases, claims or installation, stop before discovery or action. If the guide is unavailable, use supplied evidence only and stop. Skip discovery for offline questions.
 
-For Blueprint graph requests or questions about Blueprint callers of a reflected symbol, follow `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md` first. Reuse the guide if already loaded. If the guide is unavailable, explain the gap, answer from supplied evidence only and stop. Continue below only for a permitted read-only check of the first missing fact.
+For Blueprint graph requests outside skeletal diagnosis or questions about Blueprint callers of a reflected symbol, follow `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md` first. Reuse the guide if already loaded. For general Animation Blueprint inspection or if the guide is unavailable, answer from supplied evidence only and stop. Continue below only for a permitted read-only check of the first missing fact.
 
 For missing asset or load diagnosis, reuse **Trace a missing asset** in `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md`. If unavailable, use supplied evidence only and stop. Continue only for a missing fact that a read-only call can resolve without loading content.
 

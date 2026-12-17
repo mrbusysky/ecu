@@ -61,6 +61,7 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
   const cases = JSON.parse(read('tests/fixtures/skill-evaluations.json'));
   assert.deepEqual(Object.keys(cases).sort(), [
     'abilityAvatar', 'abilityGrant', 'abilityPrediction', 'abilityTags', 'aiAbort', 'aiPartialPath',
+    'animationHistoryGap', 'animationInstance', 'animationSlot',
     'assetCallback', 'assetCook', 'assetRegistry', 'batchConflict', 'batchResume',
     'blueprintNull', 'blueprintScope', 'blueprintTrace', 'clientHooks', 'clientLoad', 'clientScope',
     'consumerLink', 'consumerLoad', 'cookFailure', 'crashSymbols', 'detailsClose', 'detailsMixed', 'detailsUnlock',
@@ -86,12 +87,13 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     assert.ok(action && verdict && fixture);
   }
   // An explicit command or guide hint would turn a discovery trial into an invocation test.
-  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|fix-bug)\b|\b(?:SKILL|blueprints|engine-practices|fab|python|gameplay-ui|gameplay-abilities|gameplay-tags|networking|enhanced-input)\.md\b/i;
+  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|fix-bug)\b|\b(?:SKILL|blueprints|engine-practices|fab|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|networking|enhanced-input)\.md\b/i;
   for (const id of [
     'blueprintTrace', 'blueprintNull', 'blueprintScope', 'assetCallback', 'assetCook', 'assetRegistry',
     'fabOwnership', 'fabPricing', 'fabHandoff', 'levelPreview', 'levelSwitch',
     'uiRecipient', 'uiRebuild', 'uiHistoryGap',
     'abilityGrant', 'abilityTags', 'abilityPrediction',
+    'animationInstance', 'animationSlot', 'animationHistoryGap',
   ]) {
     const { fixture, prompts } = cases[id];
     for (const prompt of prompts) assert.doesNotMatch(fixture + '\n\n' + prompt, hint, id + ' must be unhinted');
@@ -600,6 +602,7 @@ function checkGameplayGuides(files, prefix, command, client, body) {
   for (const [ref, marker, readers, from] of [
     ['enhanced-input', 'CountRegistrations', gameplay],
     ['gameplay-abilities', 'GetGrantedAbilities', ability, 'networking'],
+    ['gameplay-animation', 'AnimBlueprintDslToolset', ['trace-animation', 'fix-bug', 'unreal-mcp', 'unreal-standards']],
     ['gameplay-tags', 'HasTagExact', ability, 'gameplay-abilities'],
     ['gameplay-ui', 'GetFocusLogStatus', ['trace-gameplay-ui', 'fix-bug', 'unreal-mcp', 'unreal-standards']],
     ['save-games', command + 'add-online-service', gameplay],
@@ -626,6 +629,7 @@ function checkQuestionInvocations(files, prefix, command) {
     ['fab', '<question>'],
     ['review-level-switches', '<question>'],
     ['trace-ability', '<question>'],
+    ['trace-animation', '<question>'],
     ['trace-gameplay-ui', '<question>'],
   ]) {
     const entry = files.get(prefix + name + '/SKILL.md');
