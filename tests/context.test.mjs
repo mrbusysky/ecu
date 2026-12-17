@@ -132,7 +132,15 @@ test('audit counts the generated catalog and attributes shared reads once per re
   const { skills, agents, guides, current, perReader } = auditContext(files);
   assert.equal(Object.keys(skills).length, files.filter((f) => f.path.endsWith('/SKILL.md')).length);
   assert.equal(Object.keys(agents).length, 4);
-  assert.equal(Object.keys(guides).length, 23);
+  assert.equal(Object.keys(guides).length, 25);
+  for (const name of ['trace-ability', 'fix-bug', 'unreal-mcp', 'unreal-standards']) {
+    for (const ref of ['gameplay-abilities.md', 'gameplay-tags.md']) {
+      assert.ok(skills[name]?.guides.includes(ref), name + ' needs a direct link to ' + ref);
+    }
+  }
+  for (const name of ['trace-gameplay-ui', 'blueprint', 'add-replicated-feature']) {
+    assert.ok(!skills[name].guides.some((ref) => /^gameplay-(abilities|tags)\.md$/.test(ref)), name);
+  }
   for (const name of ['trace-gameplay-ui', 'fix-bug', 'unreal-mcp', 'unreal-standards']) {
     assert.ok(skills[name]?.guides.includes('gameplay-ui.md'), name);
   }
@@ -239,6 +247,11 @@ for (const [target, generate, prefix] of [
       const route = text.split('\n\n').find((p) => p.includes('/references/gameplay-ui.md'));
       assert.ok(route && text.indexOf(route) < text.indexOf(step), name + ' needs early gameplay UI routing');
       assert.match(route, /read-only.*unavailable.*stop/i);
+      const ability = text.split('\n\n').find((p) => p.includes('/references/gameplay-abilities.md'));
+      assert.ok(ability && text.indexOf(route) < text.indexOf(ability) && text.indexOf(ability) < text.indexOf(step),
+        name + ' must keep UI delivery separate and route GAS before fixes or discovery');
+      assert.match(ability, /read-only.*unavailable.*supplied evidence only.*stop/i);
+      assert.match(ability, /only (?:when|for|if).*tag.*gameplay-tags\.md/i);
     }
     for (const name of ['add-details-customization', 'add-editor-tab', 'blueprint']) {
       assert.doesNotMatch(skill(name), /gameplay-ui\.md/, name);

@@ -1,5 +1,5 @@
 ---
-description: Use Unreal MCP safely in the open Unreal Editor (UE 5.9). Discover toolsets, compare Fab listings and library items, inspect editor UI, diagnose gameplay UI focus and routing, run automation tests, read logs and handle editor restarts. Use whenever a task needs to look at or act inside the open Unreal Editor.
+description: Use Unreal MCP safely in the open Unreal Editor (UE 5.9). Discover toolsets, compare Fab listings and library items, inspect editor UI, diagnose gameplay UI focus and routing, inspect Gameplay Ability System (GAS) activation and Gameplay Tags, run automation tests, read logs and handle editor restarts. Use whenever a task needs to look at or act inside the open Unreal Editor.
 ---
 
 # Working with the Unreal MCP
@@ -7,6 +7,8 @@ description: Use Unreal MCP safely in the open Unreal Editor (UE 5.9). Discover 
 Skip MCP for source work and explanations.
 
 For gameplay UI symptoms in UMG, Slate or CommonUI, use `${ECU_ROOT}/skills/unreal-standards/references/gameplay-ui.md` for read-only diagnosis. Reuse it if already loaded. If unavailable, use supplied evidence only and stop. Skip discovery for Widget Blueprint graph or designer questions and whenever existing records suffice. Otherwise consider only a permitted read for the first missing fact.
+
+For an explicit GAS question, a confirmed GAS call or a matching GAS record (spec, actor info or prediction), use `${ECU_ROOT}/skills/unreal-standards/references/gameplay-abilities.md` for read-only diagnosis. Only for Gameplay Tag comparisons, including outside GAS, use `${ECU_ROOT}/skills/unreal-standards/references/gameplay-tags.md`. Reuse loaded guidance. If a required guide is unavailable, use supplied evidence only and stop. Skip discovery for offline or sufficient records. Otherwise consider only an authorized read for the first missing fact.
 
 For Fab requests, follow `${ECU_ROOT}/skills/unreal-mcp/references/fab.md` first. Keep searches, comparisons and status reports read-only. For sign-in, purchases, claims or installation, stop before discovery or action. If the guide is unavailable, use supplied evidence only and stop. Skip discovery for offline questions.
 

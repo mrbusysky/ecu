@@ -77,7 +77,7 @@ ECU supports **22 installer targets**. Choose a target ID in parentheses. The th
 | Optional hooks | Grok Build editor / Cursor (`cursor`), OpenCode (`opencode`), GitHub Copilot (`copilot`), Grok Build terminal (`grok`), Qwen Code (`qwen`), Mistral Vibe (`mistral-vibe`), Hermes Agent (`hermes`), OpenClaw (`openclaw`), Kiro (`kiro`), Pi Coding Agent (`pi`) |
 | Skills only | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`), DeepSeek Harness (`deepseek`) |
 
-All 19 portable targets get 32 workflows, two supporting skills and four role guides. Ask your client to use `ecu-plan` or `ecu-doctor`. Command syntax and skill discovery vary by client. Role guides describe separate review passes and do not start subagents.
+All 19 portable targets get 33 workflows, two supporting skills and four role guides. Ask your client to use `ecu-plan` or `ecu-doctor`. Command syntax and skill discovery vary by client. Role guides describe separate review passes and do not start subagents.
 
 To preview adding Cursor and OpenCode to the current project, run this from its root. Remove `--dry-run` after reviewing the paths.
 
@@ -122,9 +122,9 @@ The name is a pun. A car’s ECU runs the engine, and this one helps you work in
 
 | What you get | |
 | --- | --- |
-| **32 shared workflows** across all clients. Claude Code and Codex each include a setup command for **33 commands** total. | Plan, inspect gameplay Blueprints, diagnose missing assets, compare Fab listings, review level switches, trace gameplay UI, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, add multiplayer features, online services and dedicated servers, build, validate content, package games, test, review, fix bugs, refactor, clean up, plan backends, automate editor batches, investigate crashes, profile and assess upgrades |
+| **33 shared workflows** across all clients. Claude Code and Codex each include a setup command for **34 commands** total. | Plan, inspect gameplay Blueprints, diagnose missing assets, compare Fab listings, review level switches, diagnose gameplay abilities, trace gameplay UI, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, add multiplayer features, online services and dedicated servers, build, validate content, package games, test, review, fix bugs, refactor, clean up, plan backends, automate editor batches, investigate crashes, profile and assess upgrades |
 | **4 specialist roles** | Planner, test writer, build-error fixer and independent C++ reviewer. The plugins support agents and portable clients receive role guides. |
-| **22 rule files** | Epic's coding standard, engine practices, Blueprint diagnosis, Enhanced Input, gameplay UI, local saves, NPC AI, Niagara, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, plugin packaging, security, UE6 readiness |
+| **24 rule files** | Epic's coding standard, engine practices, Blueprint diagnosis, Enhanced Input, gameplay abilities, Gameplay Tags, gameplay UI, local saves, NPC AI, Niagara, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, plugin packaging, security, UE6 readiness |
 | **Hooks** | The three managed plugins include session, edit and review checks. Optional portable integrations vary by client. |
 | **16 helper scripts** | Engine discovery, scaffolding, version checks, native builds, plugin packaging, headless tests, evidence checks, module analysis, CoreRedirects and installers |
 
@@ -360,6 +360,7 @@ The panel starts the agent as a child process of the editor, and ends it when th
 | Checking your setup | `/ecu:doctor` |
 | Understanding a Blueprint | `/ecu:blueprint "Why does this door open for only one player?"` with a graph screenshot or log |
 | Diagnosing a gameplay menu | `/ecu:trace-gameplay-ui "Why does Back close the old panel after I reopen the menu?"` with the affected player, widget and input records. The [read-only review](skills/unreal-standards/references/gameplay-ui.md) distinguishes focus from the callback that ran. |
+| An ability stopped working after respawn | `/ecu:trace-ability "Why did my GAS interaction stop after respawn?"` Supply the player's grant, possession and ability actor info records. The [ability guide](skills/unreal-standards/references/gameplay-abilities.md) checks for a missing grant or a stale avatar without retrying the interaction. |
 | Tracking a missing icon | `/ecu:diagnose-missing-assets /Game/UI/T_Map.T_Map "Why is the icon blank in the Win64 build?"` with the matching log or package inventory |
 | Checking a proposed map reload | `/ecu:review-level-switches "The floor moved in the editor. What would I lose by reloading this map?"` with the live and saved transforms for the same actor |
 | Comparing Fab assets | `/ecu:fab "Which of these packs offers a UE 5.9 format and what does the Professional license cost?"` with the two listing details |
@@ -421,6 +422,7 @@ The table uses Claude Code syntax. In Claude Code, invoke `build`, `package-game
 | `/ecu:blueprint [object-path] <question>` | Traces an existing gameplay Blueprint, explains instance differences and diagnoses errors without changing the asset |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Traces a missing or incorrectly loaded asset from its source reference through delivery and runtime use without changing the project |
 | `/ecu:review-level-switches <question>` | Compares live and saved values and flags risks to unsaved work before a level switch, reload or creation. Leaves the editor unchanged. |
+| `/ecu:trace-ability <question>` | Checks Gameplay Ability System grants, activation, tags, costs, cooldowns and prediction from existing records without activating an ability. |
 | `/ecu:trace-gameplay-ui <question>` | Traces focus, input, repeated callbacks and incorrect values in UMG, Slate and CommonUI without changing the game or editor. |
 | `/ecu:fab <question>` | Searches Fab listings, sellers and your library, compares licenses and compatibility, and explains recorded import status without downloading anything |
 | `/ecu:fix-crash <symptom or report>` | Match crash evidence to the build, reproduce the cause and check a focused fix |
@@ -486,6 +488,8 @@ General C++ advice (`std::` containers, RAII everywhere, GoogleTest, CMake) is o
 | `blueprints.md` | Read-only inspection of existing gameplay Blueprints, execution and data paths, instance overrides, runtime errors and C++ calls |
 | `enhanced-input.md` | Local player controls, context ownership, respawn, menu focus and device checks |
 | `gameplay-ui.md` | UMG, Slate and CommonUI widget lifetime, per-player focus, input routing, duplicate callbacks and stale displays |
+| `gameplay-abilities.md` | Read-only Gameplay Ability System diagnosis across grants, respawn, activation, cost, cooldown and prediction |
+| `gameplay-tags.md` | Owner, source and target tags, exact and hierarchical matches, and evidence that a check ran |
 | `save-games.md` | Local checkpoints, slot ownership, version migration, failed writes and recovery |
 | `npc-ai.md` | Possession, Blackboard and Behavior Tree tasks, StateTree transitions, EQS and navigation |
 | `niagara.md` | Effect ownership, rendered bounds checks, pooling, cleanup and matched performance measurements |
@@ -554,14 +558,14 @@ The hooks watch each tool's file-editing tools, not shell commands.
 | --- | --- | --- | --- |
 | Manual install | Local marketplace or plugin folder | Local marketplace | `install-antigravity.mjs` |
 | Run a command | `/ecu:plan` | `$ecu:plan` | `/ecu-plan` |
-| Commands | 33 including `install-rules` | 33 including `install-agents` | 32 |
+| Commands | 34 including `install-rules` | 34 including `install-agents` | 33 |
 | Agents | Included | `$ecu:install-agents` | Included, as subagents |
 | Always-on standard | Optional, with `/ecu:install-rules` | Loads as a skill when relevant | Includes C++, `Build.cs`, descriptors and scripts under `Content/Python/` |
 | Hooks | Automatic | After you trust them in `/hooks` | Automatic |
 | Unreal MCP from a terminal | `.mcp.json` | `.codex/config.toml` | Antigravity's MCP config |
 | Plans and handoffs | `.claude/plans/` | `.agents/plans/` | `.agents/plans/` |
 
-All clients share 32 workflows and two supporting skills, `unreal-standards` and `unreal-mcp`. Including setup commands, Claude Code and Codex each have 35 skill folders. Antigravity and each portable target have 34. See the [skill inventory](COMPATIBILITY.md#skill-inventory) and [portable client coverage](COMPATIBILITY.md#portable-client-coverage).
+All clients share 33 workflows and two supporting skills, `unreal-standards` and `unreal-mcp`. Including setup commands, Claude Code and Codex each have 36 skill folders. Antigravity and each portable target have 35. See the [skill inventory](COMPATIBILITY.md#skill-inventory) and [portable client coverage](COMPATIBILITY.md#portable-client-coverage).
 
 ## Settings
 
@@ -665,6 +669,10 @@ Inspection stops before compilation, edits or saves. ECU keeps uncertain Bluepri
 **Why is an asset visible in the editor but missing in the game?** Use [`/ecu:diagnose-missing-assets`](skills/diagnose-missing-assets/SKILL.md) in Claude Code, `$ecu:diagnose-missing-assets` in Codex, `/ecu-diagnose-missing-assets` in Antigravity or `ecu-diagnose-missing-assets` in a portable client. Give the affected build, the object that should use the asset and any existing logs or inventories. The asset path is optional.
 
 The [read-only trace](skills/unreal-standards/references/engine-practices.md#trace-a-missing-asset) distinguishes editor discovery, package delivery and assignment to the current consumer. ECU reports the first failed or unverified step and the smallest safe check. It stops before a load, map change, validation run, recook or fix.
+
+**Why did my ability stop working?** Use [`/ecu:trace-ability`](skills/trace-ability/SKILL.md) in Claude Code, `$ecu:trace-ability` in Codex, `/ecu-trace-ability` in Antigravity or `ecu-trace-ability` in a portable client. Supply the last successful attempt and the failing one for the same player. Include the run, component, avatar and server records when available.
+
+A granted ability can still point to the previous pawn after respawn. The [read-only trace](skills/unreal-standards/references/gameplay-abilities.md) separates that case from a missing grant. It checks [Gameplay Tags](skills/unreal-standards/references/gameplay-tags.md) when a tag requirement matters and leaves server acceptance open if only a client prediction was recorded.
 
 **Why does a menu act twice or show the wrong value?** Use [`/ecu:trace-gameplay-ui`](skills/trace-gameplay-ui/SKILL.md) in Claude Code, `$ecu:trace-gameplay-ui` in Codex, `/ecu-trace-gameplay-ui` in Antigravity or `ecu-trace-gameplay-ui` in a portable client. Supply the player, the affected widget and any existing input, callback or value records.
 

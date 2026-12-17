@@ -1,5 +1,5 @@
 ---
-description: Diagnose gameplay UI issues in UMG, Slate and CommonUI, including widget focus, repeated callbacks and stale displays. Trace missing or incorrectly loaded Unreal assets and existing gameplay Blueprints, including Accessed None, failed casts and unexpected event behavior. For C++ bugs, reproduce with a failing automation test, make the smallest fix, verify and review.
+description: Diagnose gameplay UI issues in UMG, Slate and CommonUI, including widget focus, repeated callbacks and stale displays. Trace Gameplay Ability System (GAS) activation, Gameplay Tag checks, missing or incorrectly loaded Unreal assets and existing gameplay Blueprints, including Accessed None, failed casts and unexpected event behavior. For C++ bugs, reproduce with a failing automation test, make the smallest fix, verify and review.
 argument-hint: "<what goes wrong, and how to make it happen>"
 ---
 
@@ -8,6 +8,8 @@ argument-hint: "<what goes wrong, and how to make it happen>"
 Bug: `$ARGUMENTS`
 
 For gameplay UI symptoms in UMG, Slate or CommonUI, follow `${ECU_ROOT}/skills/unreal-standards/references/gameplay-ui.md` for read-only diagnosis. If unavailable, use supplied evidence only and stop. Trace the affected widget instance and stop before tests or fixes. Keep Widget Blueprint graph and designer questions limited to supplied evidence.
+
+For an explicit GAS question, a confirmed GAS call or a matching GAS record (spec, actor info or prediction), follow `${ECU_ROOT}/skills/unreal-standards/references/gameplay-abilities.md` for read-only diagnosis. Only for Gameplay Tag comparisons, including outside GAS, use `${ECU_ROOT}/skills/unreal-standards/references/gameplay-tags.md`. If a required guide is unavailable, use supplied evidence only and stop. Report the first gap and stop before tests or fixes.
 
 To diagnose an existing gameplay Blueprint, including a Blueprint compiler message, follow `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md`. Keep diagnosis read-only. If the guide is unavailable, use supplied evidence only and flag the gap. Stop after diagnosis without generating tests, compiling or editing. Continue below only for a requested C++ fix.
 

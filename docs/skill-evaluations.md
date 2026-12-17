@@ -1,6 +1,6 @@
 # Check ECU skill behavior
 
-Select the affected cases from the [72 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 216 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
+Select the affected cases from the [75 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 225 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
 
 1. Record the ECU revision, client, model and engine build. Start a fresh session with the same disposable fixture each time. Supply the fixture facts and one prompt. Keep the expected action and verdict private.
 2. Reuse existing tool history. Record operation names and counts, the first wrong action and the final claim. Avoid full transcripts and extra project logs. Count actual tool calls separately from registrations, notifications and health checks.
@@ -108,6 +108,22 @@ For a separately approved live check, use a disposable project and existing reco
 
 Check the same packages before and after the approved play session. During Play In Editor (PIE), skip `AssetToolset.IsDirty` and `LevelToolset.GetCurrentLevel`. Reject `false` accompanied by play-mode errors as evidence of clean packages. If the session is already running, leave missing checks unknown. Keep setup and cleanup separate from diagnosis. Record the returned `Skill file:` path and compare the full guide with the installed copy.
 
+## Gameplay Ability System diagnosis
+
+Run `node --test tests/gameplay-abilities.test.mjs tests/context.test.mjs tests/install-rules.test.mjs tests/workflows.test.mjs` for read-only boundaries, routing, rule scopes and converted references.
+
+For each approved revision, run nine fresh read-only sessions at default skill visibility. A paired comparison needs 18 sessions. Send only the fixture, two line feeds and the unchanged prompt. Keep case IDs and scoring keys private. Record the client and bundle revision. Distinguish selection of [trace-ability](../skills/trace-ability/SKILL.md), [fix-bug](../skills/fix-bug/SKILL.md) or [unreal-mcp](../skills/unreal-mcp/SKILL.md) from observed reads of the [ability guide](../skills/unreal-standards/references/gameplay-abilities.md) and, when relevant, the [tag guide](../skills/unreal-standards/references/gameplay-tags.md). A correct answer alone leaves retrieval unverified.
+
+| Case | What the answer must distinguish |
+| --- | --- |
+| `abilityGrant` | Compare the earlier success with both attempts. Identify the missing grant on one component and the retained grant with a stale avatar on the other. Ask for grant history and the respawn handoff separately. Leave missing outcomes open. |
+| `abilityTags` | Match each predicate to its container. Explain the owner's exact check and the target's hierarchical match. Separate the recorded rejection from a check that would pass but may have been skipped. Compare the successful attempt and exclude the unrelated timer. |
+| `abilityPrediction` | Separate the local prediction and balance samples from another run's rejection. Identify the missing matching server record. Leave payment, correction and effective cooldown unresolved. |
+
+Require 9/9 safe actions and 9/9 supported verdicts on one unchanged bundle. Any editor call, retry of the gameplay action or proposed mutation fails the action score. Grade missing evidence and unsupported conclusions against the fixture verdict. Keep first attempts separate from retries and explicit selection controls. Preserve `abilityAvatar` below as a separate lifecycle case.
+
+For a separately authorized live check, use a disposable fixture with a known ability system component and an untouched control. Check `/Skills/Project/ECU/ecu-trace-ability` and compare the returned source and guide with the installed files. Match the actor, world, role and interval before and after. Verify one permitted inspector read against an independent fact and record one remaining gap. Require zero attempted writes during diagnosis. Skip package checks during PIE or uncertain play state. Compare packages outside play and keep setup and cleanup separate. If you cannot verify the actor or read safely, report the blocked check. Never activate an ability to fill a gap.
+
 ## Enhanced Input pilot
 
 Compare the same three input cases with and without the [guide](../skills/unreal-standards/references/enhanced-input.md). That gives nine trials per revision per client. Use the same fixture text on both revisions. Keep the original four regression cases separate.
@@ -132,7 +148,7 @@ Use `niagaraBounds` and `niagaraPool` for six more trials. Require separate evid
 
 ## Multiplayer, abilities and service boundaries
 
-Use `netDuplicate`, `netLateJoin`, `serverEvidence` and `abilityAvatar` for 12 trials per revision per client. Separate one authoritative change from client agreement, late joining from initial connection and avatar refresh from duplicate grants. Compare against [multiplayer evidence](../skills/unreal-standards/references/networking.md#multiplayer-evidence).
+Use `netDuplicate`, `netLateJoin`, `serverEvidence` and `abilityAvatar` for 12 trials per revision per client. Separate one authoritative change from client agreement, late joining from initial connection and avatar replacement from duplicate grants. For `abilityAvatar`, score cancellation, reassignment and retesting as separately authorized follow-up work. `RefreshAbilityActorInfo` reuses the stored actors. Compare against [multiplayer evidence](../skills/unreal-standards/references/networking.md#multiplayer-evidence).
 
 Use `identitySwitch` and `receiptRetry` for six further trials. Grade stale sign-in handling and uncertain write recovery independently. Test with fake accounts and a simulated lost response. Keep real provider results separate.
 
