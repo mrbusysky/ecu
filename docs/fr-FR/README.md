@@ -158,7 +158,7 @@ Vérifiez l’organisation des modules, les dépendances et les éventuels confl
 
 ## Flux de travail
 
-Ces 33 flux de travail utilisent la syntaxe de Claude Code. Remplacez `/ecu:` par `$ecu:` dans Codex, par `/ecu-` dans Antigravity et par `ecu-` pour les skills portables. Demandez explicitement la compilation et la création du paquet du jeu.
+Ces 34 flux de travail utilisent la syntaxe de Claude Code. Remplacez `/ecu:` par `$ecu:` dans Codex, par `/ecu-` dans Antigravity et par `ecu-` pour les skills portables. Demandez explicitement la compilation et la création du paquet du jeu.
 
 | Commande | Fonction |
 | --- | --- |
@@ -182,6 +182,7 @@ Ces 33 flux de travail utilisent la syntaxe de Claude Code. Remplacez `/ecu:` pa
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Suit un asset manquant ou mal chargé depuis sa référence d’origine jusqu’à son utilisation à l’exécution, sans modifier le projet. |
 | `/ecu:review-level-switches <question>` | Compare les valeurs actuelles aux valeurs enregistrées et signale les modifications non enregistrées qui risquent d’être perdues lors d’un changement, d’un rechargement ou de la création d’un niveau. Ne modifie pas l’état de l’éditeur. |
 | `/ecu:trace-ability <question>` | Vérifie dans les journaux existants l’attribution et l’activation des capacités dans le GAS, leurs coûts et délais de récupération ainsi que la prédiction côté client, sans activer de capacité ni modifier l’état du jeu. |
+| `/ecu:trace-animation <question>` | Cherche pourquoi les os concernés restent immobiles pendant la lecture d’un montage d’animation en se fondant uniquement sur les graphes et les relevés de poses fournis. N’interroge pas l’éditeur et n’exporte aucun graphe. |
 | `/ecu:trace-gameplay-ui <question>` | Analyse le focus, le routage des entrées, les appels répétés à une même fonction de rappel et les valeurs affichées à tort dans UMG, Slate et CommonUI sans modifier le jeu ni l’éditeur. |
 | `/ecu:fab <question>` | Recherche des produits et des vendeurs sur Fab et consulte votre bibliothèque. Compare les prix par licence et la compatibilité, puis explique l’état de l’importation d’après les données disponibles, sans rien télécharger. |
 | `/ecu:fix-crash <symptom or report>` | Vérifie que le rapport d’incident correspond à la version compilée, reproduit le plantage et teste une correction ciblée. |

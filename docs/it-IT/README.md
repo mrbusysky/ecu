@@ -158,7 +158,7 @@ Controlla la struttura dei moduli, le dipendenze e gli eventuali conflitti tra i
 
 ## Flussi di lavoro
 
-Questi 33 flussi di lavoro usano la sintassi di Claude Code. Sostituisci `/ecu:` con `$ecu:` in Codex, con `/ecu-` in Antigravity e con `ecu-` per le skill portabili. Richiedi esplicitamente la compilazione e la creazione del pacchetto di gioco.
+Questi 34 flussi di lavoro usano la sintassi di Claude Code. Sostituisci `/ecu:` con `$ecu:` in Codex, con `/ecu-` in Antigravity e con `ecu-` per le skill portabili. Richiedi esplicitamente la compilazione e la creazione del pacchetto di gioco.
 
 | Comando | Funzione |
 | --- | --- |
@@ -182,6 +182,7 @@ Questi 33 flussi di lavoro usano la sintassi di Claude Code. Sostituisci `/ecu:`
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Segue un asset mancante o caricato in modo errato dal riferimento di origine fino al suo utilizzo in fase di esecuzione, senza modificare il progetto. |
 | `/ecu:review-level-switches <question>` | Confronta i valori correnti con quelli salvati e indica quali modifiche non salvate si rischia di perdere cambiando livello, ricaricandolo o creandone uno nuovo. Lascia invariato lo stato dell’editor. |
 | `/ecu:trace-ability <question>` | Esamina i log esistenti per individuare problemi di assegnazione e attivazione delle abilità, costi, tempi di recupero e predizione lato client nel GAS, senza attivare abilità né modificare lo stato del gioco. |
+| `/ecu:trace-animation <question>` | Usa solo i grafi e i dati delle pose forniti per capire perché le ossa interessate restano ferme durante la riproduzione di un montaggio di animazione. Non interroga l’editor né esporta grafi. |
 | `/ecu:trace-gameplay-ui <question>` | Analizza il focus, l’instradamento degli input, le chiamate ripetute alla stessa callback e i valori errati visualizzati in UMG, Slate e CommonUI senza modificare il gioco o l’editor. |
 | `/ecu:fab <question>` | Cerca prodotti e venditori su Fab e consulta la tua libreria. Confronta i prezzi per licenza e la compatibilità e spiega lo stato dell’importazione in base ai dati disponibili, senza scaricare nulla. |
 | `/ecu:fix-crash <symptom or report>` | Verifica che il rapporto di arresto anomalo corrisponda alla build, riproduce il problema e testa una correzione mirata. |

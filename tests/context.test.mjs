@@ -95,6 +95,8 @@ test('discovery checks the whole snapshot even when a query matches nothing', ()
   changed('Skills/ECU/ecu-build/SKILL.md', 'disable-model-invocation: true', 'disable-model-invocation: false');
   changed('Skills/ECU/ecu-fix-bug/SKILL.md', 'engine-practices.md', 'blueprints.md');
   rejects(standard, 'Skills/ECU/ecu-unreal-standards/references/engine-practices.md');
+  changed('Skills/ECU/ecu-unreal-mcp/SKILL.md', 'gameplay-animation.md', 'blueprints.md');
+  rejects(standard, 'Skills/ECU/ecu-unreal-standards/references/gameplay-animation.md');
   changed('zed/skills/ecu-fix-bug/SKILL.md', 'engine-practices.md', 'engine-practices.md.bak');
   changed('current/skills/package-game/SKILL.md', 'build-and-test.md', 'engine-practices.md');
   changed('current/.codex-plugin/plugin.json', '.codex-build/skills/', 'skills/');
@@ -132,13 +134,15 @@ test('audit counts the generated catalog and attributes shared reads once per re
   const { skills, agents, guides, current, perReader } = auditContext(files);
   assert.equal(Object.keys(skills).length, files.filter((f) => f.path.endsWith('/SKILL.md')).length);
   assert.equal(Object.keys(agents).length, 4);
-  assert.equal(Object.keys(guides).length, 25);
+  assert.equal(Object.keys(guides).length, 26);
+  const animationReaders = Object.keys(skills).filter((name) => skills[name].guides.includes('gameplay-animation.md'));
+  assert.deepEqual(animationReaders.sort(), ['fix-bug', 'trace-animation', 'unreal-mcp', 'unreal-standards']);
   for (const name of ['trace-ability', 'fix-bug', 'unreal-mcp', 'unreal-standards']) {
     for (const ref of ['gameplay-abilities.md', 'gameplay-tags.md']) {
       assert.ok(skills[name]?.guides.includes(ref), name + ' needs a direct link to ' + ref);
     }
   }
-  for (const name of ['trace-gameplay-ui', 'blueprint', 'add-replicated-feature']) {
+  for (const name of ['trace-animation', 'trace-gameplay-ui', 'blueprint', 'add-replicated-feature']) {
     assert.ok(!skills[name].guides.some((ref) => /^gameplay-(abilities|tags)\.md$/.test(ref)), name);
   }
   for (const name of ['trace-gameplay-ui', 'fix-bug', 'unreal-mcp', 'unreal-standards']) {
@@ -242,16 +246,29 @@ for (const [target, generate, prefix] of [
   test(target + ' preserves verification boundaries and selective MCP discovery', () => {
     const docs = new Map(generate(root).map((f) => [f.path, f.content]));
     const skill = (name) => docs.get(prefix + name + '/SKILL.md');
+    const poseGuide = docs.get(prefix + 'unreal-standards/references/gameplay-animation.md');
+    assert.match(poseGuide, /supplied evidence only.*no editor calls/i);
+    assert.doesNotMatch(poseGuide, /unreal-mcp/);
     for (const [name, step] of [['fix-bug', '1. **Understand it.'], ['unreal-mcp', 'Discover current schemas']]) {
       const text = skill(name);
-      const route = text.split('\n\n').find((p) => p.includes('/references/gameplay-ui.md'));
+      const paragraphs = text.split('\n\n');
+      const routeFor = (guide) => paragraphs.find((p) => p.includes('/references/' + guide + '.md'));
+      const route = routeFor('gameplay-ui');
       assert.ok(route && text.indexOf(route) < text.indexOf(step), name + ' needs early gameplay UI routing');
       assert.match(route, /read-only.*unavailable.*stop/i);
-      const ability = text.split('\n\n').find((p) => p.includes('/references/gameplay-abilities.md'));
+      const ability = routeFor('gameplay-abilities');
       assert.ok(ability && text.indexOf(route) < text.indexOf(ability) && text.indexOf(ability) < text.indexOf(step),
         name + ' must keep UI delivery separate and route GAS before fixes or discovery');
       assert.match(ability, /read-only.*unavailable.*supplied evidence only.*stop/i);
       assert.match(ability, /only (?:when|for|if).*tag.*gameplay-tags\.md/i);
+      const animation = routeFor('gameplay-animation');
+      const blueprint = routeFor('blueprints');
+      assert.ok(animation && blueprint && text.indexOf(ability) < text.indexOf(animation) &&
+        text.indexOf(animation) < text.indexOf(blueprint) && text.indexOf(blueprint) < text.indexOf(step),
+        name + ' must route skeletal animation after GAS and before generic Blueprint diagnosis');
+      assert.match(animation, /read-only.*supplied evidence only.*stop before editor discovery/i);
+      assert.match(animation, /unavailable.*stop/i);
+      assert.doesNotMatch(animation, /authorized read|first missing fact/i);
     }
     for (const name of ['add-details-customization', 'add-editor-tab', 'blueprint']) {
       assert.doesNotMatch(skill(name), /gameplay-ui\.md/, name);

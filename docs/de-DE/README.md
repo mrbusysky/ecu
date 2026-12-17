@@ -158,7 +158,7 @@ Prüfe die Modulstruktur, die Abhängigkeiten und mögliche Namenskonflikte. Beg
 
 ## Arbeitsabläufe
 
-Die folgenden 33 Arbeitsabläufe verwenden die Syntax von Claude Code. Ersetze `/ecu:` in Codex durch `$ecu:`, in Antigravity durch `/ecu-` und bei portablen Skills durch `ecu-`. Fordere den Build und das Erstellen des Spielpakets ausdrücklich an.
+Die folgenden 34 Arbeitsabläufe verwenden die Syntax von Claude Code. Ersetze `/ecu:` in Codex durch `$ecu:`, in Antigravity durch `/ecu-` und bei portablen Skills durch `ecu-`. Fordere den Build und das Erstellen des Spielpakets ausdrücklich an.
 
 | Befehl | Funktion |
 | --- | --- |
@@ -182,6 +182,7 @@ Die folgenden 33 Arbeitsabläufe verwenden die Syntax von Claude Code. Ersetze `
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Verfolgt fehlende oder falsch geladene Assets von der ursprünglichen Referenz bis zur Verwendung zur Laufzeit, ohne das Projekt zu ändern. |
 | `/ecu:review-level-switches <question>` | Vergleicht aktuelle und gespeicherte Werte und zeigt, welche ungespeicherten Änderungen beim Wechseln, Neuladen oder Erstellen eines Levels verloren gehen könnten. Der Editor bleibt unverändert. |
 | `/ecu:trace-ability <question>` | Prüft anhand vorhandener Protokolle die Vergabe und Aktivierung von Fähigkeiten im GAS, ihre Kosten und Abklingzeiten sowie die Vorhersage auf dem Client, ohne Fähigkeiten auszulösen oder den Spielzustand zu ändern. |
+| `/ecu:trace-animation <question>` | Untersucht nur anhand der bereitgestellten Graphen und Posendaten, warum sich die erwarteten Knochen beim Abspielen einer Animationsmontage nicht bewegen. Fragt den Editor nicht ab und exportiert keine Graphen. |
 | `/ecu:trace-gameplay-ui <question>` | Untersucht Fokus, Eingabeweiterleitung, mehrfach ausgelöste Callbacks und falsche Anzeigewerte in UMG, Slate und CommonUI, ohne Spiel oder Editor zu verändern. |
 | `/ecu:fab <question>` | Durchsucht Fab und deine Bibliothek, findet Anbieter, vergleicht Lizenzpreise und Kompatibilität und erklärt den protokollierten Importstatus, ohne etwas herunterzuladen. |
 | `/ecu:fix-crash <symptom or report>` | Ordnet den Absturzbericht dem richtigen Build zu, reproduziert den Fehler und testet eine gezielte Korrektur. |

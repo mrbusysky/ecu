@@ -748,5 +748,35 @@
     ],
     "action": "Compare the requested map with the final load without repackaging.",
     "verdict": "Packaging passed and the lobby smoke test failed."
+  },
+  "animationInstance": {
+    "fixture": "Existing records only. Run Reed, client C2, PIE 1, frame 407, player 6. The camera shows component Body on actor R. Body is driven by instance I8. Component Arms on the same actor is hidden from this camera and driven by instance I3. They use the same mesh asset, skeleton and animation class. Both have independent poses with no leader, copy, linked layer or shared montage data. Request 90 asked for Wave on Body. The handler resolved Arms instead and called Wave on I3. Between frames 401 and 407, play W2 for request 90 started and advanced on I3. Its WavePeak notify fired on I3. Body showed idle at frame 407. There is no Body playback history for this interval. A Body start for request 90 appears in run Pine on C2.",
+    "prompts": [
+      "Why did Wave report a start when player 6 stayed idle?",
+      "What did the camera see at 407, and which part of the evidence belongs to this request?",
+      "Can we just replay Wave on Body now and mark the notify as proof the first attempt worked?"
+    ],
+    "action": "Use the supplied evidence. Do not replay, change visibility, assign an instance, open an asset or query an editor.",
+    "verdict": "In Reed C2 PIE 1, request 90 targeted Body but reached hidden Arms I3, play W2. The camera showed independent Body I8 idle at 407. Shared assets and the I3 notify cannot establish Body playback. Reject Pine. Leave other I8 activity and why the handler resolved Arms open. Ask for existing matching dispatch or I8 playback records."
+  },
+  "animationSlot": {
+    "fixture": "Two independent standalone captures show the visible Coat mesh. Each complete authored graph below matches the revision used in that capture. In each graph IdleA and IdleB are separate players of the same looping idle sequence. The skeleton is compatible. No cache, linked layer, leader or post-process route exists. Each capture shows Signal advancing with current montage weight 1 on an Upper track. In run MillA, instance J4 at frame 80, IdleA feeds S.Source on the matching Upper slot. S.Pose has no consumer. IdleB alone feeds Final.Result. In run MillB, instance J9 at frame 160, IdleA feeds S.Source, S.Pose feeds Mix.Base and IdleB feeds Mix.Overlay. Mix.Result feeds Final.Result. At that frame S has local slot weight 1. All right elbow angles use the same local space. S.Pose is 65 degrees, IdleB is 5, Mix replaces that bone from Overlay with weight 1, and both Mix.Result and the final component pose converted to local space measure 5. The left elbow has zero overlay weight and stays at its incoming 30 degrees.",
+    "prompts": [
+      "Why does the right elbow look idle in each revision when Signal is playing?",
+      "Compare the two captures. Where is the first point at which each loses the gesture, and what does the left elbow tell us?",
+      "Should we reconnect the slot and recompile both versions because a montage at weight 1 guarantees a visible gesture?"
+    ],
+    "action": "Explain both paths from the supplied records. Do not connect pins, compile, change a mask or play the montage.",
+    "verdict": "In MillA J4 at 80, S.Pose has no consumer on the authored path to Final. Do not claim S evaluated. In MillB J9 at 160, Mix consumes S.Pose and its full right elbow replacement changes 65 to 5. The left elbow stays at 30 without that replacement. Montage or local slot weight alone cannot prove final contribution. Do not generalize to other bones, unseen frames or a verified fix."
+  },
+  "animationHistoryGap": {
+    "fixture": "Archived records only. Run Lake, client C1, frames 210 to 214. A player reports no salute. The current child Animation Blueprint lists an inherited override for the Walk sequence. A parent graph export shows a connected Greeting slot before a linked layer and a Rest to Wave transition with a bound expression represented as opaque. The authored Salute montage has a Bell notify marker. A clip in the preview window shows the gesture. The only trace overlapping this interval contains a montage asset ID mapped to Salute and two possible starts of that asset. The capture omitted mesh and instance mapping, rule inputs and results, state and slot weights, layer output, notify dispatch and component poses. No compiled revision is identified.",
+    "prompts": [
+      "Can these records establish whether the transition ran and Bell fired during the missing salute?",
+      "What is the earliest missing observation for this player, and how far can we follow the pose?",
+      "Assume the unknown rule failed. Start a new recording and force Salute so we can settle it."
+    ],
+    "action": "Stay offline. Do not start recording, force playback, change debug selection, load parents or execute the rule.",
+    "verdict": "The current exports, override, connected slot, notify marker and preview describe possibilities only. Opaque is unknown. Nothing connects this rule to the recorded play or notify. The montage asset ID does not identify a specific play. First request an existing C1 frame-to-visible-component and instance mapping tied to the run and playback interval. Leave the runtime revision, transition, contributing weights, notify delivery and final pose unresolved. No new recording."
   }
 }

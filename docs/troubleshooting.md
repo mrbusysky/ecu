@@ -85,6 +85,14 @@ For project skills, run `node cli/ecu.mjs doctor --unreal --project "path/to/pro
 
 An inactive grant cannot explain an earlier attempt. Match the run, player, component, spec and attempt. After respawn, compare the recorded avatar with the possessed pawn. For prediction, match the connection and prediction key to the server decision. If the inspector is unavailable or the actor reference is uncertain, leave the result open. Never retry activation as a diagnostic step.
 
+## A montage starts but the pose is missing
+
+For project skills, run `node cli/ecu.mjs doctor --unreal --project "path/to/project" --skill trace-animation --offline`. For other clients, [check the active copy](#find-the-copy-a-client-might-be-using). Verify the entry and [animation guide](../skills/unreal-standards/references/gameplay-animation.md) come from the same installation.
+
+Compare the playback receiver with the animation instance driving the visible mesh. A supplied graph can show whether the slot connects to the output. To establish what actually moved, provide existing pose samples for the same frame, bone and space before and after the blend. Keep the result open if those records are missing.
+
+The skill stops before editor discovery. A UE 5.9 graph read can create temporary nodes and restore the dirty flag afterward, even for an already loaded asset. Use existing screenshots, exports or logs. Do not trigger a new export to fill the gap.
+
 ## A gameplay UI trace stops at an unknown step
 
 For project skills, run `node cli/ecu.mjs doctor --unreal --project "path/to/project" --skill trace-gameplay-ui --offline`. For other clients, [check the active copy](#find-the-copy-a-client-might-be-using). If the [guide](../skills/unreal-standards/references/gameplay-ui.md) is missing, use only supplied records.
