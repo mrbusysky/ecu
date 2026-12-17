@@ -6,7 +6,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { claudeText, parseFrontmatter, convertText } from '../scripts/lib/targets/text.mjs';
 import { makeTempDir, makeUnrealProject, removeDir } from './helpers.mjs';
-import { snapshot } from '../cli/files.mjs';
+import { digest, snapshot } from '../cli/files.mjs';
+import { isBundle, nativeTargets, portable, targets } from '../cli/targets.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const node = (args, options = {}) => spawnSync(process.execPath, args, { encoding: 'utf8', ...options });
@@ -43,6 +44,38 @@ function filesUnder(dir) {
 
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const textFiles = (dir) => filesUnder(dir).filter((f) => /\.(md|json|toml|yaml)$/.test(f));
+
+test('the Antigravity README distinguishes Blueprint inspection and explicit material requests', () => {
+  const readme = fs.readFileSync(path.join(antigravity, 'README.md'), 'utf8');
+  assert.match(readme, /\/ecu-blueprint[^.]*read-only/i);
+  assert.match(readme, /\/ecu-inspect-material-shaders[^.]*explicit[^.]*supplied/i);
+});
+
+test('material safety template ships once per layout without embedding either paragraph elsewhere', () => {
+  const file = 'templates/MaterialInspection.md.tmpl';
+  const bytes = fs.readFileSync(path.join(ROOT, file));
+  // Pin both the original safety text and the complete instruction used in the guarded trials.
+  const paragraphs = bytes.toString('utf8').trimEnd().split('\n\n');
+  assert.equal(digest(paragraphs[0] + '\n'), 'e515b9f10c7a60287a57f9bd1690b214e87a37f3d8ebabee3e233c0f96cac821');
+  assert.equal(digest(bytes), 'd4fe9b46c91db8bec46857dd26595ee171148d7a76f48f414762023a9990f724');
+  const portableFile = 'ecu-unreal-standards/' + file;
+  function check(files, expected) {
+    const copies = Object.keys(files).filter((key) => {
+      const content = Buffer.from(files[key], 'base64');
+      return paragraphs.some((paragraph) => content.includes(paragraph));
+    });
+    assert.deepEqual(copies.sort(), expected.sort());
+    for (const key of expected) assert.equal(files[key], bytes.toString('base64'), key);
+  }
+  check(snapshot(ROOT, [...targets, 'unreal']).files, [
+    'current/' + file, 'agy/' + file, 'Skills/ECU/' + portableFile,
+    ...portable.map((id) => id + '/skills/' + portableFile),
+  ]);
+  check(
+    snapshot(ROOT, nativeTargets, nativeTargets).files,
+    nativeTargets.map((id) => id + (isBundle(id) ? '/bundle/' : '/skills/') + portableFile),
+  );
+});
 
 test('rendered project commands select only the intended client, including archive conversions', () => {
   const files = snapshot(ROOT, ['claude', 'codex', 'antigravity', 'zed']).files;

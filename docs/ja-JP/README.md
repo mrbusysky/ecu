@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="ECU · Engine Control Unit · Unreal Engine C++" />
+  <img src="../ecu-overview.svg" width="100%" alt="Unreal Engine 向け ECU · C++ 開発と読み取り専用の Blueprint 調査" />
 </h1>
 
-<p align="center" lang="ja-JP"><strong>AI コーディングエージェントと一緒に Unreal Engine 5.9 の C++ プラグインやゲームプレイコードの実装を計画し、ビルド、テスト、レビューまで進められます。ECU は 22 種類のクライアントに対応しています。</strong></p>
+<p align="center" lang="ja-JP"><strong>AI コーディングエージェントと一緒に、C++ を中心とした Unreal Engine 5.9 のプラグインやゲームプレイコードの実装を計画し、ビルド、テスト、レビューまで進められます。既存のゲームプレイ用ブループリント（Blueprint）の問題も、内容を変更せずに診断できます。ECU は 22 種類のクライアントに対応しています。</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -158,7 +158,7 @@ Codex 用の `.codex/config.toml` はファイルが存在しない場合にの�
 
 ## ワークフロー
 
-以下の 27 個のワークフローでは Claude Code のコマンド表記を使っています。接頭辞 `/ecu:` は、Codex では `$ecu:`、Antigravity では `/ecu-`、ポータブルスキルでは `ecu-` に置き換えます。ビルドとゲームのパッケージ化は明示的に呼び出してください。
+以下の 35 個のワークフローでは Claude Code のコマンド表記を使っています。接頭辞 `/ecu:` は、Codex では `$ecu:`、Antigravity では `/ecu-`、ポータブルスキルでは `ecu-` に置き換えます。ビルド、ゲームのパッケージ化、マテリアルの調査には、それぞれのコマンドを明示的に呼び出してください。
 
 | コマンド | 用途 |
 | --- | --- |
@@ -178,6 +178,14 @@ Codex 用の `.codex/config.toml` はファイルが存在しない場合にの�
 | `/ecu:add-dedicated-server [platform]` | サーバーをビルドできるかを調べ、Server ターゲットを設計し、Windows と Linux のサーバー用コードを分離します。 |
 | `/ecu:add-backend-service <feature> [provider]` | 永続データの管理主体を決め、サービスを比較し、プロバイダーごとの処理を分離してオフラインテストを計画します。 |
 | `/ecu:editor-script <task> [folder]` | エディタ専用の Python バッチ処理をプレビューし、競合を調べ、承認された変更の結果を検証します。 |
+| `/ecu:blueprint [object-path] <question>` | 既存のブループリントを変更せずに実行経路とデータの流れをたどり、エラーの原因を調べます。 |
+| `/ecu:diagnose-missing-assets [asset path] <question>` | プロジェクトを変更せずに、見つからないアセットや正しく読み込まれないアセットを参照元から実行時の使用箇所まで追跡します。 |
+| `/ecu:review-level-switches <question>` | エディタ上の現在値と保存済みの値を比較し、レベルの切り替え、再読み込み、新規作成で失われるおそれのある未保存の変更を示します。エディタの状態は変更しません。 |
+| `/ecu:trace-ability <question>` | 既存の記録をもとに、GAS のアビリティの付与、発動、コスト、クールダウン、クライアント側の予測に関する問題を調べます。アビリティの発動やゲーム状態の変更は行いません。 |
+| `/ecu:trace-animation <question>` | モンタージュを再生しても対象のボーンが動かない原因を、提供されたグラフやポーズの記録だけで調べます。エディタへの問い合わせやグラフのエクスポートは行いません。 |
+| `/ecu:inspect-material-shaders <question>` | 提供された記録だけをもとに、メッシュへのマテリアルの割り当て、パラメータのオーバーライド、グラフの接続を調べます。シェーダーの統計と GPU 処理時間の実測値を区別し、エディタや未保存のプレビューは変更しません。 |
+| `/ecu:trace-gameplay-ui <question>` | ゲームやエディタを変更せずに、UMG、Slate、CommonUI のフォーカス、入力の経路、コールバックの重複実行、誤った表示値を調べます。 |
+| `/ecu:fab <question>` | Fab の商品や販売者、自分のライブラリ内のアセットを検索します。ライセンスごとの価格と互換性を比較し、ダウンロードせずに記録からインポート状況を説明します。 |
 | `/ecu:fix-crash <symptom or report>` | クラッシュレポートとビルドを照合し、現象を再現して原因箇所の修正を検証します。 |
 | `/ecu:profile <scenario and metric>` | 同じ条件で繰り返し測定して比較し、判断に必要なデータが足りない箇所を示します。 |
 | `/ecu:upgrade-engine <current> to <target>` | まずファイルを変更せずに、互換性、ターゲットのビルド、復旧手順を評価します。 |
@@ -291,7 +299,7 @@ node scripts/build-project.mjs --project "C:/Projects/Pilot"
 
 **ECU はブループリントを作成しますか？**
 
-いいえ。既存の参照を維持し、新しいゲームプレイロジックは C++ で実装します。
+いいえ。既存の参照を維持し、新しいゲームプレイロジックは C++ で実装します。`/ecu:blueprint` を使うと、既存のブループリントをコンパイルしたり保存したりせずに調査できます。
 
 **Grok Build ではどのターゲットを選びますか？**
 

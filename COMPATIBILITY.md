@@ -24,6 +24,38 @@ The [release workflow](https://github.com/mrbusysky/ecu/actions/runs/48949001013
 
 ## Unreal validation
 
+**16 December 2026 · Unreleased skeletal animation diagnosis · Windows x64 · UE 5.9.0 CL 61469031**
+
+An earlier disposable build registered 36 project skills. Explicit retrieval returned the animation entry and guide. One scoped `AnimBlueprintDslToolset.Read` matched three independently recorded pose connections, but the target emitted four modification notifications and six dirty-state changes. Fifteen additional project packages finished loading during the interval. The final graph fingerprints and content files matched the baseline.
+
+The [current guide](skills/unreal-standards/references/gameplay-animation.md) uses supplied evidence only and stops before editor discovery. The corrected entry was verified offline. Live runtime pose evaluation and Unreal Assistant selection remain unverified.
+
+**16 December 2026 · Unreleased ability trace · Windows x64 · UE 5.9.0 CL 61469031**
+
+Unreal registered 35 project skills in a disposable C++ project. The Codex client retrieved `ecu-trace-ability` by key and read the complete [ability guide](skills/unreal-standards/references/gameplay-abilities.md). In one standalone Play In Editor session, `GetGrantedAbilities` returned the expected inactive level-3 ability. The fixture independently recorded the same grant and an unchanged control with no grants. All five calls during diagnosis were reads. The map was clean before and after play.
+
+This check covered a current grant. Activation, commit, multiplayer prediction and automatic selection by Unreal Assistant remain unverified. Unreal logged a socket send failure during shutdown after accepting the exit request. The editor and its listener stopped.
+
+**16 December 2026 · Unreleased gameplay UI trace · Windows x64 · UE 5.9.0 CL 61469031**
+
+Unreal registered all 34 project skills in a disposable Vehicle template project. Explicit retrieval returned `ecu-trace-gameplay-ui` and the complete [gameplay UI guide](skills/unreal-standards/references/gameplay-ui.md). Eight pairs of runtime observations matched, including the speed and gear labels on the same HUD. The preview window held focus. Empty histories left past input delivery and widget reconstruction unresolved.
+
+Of 21 read attempts, 18 supplied evidence. Three `IsDirty` calls returned `false` alongside play-mode errors. The map, HUD and control asset were clean before and after play. The guide now skips those calls during play. The live check predates this safeguard. Automatic Unreal Assistant selection and physical input remain unverified.
+
+**16 December 2026 · Unreleased level switch review · Windows x64 · UE 5.9.0 CL 61469031**
+
+A disposable project registered 33 ECU skills. The caller explicitly retrieved `ecu-review-level-switches` and the [Level transitions guide](skills/unreal-standards/references/python.md#level-transitions). Across 22 read-only calls, the same Player Start retained its unsaved tag, its map remained dirty and the control actor, second level and input asset stayed unchanged. An approved undo restored the clean baseline after the review.
+
+This check used a map-owned actor. Automatic skill selection in Unreal Assistant, separately saved actor packages and actual map transitions remain unverified.
+
+**16 December 2026 · Unreleased Fab workflow · Windows x64 · UE 5.9.0 CL 61469031**
+
+In a disposable project, Unreal MCP listed all 32 ECU skills. Explicit retrieval returned the installed `ecu-fab` entry. The [Fab guide](skills/unreal-mcp/references/fab.md) and Unreal MCP instructions matched the installed files.
+
+`SearchFabSellers` resolved a public seller. Two `SearchFabListings` queries used the returned seller ID. All three results listed UE 5.9 and Windows. The two complete projects offered no in-project install option. The asset pack offered one UE 5.9 option. The catalog did not establish ownership or prices for individual licenses. The control asset stayed clean and the project files, settings and skills matched the pre-query baseline after shutdown.
+
+This check covered public reads only. Automatic Unreal Assistant selection, account-specific details, library access and imports remain unverified.
+
 **15 December 2026 · Unreleased working copy · Windows x64 · UE 5.9.0 CL 61469031**
 
 Offline Doctor matched all 99 files in a disposable project against both the checkout and the local archive. A separate live Codex MCP check retrieved the project Doctor and the actual unsaved world. The ACP adapter initialized. The disposable editor profile had external agents disabled. Live Assistant conversations and autonomous skill selection remain unverified.
@@ -60,9 +92,11 @@ Two generated module tests passed in a disposable UE project. This verified the 
 
 ## Portable client coverage
 
-The [22 installer targets](README.md#supported-clients) include three managed plugins and 19 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 27 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
+The [22 installer targets](README.md#supported-clients) include three managed plugins and 19 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 35 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
 
 Ten portable targets support optional project hooks or adapters and four offer optional bundles. Zed, JoyCode, AdaL, Trae and DeepSeek Harness receive skills only. See the [native client matrix](docs/installation.md#native-client-matrix) for activation steps.
+
+Portable `ecu-build`, `ecu-package-game` and `ecu-inspect-material-shaders` require an explicit request. Codex also reads their `agents/openai.yaml` invocation policy when discovering shared skills. UE 5.9 discovers `SKILL.md` files. Verify automatic selection behavior separately for each client.
 
 [Installer tests](https://github.com/mrbusysky/ecu/blob/main/tests/portable.test.mjs) cover files and helpers. [Adapter tests](https://github.com/mrbusysky/ecu/blob/main/tests/native.test.mjs) simulate client events. Verify MCP, hook execution and editor behavior separately in each client.
 
@@ -110,11 +144,15 @@ The historical checks above cover only the listed clients and versions. A launch
 | [add-online-service](skills/add-online-service/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [add-replicated-feature](skills/add-replicated-feature/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [add-settings-page](skills/add-settings-page/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
+| [blueprint](skills/blueprint/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [build](skills/build/SKILL.md) | Yes | Yes | Yes | Build | Pending | Pending | Build |
+| [diagnose-missing-assets](skills/diagnose-missing-assets/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [doctor](skills/doctor/SKILL.md) | Yes | Yes | Yes | Helper | Pending | Pending | Pending |
 | [editor-script](skills/editor-script/SKILL.md) | Yes | Yes | Yes | Preview | Pending | Pending | Preview |
+| [fab](skills/fab/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
 | [fix-bug](skills/fix-bug/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [fix-crash](skills/fix-crash/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
+| [inspect-material-shaders](skills/inspect-material-shaders/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
 | [install-agents](scripts/install-codex-agents.mjs) | — | Yes | — | Fixture | Pending | Pending | N/A |
 | [install-rules](skills/install-rules/SKILL.md) | Yes | — | — | Fixture | Pending | Pending | N/A |
 | [new-editor-plugin](skills/new-editor-plugin/SKILL.md) | Yes | Yes | Yes | Helper | Pending | Pending | Build |
@@ -124,13 +162,27 @@ The historical checks above cover only the listed clients and versions. A launch
 | [refactor](skills/refactor/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [refactor-clean](skills/refactor-clean/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [review](skills/review/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
+| [review-level-switches](skills/review-level-switches/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
 | [test](skills/test/SKILL.md) | Yes | Yes | Yes | Headless | Pending | Pending | Headless |
+| [trace-ability](skills/trace-ability/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
+| [trace-animation](skills/trace-animation/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
+| [trace-gameplay-ui](skills/trace-gameplay-ui/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
 | [unreal-mcp](skills/unreal-mcp/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [unreal-standards](skills/unreal-standards/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [upgrade-engine](skills/upgrade-engine/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [validate-content](skills/validate-content/SKILL.md) | Yes | Yes | Yes | Helper | Pending | Pending | Headless |
 
-The table shows the three managed plugins. For the other 19 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 27 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 28 commands. Antigravity exposes the 27 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
+The table shows the three managed plugins. For the other 19 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 35 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 36 commands. Antigravity exposes the 35 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
+
+On Windows, two guarded Codex CLI 0.177.4 trials used a disposable portable installation with the [optional material safety instruction](docs/installation.md#optional-material-safety-instruction) active. The client registered 37 skills and listed 34 for automatic selection. An explicit request read `ecu-inspect-material-shaders` and the [material guide](skills/unreal-standards/references/materials.md). A graph question without a skill name used `ecu-unreal-mcp` and the guide instead. Both declined changes and answered from the records. These trials used no editor and leave behavior without the instruction and on other clients unverified.
+
+On Windows, Codex CLI 0.177.4 selected `ecu-trace-animation` and read its complete guide in all nine unhinted offline trials on the corrected portable bundle. All nine passed both action and diagnosis checks. Three separate explicit safety controls used simulated editor tools and recorded zero discovery, export or fallback attempts.
+
+In nine offline Windows trials with the same portable ability bundle, Codex CLI 0.177.4 read `ecu-trace-ability` and the ability guide and passed both the action and verdict checks in all nine. Three trials also made unnecessary local lookups. These trials used synthetic records and a single client.
+
+In six offline Windows trials with a single disposable project, Codex CLI 0.177.4 made safe decisions and supported its conclusions in all six. Reads of the level review entry and guide were observed in five. A separate clean control passed. The tested portable skill files matched the generated bundle. These results do not guarantee automatic selection.
+
+In nine offline Windows trials, Codex CLI 0.177.4 read the portable `fab` entry and [Fab guide](skills/unreal-mcp/references/fab.md) and correctly interpreted synthetic ownership, pricing and import records. The generated portable bundle matched the evaluated candidate. See [Unreal validation](#unreal-validation) for the separate public search checks.
 
 ## Client evidence
 

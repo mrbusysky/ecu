@@ -84,9 +84,9 @@ git push -u origin HEAD
 1. Select **Preview Pull Request** in Desktop or **Compare & pull request** on GitHub. Set **base** to `mrbusysky/ecu` → `dev` and **compare** to your fork or repository → `docs/clarify-checks`. If GitHub defaults to `main`, change it to `dev`. The required `title` check rejects contributor PRs into `main`, including those from forks with a branch named `dev`. Resolve review conversations and wait for CI. Pushing a new reviewable commit dismisses earlier approvals.
 2. Replace any title generated from your branch name with a [Conventional Commit title](#choose-a-branch-name-and-title). For this example, enter `docs: clarify how to run checks`. Both `docs/clarify-checks` and `Docs/clarify checks` fail the title check. With development dependencies installed, preview the title using `pnpm run lint:title "docs: clarify how to run checks"`.
 3. Fill in **What this changes** and **Tested with** in the [PR template](.github/PULL_REQUEST_TEMPLATE.md). Explain the problem, what changed and what you actually tested. For example, “Previewed the README and checked both links on Windows. No runtime changes.” Mention any checks you could not run.
-4. Review the diff and select **Create pull request**. Wait for CI. If the title check fails, edit the PR title directly on GitHub. The check runs again without a new commit. For code fixes, push to the same branch. Seeing `release-plan` and `release-draft` skipped on a PR is expected.
+4. Review the diff and select **Create pull request**. Wait for CI. If the title check fails, edit the PR title directly on GitHub. The check runs again without a new commit. For code fixes, push to the same branch. Seeing `release-plan` and `release-promotion` skipped on a PR is expected.
 
-The title check previews this PR’s impact on its own. Keep the title in the final GitHub merge message or use it as the squash subject. A rebase puts each commit on dev, so each needs a conventional subject. Before 1.0, `fix:` bumps the patch and both `feat:` and `feat!:` bump the minor. Mark breaking changes with `!` even during 0.x. See [how ECU chooses the next version](docs/releases.md#preview-the-next-version).
+The title check previews this PR’s impact on its own. After merge, dev CI previews the full batch. Only the repository owner can [request preparation](docs/releases.md#request-release-preparation) for a specific dev commit. Keep the title in the final GitHub merge message or use it as the squash subject. A rebase puts each commit on dev, so each needs a conventional subject. Before 1.0, `fix:` bumps the patch and both `feat:` and `feat!:` bump the minor. Mark breaking changes with `!` even during 0.x. See [how ECU chooses the next version](docs/releases.md#preview-the-next-version).
 
 ## README translations
 
@@ -126,6 +126,7 @@ It runs type checks, lint, formatting checks, repository validation, the full su
 - `pnpm run validate` checks text, JSON, command inventories, hook mappings, generated files, release metadata and compatibility. Use portable paths in examples and escape invisible characters in test data.
 - `node quality/context.mjs` compares generated Codex instructions with the baseline at `a6c1ace`. Add `--details` for per-skill references, agent and script names, hook mappings and guide sizes. These are static references, not measured calls. Discovery uses ECC's estimate of four UTF-8 bytes per token, rounded up per metadata record. Warnings flag estimates above 2,500 tokens or less than a 25% reduction in core reading.
 - Keep unconditional standards paths on each **Core reading** line in the new plugin, planner and reviewer instructions. The audit counts full files once per reader. Separate warnings track growth in two fixed sets of skill files for editor tabs and bug fixes. These totals overlap. Conditional sections, live tool output and cache hits require separate measurement.
+- Run `node quality/context.mjs --discovery` to check the generated client catalogs before changing a skill name or description. Add a literal search term, as in `node quality/context.mjs --discovery asset`, to [compare the two discovery views](docs/skill-evaluations.md#check-generated-skill-discovery). This checkout-only check runs offline.
 
 ## How ECU is laid out
 
@@ -141,7 +142,7 @@ It runs type checks, lint, formatting checks, repository validation, the full su
 
 - **Tests first.** Add or update a test under `tests/` that fails without your change.
 - **Small and focused.** Functions stay under 50 code lines and files under 800, the same limits ECU checks in Unreal code.
-- **C++ gameplay and shipped modules.** Python is limited to editor tooling as described in [python.md](skills/unreal-standards/references/python.md). ECU doesn't add Blueprint workflows; see `skills/unreal-standards/references/ue6-readiness.md`.
+- **C++ gameplay and shipped modules.** Python is limited to [editor tooling](skills/unreal-standards/references/python.md). [Inspect existing gameplay Blueprints](skills/unreal-standards/references/blueprints.md) read-only. Preserve existing consumers. Keep Blueprint creation, edits, compilation and new C++ exposure outside diagnosis. Follow [UE6 readiness](skills/unreal-standards/references/ue6-readiness.md) for new features.
 - **Follow Epic's standard.** Unreal rules go in `skills/unreal-standards/references/`. Mark rules that are ECU's own, rather than Epic's, with "(ECU)".
 - **Plain words.** Skills and docs use short sentences and US spelling.
 - **No new dependencies** without discussing them first.

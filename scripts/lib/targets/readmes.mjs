@@ -25,7 +25,9 @@ function commandList(harness) {
 const SHARED = [
   '## What it does',
   '',
-  'ECU helps an AI agent build Unreal Engine 5.9 editor plugins and C++ the way Epic writes them: plan first, tests first, build, check in the running editor through the Unreal MCP, then an independent review. Gameplay stays in C++. Python is available for editor-only automation.',
+  'ECU helps an AI agent plan, build, test and review Unreal Engine 5.9 plugins and gameplay in C++. Use Unreal MCP for approved editor checks and Python for editor-only automation.',
+  '',
+  `Use \`${commandFor('antigravity', 'blueprint')}\` for read-only diagnosis of existing gameplay Blueprints. Invoke \`${commandFor('antigravity', 'inspect-material-shaders')}\` explicitly to inspect materials and shader costs using only supplied records.`,
   '',
   "The full documentation is in the ECU repository's main README.",
   '',

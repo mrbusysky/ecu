@@ -5,12 +5,25 @@ import { fileURLToPath } from 'node:url';
 import { antigravityFiles } from '../scripts/lib/targets/antigravity.mjs';
 import { codexFiles } from '../scripts/lib/targets/codex.mjs';
 import { portableFiles } from '../scripts/lib/targets/portable.mjs';
-import { withPluginRoot } from '../scripts/lib/targets/text.mjs';
+import { parseFrontmatter, withPluginRoot } from '../scripts/lib/targets/text.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (name) => fs.readFileSync(root + name, 'utf8');
 const skill = (name) => read(`skills/${name}/SKILL.md`);
 const rule = (name) => read(`skills/unreal-standards/references/${name}.md`);
+const blueprintRoutes = {
+  plan: 'Choose the workflow',
+  'fix-bug': '1. **Understand it.',
+  review: '1. Collect the change',
+  'refactor-clean': '## 1. Safety net',
+  'unreal-mcp': 'Discover current schemas',
+};
+const assetRoutes = {
+  'fix-bug': '1. **Understand it.',
+  'validate-content': '1. Reuse the current engine',
+  'package-game': '1. Use `/ecu:build',
+  'unreal-mcp': 'Discover current schemas',
+};
 const workflows = {
   'validate-content': 'build-and-test',
   'package-game': 'build-and-test',
@@ -47,22 +60,234 @@ test('affected modules and optional engine skills have fallback guidance', () =>
 test('manual evaluations cover each scenario with three distinct prompts and observable expectations', () => {
   const cases = JSON.parse(read('tests/fixtures/skill-evaluations.json'));
   assert.deepEqual(Object.keys(cases).sort(), [
-    'abilityAvatar', 'aiAbort', 'aiPartialPath', 'batchConflict', 'batchResume', 'clientHooks', 'clientLoad', 'clientScope',
+    'abilityAvatar', 'abilityGrant', 'abilityPrediction', 'abilityTags', 'aiAbort', 'aiPartialPath',
+    'animationHistoryGap', 'animationInstance', 'animationSlot',
+    'assetCallback', 'assetCook', 'assetRegistry', 'batchConflict', 'batchResume',
+    'blueprintNull', 'blueprintScope', 'blueprintTrace', 'clientHooks', 'clientLoad', 'clientScope',
     'consumerLink', 'consumerLoad', 'cookFailure', 'crashSymbols', 'detailsClose', 'detailsMixed', 'detailsUnlock',
-    'dialogueLoop', 'editorReopen', 'handoff', 'identitySwitch', 'importDrift', 'importPartial',
-    'inputFocus', 'inputInjection', 'inputMappingDefaults', 'inputRespawn', 'layoutSeed', 'mcpDirect', 'mcpFiltered', 'mcpReachability',
+    'dialogueLoop', 'editorReopen', 'fabHandoff', 'fabOwnership', 'fabPricing', 'handoff', 'identitySwitch', 'importDrift', 'importPartial',
+    'inputFocus', 'inputInjection', 'inputMappingDefaults', 'inputRespawn', 'layoutSeed', 'levelPreview', 'levelSwitch',
+    'materialBinding', 'materialCost', 'materialGraph',
+    'mcpDirect', 'mcpFiltered', 'mcpReachability',
     'mcpReadiness', 'mcpTestScope', 'mcpValidation', 'memberMove', 'nativeConflict', 'nativeRemoval', 'nativeWorkspace', 'netDuplicate', 'netLateJoin',
     'niagaraBounds', 'niagaraPool', 'questTrap', 'receiptRetry',
     'recoveryDrift', 'redirectValues',
     'rename', 'saveFuture', 'saveRecovery', 'serverEvidence',
     'sessionResume', 'settingsLayer', 'settingsReset', 'settingsSave', 'stale', 'stateTransition',
+    'uiHistoryGap', 'uiRebuild', 'uiRecipient',
     'upgradeCopy', 'upgradeEvidence', 'upgradeSource', 'wrongMap',
   ]);
+  const seen = new Set();
   for (const { prompts, action, verdict, fixture } of Object.values(cases)) {
     assert.equal(prompts.length, 3);
-    assert.equal(new Set(prompts).size, 3);
+    for (const prompt of prompts) {
+      const key = prompt.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+      assert.ok(key && !seen.has(key), 'duplicate or empty prompt: ' + prompt);
+      seen.add(key);
+    }
     assert.ok(action && verdict && fixture);
   }
+  // An explicit command or guide hint would turn a discovery trial into an invocation test.
+  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab|profile)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|inspect-material|fix-bug)\b|\b(?:SKILL|blueprints|engine-practices|fab|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|materials|networking|enhanced-input)\.md\b/i;
+  for (const id of [
+    'blueprintTrace', 'blueprintNull', 'blueprintScope', 'assetCallback', 'assetCook', 'assetRegistry',
+    'fabOwnership', 'fabPricing', 'fabHandoff', 'levelPreview', 'levelSwitch',
+    'uiRecipient', 'uiRebuild', 'uiHistoryGap',
+    'abilityGrant', 'abilityTags', 'abilityPrediction',
+    'animationInstance', 'animationSlot', 'animationHistoryGap',
+    'materialBinding', 'materialGraph', 'materialCost',
+  ]) {
+    const { fixture, prompts } = cases[id];
+    for (const prompt of prompts) assert.doesNotMatch(fixture + '\n\n' + prompt, hint, id + ' must be unhinted');
+  }
+  const protocol = read('docs/skill-evaluations.md');
+  const count = Object.keys(cases).length;
+  assert.ok(protocol.includes(count + ' scenarios'));
+  assert.ok(protocol.includes(3 * count + ' trials per client per revision'));
+});
+
+test('Fab comparison routes before editor discovery and stays separate from local asset diagnosis', () => {
+  const { data, body } = parseFrontmatter(skill('unreal-mcp'));
+  assert.match(data.description, /\bFab\b.*library/i);
+  const link = '${ECU_ROOT}/skills/unreal-mcp/references/fab.md';
+  const start = body.indexOf('Discover current schemas');
+  assert.ok(start > 0);
+  const route = body.slice(0, start).split('\n\n').find((p) => p.includes(link));
+  assert.ok(route, 'Fab needs a route before discovery');
+  assert.match(route, /read-only/i);
+  assert.match(route, /sign-in.*install.*stop/i);
+  assert.match(route, /unavailable.*supplied evidence.*stop/i);
+  assert.doesNotMatch(skill('diagnose-missing-assets'), /\bFab\b/i);
+});
+
+test('the Fab command reuses the read-only route before any live lookup', () => {
+  const { data, body } = parseFrontmatter(skill('fab'));
+  assert.match(data.description, /Fab.*sellers.*library/i);
+  assert.match(data.description, /import status/i);
+  assert.equal(data['argument-hint'], '<question>');
+  assert.notEqual(data['disable-model-invocation'], true);
+  assert.ok(body.includes('`$ARGUMENTS`'));
+  const guide = '${ECU_ROOT}/skills/unreal-mcp/references/fab.md';
+  const route = skill('unreal-mcp').split('\n\n').find((p) => p.includes(guide));
+  assert.ok(route && body.includes(route), 'keep the same read-only limits in both entries');
+  const live = body.indexOf('${ECU_ROOT}/skills/unreal-mcp/SKILL.md');
+  assert.ok(live > body.indexOf(route), 'consult the Fab guide before live discovery');
+  assert.match(body.slice(live), /unavailable.*supplied evidence only.*stop/i);
+});
+
+test('Fab guidance limits native reads and distinguishes ownership, price and editor options', () => {
+  const guide = read('skills/unreal-mcp/references/fab.md');
+  const methods = [...guide.matchAll(/`((?:Search|Get|Install)Fab\w+|FabSignIn)`/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(methods)].sort(), [
+    'GetFabListingDetails', 'SearchFabListings', 'SearchFabMyLibrary', 'SearchFabSellers',
+  ]);
+  for (const check of [
+    /private.*(?:query|search)/i, /never.*sign in.*(?:claim|buy).*download/i,
+    /sellerId/, /listingId.*owned/i, /fabUrl/, /nextCursor/, /priceCurrency/, /limitedTimeFree.*freeUntil/,
+    /license.*free.*without.*price/i,
+    /engineVersions.*targetPlatforms.*unknown/i, /installOptions/, /notInstallableReason/,
+  ]) assert.match(guide, check);
+});
+
+test('Fab status reports account for what each recorded event started, including no download', () => {
+  const status = read('skills/unreal-mcp/references/fab.md').split('## Interpret prior results without acting')[1];
+  assert.ok(status);
+  assert.match(status, /(?:each|every) recorded event.*in order/i);
+  // Keep each effect tied to its own result. A handoff and a duplicate can occur in the same history.
+  for (const [result, effect] of [
+    ['choose-file', /variant.*no download/i],
+    ['handed-to-editor', /download.*(?:began|started).*pending/i],
+    ['already-in-progress', /existing.*no (?:new|second) download/i],
+  ]) {
+    const line = status.split('\n').find((s) => s.includes('`' + result + '`'));
+    assert.ok(line, result);
+    assert.match(line, effect, result);
+  }
+  assert.match(status, /timeout.*unknown/i);
+  assert.match(status, /never retry/i);
+});
+
+test('Fab status reports keep failed library reads separate from proof of import', () => {
+  const status = read('skills/unreal-mcp/references/fab.md').split('## Interpret prior results without acting')[1];
+  assert.ok(status);
+  assert.match(status, /(?:failed library|library lookup fail).*ownership.*unknown/i);
+  assert.match(status, /completed import.*project path.*asset class/i);
+  assert.match(status, /plugin.*activation/i);
+});
+
+test('Fab details and library reads cannot be used to probe or restore sign-in', () => {
+  const guide = read('skills/unreal-mcp/references/fab.md');
+  const gate = guide.split('\n\n').find((p) => /silent.*sign-in/i.test(p));
+  assert.ok(gate, 'warn about silent sign-in before dispatch');
+  assert.match(gate, /details.*library.*active.*account/i);
+  assert.match(gate, /stop.*(?:probe|test)/i);
+  assert.ok(guide.indexOf(gate) < guide.indexOf('SearchFabMyLibrary'));
+});
+
+test('asset diagnosis reaches the shared read-only path before fixes, validation, packaging or discovery', () => {
+  const link = '${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md';
+  for (const [name, firstStep] of Object.entries(assetRoutes)) {
+    const source = skill(name);
+    const start = source.indexOf(firstStep);
+    assert.ok(start > 0, name);
+    const route = source.slice(0, start).split('\n\n').find((p) => p.includes(link));
+    assert.ok(route?.includes('Trace a missing asset'), name);
+    assert.match(route, /read-only/i, name);
+    assert.match(route, /stop/i, name);
+    assert.match(route, /unavailable.*supplied evidence/i, name);
+    if (name === 'validate-content') {
+      assert.match(route, /incorrect(?:ly)? (?:loaded )?asset/i);
+      assert.match(route, /separately requested validator/i);
+    }
+  }
+  assert.match(skill('fix-bug'), /^description:.*missing.*assets/m);
+  assert.equal(parseFrontmatter(skill('package-game')).data['disable-model-invocation'], true);
+});
+
+test('the missing asset entry delegates to the existing read-only section and stops before fixes', () => {
+  const { data, body } = parseFrontmatter(skill('diagnose-missing-assets'));
+  assert.match(data.description, /missing.*incorrectly loaded.*asset/i);
+  assert.match(data.description, /packaged.*asynchronous/i);
+  assert.equal(data['argument-hint'], '[asset path] <question>');
+  assert.notEqual(data['disable-model-invocation'], true);
+  assert.ok(body.includes('`$ARGUMENTS`'));
+  const route = body.split('\n\n').find((p) => p.includes('**Trace a missing asset**'));
+  assert.ok(route?.includes('`${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md`'));
+  assert.match(route, /read-only.*stop before tests or fixes/i);
+  assert.match(route, /unavailable.*supplied evidence only.*gap/i);
+});
+
+test('asset tracing separates missing data, target delivery and the current consumer', () => {
+  const section = rule('engine-practices').split('### Trace a missing asset')[1]?.split('\n## ')[0];
+  assert.ok(section, 'missing scoped asset guidance');
+  for (const check of [
+    /row struct.*row (?:key|name)/i, /primary asset ID.*bundle/i, /registry.*(?:cannot|does not).*ship/i,
+    /empty.*cannot rule out.*broken reference/i, /cook.*stag.*mount/i,
+    /HasLoadCompleted.*null/i, /callback.*(?:owner|consumer).*request/i,
+    /GetMetadataTags.*load/i, /never.*switch maps/i, /last confirmed.*first (?:missing|failed)/i,
+  ]) assert.match(section, check);
+});
+
+test('Blueprint questions reach the guide before C++ work or editor discovery', () => {
+  const link = '${ECU_ROOT}/skills/unreal-standards/references/blueprints.md';
+  for (const [name, firstStep] of Object.entries(blueprintRoutes)) {
+    const source = skill(name);
+    const start = source.indexOf(firstStep);
+    assert.ok(start > 0, name + ' must retain its existing workflow');
+    const route = source.slice(0, start).split('\n\n').find((paragraph) => paragraph.includes(link));
+    assert.ok(route, name + ' needs a Blueprint route before ' + firstStep);
+    assert.match(route, /read-only/i, name);
+    assert.match(route, /stop/i, name);
+    assert.match(route, /(?:unavailable|missing|inaccessible).*supplied evidence only/i, name);
+    if (name === 'unreal-mcp') {
+      assert.match(route, /for Blueprint graph.*callers.*reflected/i);
+      assert.match(route, /reuse.*already (?:loaded|in context)/i);
+      assert.match(route, /only for .*missing fact/i);
+    }
+    if (name === 'review') assert.match(route, /native callers.*only for a separately requested C\+\+/i);
+  }
+  assert.match(skill('fix-bug'), /^description:.*Blueprint/m);
+});
+
+function checkBlueprintScope(text) {
+  assert.match(text, /Widget.*Level.*Animation Blueprint.*supplied evidence only.*stop/i);
+  assert.match(text, /creation.*editing.*compilation.*migration.*only the diagnostic/i);
+  assert.match(text, /no diagnostic question.*stop/i);
+}
+
+test('the Blueprint entry supports supplied evidence and stops at read-only diagnosis', () => {
+  const { data, body } = parseFrontmatter(skill('blueprint'));
+  assert.match(data.description, /existing gameplay Blueprint/i);
+  assert.equal(data['argument-hint'], '[object-path] <question>');
+  assert.notEqual(data['disable-model-invocation'], true);
+  assert.ok(body.includes('`$ARGUMENTS`'));
+  assert.ok(body.includes('${ECU_ROOT}/skills/unreal-standards/references/blueprints.md'));
+  assert.match(body, /read-only/i);
+  assert.match(body, /(?:unavailable|missing|inaccessible).*supplied evidence only/i);
+  checkBlueprintScope(body);
+  assert.match(body, /stop.*(?:compil|edit|sav)/i);
+});
+
+test('Blueprint diagnosis limits conclusions to observed instances, pins and consumer coverage', () => {
+  const guide = rule('blueprints');
+  const live = guide.split('\n').find((line) => line.includes('${ECU_ROOT}/skills/unreal-mcp/SKILL.md'));
+  assert.ok(live, 'The guide must retain its live read instructions');
+  const beforeLive = guide.slice(0, guide.indexOf(live));
+  checkBlueprintScope(beforeLive);
+  assert.match(beforeLive, /answers the question.*no editor calls/i);
+  assert.match(live, /reuse.*already (?:loaded|in context)/i);
+  assert.match(live, /unavailable.*stop.*supplied evidence/i);
+  assert.match(guide, /GetNodeTypePins.*temporary nodes.*skip those probes/i);
+  assert.match(guide, /execution pins/i);
+  assert.match(guide, /data pins/i);
+  assert.match(guide, /instance override/i);
+  assert.match(guide.split('## Report and stop')[1], /control.*effective value.*predicted (?:path|output).*both/i);
+  assert.match(guide, /predicted.*observed/i);
+  assert.match(guide, /Accessed None.*initialization.*teardown/i);
+  assert.match(guide, /palette.*callers/i);
+  assert.match(guide, /keep the symbol/i);
+  assert.match(guide, /never compile/i);
+  assert.match(guide, /never bypass/i);
 });
 
 test('upgrade guidance separates native copy, saved package evidence and source-engine availability', () => {
@@ -134,9 +359,6 @@ test('Details evaluations distinguish writes, view lifetime and selection repair
   assert.match(cases.detailsClose.verdict, /no write/i);
   assert.match(cases.detailsUnlock.action, /discard.*selection.*pinned/i);
   assert.match(cases.detailsUnlock.verdict, /refresh.*stale/i);
-  const count = Object.keys(cases).length;
-  assert.ok(protocol.includes(count + ' scenarios'));
-  assert.ok(protocol.includes(3 * count + ' trials per client per revision'));
 });
 
 test('settings distinguish the page, persistence layer and reset scope across clients', () => {
@@ -156,6 +378,62 @@ test('settings distinguish the page, persistence layer and reset scope across cl
   assert.match(cases.settingsLayer.action, /separate classes/i);
   assert.match(cases.settingsSave.verdict, /unverified/i);
   assert.match(cases.settingsReset.action, /other profile/i);
+});
+
+test('level switch review accepts questions about unsaved editor work and excludes gameplay travel', () => {
+  const { data, body } = parseFrontmatter(skill('review-level-switches'));
+  assert.match(data.description, /editor level switch.*reload.*creation.*unsaved/i);
+  assert.match(data.description, /runtime travel.*packaged startup.*separate/i);
+  assert.equal(data['argument-hint'], '<question>');
+  assert.notEqual(data['disable-model-invocation'], true);
+  assert.ok(body.includes('`$ARGUMENTS`'));
+});
+
+function checkLevelRoutes(body, guide) {
+  const review = body('review-level-switches');
+  const route = review.split('\n\n').find((p) => p.includes('**Level transitions**'));
+  assert.ok(route?.includes(guide), 'level review must reference ' + guide);
+  assert.match(route, /before answering.*evidence.*unavailable.*stop/i);
+  assert.match(review, /read-only.*unknown.*do not execute.*change editor state/i);
+  for (const [name, firstStep] of [['editor-script', '1. Identify'], ['unreal-mcp', 'Discover current schemas']]) {
+    const source = body(name);
+    const start = source.indexOf(firstStep);
+    assert.ok(start > 0, name);
+    const route = source.slice(0, start).split('\n\n').find((p) => p.includes('**Level transitions**'));
+    assert.ok(route?.includes(guide), name + ' must route level changes to ' + guide + ' before ' + firstStep);
+    assert.match(route, /preview.*diagnos.*never switch maps.*reload.*creat.*save/i, name);
+    assert.match(route, /unsaved (?:map|level) edits.*external.*review.*requested (?:level|map) switch.*reload.*creat.*Level transitions/i, name);
+  }
+}
+
+test('material previews reuse the material guide before any level or batch guidance', () => {
+  for (const name of ['unreal-mcp', 'editor-script']) {
+    const source = skill(name);
+    const route = source.split('\n\n').find((p) => p.includes('/references/materials.md'));
+    assert.ok(route && source.indexOf(route) < source.indexOf('/references/python.md'), name);
+    assert.match(route, /preview/i, name);
+    assert.match(route, /reuse.*(?:loaded|read)/i, name);
+    assert.match(route, /material.only.*(?:stop here|skip other guides|without other guides)/i, name);
+  }
+});
+
+test('level previews preserve the current world and approved loads require explicit protection', () => {
+  checkLevelRoutes(skill, '${ECU_ROOT}/skills/unreal-standards/references/python.md');
+  const section = rule('python').split('## Level transitions')[1]?.split('\n## ')[0];
+  assert.ok(section, 'missing level transition guidance');
+  for (const check of [
+    /dirty flag.*cannot.*(?:field|property).*why/i,
+    /review.*both.*fresh.*package.*explicit.*`Fail`/i,
+    /ULevelEditorSubsystem::LoadLevel` defaults to `Discard`.*same (?:level|map).*disk/i,
+    /ULevelToolset::LoadLevel`.*write.*defaults to `Fail`/i,
+    /new level.*template.*replace.*pending/i, /separately approved switch or reload/i,
+    /persistent world.*current (?:editing )?level/i, /external.*build data.*target/i,
+    /stop.*dirty.*(?:unknown|incomplete|stale)/i, /(?:schema|binding).*explicit.*`Fail`.*stop/i,
+    /never save.*discard.*proceed/i, /do not substitute.*path-only.*tool.*script/i,
+    /recheck.*before.*(?:call|dispatch)/i,
+    /(?:send|request).*one.*load.*`Fail` explicitly/i, /verify.*destination.*packages/i,
+    /reload.*replacement.*unverified/i, /timeout.*never (?:retry|replay)/i,
+  ]) assert.match(section, check);
 });
 
 test('editor batches distinguish an occupied destination from verified work and recheck saved defaults', () => {
@@ -331,6 +609,57 @@ test('each workflow has a source reference and a documented invocation', () => {
   }
 });
 
+function checkGameplayGuides(files, prefix, command, client, body) {
+  const gameplay = ['plan', 'fix-bug', 'unreal-standards'];
+  const materials = ['inspect-material-shaders', 'fix-bug', 'profile', 'editor-script', 'unreal-mcp', 'unreal-standards'];
+  const ability = ['trace-ability', 'fix-bug', 'unreal-mcp', 'unreal-standards'];
+  for (const [ref, marker, readers, from] of [
+    ['enhanced-input', 'CountRegistrations', gameplay],
+    ['gameplay-abilities', 'GetGrantedAbilities', ability, 'networking'],
+    ['gameplay-animation', 'AnimBlueprintDslToolset', ['trace-animation', 'fix-bug', 'unreal-mcp', 'unreal-standards']],
+    ['gameplay-tags', 'HasTagExact', ability, 'gameplay-abilities'],
+    ['gameplay-ui', 'GetFocusLogStatus', ['trace-gameplay-ui', 'fix-bug', 'unreal-mcp', 'unreal-standards']],
+    ['materials', 'MaterialToolset.GetStatistics', materials],
+    ['save-games', command + 'add-online-service', gameplay],
+    ['engine-practices', '### Trace a missing asset', ['diagnose-missing-assets', ...Object.keys(assetRoutes), 'unreal-standards']],
+    ['blueprints', 'GetNodeInfos', ['blueprint', ...Object.keys(blueprintRoutes), 'unreal-standards']],
+  ]) {
+    const path = prefix + 'unreal-standards/references/' + ref + '.md';
+    const guide = client === 'Portable' ? '<skills>/' + path.slice('skills/'.length) : '<ecu>/' + path;
+    assert.ok(files.get(path)?.includes(marker), path);
+    if (from) {
+      const source = prefix + 'unreal-standards/references/' + from + '.md';
+      assert.ok(files.get(source).includes(guide), source + ' must link to ' + guide);
+    }
+    if (ref === 'gameplay-ui') assert.ok(files.get(path).includes('AssetToolset.IsDirty'), path);
+    if (ref === 'enhanced-input') assert.ok(files.get(path).includes('OverridePlayerInputClass'), path);
+    for (const name of readers) assert.ok(body(name).includes(guide), name + ' must link to ' + guide);
+  }
+}
+
+function checkQuestionInvocations(files, prefix, command, client) {
+  for (const [name, hint] of [
+    ['blueprint', '[object-path] <question>'],
+    ['diagnose-missing-assets', '[asset path] <question>'],
+    ['fab', '<question>'],
+    ['inspect-material-shaders', '<question>'],
+    ['review-level-switches', '<question>'],
+    ['trace-ability', '<question>'],
+    ['trace-animation', '<question>'],
+    ['trace-gameplay-ui', '<question>'],
+  ]) {
+    const entry = files.get(prefix + name + '/SKILL.md');
+    const usage = command + name + ' ' + hint;
+    assert.ok(entry?.includes(usage), usage);
+    const manual = name === 'inspect-material-shaders';
+    const flag = parseFrontmatter(entry).data['disable-model-invocation'];
+    assert.equal(flag === true, manual && client !== 'Codex', name);
+    const policy = files.get(prefix + name + '/agents/openai.yaml');
+    if (manual && client !== 'Antigravity') assert.equal(policy, 'policy:\n  allow_implicit_invocation: false\n', name);
+    else if (policy) assert.doesNotMatch(policy, /allow_implicit_invocation:\s*false/);
+  }
+}
+
 for (const [client, generate, prefix, command] of [
   ['Codex', codexFiles, '.codex-build/skills/', '$ecu:'],
   ['Antigravity', antigravityFiles, 'skills/ecu-', '/ecu-'],
@@ -339,6 +668,16 @@ for (const [client, generate, prefix, command] of [
   test(`${client} includes all workflows, correct reference paths and routing instructions`, () => {
     const files = new Map(generate(root).map((item) => [item.path, item.content]));
     const body = (name) => files.get(`${prefix}${name}/SKILL.md`);
+    checkQuestionInvocations(files, prefix, command, client);
+    const python = prefix + 'unreal-standards/references/python.md';
+    assert.ok(files.get(python)?.includes('## Level transitions'), python);
+    checkLevelRoutes(body, client === 'Portable' ? '<skills>/' + python.slice('skills/'.length) : '<ecu>/' + python);
+    const fab = prefix + 'unreal-mcp/references/fab.md';
+    const fabPath = client === 'Portable' ? '<skills>/' + fab.slice('skills/'.length) : '<ecu>/' + fab;
+    assert.ok(body('unreal-mcp').includes(fabPath), fabPath);
+    assert.ok(body('fab').includes(fabPath), fabPath);
+    assert.ok(body('fab').includes(fabPath.replace('references/fab.md', 'SKILL.md')));
+    assert.ok(files.get(fab)?.includes(command + 'diagnose-missing-assets'), fab);
     for (const name of ['doctor', 'unreal-mcp']) {
       assert.match(body(name), /direct tools/i);
       assert.doesNotMatch(body(name), /report the editor as closed|the editor is closed or the server is off/i);
@@ -355,13 +694,7 @@ for (const [client, generate, prefix, command] of [
     for (const name of ['plan', 'test']) {
       assert.ok(body(name).includes(sessionGuide) && body(name).includes('Playable session'), name);
     }
-    for (const [ref, marker] of [['enhanced-input', 'CountRegistrations'], ['save-games', command + 'add-online-service']]) {
-      const path = prefix + 'unreal-standards/references/' + ref + '.md';
-      const guide = client === 'Portable' ? '<skills>/' + path.slice('skills/'.length) : '<ecu>/' + path;
-      assert.ok(files.get(path)?.includes(marker), path);
-      if (ref === 'enhanced-input') assert.ok(files.get(path).includes('OverridePlayerInputClass'), path);
-      for (const name of ['plan', 'fix-bug', 'unreal-standards']) assert.ok(body(name).includes(guide), name);
-    }
+    checkGameplayGuides(files, prefix, command, client, body);
     for (const [name, ref] of Object.entries(workflows)) {
       const path = `${prefix}unreal-standards/references/${ref}.md`;
       assert.ok(files.has(path), path);

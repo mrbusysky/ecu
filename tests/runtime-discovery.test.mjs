@@ -6,6 +6,7 @@ import { makeTempDir, removeDir } from './helpers.mjs';
 import { resolveEngineDir } from '../scripts/lib/engine.mjs';
 import { readUnrealMcpConfig } from '../scripts/lib/mcp-config.mjs';
 import { execute } from '../cli/ecu.mjs';
+import { snapshot } from '../cli/files.mjs';
 import { describeProject } from '../scripts/lib/project.mjs';
 import { probeServer } from '../hooks/scripts/lib/session.mjs';
 
@@ -136,6 +137,129 @@ test('Doctor uses the project association and reports the installed user plugins
   assert.equal(environment.engine, dir);
   assert.equal(environment.acp.codex.plugin.matches, true);
   assert.equal(environment.acp.codex.plugin.hooks, false);
+});
+
+async function checkStaleCache(doctor, version, entry, guide, cache) {
+  const stale = await doctor();
+  assert.equal(stale.sourceVersion, version);
+  assert.equal(stale.activeSkill, 'unknown');
+  assert.match(stale.nextCheck, /path/i);
+  assert.equal(stale.environment, undefined);
+  const managed = stale.roots.find((r) => r.kind === 'managed');
+  assert.equal(managed.installedVersion, version);
+  assert.equal(managed.checkedFiles, 3);
+  assert.deepEqual(managed.modified, []);
+  const cached = stale.roots.find((r) => r.kind === 'managed-cache');
+  assert.equal(cached.declaredVersion, version);
+  assert.equal(cached.checkedFiles, 0);
+  assert.deepEqual(cached.different, [entry]);
+  assert.deepEqual(cached.missingGuides, [guide]);
+  assert.deepEqual(cached.incorrectRoutes, []);
+  assert.deepEqual(stale.competing, []);
+  assert.ok(stale.problems.length);
+
+  fs.unlinkSync(cache);
+  const missing = (await doctor()).roots.find((r) => r.kind === 'managed-cache');
+  assert.deepEqual(missing.missingEntries, [entry]);
+  assert.deepEqual(missing.missingGuides, [guide]);
+  return cached;
+}
+
+test('skill Doctor separates the installed record, versioned caches and shared project entries', async (t) => {
+  const { root: home, write } = fixture(t);
+  const project = path.dirname(write('Game/Demo.uproject', {}));
+  const run = (...args) => execute([...args, '--offline'], { home });
+  const installed = await run('install', '--target', 'codex');
+  const { version } = installed;
+  const base = '.codex/plugins/cache/ecu-managed/ecu/' + version;
+  const entry = 'blueprint/SKILL.md';
+  const guide = 'unreal-standards/references/blueprints.md';
+  const folder = '.codex-build/skills/';
+  const copy = (rel) => fs.readFileSync(path.join(home, '.ecu/current', rel), 'utf8');
+  const manifest = copy('.codex-plugin/plugin.json');
+  const plugin = write(base + '/.codex-plugin/plugin.json', manifest);
+  const source = copy(folder + entry);
+  const cache = write(base + '/' + folder + entry, source.replace('read-only', 'read-ONLY'));
+  const doctor = () => run('doctor', '--target', 'codex', '--project', project, '--skill', 'blueprint');
+  assert.deepEqual((await run('status')).problems, []);
+  const cached = await checkStaleCache(doctor, version, entry, guide, cache);
+  write(base + '/' + folder + guide, copy(folder + guide));
+  fs.writeFileSync(cache, source);
+  await run('install', '--target', 'zed', '--project', project);
+  const mixed = await doctor();
+  const shared = path.join(fs.realpathSync(project), '.agents/skills');
+  assert.deepEqual(mixed.competing, [{ skill: 'blueprint', roots: [cached.root, shared] }]);
+  assert.deepEqual(mixed.problems, []);
+  assert.deepEqual((await run('doctor', '--target', 'codex')).competing, []);
+
+  const pluginKey = '.codex-plugin/plugin.json';
+  const changed = JSON.stringify({ ...JSON.parse(manifest), version: '1.2.3' });
+  write('.ecu/current/' + pluginKey, changed);
+  fs.writeFileSync(plugin, changed);
+  const drift = await doctor();
+  assert.deepEqual(drift.roots.find((r) => r.kind === 'managed').modified, [pluginKey]);
+  assert.deepEqual(drift.roots.find((r) => r.kind === 'managed-cache').incorrectRoutes, [pluginKey]);
+
+  const marker = 'untrusted-content-must-not-leak';
+  fs.writeFileSync(cache, source.replace('blueprints.md', 'blueprints.md.bak') + marker);
+  write(base + '/' + folder + guide, copy(folder + guide).replace('/unreal-mcp/SKILL.md', '/other/SKILL.md'));
+  fs.writeFileSync(plugin, JSON.stringify({ ...JSON.parse(manifest), skills: '../' + marker }));
+  const wrong = await doctor();
+  const finding = wrong.roots.find((r) => r.kind === 'managed-cache');
+  assert.deepEqual(finding.incorrectRoutes, [pluginKey, entry, guide]);
+  assert.ok(!JSON.stringify(wrong).includes(marker));
+  assert.ok(fs.readFileSync(cache, 'utf8').includes(marker));
+  fs.writeFileSync(plugin, JSON.stringify({ name: 'ecu', skills: [marker] }));
+  const malformed = await doctor();
+  assert.equal(malformed.roots.find((r) => r.kind === 'managed-cache').declaredVersion, null);
+  assert.deepEqual(malformed.competing, mixed.competing);
+  assert.ok(!JSON.stringify(malformed).includes(marker));
+});
+
+test('skill Doctor limits reads to known files of one client and refuses unsafe replacements', async (t) => {
+  const { root: home, write } = fixture(t);
+  const run = (...args) => execute(['doctor', ...args], { home });
+  const doctor = () => run('--target', 'claude', '--skill', 'blueprint');
+  const absent = await doctor();
+  assert.deepEqual(absent.roots, []);
+  assert.match(absent.problems[0].issue, /no client skill entry/i);
+  assert.deepEqual(fs.readdirSync(home), []);
+  const data = snapshot(path.resolve(import.meta.dirname, '..'), ['claude']);
+  const base = '.claude/plugins/cache/ecu-local/ecu/0.1.0';
+  write(base + '/.claude-plugin/plugin.json', { name: 'ecu', version: '0.1.0' });
+  const bytes = Buffer.from(data.files['current/skills/blueprint/SKILL.md'], 'base64');
+  const file = write(base + '/skills/blueprint/SKILL.md', bytes.toString());
+  write('.codex/plugins/cache/ecu-managed/ecu/1.0.0/.codex-plugin/plugin.json', 'private');
+  write('.ecu/config.json', 'invalid, unnecessary for route checks');
+  const found = await doctor();
+  assert.equal(found.roots.length, 1);
+  assert.equal(found.roots[0].kind, 'local-cache');
+  assert.equal(found.roots[0].declaredVersion, '0.1.0');
+  assert.deepEqual(found.roots[0].different, []);
+  fs.truncateSync(file, 2 ** 20);
+  await assert.rejects(doctor(), /oversized/i);
+  fs.unlinkSync(file);
+  fs.linkSync(write('private', 'do not read'), file);
+  await assert.rejects(doctor(), /linked/i);
+  fs.unlinkSync(file);
+  fs.symlinkSync(home, path.join(home, base, 'skills/unreal-standards'), 'junction');
+  await assert.rejects(doctor(), /linked/i);
+  await assert.rejects(run('--target', 'all'), /one client/i);
+  await assert.rejects(run('--target', 'codex', '--skill', '../private'), /skill/i);
+  await assert.rejects(run('--skill', 'blueprint'), /--target/);
+  await assert.rejects(run('--target', 'claude', '--probe-acp'), /probe/i);
+});
+
+test('skill Doctor checks the generated Antigravity layout without reading unrelated clients', async (t) => {
+  const { root: home, write } = fixture(t);
+  await execute(['install', '--offline', '--target', 'antigravity'], { home });
+  fs.symlinkSync(home, path.join(home, '.codex'), 'junction');
+  write('.agents/skills/ecu-blueprint/SKILL.md', 'unrelated');
+  const result = await execute(['doctor', '--target', 'antigravity'], { home });
+  assert.deepEqual(result.problems, []);
+  assert.equal(result.roots.length, 1);
+  assert.equal(result.roots[0].kind, 'plugin');
+  assert.ok(result.roots[0].checkedFiles > 30);
 });
 
 test('Claude manifest excludes the ignored network field', () => {

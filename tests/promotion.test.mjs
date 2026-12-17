@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import { REPO } from '../cli/version.mjs';
 import { releasePaths } from '../release/metadata.mjs';
 import { additions, promote, promotionDetails, updateRef } from '../release/promotion.mjs';
-import { verifyRepair } from '../release/replan.mjs';
+import { prepareRequest, verifyRequest, verifyBaseline } from '../release/replan.mjs';
 import { devRoute } from '../release/branches.mjs';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 const main = '1'.repeat(40),
   dev = '2'.repeat(40),
@@ -22,6 +24,7 @@ const pr = {
 function inputs(pulls = []) {
   const calls = [];
   const api = async (route) => {
+    if (route === 'git/ref/heads/automation/ecu-release') return { object: { sha: head } };
     if (route === 'branches/main') return { commit: { sha: main } };
     if (route === 'branches/dev') return { commit: { sha: dev } };
     if (route.startsWith('pulls?')) return pulls;
@@ -54,12 +57,10 @@ test('promotion preserves dev, generates a ready PR and cleans up the staging re
   assert.throws(() => promotionDetails(next, 'bad', main), /revision/);
 });
 
-test('a new dev push refreshes only the expected bot PR', async () => {
+test('stale or unexpected open proposals cannot be refreshed or replaced', async () => {
   const input = inputs([pr]);
-  await promote(input);
-  assert.equal(input.calls[2].old, old);
-  assert.equal(input.calls.at(-1).route, 'pulls/22');
-  assert.equal(input.calls.at(-1).method, 'PATCH');
+  await assert.rejects(promote(input), /Stale|Unexpected/);
+  assert.deepEqual(input.calls, []);
   for (const pulls of [
     [pr, pr],
     [{ ...pr, base: { ref: 'main' } }],
@@ -88,18 +89,25 @@ test('an identical signed proposal is reused without another commit, push or fee
   const files = [...releasePaths(next)].map((path) => ({ path, contents: Buffer.from(path).toString('base64') }));
   const commit = {
     sha: old,
-    commit: { verification: { verified: true }, message: title },
+    commit: { verification: { verified: true }, message: title, committer: { date: '2026-12-15T14:00:00Z' } },
     author: pr.user,
     parents: [{ sha: dev }],
+    files: files.map(({ path }) => ({ filename: path, status: 'modified' })),
   };
   const api = (route) => (route === 'commits/' + old ? commit : input.api(route));
-  const git = (cmd, arg) => (cmd === 'show' ? arg.slice(old.length + 1) : input.git(cmd));
+  const git = (cmd, arg) =>
+    cmd === 'show' ? arg.slice(old.length + 1) : cmd === 'merge-base' ? arg : input.git(cmd);
   const args = { ...input, git, api, files };
   assert.equal((await promote(args)).number, pr.number);
   assert.deepEqual(input.calls, []);
+  const log = (day) => '# Changelog\n\n## [Unreleased]\n\n## [' + next + '] - 2026-12-' + day + '\n';
+  files.find((file) => file.path === 'CHANGELOG.md').contents = Buffer.from(log(16)).toString('base64');
+  args.git = (cmd, arg) => (cmd === 'show' && arg.endsWith(':CHANGELOG.md') ? log(15) : git(cmd, arg));
+  assert.equal((await promote(args)).number, pr.number);
+  assert.deepEqual(input.calls, []);
   files[0].contents = Buffer.from('different').toString('base64');
-  await promote(args);
-  assert.equal(input.calls.at(-1).method, 'PATCH');
+  await assert.rejects(promote(args), /Stale/);
+  assert.deepEqual(input.calls, []);
 });
 
 function repair() {
@@ -110,10 +118,19 @@ function repair() {
     GITHUB_REF: 'refs/heads/main',
     GITHUB_SHA: main,
     EXPECTED_DEV: dev,
-    ECU_RELEASE_PR_ENABLED: 'true',
+    ECU_MANUAL_RELEASE_PR_ENABLED: 'true',
+    GITHUB_ACTIONS: 'true',
+    GITHUB_RUN_ATTEMPT: '1',
+    GITHUB_RUN_ID: '100',
+    GITHUB_ACTOR: 'mrbusysky',
+    GITHUB_ACTOR_ID: '123',
+    GITHUB_REPOSITORY_OWNER_ID: '123',
+    GITHUB_TRIGGERING_ACTOR: 'mrbusysky',
+    GITHUB_REF_PROTECTED: 'true',
   };
   const repo = { full_name: REPO };
   const sync = {
+    number: 45,
     merged_at: '2026-12-14',
     merge_commit_sha: dev,
     head: { repo, ref: 'main', sha: main },
@@ -126,7 +143,10 @@ function repair() {
     path: '.github/workflows/ci.yml',
     conclusion: 'success',
   };
+  const devCI = { ...run, head_sha: dev, head_branch: 'dev' };
   const routes = {
+    ['actions/workflows/ci.yml/runs?event=push&branch=dev&head_sha=' + dev]: { workflow_runs: [devCI] },
+    'pulls?state=open&base=main&head=mrbusysky:dev': [],
     ['commits/' + dev + '/pulls?per_page=100']: [sync],
     ['actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=' + main]: { workflow_runs: [run] },
     'branches/dev': { commit: { sha: dev } },
@@ -141,10 +161,11 @@ function repair() {
     [dev + ':package.json']: '{"version":"0.4.3"}',
     parents: [dev, old, main].join(' '),
   };
-  const git = (...args) => history[args[0] === 'rev-list' ? 'parents' : args.at(-1)];
+  const git = (...args) =>
+    args[0] === 'merge-base' ? main : history[args[0] === 'rev-list' ? 'parents' : args.at(-1)];
   const api = async (route) => routes[route];
-  const check = () => verifyRepair({ main, env, git, api });
-  return { check, env, sync, run, history, routes, git, api };
+  const check = () => verifyRequest({ main, env, git, api });
+  return { check, env, sync, run, devCI, history, routes, git, api };
 }
 
 // Reproduce a feature on dev, a same-version maintenance merge into main,
@@ -173,7 +194,7 @@ function maintenance() {
     if (cmd === 'rev-parse' && key === '--is-shallow-repository') return 'false';
     if (cmd === 'tag') return 'v0.4.3';
     if (key === 'refs/tags/v0.4.3^{commit}') return prior;
-    if (cmd === 'merge-base') return prior;
+    if (cmd === 'merge-base') return args[0] === main ? main : prior;
     if (cmd === 'log') {
       assert.equal(key, prior + '..' + dev);
       return [dev, old + ' ' + main, data.sync, old, prior, data.before, ''].join('\0');
@@ -181,14 +202,14 @@ function maintenance() {
     return data[key];
   };
   const route = () => devRoute(dev, f.api, git);
-  const resume = () => verifyRepair({ main, env: f.env, git, api: f.api });
+  const resume = () => verifyRequest({ main, env: f.env, git, api: f.api });
   return { ...f, route, resume, data, prior, promotion };
 }
 
-test('a verified maintenance return resumes an outstanding bump automatically and on manual retry', async () => {
+test('a verified maintenance return previews an outstanding bump and permits a pinned owner request', async () => {
   const f = maintenance();
   assert.equal(await f.route(), 'plan');
-  assert.equal(await f.resume(), dev);
+  assert.equal(await f.resume(), f.sync);
   const repairOnly = repair();
   assert.equal(await devRoute(dev, repairOnly.api, repairOnly.git), 'sync');
 });
@@ -231,8 +252,9 @@ test('automatic maintenance recovery requires an exact promotion, current tips a
   }
 });
 
-test('manual recovery accepts only a pinned main-to-dev history repair with green main CI', async () => {
-  assert.equal(await repair().check(), dev);
+test('owner requests require a protected dispatch, current tips and green CI', async () => {
+  const valid = repair();
+  assert.equal(await valid.check(), valid.sync);
   for (const change of [
     (x) => (x.env.GITHUB_EVENT_NAME = 'push'),
     (x) => (x.env.GITHUB_REPOSITORY = 'fork/ecu'),
@@ -240,9 +262,18 @@ test('manual recovery accepts only a pinned main-to-dev history repair with gree
     (x) => (x.env.GITHUB_WORKFLOW_REF = 'wrong'),
     (x) => (x.env.GITHUB_SHA = dev),
     (x) => (x.env.EXPECTED_DEV = old),
-    (x) => (x.env.ECU_RELEASE_PR_ENABLED = 'false'),
-    (x) => (x.sync.head.ref = 'feature'),
-    (x) => (x.sync.head.repo = { full_name: 'fork/ecu' }),
+    (x) => (x.env.ECU_MANUAL_RELEASE_PR_ENABLED = 'false'),
+    (x) => (x.env.GITHUB_ACTIONS = 'false'),
+    (x) => (x.env.GITHUB_REF_PROTECTED = 'false'),
+    (x) => (x.env.GITHUB_RUN_ATTEMPT = '2'),
+    (x) => (x.env.GITHUB_ACTOR_ID = '124'),
+    (x) => (x.env.GITHUB_ACTOR_ID = x.env.GITHUB_REPOSITORY_OWNER_ID = ''),
+    (x) => (x.env.GITHUB_TRIGGERING_ACTOR = 'other'),
+    (x) => (x.env.EXPECTED_DEV = 'HEAD'),
+    (x) => (x.devCI.conclusion = 'failure'),
+    (x) => (x.devCI.head_sha = old),
+    (x) => (x.routes['pulls?state=open&base=main&head=mrbusysky:dev'] = [pr]),
+    (x) => (x.env.GITHUB_RUN_ID = ''),
     (x) => (x.sync.head.sha = old),
     (x) => (x.history.parents = [dev, main, old].join(' ')),
     (x) => (x.history[dev + '^{tree}'] = old),
@@ -254,17 +285,24 @@ test('manual recovery accepts only a pinned main-to-dev history repair with gree
   ]) {
     const f = repair();
     change(f);
-    await assert.rejects(f.check(), /repair|Branches changed|main CI/);
+    await assert.rejects(f.check(), /repair|Branches changed|CI|request|promotion|version/);
   }
 });
 
 test('replanning is manual, shares the draft lock and executes only protected main code', () => {
   const workflow = fs.readFileSync('.github/workflows/replan.yml', 'utf8');
+  assert.match(workflow, /name: Prepare ECU release/);
+  assert.match(workflow, /github.actor_id == github.repository_owner_id/);
+  assert.match(workflow, /github.actor == github.triggering_actor/);
+  assert.match(workflow, /github.run_attempt == '1'/);
+  assert.match(workflow, /github.ref_protected/);
+  assert.match(workflow, /ECU_MANUAL_RELEASE_PR_ENABLED/);
+  assert.ok(workflow.indexOf('gh api') > 0 && workflow.indexOf('gh api') < workflow.indexOf('actions/checkout'));
   assert.match(workflow, /on:\s+workflow_dispatch:/);
   assert.match(workflow, /github.ref == 'refs\/heads\/main'/);
   assert.match(workflow, /group: ecu-release-draft\s+cancel-in-progress: false/);
   assert.match(workflow, /ref: \$\{\{ github.sha \}\}\s+path: trusted/);
-  assert.match(workflow, /ref: refs\/heads\/dev\s+path: source/);
+  assert.match(workflow, /ref: \$\{\{ inputs.dev_sha \}\}\s+path: source/);
   assert.match(workflow, /working-directory: trusted[\s\S]*run: node release\/replan\.mjs \.\.\/source/);
   assert.doesNotMatch(
     workflow,
@@ -279,8 +317,8 @@ test('divergence and races stop publication without overwriting the PR', async (
   assert.equal(input.calls.length, 0);
   const api = async (r) => (input.calls.length && r === 'branches/dev' ? { commit: { sha: head } } : input.api(r));
   await assert.rejects(promote({ ...input, api }), /Branches changed/);
-  assert.deepEqual(input.calls.at(-1), { temp, head, cleanup: true });
-  assert.equal(input.calls.length, 3);
+  assert.deepEqual(input.calls.at(-1), { temp, head: dev, cleanup: true });
+  assert.equal(input.calls.length, 2);
   const failed = inputs();
   await assert.rejects(
     promote({
@@ -335,4 +373,118 @@ test('unsuccessful signing cleans up only the staging ref at the expected revisi
   const input = inputs();
   await assert.rejects(promote({ ...input, write: async (route) => (route === 'graphql' ? {} : pr) }), /signed/);
   assert.deepEqual(input.calls, [{ temp, head: dev, cleanup: true }]);
+});
+
+test('an owner can select a feature merge while prepared versions stay on hold', async () => {
+  const f = repair();
+  f.sync.head.ref = 'feature';
+  assert.equal(await f.check(), f.sync);
+  f.history[dev + ':package.json'] = '{"version":"0.5.0"}';
+  await assert.rejects(f.check(), /version/);
+  f.history[dev + ':package.json'] = '{"version":"0.4.3"}';
+  f.sync.head.ref = 'automation/ecu-release';
+  await assert.rejects(f.check(), /prepared/);
+});
+
+test('only a published ancestor with an unused next tag, release and npm version can advance', async () => {
+  const current = '0.5.0';
+  const plan = { current, source: 'tag', next: '0.6.0', base: old };
+  const data = {
+    'git/ref/tags/v0.5.0': { object: { type: 'tag', sha: head } },
+    ['git/tags/' + head]: {
+      verification: { verified: true },
+      tag: 'v0.5.0',
+      object: { type: 'commit', sha: old },
+    },
+    'releases/tags/v0.5.0': { tag_name: 'v0.5.0', published_at: '2026-12-01', draft: false },
+    'git/ref/tags/v0.6.0': null,
+    'releases/tags/v0.6.0': null,
+  };
+  const npm = { 'dist-tags': { latest: current }, versions: { [current]: {} } };
+  const args = {
+    main,
+    api: async (route) => data[route],
+    git: () => old,
+    env: { ECU_PUBLISH_ENABLED: 'true' },
+    fetcher: async () => ({ ok: true, json: async () => npm }),
+  };
+  await verifyBaseline(plan, args);
+  await assert.rejects(verifyBaseline({ ...plan, source: 'notes' }, args), /baseline/);
+  await assert.rejects(verifyBaseline(plan, { ...args, git: () => main }), /baseline/);
+  await assert.rejects(verifyBaseline(plan, { ...args, fetcher: async () => ({ ok: false }) }), /npm/);
+  for (const key of Object.keys(data)) {
+    const api = async (route) => (route === key ? {} : data[route]);
+    await assert.rejects(verifyBaseline(plan, { ...args, api }), /baseline|already/);
+  }
+  npm.versions[plan.next] = {};
+  await assert.rejects(verifyBaseline(plan, args), /npm/);
+});
+
+test('a branch change after publishing the bot ref stops PR creation', async () => {
+  const f = inputs();
+  const api = (route) =>
+    route === 'branches/main' && f.calls.some((op) => op.cleanup) ? { commit: { sha: old } } : f.api(route);
+  await assert.rejects(promote({ ...f, api }), /Branches changed/);
+  assert.equal(f.calls.at(-1).cleanup, true);
+  assert.ok(!f.calls.some((op) => op.route === 'pulls'));
+});
+
+test('a verified interrupted proposal needs only a PR, while a closed sibling requires a lease', async () => {
+  const input = inputs();
+  const { title } = promotionDetails(next, dev, main);
+  const files = [...releasePaths(next)].map((path) => ({ path, contents: Buffer.from(path).toString('base64') }));
+  const commit = {
+    sha: old,
+    author: pr.user,
+    parents: [{ sha: dev }],
+    commit: { verification: { verified: true }, message: title },
+    files: files.map(({ path }) => ({ filename: path, status: 'modified' })),
+  };
+  const api = (route) => {
+    if (route === 'commits/' + old) return commit;
+    if (route === 'git/ref/heads/automation/ecu-release' && commit.parents[0].sha === dev)
+      return { object: { sha: old } };
+    return input.api(route);
+  };
+  const git = (cmd, arg) => (cmd === 'merge-base' ? arg : cmd === 'show' ? arg.slice(old.length + 1) : old);
+  const args = { ...input, files, api, git };
+  await promote(args);
+  assert.deepEqual(
+    input.calls.map((c) => c.route),
+    ['pulls'],
+  );
+  input.calls.length = 0;
+  commit.parents[0].sha = main;
+  await promote(args);
+  assert.equal(input.calls[2].old, old);
+  assert.equal(input.calls.at(-1).route, 'pulls');
+  input.calls.length = 0;
+  commit.files[0].filename = 'other.txt';
+  await assert.rejects(promote(args), /Unexpected/);
+  assert.deepEqual(input.calls, []);
+});
+
+test('owner requests with no bump or unclassified commits never reach submission', async (t) => {
+  const f = repair();
+  f.sync.head.ref = 'feature';
+  const root = process.cwd();
+  const { version } = JSON.parse(fs.readFileSync('package.json'));
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'ecu-request-'));
+  t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
+  const summary = path.join(scratch, 'summary');
+  f.env.GITHUB_STEP_SUMMARY = summary;
+  let message = 'docs: revise instructions';
+  const git = (cmd, ...args) => {
+    if (cmd === 'show') return JSON.stringify({ version });
+    if (cmd === 'rev-parse' && args.includes('--is-shallow-repository')) return 'false';
+    if (cmd === 'tag') return 'v' + version;
+    if (cmd === 'rev-parse' && args.at(-1).startsWith('refs/tags/')) return main;
+    if (cmd === 'log') return [dev, main, message, ''].join('\0');
+    return f.git(cmd, ...args);
+  };
+  const run = () => prepareRequest({ ...f, root, main, git, submit: () => assert.fail('unexpected submission') });
+  await run();
+  assert.match(fs.readFileSync(summary, 'utf8'), /No version change/);
+  message = 'unclassified work';
+  await assert.rejects(run(), /Manual review/);
 });

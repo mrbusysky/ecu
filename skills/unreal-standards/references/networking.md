@@ -132,7 +132,9 @@ Use a disposable map and a local test profile. Prefer an existing project harnes
 
 ### Gameplay Ability System
 
-Use this check only if the project uses GAS. Trace the ability system component, its owner, current avatar and spec handle before and after respawn. Distinguish an existing grant from a live input binding. Cancel old tasks as appropriate, refresh actor info on the relevant peers and verify the intended grant count. Test a blocked activation, a permitted activation and cleanup. Check tags, effects and input registrations independently. Standalone activation leaves prediction and remote correction unverified.
+For read-only GAS diagnosis, follow `${ECU_ROOT}/skills/unreal-standards/references/gameplay-abilities.md` and stop before repairs or tests. If unavailable, report the gap using supplied evidence only and stop.
+
+For separately authorized GAS lifecycle work, compare the ability system component, owner, avatar and spec handle across respawn. Cancel obsolete tasks as appropriate. Assign the new avatar through the project's lifecycle on the relevant peers. Refresh alone reuses the stored avatar. Verify the grant count and input bindings separately. Test a blocked activation, a permitted activation and cleanup. Check tags, effects and input registrations independently. Standalone activation leaves prediction and remote correction unverified.
 
 ## Review checklist
 

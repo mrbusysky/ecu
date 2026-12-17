@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="ECU · Engine Control Unit · Unreal Engine C++" />
+  <img src="../ecu-overview.svg" width="100%" alt="Unreal Engine için ECU — C++ ile geliştirme ve Blueprint’leri salt okunur modda inceleme" />
 </h1>
 
-<p align="center" lang="tr"><strong>Yapay zekâ destekli kodlama ajanınızla Unreal Engine 5.9 için C++ eklentilerini ve oynanış kodunu planlayın, derleyin, test edin ve gözden geçirin. ECU 22 istemciyi destekler.</strong></p>
+<p align="center" lang="tr"><strong>Yapay zekâ destekli kodlama ajanınızla Unreal Engine 5.9 için C++ eklentilerini ve oynanış kodunu planlayın, derleyin, test edin ve gözden geçirin. Mevcut Blueprint’leri değiştirmeden oynanış hatalarını teşhis edin. ECU 22 istemciyi destekler.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -158,7 +158,7 @@ Modül yapısını, bağımlılıkları ve ad çakışmalarını kontrol edin. O
 
 ## İş akışları
 
-Aşağıdaki 27 iş akışı Claude Code söz dizimini kullanır. `/ecu:` öneki yerine Codex için `$ecu:`, Antigravity için `/ecu-`, taşınabilir beceriler için `ecu-` kullanın. Derleme ve oyun paketleme komutlarını açıkça çağırın.
+Aşağıdaki 35 iş akışı Claude Code söz dizimini kullanır. `/ecu:` öneki yerine Codex için `$ecu:`, Antigravity için `/ecu-`, taşınabilir beceriler için `ecu-` kullanın. Derleme, oyun paketleme ve materyal inceleme komutlarını açıkça çağırın.
 
 | Komut | İşlev |
 | --- | --- |
@@ -178,6 +178,14 @@ Aşağıdaki 27 iş akışı Claude Code söz dizimini kullanır. `/ecu:` öneki
 | `/ecu:add-dedicated-server [platform]` | Özel sunucu desteğini denetler ve sunucu kodunu ayırır |
 | `/ecu:add-backend-service <feature> [provider]` | Hizmet sağlayıcıyı seçer ve çevrimdışı testleri planlar |
 | `/ecu:editor-script <task> [folder]` | Yalnızca editörde çalışacak bir Python toplu işlemini önizler |
+| `/ecu:blueprint [object-path] <question>` | Mevcut bir Blueprint üzerinde değişiklik yapmadan yürütme ve veri akışını izler, hataları teşhis eder. |
+| `/ecu:diagnose-missing-assets [asset path] <question>` | Eksik veya hatalı yüklenen bir varlığı, projeyi değiştirmeden kaynak başvurusundan çalışma zamanında kullanıldığı yere kadar izler. |
+| `/ecu:review-level-switches <question>` | Mevcut değerleri kayıtlı değerlerle karşılaştırır. Başka bir seviyeye geçerken, seviyeyi yeniden yüklerken veya yeni bir seviye oluştururken hangi kaydedilmemiş değişikliklerin kaybolabileceğini belirtir. Editörün durumunu değiştirmez. |
+| `/ecu:trace-ability <question>` | Mevcut kayıtlardan GAS’ta yeteneklerin nasıl verildiğini ve etkinleştirildiğini, maliyetleri, bekleme sürelerini ve istemci tarafındaki tahminleri inceler. Yetenekleri etkinleştirmez veya oyun durumunu değiştirmez. |
+| `/ecu:trace-animation <question>` | Yalnızca sağlanan grafiklere ve poz kayıtlarına dayanarak animasyon montajı oynatılırken ilgili kemiklerin neden hareket etmediğini inceler. Editöre sorgu göndermez ve grafikleri dışa aktarmaz. |
+| `/ecu:inspect-material-shaders <question>` | Yalnızca sağladığınız kayıtlardan materyal atamalarını, geçersiz kılınan parametre değerlerini ve grafikteki bağlantıları inceler. Gölgelendirici istatistiklerini ve ölçülen GPU süresini ayrı ayrı değerlendirir. Editörü ve önizlemeyi değiştirmez. |
+| `/ecu:trace-gameplay-ui <question>` | Oyunu veya editörü değiştirmeden UMG, Slate ve CommonUI arayüzlerinde odağı, girdi yönlendirmesini, yinelenen geri çağrıları ve yanlış görüntülenen değerleri inceler. |
+| `/ecu:fab <question>` | Fab’da ürün ve satıcıları, kitaplığınızda ise varlıkları arar. Lisans türüne göre fiyatları ve uyumluluğu karşılaştırır, dosya indirmeden mevcut kayıtlara göre içe aktarma durumunu açıklar. |
 | `/ecu:fix-crash <symptom or report>` | Çökme raporunu ilgili derlemeyle eşleştirir ve hatayı yeniden üretir |
 | `/ecu:profile <scenario and metric>` | Tekrarlanabilir performans ölçümlerini karşılaştırır |
 | `/ecu:upgrade-engine <current> to <target>` | Uyumluluğu denetler ve güvenli bir motor yükseltmesi planlar |
@@ -291,7 +299,7 @@ Beceriler görünmüyorsa kurulum kapsamını kontrol edin, istemciyi yeniden ba
 
 **ECU Blueprint oluşturur mu?**
 
-Hayır. Mevcut başvuruları korur ve yeni oynanış mantığını C++ ile yazar.
+Hayır. Mevcut başvuruları korur ve yeni oynanış mantığını C++ ile yazar. `/ecu:blueprint` ile mevcut bir Blueprint’i derlemeden veya kaydetmeden inceleyebilirsiniz.
 
 **Grok Build için hangi hedefi seçmeliyim?**
 

@@ -15,7 +15,7 @@ async function pendingMaintenance({ dev, main, base, current, git, api }) {
   if (JSON.parse(git('show', prior + ':package.json')).version !== current) return false;
   if (git('merge-base', prior, base).trim() !== prior) return false;
 
-  // Only work that already qualified before the sync can trigger a draft.
+  // Only preview work that already qualified before the sync.
   const [sync, ...pending] = history(current, git, undefined, dev).commits;
   if (sync?.sha !== dev || !recommend(current, pending).ready) return false;
   const extra = recommend(current, [sync]);

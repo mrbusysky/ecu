@@ -9,6 +9,8 @@ Scope: `$ARGUMENTS`. If it's empty, use the plugin you're working on. Ask if the
 
 The rule: **remove nothing that might be used.** In Unreal, "no C++ calls it" does not mean "unused".
 
+For a question about Blueprint use of a reflected symbol, start with a read-only assessment using `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md`. If the guide is unavailable, use supplied evidence only. If coverage is incomplete, keep the symbol. Stop before the build for an inquiry or unresolved use. Never bypass a filter or start indexing to settle it.
+
 ## 1. Safety net
 
 Build, and run the scope's tests. They must pass before you start. If they don't, stop and report.

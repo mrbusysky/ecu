@@ -51,7 +51,7 @@ test('the English README links to every translation and local reference', () => 
   checkLinks('README.md', english);
 });
 
-test('the archive README links to shipped files or the matching release tag', () => {
+test('archive documentation resolves local links and the README pins repository links to the release tag', () => {
   const version = '1.2.3-rc.4';
   const text = releaseReadme(english, version);
   const base = 'https://github.com/mrbusysky/ecu/blob/v' + version + '/';
@@ -61,10 +61,13 @@ test('the archive README links to shipped files or the matching release tag', ()
   assert.ok(text.includes('https://raw.githubusercontent.com/mrbusysky/ecu/v' + version + '/docs/ecu-overview.svg'));
   assert.ok(text.includes('(docs/installation.md#unreal-project-skills)'));
   const files = payload(root, true);
-  for (const [, link] of text.matchAll(/(?:\]\(|(?:src|href)=")([^")\s]+)/g)) {
-    if (link.startsWith('https://') || link.startsWith('#')) continue;
-    const [dest] = link.split('#');
-    assert.ok(files.includes(dest) || (dest.endsWith('/') && files.some((file) => file.startsWith(dest))), link);
+  for (const page of ['README.md', 'COMPATIBILITY.md', 'docs/installation.md', 'docs/troubleshooting.md']) {
+    const body = page === 'README.md' ? text : read(page);
+    for (const [, link] of body.matchAll(/(?:\]\(|(?:src|href)=")([^")\s]+)/g)) {
+      if (link.startsWith('https://') || link.startsWith('#')) continue;
+      const dest = resolve(page, link.split('#')[0]);
+      assert.ok(files.includes(dest) || (dest.endsWith('/') && files.some((file) => file.startsWith(dest))), page + ' → ' + link);
+    }
   }
 });
 

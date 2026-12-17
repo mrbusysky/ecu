@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="ECU · Engine Control Unit · Unreal Engine C++" />
+  <img src="../ecu-overview.svg" width="100%" alt="適用於 Unreal Engine 的 ECU · C++ 開發與藍圖（Blueprint）唯讀檢查" />
 </h1>
 
-<p align="center" lang="zh-TW"><strong>與 AI 程式設計代理程式一起規劃、建置、測試及審查 Unreal Engine 5.9 的 C++ 外掛程式與遊戲邏輯。ECU 支援 22 種用戶端。</strong></p>
+<p align="center" lang="zh-TW"><strong>與 AI 程式設計代理程式一起規劃、建置、測試及審查 Unreal Engine 5.9 的外掛程式與遊戲邏輯。ECU 以 C++ 開發為主，也支援以唯讀方式診斷現有遊戲邏輯藍圖（Blueprint）中的問題。ECU 支援 22 種用戶端。</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -158,7 +158,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 
 ## 工作流程
 
-以下 27 個工作流程採用 Claude Code 的指令格式。請依照使用的用戶端替換 `/ecu:` 前綴。Codex 使用 `$ecu:`，Antigravity 使用 `/ecu-`，可攜式技能使用 `ecu-`。建置與遊戲封裝指令需要明確呼叫。
+以下 35 個工作流程採用 Claude Code 的指令格式。請依照使用的用戶端替換 `/ecu:` 前綴。Codex 使用 `$ecu:`，Antigravity 使用 `/ecu-`，可攜式技能使用 `ecu-`。建置、遊戲封裝與材質檢查指令都需要明確呼叫。
 
 | 指令 | 用途 |
 | --- | --- |
@@ -178,6 +178,14 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 | `/ecu:add-dedicated-server [platform]` | 確認能否建置伺服器，規劃 Server 目標，並分離 Windows 和 Linux 的伺服器程式碼。 |
 | `/ecu:add-backend-service <feature> [provider]` | 釐清持久性資料的管理權責，比較服務方案，隔離供應商介面，並規劃離線測試。 |
 | `/ecu:editor-script <task> [folder]` | 預覽僅在編輯器中執行的 Python 批次作業，檢查衝突，並驗證已核准的變更。 |
+| `/ecu:blueprint [object-path] <question>` | 追蹤現有藍圖的執行路徑與資料流，在不修改藍圖的情況下診斷錯誤。 |
+| `/ecu:diagnose-missing-assets [asset path] <question>` | 從來源參照追蹤到執行時的使用位置，診斷資產遺失或載入錯誤的原因，不修改專案。 |
+| `/ecu:review-level-switches <question>` | 比較編輯器中的目前值與已儲存的值，指出切換、重新載入或建立關卡時可能遺失的未儲存變更。不會改變編輯器狀態。 |
+| `/ecu:trace-ability <question>` | 根據現有紀錄排查 GAS 中的技能授予、啟用、資源消耗、冷卻與用戶端預測問題，不會啟用技能或變更遊戲狀態。 |
+| `/ecu:trace-animation <question>` | 僅根據你提供的圖表或姿勢紀錄，釐清播放動畫蒙太奇時目標骨骼仍未移動的原因。不查詢編輯器，也不從中匯出圖表。 |
+| `/ecu:inspect-material-shaders <question>` | 僅根據你提供的紀錄，追查網格綁定的材質、參數覆寫值及材質圖中的連線。區分著色器統計資料與實測的 GPU 處理時間。不變更編輯器狀態或尚未儲存的預覽。 |
+| `/ecu:trace-gameplay-ui <question>` | 追查 UMG、Slate 和 CommonUI 中的焦點、輸入傳遞路徑、回呼重複執行及數值顯示錯誤等問題，不變更遊戲或編輯器的狀態。 |
+| `/ecu:fab <question>` | 搜尋 Fab 商品、賣家與個人資源庫中的資產，比較各授權方案的價格與資產相容性，並根據現有紀錄說明匯入狀態，無須下載檔案。 |
 | `/ecu:fix-crash <symptom or report>` | 核對當機報告與建置版本，重現問題，並驗證修正結果。 |
 | `/ecu:profile <scenario and metric>` | 在相同條件下重複量測並比較結果，標明哪些項目還無法下結論。 |
 | `/ecu:upgrade-engine <current> to <target>` | 先以唯讀方式評估相容性、目標建置與復原方案。 |
@@ -291,7 +299,7 @@ node scripts/build-project.mjs --project "C:/Projects/Pilot"
 
 **ECU 會建立藍圖嗎？**
 
-不會。ECU 會保留現有的藍圖參照，並以 C++ 撰寫新的遊戲邏輯。
+不會。ECU 會保留現有的藍圖參照，並以 C++ 撰寫新的遊戲邏輯。使用 `/ecu:blueprint` 即可檢查現有藍圖，無須編譯或儲存。
 
 **Grok Build 應該選擇哪個目標？**
 

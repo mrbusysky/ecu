@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="ECU · Engine Control Unit · Unreal Engine C++" />
+  <img src="../ecu-overview.svg" width="100%" alt="ECU para Unreal Engine — Desarrollo en C++ e inspección de Blueprints en modo de solo lectura" />
 </h1>
 
-<p align="center" lang="es"><strong>Usa tu agente de programación con IA para planificar, compilar, probar y revisar plugins y código de juego en C++ para Unreal Engine 5.9. ECU es compatible con 22 clientes.</strong></p>
+<p align="center" lang="es"><strong>ECU da prioridad al desarrollo en C++ para Unreal Engine 5.9. Usa tu agente de programación con IA para planificar, compilar, probar y revisar plugins y código de juego. También puedes diagnosticar errores en los Blueprints de juego existentes sin modificarlos. ECU es compatible con 22 clientes.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -158,7 +158,7 @@ Revisa la estructura de los módulos, las dependencias y los posibles conflictos
 
 ## Flujos de trabajo
 
-Estos 27 flujos de trabajo usan la sintaxis de Claude Code. Sustituye `/ecu:` por `$ecu:` en Codex, por `/ecu-` en Antigravity y por `ecu-` para las skills portátiles. Solicita explícitamente la compilación y el empaquetado del juego.
+Estos 35 flujos de trabajo usan la sintaxis de Claude Code. Sustituye `/ecu:` por `$ecu:` en Codex, por `/ecu-` en Antigravity y por `ecu-` para las skills portátiles. Solicita explícitamente la compilación, el empaquetado del juego y la inspección de materiales.
 
 | Comando | Función |
 | --- | --- |
@@ -178,6 +178,14 @@ Estos 27 flujos de trabajo usan la sintaxis de Claude Code. Sustituye `/ecu:` po
 | `/ecu:add-dedicated-server [platform]` | Comprueba si se puede compilar un servidor dedicado, planifica el destino Server y aísla el código para Windows y Linux. |
 | `/ecu:add-backend-service <feature> [provider]` | Determina qué sistema controla los datos persistentes, compara proveedores, aísla la integración y prepara pruebas sin conexión. |
 | `/ecu:editor-script <task> [folder]` | Previsualiza un lote de Python exclusivo del editor, detecta conflictos y comprueba los cambios aprobados. |
+| `/ecu:blueprint [object-path] <question>` | Sigue el flujo de ejecución y de datos de un Blueprint existente y diagnostica errores sin modificarlo. |
+| `/ecu:diagnose-missing-assets [asset path] <question>` | Rastrea un recurso ausente o mal cargado desde la referencia de origen hasta su uso en tiempo de ejecución sin modificar el proyecto. |
+| `/ecu:review-level-switches <question>` | Compara los valores actuales con los guardados e indica qué cambios sin guardar podrían perderse al cambiar de nivel, volver a cargarlo o crear uno nuevo. No modifica el editor. |
+| `/ecu:trace-ability <question>` | Analiza los registros existentes para detectar problemas de asignación y activación de habilidades, costes, tiempos de reutilización y predicción del cliente en GAS, sin activar habilidades ni alterar el estado del juego. |
+| `/ecu:trace-animation <question>` | Analiza únicamente los grafos y registros de poses proporcionados para determinar por qué no se mueven los huesos esperados al reproducir un montaje de animación. No consulta el editor ni exporta grafos. |
+| `/ecu:inspect-material-shaders <question>` | A petición expresa, revisa las asignaciones de materiales, los parámetros sobrescritos y las conexiones del grafo usando solo los registros que proporcionas. Distingue las estadísticas de los shaders del tiempo medido en la GPU. No modifica el editor ni las vistas previas sin guardar. |
+| `/ecu:trace-gameplay-ui <question>` | Rastrea el foco, el enrutamiento de las entradas, las llamadas repetidas a una misma función de respuesta y los valores incorrectos en pantalla en UMG, Slate y CommonUI sin modificar el juego ni el editor. |
+| `/ecu:fab <question>` | Busca productos y vendedores en Fab y consulta tu biblioteca. Compara precios por licencia y compatibilidad, y explica el estado de importación registrado sin descargar nada. |
 | `/ecu:fix-crash <symptom or report>` | Coteja el informe del fallo con la compilación, reproduce el problema y comprueba una corrección puntual. |
 | `/ecu:profile <scenario and metric>` | Compara mediciones reproducibles y señala cuándo no permiten sacar conclusiones. |
 | `/ecu:upgrade-engine <current> to <target>` | Evalúa la compatibilidad, los destinos de compilación y las opciones de recuperación sin modificar el proyecto en la primera revisión. |
@@ -291,7 +299,7 @@ Si faltan skills, comprueba si se instalaron para tu usuario o para el proyecto,
 
 **¿ECU crea Blueprints?**
 
-No. Conserva las referencias existentes e implementa la nueva lógica de juego en C++.
+No. Conserva las referencias existentes e implementa la nueva lógica de juego en C++. Usa `/ecu:blueprint` para inspeccionar un Blueprint existente sin compilarlo ni guardarlo.
 
 **¿Qué destino debo elegir para Grok Build?**
 

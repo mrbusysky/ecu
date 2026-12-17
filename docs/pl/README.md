@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="ECU · Engine Control Unit · Unreal Engine C++" />
+  <img src="../ecu-overview.svg" width="100%" alt="ECU dla Unreal Engine — programowanie w C++ i analiza Blueprintów w trybie tylko do odczytu" />
 </h1>
 
-<p align="center" lang="pl"><strong>Z pomocą agenta AI planuj, kompiluj, testuj i sprawdzaj wtyczki oraz kod rozgrywki w C++ dla Unreal Engine 5.9. ECU obsługuje 22 klientów.</strong></p>
+<p align="center" lang="pl"><strong>ECU stawia na programowanie w C++ dla Unreal Engine 5.9. Z pomocą agenta AI planuj, kompiluj, testuj i sprawdzaj wtyczki oraz kod rozgrywki. Możesz też diagnozować błędy w istniejących Blueprintach rozgrywki bez wprowadzania w nich zmian. ECU obsługuje 22 klientów.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -158,7 +158,7 @@ Sprawdź układ modułów, zależności i możliwe konflikty nazw. Po zatwierdze
 
 ## Dostępne zadania
 
-Tabela zawiera 27 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpowiednio przez `$ecu:` w Codex, `/ecu-` w Antigravity lub `ecu-` w przypadku przenośnych umiejętności. Kompilację i pakowanie gry wywołuj wprost.
+Tabela zawiera 35 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpowiednio przez `$ecu:` w Codex, `/ecu-` w Antigravity lub `ecu-` w przypadku przenośnych umiejętności. O kompilację, pakowanie gry i sprawdzenie materiałów poproś wprost.
 
 | Polecenie | Działanie |
 | --- | --- |
@@ -178,6 +178,14 @@ Tabela zawiera 27 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpow
 | `/ecu:add-dedicated-server [platform]` | Sprawdza możliwość kompilacji serwera dedykowanego i wydziela jego kod |
 | `/ecu:add-backend-service <feature> [provider]` | Wybiera dostawcę usługi i planuje testy offline |
 | `/ecu:editor-script <task> [folder]` | Pokazuje plan operacji wsadowej w Pythonie wykonywanej tylko w edytorze |
+| `/ecu:blueprint [object-path] <question>` | Śledzi przebieg wykonania i przepływ danych w istniejącym Blueprincie oraz diagnozuje błędy bez wprowadzania zmian. |
+| `/ecu:diagnose-missing-assets [asset path] <question>` | Śledzi brakujący lub błędnie wczytany zasób od pierwotnego odwołania po użycie podczas działania gry, bez zmieniania projektu. |
+| `/ecu:review-level-switches <question>` | Porównuje bieżące wartości z zapisanymi i wskazuje, które niezapisane zmiany mogą zniknąć przy zmianie poziomu, jego ponownym wczytaniu lub utworzeniu nowego poziomu. Nie zmienia stanu edytora. |
+| `/ecu:trace-ability <question>` | Na podstawie istniejących logów sprawdza przyznawanie i aktywację umiejętności w GAS, ich koszty i czasy odnowienia oraz predykcję po stronie klienta. Nie aktywuje umiejętności ani nie zmienia stanu gry. |
+| `/ecu:trace-animation <question>` | Korzystając wyłącznie z dostarczonych grafów i zapisów póz, sprawdza, dlaczego podczas odtwarzania montażu animacji odpowiednie kości pozostają nieruchome. Nie wysyła zapytań do edytora ani nie eksportuje grafów. |
+| `/ecu:inspect-material-shaders <question>` | Na wyraźną prośbę sprawdza przypisania materiałów, nadpisane parametry i połączenia w grafie wyłącznie na podstawie dostarczonych danych. Odróżnia statystyki shaderów od zmierzonego czasu wykonania na GPU. Nie zmienia stanu edytora ani niezapisanych podglądów. |
+| `/ecu:trace-gameplay-ui <question>` | Śledzi fokus, przekazywanie danych wejściowych, wielokrotne wywołania tej samej funkcji zwrotnej i błędne wartości na ekranie w UMG, Slate i CommonUI bez wprowadzania zmian w grze ani edytorze. |
+| `/ecu:fab <question>` | Wyszukuje produkty i sprzedawców w Fab oraz zasoby w Twojej bibliotece. Porównuje ceny poszczególnych licencji i zgodność z projektem oraz wyjaśnia stan importu na podstawie zapisanych informacji, bez pobierania plików. |
 | `/ecu:fix-crash <symptom or report>` | Dopasowuje raport awarii do kompilacji i odtwarza problem |
 | `/ecu:profile <scenario and metric>` | Porównuje wyniki powtarzalnych pomiarów wydajności |
 | `/ecu:upgrade-engine <current> to <target>` | Sprawdza zgodność i planuje bezpieczną aktualizację silnika |
@@ -291,7 +299,7 @@ Jeśli brakuje umiejętności, sprawdź zakres instalacji, uruchom klienta ponow
 
 **Czy ECU tworzy Blueprinty?**
 
-Nie. ECU zachowuje istniejące odwołania, a nową logikę rozgrywki tworzy w C++.
+Nie. ECU zachowuje istniejące odwołania, a nową logikę rozgrywki tworzy w C++. Polecenie `/ecu:blueprint` pozwala przeanalizować istniejący Blueprint bez kompilowania go ani zapisywania.
 
 **Jaki identyfikator wybrać dla Grok Build?**
 

@@ -7,6 +7,11 @@ import { fileURLToPath } from 'node:url';
 import { makeTempDir, makeUnrealProject, removeDir } from './helpers.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const expectedFiles = [
+  'README.md', 'SOURCE.txt', 'asset-naming.md', 'backend-services.md', 'blueprints.md', 'build-and-test.md', 'coding-standard.md', 'editor-extensions.md', 'engine-practices.md',
+  'enhanced-input.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'gameplay-ui.md', 'git-workflow.md', 'materials.md', 'modularity.md', 'networking.md', 'niagara.md', 'npc-ai.md', 'online-services.md', 'platforms.md',
+  'plugin-packaging.md', 'plugin-structure.md', 'python.md', 'save-games.md', 'security.md', 'ue6-readiness.md',
+];
 const install = (args) =>
   spawnSync(process.execPath, [path.join(ROOT, 'scripts/install-rules.mjs'), ...args], { encoding: 'utf8' });
 
@@ -23,11 +28,7 @@ test('installs path-scoped rules with working links and no plugin variables', (t
   assert.equal(result.status, 0, result.stderr);
   const dir = path.join(root, '.claude', 'rules', 'ecu');
   const names = fs.readdirSync(dir).sort();
-  assert.deepEqual(names, [
-    'README.md', 'SOURCE.txt', 'asset-naming.md', 'backend-services.md', 'build-and-test.md', 'coding-standard.md', 'editor-extensions.md', 'engine-practices.md',
-    'enhanced-input.md', 'git-workflow.md', 'modularity.md', 'networking.md', 'niagara.md', 'npc-ai.md', 'online-services.md', 'platforms.md',
-    'plugin-packaging.md', 'plugin-structure.md', 'python.md', 'save-games.md', 'security.md', 'ue6-readiness.md',
-  ]);
+  assert.deepEqual(names, expectedFiles);
   for (const name of names.filter((n) => n.endsWith('.md'))) {
     const text = fs.readFileSync(path.join(dir, name), 'utf8');
     assert.match(text, /^---\npaths:\n/, `${name} is path-scoped`);
@@ -70,7 +71,7 @@ test('--dry-run lists the files without writing', (t) => {
   const root = project(t);
   const result = install(['--project', root, '--dry-run']);
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(JSON.parse(result.stdout).files.length, 22);
+  assert.deepEqual(JSON.parse(result.stdout).files.sort(), expectedFiles);
   assert.equal(fs.existsSync(path.join(root, '.claude')), false);
 });
 
@@ -81,10 +82,20 @@ test('ordinary C++ keeps core and security guidance without loading specialty gu
   const read = (name) => fs.readFileSync(path.join(dir, name + '.md'), 'utf8');
   const paths = (name) => read(name).split('---')[1];
   for (const name of ['README', 'security', 'coding-standard']) assert.match(paths(name), /"\*\*\/\*\.\{h,hpp,cpp,inl/);
-  for (const name of ['backend-services', 'networking', 'online-services', 'editor-extensions', 'enhanced-input', 'save-games', 'npc-ai', 'niagara', 'python']) {
+  for (const name of ['backend-services', 'blueprints', 'networking', 'online-services', 'editor-extensions', 'enhanced-input', 'gameplay-abilities', 'gameplay-animation', 'gameplay-tags', 'gameplay-ui', 'materials', 'save-games', 'npc-ai', 'niagara', 'python']) {
     assert.doesNotMatch(paths(name), /"\*\*\/\*\.\{h,hpp,cpp,inl/);
     assert.ok(read('README').includes('./' + name + '.md'));
   }
+  assert.match(read('networking'), /`\.\/gameplay-abilities\.md`/);
+  assert.match(read('gameplay-abilities'), /`\.\/gameplay-tags\.md`/);
+  assert.match(read('gameplay-animation'), /supplied evidence only.*no editor calls/i);
+  assert.doesNotMatch(read('gameplay-animation'), /unreal-mcp|<ecu>\/skills\//);
+  const materials = read('materials');
+  assert.match(materials, /supplied evidence only/i);
+  assert.match(materials, /(?:never|do not|no)\b[^.\n]*editor calls/i);
+  assert.match(materials, /(?:never|do not|no)\b[^.\n]*Python/i);
+  assert.match(materials, /(?:never|do not|no)\b[^.\n]*capture/i);
+  assert.doesNotMatch(materials, /ecu:(?:unreal-mcp|editor-script|profile)|<ecu>\/skills\//);
   assert.match(paths('plugin-structure'), /uplugin,uproject/);
   assert.match(paths('plugin-structure'), /Build\.cs/);
   assert.match(paths('build-and-test'), /Tests/);
@@ -119,11 +130,78 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
     ['Plugins/Tools/Tools.uplugin', ['plugin-packaging.md']],
     ['Source/Game/Private/Tests/Name.cpp', ['build-and-test.md']],
     ['Content/Python/check.py', ['python.md', 'security.md']],
+    ['Content/Lab/BP_Sign.uasset', ['blueprints.md']],
+    ['Content/HUD/WBP_Pause.uasset', ['gameplay-ui.md']],
+    ['Source/Game/Private/GameplayUI/PausePanel.cpp', ['gameplay-ui.md']],
+    ['Plugins/Game/Source/Game/Public/GameplayUI/HUD/Score.h', ['gameplay-ui.md']],
+    ['Source/Game/AbilitySystem/Relay.cpp', ['gameplay-abilities.md']],
+    ['Plugins/R/Source/P/Public/GameplayAbilities/Use.h', ['gameplay-abilities.md']],
+    ['Source/GAS/Internal/Stats.inl', ['gameplay-abilities.md']],
+    ['Content/GA_Use.uasset', ['gameplay-abilities.md']],
+    ['Plugins/R/Content/Effects/GE_Cost.uasset', ['gameplay-abilities.md']],
+    ['Content/ABP_Rider.uasset', ['gameplay-animation.md']],
+    ['Plugins/Town/Content/Gestures/AM_Wave.uasset', ['gameplay-animation.md']],
+    ['Source/Town/Private/RiderAnimInstance.cpp', ['gameplay-animation.md']],
+    ['Plugins/B/Source/B/Public/AnimNotify_Step.h', ['gameplay-animation.md']],
+    ['Source/Town/AnimNotifyState_Window.inl', ['gameplay-animation.md']],
+    ['Source/Game/Private/Animation/Player.cpp', ['coding-standard.md']],
+    ['Source/UI/Slot.cpp', ['coding-standard.md']],
+    ['Source/Inventory/SaveSlot.h', ['coding-standard.md']],
+    ['Source/Animation/Tools.cs', []],
+    ['Content/AS_Wave.uasset', ['asset-naming.md']],
+    ['Content/BS_Move.uasset', ['asset-naming.md']],
+    ['Content/SK_Body.uasset', ['asset-naming.md']],
+    ['Content/SKEL_Body.uasset', ['asset-naming.md']],
+    ['Content/LS_Idle.uasset', ['asset-naming.md']],
+    ['Content/M_Glass.uasset', ['materials.md', 'asset-naming.md']],
+    ['Content/Displays/MI_Sign.uasset', ['materials.md']],
+    ['Plugins/Arc/Content/M_Ribbon.uasset', ['materials.md']],
+    ['Plugins/Shop/Content/Signs/MI_Halo.uasset', ['materials.md']],
+    ['Content/PM_Rock.uasset', ['asset-naming.md']],
+    ['Content/PPM_Blur.uasset', ['asset-naming.md']],
+    ['Content/MPC_Style.uasset', ['asset-naming.md']],
+    ['Content/MF_Glow.uasset', ['asset-naming.md']],
+    ['Content/T_Logo.uasset', ['asset-naming.md']],
+    ['Content/SM_Board.uasset', ['asset-naming.md']],
+    ['Content/MI_Glass.umap', ['asset-naming.md']],
+    ['Materials/MI_Outside.uasset', ['asset-naming.md']],
+    ['Source/Materials/MaterialTest.h', ['coding-standard.md']],
+    ['Shaders/Water.usf', []],
+    ['Saved/Content/Readme.txt', []],
+    ['Config/DefaultGameplayTags.ini', ['gameplay-tags.md']],
+    ['Plugins/P/Config/Tags/Town/Access.ini', ['gameplay-tags.md']],
+    ['Config/Tags/Area.ini', ['gameplay-tags.md']],
+    ['Source/Game/GameplayTags/World.h', ['gameplay-tags.md']],
+    ['Source/Game/Private/GameGameplayTags.cpp', ['gameplay-tags.md']],
+    ['Source/Game/GAS/MyGameplayTags.h', ['gameplay-abilities.md', 'gameplay-tags.md']],
+    ['Source/Networking/Server.cpp', ['networking.md']],
+    ['Source/Tags/Local.h', ['coding-standard.md']],
+    ['Source/UI/AbilityButton.cpp', ['coding-standard.md']],
+    ['Content/WBP_AbilityMenu.uasset', ['gameplay-ui.md']],
+    ['Content/BP_AbilityPawn.uasset', ['blueprints.md']],
+    ['Config/DefaultInput.ini', []],
+    ['Config/DefaultGame.ini', []],
+    ['Source/Game.Build.cs', ['plugin-structure.md']],
+    ['Game.uproject', ['plugin-structure.md']],
+    ['Plugins/P/P.uplugin', ['plugin-packaging.md']],
   ]) {
     const rules = rulesFor(file);
     for (const name of expected) assert.ok(rules.includes(name), file + ' needs ' + name);
+    for (const name of ['gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'materials.md']) {
+      if (!expected.includes(name)) assert.ok(!rules.includes(name), file + ' should skip ' + name);
+    }
   }
   assert.deepEqual(rulesFor('Docs/Overview.md'), []);
+  for (const file of [
+    'Content/Lab/BP_Sign.uasset', 'Content/HUD/EUW_Tools.uasset', 'Source/Game/GameplayUI/Notes.md',
+    'Source/Game/Player.cpp', 'Source/Game/Slate/Panel.cpp', 'Source/GameEditor/Details.cpp',
+    'Plugins/Tools/Source/ToolsEditor/Tab.cpp', 'Source/Game/Game.Build.cs', 'Demo.uproject', 'Plugins/Tools/Tools.uplugin',
+  ]) {
+    assert.ok(!rulesFor(file).includes('gameplay-ui.md'), file);
+  }
+  for (const file of ['Source/Game/Player.cpp', 'Demo.uproject', 'Content/Lab/SM_Sign.uasset']) {
+    assert.ok(!rulesFor(file).includes('blueprints.md'), file);
+  }
   assert.ok(!rulesFor('Source/Game/Player.cpp').includes('enhanced-input.md'));
   assert.ok(!rulesFor('Source/Game/Input/Notes.md').includes('enhanced-input.md'));
   assert.ok(!rulesFor('Source/Game/SaveGames/README.md').includes('save-games.md'));

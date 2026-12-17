@@ -8,6 +8,7 @@ import {
   sourceSkills,
   sourceAgents,
   skillFiles,
+  manualPolicy,
   convertAgent,
   readJson,
   commandFor,
@@ -121,8 +122,6 @@ function installAgentsSkill(ctx) {
   return withFrontmatter({ name: 'install-agents', description }, body);
 }
 
-const NO_IMPLICIT = 'policy:\n  allow_implicit_invocation: false\n';
-
 /** The paths this build owns in the ECU folder; build-targets replaces exactly these. */
 export const CODEX_OWNED = Object.freeze([
   '.codex-plugin/plugin.json',
@@ -145,11 +144,9 @@ export function codexMetadata(root) {
 export function codexBuild(root) {
   const ctx = { skills: sourceSkills(root), agents: sourceAgents(root) };
   return [
-    ...skillFiles(root, HARNESS, ctx, (name, skill) =>
-      skill.implicit ? [] : [{ path: `${CODEX_DIR}/skills/${name}/agents/openai.yaml`, content: NO_IMPLICIT }],
-    ),
+    ...skillFiles(root, HARNESS, ctx),
     { path: `${CODEX_DIR}/skills/install-agents/SKILL.md`, content: installAgentsSkill(ctx) },
-    { path: `${CODEX_DIR}/skills/install-agents/agents/openai.yaml`, content: NO_IMPLICIT },
+    manualPolicy(`${CODEX_DIR}/skills/install-agents`),
     ...ctx.agents.map((name) => ({
       path: `${CODEX_DIR}/agents/${name}.md`,
       content: `${convertAgent(root, name, HARNESS, ctx).body.trimEnd()}\n`,

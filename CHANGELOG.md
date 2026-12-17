@@ -9,6 +9,31 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-17
+
+### Added
+
+- Contributors can compare skill discovery by name and description across generated client layouts with `node quality/context.mjs --discovery`. The offline audit checks explicit-only actions and reports incorrect entries, policies and guide links.
+
+- The `blueprint` command traces existing gameplay Blueprints and diagnoses errors without editing assets. Planning, bug diagnosis, review and C++ cleanup share its read-only guide. Three evaluation cases cover instance overrides, `Accessed None` and incomplete evidence about callers.
+- Doctor can compare a client's skill entries and guides with the current ECU build, flag incorrect links and identify possible competing copies without changing installations.
+- The read-only `diagnose-missing-assets` command traces a missing or incorrectly loaded asset from its source data through cooking, staging and the request that should reach its consumer. It shares the existing guidance for bug diagnosis, content checks, packaging and Unreal MCP.
+- `trace-ability` diagnoses missing grants, stale avatars, activation, costs, cooldowns and prediction from existing Gameplay Ability System records. Bug diagnosis and Unreal MCP share its read-only guide. A companion guide checks Gameplay Tag matches inside and outside GAS.
+- The read-only `fab` command searches listings, sellers and your Fab library, compares license prices and editor formats, and explains download and import status without changing your account or project.
+- The read-only `review-level-switches` command compares live and saved actor values and identifies risks to unsaved work before switching, reloading or creating a level in Unreal Editor.
+- `trace-gameplay-ui` traces focus, input routing, repeated callbacks and incorrect displays in UMG, Slate and CommonUI. It shares a read-only guide with bug diagnosis and Unreal MCP and skips unreliable package checks during Play In Editor.
+- `trace-animation` diagnoses missing gestures using supplied records only. It distinguishes playback on the wrong mesh, disconnected slots and later blends that replace a pose. Bug diagnosis and Unreal MCP share its guide and skip live graph exports because a UE 5.9 read can temporarily modify the graph.
+- Request `inspect-material-shaders` explicitly to trace material bindings, overrides and graph connections from supplied records. It preserves unsaved previews and distinguishes shader statistics from measured GPU time. Bug diagnosis, profiling, editor scripting and Unreal MCP share the guide. An optional instruction sets the same limits before skill selection.
+
+### Changed
+
+- Dev CI previews the next ECU version without editing files. The repository owner can request a signed release proposal for a specific dev commit. Merging the verified proposal still opens a separate review into main when enabled.
+
+### Fixed
+
+- Codex now omits portable `ecu-build` and `ecu-package-game` from automatic selection while keeping both available by explicit request. Doctor reports missing or changed invocation policies.
+- Editor scripting and Unreal MCP guidance now keep the current map open during previews and diagnosis. A separately approved switch or reload requires fresh package checks and an explicit policy that blocks the load on unsaved changes.
+
 ## [0.5.0] - 2026-12-15
 
 ### Added
@@ -319,7 +344,8 @@ The first versioned release. Earlier builds (0.1.0 to 0.1.2) were internal; thei
 - The Antigravity plugin follows Antigravity's documentation, but hasn't been checked with `agy plugin validate` yet.
 - UE 5.9's Unreal MCP and Toolset Registry are experimental, so their names may change.
 
-[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/mrbusysky/ecu/releases/tag/v0.6.0
 [0.5.0]: https://github.com/mrbusysky/ecu/releases/tag/v0.5.0
 [0.4.4]: https://github.com/mrbusysky/ecu/releases/tag/v0.4.4
 [0.4.3]: https://github.com/mrbusysky/ecu/releases/tag/v0.4.3

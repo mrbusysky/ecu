@@ -63,8 +63,14 @@ Apply Epic’s C++20 conventions and the ECU rules below. For an explanation, an
 Use only the sections needed for the current task. Reuse material already in context, including installed project rules. Use this index for work outside conventional folders. Group related reads and expand when scope is uncertain.
 
 - `${ECU_ROOT}/skills/unreal-standards/references/coding-standard.md` — C++ conventions and UObject rules.
-- `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md` — threads, performance, loading, saved data.
+- `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md` — threads, performance, loading, read-only diagnosis of missing assets, saved data.
+- `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md` — read-only diagnosis of existing gameplay Blueprints and calls into C++.
 - `${ECU_ROOT}/skills/unreal-standards/references/enhanced-input.md` — local bindings, respawn and menu focus.
+- `${ECU_ROOT}/skills/unreal-standards/references/gameplay-ui.md` — read-only gameplay widget diagnosis, focus, input routing, duplicate callbacks and stale displays.
+- `${ECU_ROOT}/skills/unreal-standards/references/gameplay-abilities.md` — read-only Gameplay Ability System diagnosis, grants, avatar changes, activation, costs and prediction.
+- `${ECU_ROOT}/skills/unreal-standards/references/gameplay-animation.md` — diagnose skeletal poses, Animation Blueprints, transitions, montages, slots, layers and notifies from supplied evidence only. Skip editor discovery and live graph exports.
+- `${ECU_ROOT}/skills/unreal-standards/references/materials.md` — trace visible material slots, effective parameters and graph connections. Separate shader statistics from GPU measurements. Use supplied evidence only, without editor calls or new captures.
+- `${ECU_ROOT}/skills/unreal-standards/references/gameplay-tags.md` — only for Gameplay Tag comparisons, including exact and hierarchical matches outside GAS.
 - `${ECU_ROOT}/skills/unreal-standards/references/save-games.md` — local checkpoints, migration and recovery.
 - `${ECU_ROOT}/skills/unreal-standards/references/npc-ai.md` — NPC decisions, tasks and navigation.
 - `${ECU_ROOT}/skills/unreal-standards/references/niagara.md` — effect visibility, lifetime and cost.
