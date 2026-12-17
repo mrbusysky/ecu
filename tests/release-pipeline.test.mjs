@@ -5,7 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-import { channel, verify, registry } from '../release/gates.mjs';
+import { channel, currentRun, verify, registry } from '../release/gates.mjs';
 import { consistent, publish } from '../release/github.mjs';
 import { pack } from '../release/pack.mjs';
 import { digest, readJson } from '../cli/files.mjs';
@@ -63,14 +63,36 @@ test('release gate checks the exact signed tag, notes and main CI via read-only 
   );
 });
 
-test('publishing retries validate archive and prevent a channel downgrade', async (t) => {
+test('the current run is the newest main push and must have passed', async () => {
+  const ci = { event: 'push', head_branch: 'main', head_sha: sha, path: '.github/workflows/ci.yml' };
+  const passed = { ...ci, id: 1, run_number: 1, conclusion: 'success' };
+  const newest = { ...passed, id: 2, run_number: 2 };
+  const latest = (...workflow_runs) => currentRun(sha, async () => ({ workflow_runs }));
+  assert.equal((await latest(passed, newest)).id, 2);
+  for (const change of [
+    { conclusion: 'failure' },
+    { conclusion: null },
+    { head_branch: 'dev' },
+    { event: 'pull_request' },
+    { head_sha: 'b'.repeat(40) },
+    { path: 'other.yml' },
+  ])
+    await assert.rejects(latest(passed, { ...newest, ...change }), /CI to pass/);
+  await assert.rejects(latest(), /CI to pass/);
+});
+
+function registryFixture(t) {
   const dir = temp(t);
   const bytes = Buffer.from('archive');
   fs.writeFileSync(path.join(dir, archive), bytes);
   const hash = digest(bytes);
   const integrity = 'sha512-' + createHash('sha512').update(bytes).digest('base64');
+  return { dir, hash, integrity };
+}
+
+test('publishing retries validate archive and prevent a channel downgrade', async (t) => {
+  const { dir, hash } = registryFixture(t);
   assert.equal(await registry(v, false, dir, hash, async () => ({ status: 404 })), 'publish');
-  assert.equal(await registry(v, true, dir, hash, async () => ok({ dist: { integrity } })), 'resume');
   await assert.rejects(
     registry(v, false, dir, 'wrong', async () => ok({})),
     /digest/,
@@ -90,51 +112,200 @@ test('publishing retries validate archive and prevent a channel downgrade', asyn
   assert.throws(() => consistent(repo, { ...metadata, name: 'other' }));
 });
 
-test('a partial GitHub release resumes without re-uploading assets or duplicating a release', async (t) => {
+async function waitForRegistry(t, latestAfterWait) {
+  const { dir, hash, integrity } = registryFixture(t);
+  const base = 'https://registry.npmjs.org/' + PACKAGE;
+  let latest = '0.9.0';
+  const fetcher = async (url, options) => {
+    assert.equal(options?.method ?? 'GET', 'GET');
+    if (decodeURIComponent(url) === base) return ok({ 'dist-tags': { latest } });
+    assert.equal(decodeURIComponent(url), base + '/' + v);
+    // Another publisher can move latest while the staged version becomes visible.
+    latest = latestAfterWait;
+    return ok({ dist: { integrity } });
+  };
+  await channel(v, 'latest', false, fetcher);
+  return registry(v, true, dir, hash, fetcher);
+}
+
+test('a newer npm channel during the integrity wait blocks promotion', async (t) => {
+  await assert.rejects(waitForRegistry(t, '1.1.0'), /newer/);
+});
+
+test('a matching npm archive resumes only when its channel still needs promotion', async (t) => {
+  assert.equal(await waitForRegistry(t, '0.9.0'), 'resume');
+  assert.equal(await waitForRegistry(t, v), 'current');
+});
+
+// Run each polling pause at once and count it.
+function skipPauses(t) {
+  const pauses = t.mock.method(globalThis, 'setTimeout', (resolve) => setImmediate(resolve));
+  return () => pauses.mock.callCount();
+}
+
+test('an unavailable channel after the integrity wait is read again and never promotable', async (t) => {
+  const { dir, hash, integrity } = registryFixture(t);
+  const pauses = skipPauses(t);
+  const offline = () => {
+    throw new Error('network');
+  };
+  for (const response of [
+    () => ({ ok: false, status: 404 }),
+    () => ({ ok: false, status: 503 }),
+    () => ok({}),
+    offline,
+  ]) {
+    const fetcher = async (url) => (url.endsWith('/' + v) ? ok({ dist: { integrity } }) : response());
+    await assert.rejects(registry(v, true, dir, hash, fetcher), /Timed out waiting for npm/);
+    let reads = 0;
+    const recovering = (latest) => async (url) => {
+      if (url.endsWith('/' + v)) return ok({ dist: { integrity } });
+      return ++reads % 2 ? response() : ok({ 'dist-tags': { latest } });
+    };
+    assert.equal(await registry(v, true, dir, hash, recovering('0.9.0')), 'resume');
+    await assert.rejects(registry(v, true, dir, hash, recovering('1.1.0')), /newer/);
+  }
+  assert.ok(pauses() >= 4 * 40, 'Keep polling longer than the npm cache lifetime');
+});
+
+test('a failed version read is retried only while waiting and different bytes always stop', async (t) => {
+  const { dir, hash, integrity } = registryFixture(t);
+  skipPauses(t);
+  const offline = () => {
+    throw new Error('network');
+  };
+  for (const response of [() => ({ ok: false, status: 503 }), () => ({ ok: false, status: 429 }), offline]) {
+    let reads = 0;
+    const fetcher = (found) => async (url) => {
+      if (!url.endsWith('/' + v)) return ok({ 'dist-tags': { latest: '0.9.0' } });
+      return ++reads === 1 ? response() : ok({ dist: { integrity: found } });
+    };
+    assert.equal(await registry(v, true, dir, hash, fetcher(integrity)), 'resume');
+    reads = 0;
+    await assert.rejects(registry(v, true, dir, hash, fetcher('sha512-other')), /package integrity/);
+    assert.equal(reads, 2);
+    reads = 0;
+    await assert.rejects(registry(v, false, dir, hash, fetcher(integrity)), /registry state|network/);
+  }
+});
+
+test('the final channel check outlasts the npm cache and survives a failed read', async (t) => {
+  const pauses = skipPauses(t);
+  let reads = 0;
+  const cached = async () => {
+    reads++;
+    if (reads === 5) return { ok: false, status: 503 };
+    return ok({ 'dist-tags': { latest: reads > 32 ? v : '0.9.0' } });
+  };
+  await channel(v, 'latest', true, cached);
+  assert.equal(pauses(), 32);
+  await assert.rejects(
+    channel(v, 'latest', false, async () => ({ ok: false, status: 503 })),
+    /channel lookup/,
+  );
+});
+
+function releaseFiles(t) {
   const dir = temp(t);
   fs.mkdirSync(path.join(dir, 'docs/releases'), { recursive: true });
   fs.mkdirSync(path.join(dir, 'dist'));
   fs.writeFileSync(path.join(dir, 'docs/releases/1.0.0.md'), '# ECU 1.0.0\n\n- Ready.');
-  for (const name of [archive, 'SHA256SUMS']) fs.writeFileSync(path.join(dir, 'dist', name), name);
+  fs.writeFileSync(path.join(dir, 'dist', archive), archive);
+  fs.writeFileSync(path.join(dir, 'dist', 'SHA256SUMS'), digest(Buffer.from(archive)) + '  ' + archive + '\n');
+  return dir;
+}
+
+test('a conflicting checksum blocks the missing GitHub archive upload before any write', async (t) => {
+  const dir = releaseFiles(t);
+  const draft = {
+    id: 6,
+    tag_name: tag,
+    name: tag,
+    body: '- Ready.',
+    prerelease: false,
+    draft: true,
+    assets: [{ name: 'SHA256SUMS', digest: 'sha256:' + '0'.repeat(64) }],
+  };
+  const writes = [];
+  async function send(url, method = 'GET', data) {
+    if (method === 'GET' && url.endsWith('/tags/' + tag)) return null;
+    if (method === 'GET' && url.includes('?per_page=')) return [draft];
+    if (method === 'POST' && url.includes('uploads.github.com')) {
+      const name = new URL(url).searchParams.get('name');
+      writes.push(name);
+      return { name, digest: 'sha256:' + digest(data) };
+    }
+    assert.fail(method + ' ' + url);
+  }
+  await assert.rejects(publish(v, send, dir), /differs SHA256SUMS/);
+  assert.deepEqual(writes, []);
+});
+
+test('invalid local checksums or an unexpected draft asset stop before any write', async (t) => {
+  const dir = releaseFiles(t);
+  const sums = path.join(dir, 'dist/SHA256SUMS');
+  const valid = fs.readFileSync(sums);
+  const draft = { id: 6, tag_name: tag, body: '- Ready.', prerelease: false, draft: true, assets: [] };
+  let releases = [];
+  const send = async (url, method = 'GET') => {
+    assert.equal(method, 'GET', 'Unexpected write ' + url);
+    return url.endsWith('/tags/' + tag) ? null : releases;
+  };
+  for (const content of ['', '0'.repeat(64) + '  ' + archive + '\n', valid + 'extra\n']) {
+    fs.writeFileSync(sums, content);
+    await assert.rejects(publish(v, send, dir), /checksum manifest/);
+  }
+  fs.writeFileSync(sums, valid);
+  const asset = { name: archive, digest: 'sha256:' + digest(Buffer.from(archive)) };
+  for (const assets of [[{ name: 'extra.zip', digest: 'sha256:' + '0'.repeat(64) }], [asset, asset]]) {
+    releases = [{ ...draft, assets }];
+    await assert.rejects(publish(v, send, dir), /Unexpected release assets/);
+  }
+});
+
+test('a partial GitHub release resumes without re-uploading assets or duplicating a release', async (t) => {
+  const dir = releaseFiles(t);
   let release = null,
-    uploads = 0,
-    published = 0,
     fail = true;
-  async function send(url, method, data) {
-    if (url.includes('/tags/')) return release?.draft ? null : release;
-    if (url.includes('?per_page')) return release ? [release] : [];
+  const writes = [];
+  async function send(url, method = 'GET', data) {
+    if (method === 'GET' && url.includes('/tags/')) return release?.draft ? null : release;
+    if (method === 'GET' && url.includes('?per_page')) return release ? [release] : [];
     if (method === 'PATCH') {
-      published++;
+      writes.push('finalize');
       Object.assign(release, data);
       return release;
     }
+    assert.equal(method, 'POST');
     if (url.includes('uploads.github.com')) {
       const name = new URL(url).searchParams.get('name');
+      writes.push(name);
       if (fail && name === 'SHA256SUMS') throw new Error('interrupted');
       const item = { name, digest: 'sha256:' + digest(data) };
       release.assets.push(item);
-      uploads++;
       return item;
     }
     assert.equal(release, null);
+    writes.push('create');
     release = { ...data, id: 6, assets: [] };
     return release;
   }
   await assert.rejects(publish(v, send, dir), /interrupted/);
+  assert.deepEqual(writes.splice(0), ['create', archive, 'SHA256SUMS']);
   assert.equal(release.draft, true);
   assert.equal(release.name, 'v1.0.0');
   assert.equal(release.tag_name, release.name);
   assert.equal(release.body, '- Ready.');
   fail = false;
   await publish(v, send, dir);
+  assert.deepEqual(writes.splice(0), ['SHA256SUMS', 'finalize']);
   await publish(v, send, dir);
-  assert.equal(uploads, 2);
-  assert.equal(published, 1);
+  assert.deepEqual(writes, []);
   release.name = 'ECU 1.0.0';
   release.body = '# ECU 1.0.0\r\n\r\n- Ready.';
   await publish(v, send, dir);
   assert.equal(release.name, 'ECU 1.0.0');
-  assert.equal(published, 1);
+  assert.deepEqual(writes, []);
   release.assets[0].digest = 'bad';
   await assert.rejects(publish(v, send, dir), /differs/);
 });
@@ -145,6 +316,10 @@ test('a prerelease uses the signed tag as its only title and preserves the revie
   const body = '## Release notes\n\n### Added\n\n- ECU support.\n';
   fs.mkdirSync(path.join(dir, 'docs/releases'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'docs/releases', beta + '.md'), '# ECU ' + beta + '\n\n' + body);
+  const name = 'ecu-' + beta + '.tgz';
+  fs.mkdirSync(path.join(dir, 'dist'));
+  fs.writeFileSync(path.join(dir, 'dist', name), name);
+  fs.writeFileSync(path.join(dir, 'dist/SHA256SUMS'), digest(Buffer.from(name)) + '  ' + name + '\n');
   let draft;
   const send = async (url, method, data) => {
     if (url.includes('/tags/')) return draft;

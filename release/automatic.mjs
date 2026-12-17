@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { digest, safe } from '../cli/files.mjs';
-import { REPO } from '../cli/version.mjs';
-import { github, verify, reviewNotes, requireCI } from './gates.mjs';
+import { newer, REPO } from '../cli/version.mjs';
+import { currentRun, github, verify, reviewNotes, requireCI } from './gates.mjs';
 import { archiveName, check, generatedMetadata, releaseEdits, releasePaths } from './metadata.mjs';
 import { draftNotes } from './plan.mjs';
 import { history, reader } from './history.mjs';
@@ -137,7 +137,50 @@ export async function testedArchive(run, api) {
     artifact.workflow_run?.id !== run.id
   )
     throw new Error('Missing, expired or ambiguous tested CI archive');
+  if ((await currentRun(run.head_sha, api)).id !== run.id)
+    throw new Error('A newer main CI run replaced this tested archive');
   return hash;
+}
+
+// This lookup only informs the summary. Report a failure as unknown, never as a missing release.
+async function releaseState(tag, api) {
+  try {
+    const release = await api('releases/tags/' + tag, true);
+    if (release === null) return { state: 'absent', text: 'GitHub release ' + tag + ' is not published.' };
+    if (release?.tag_name !== tag || release.draft !== false) throw new Error('unexpected release data');
+    return { state: 'published', text: 'GitHub release ' + tag + ' is already published.' };
+  } catch (error) {
+    const reason = error.message.split('\n')[0];
+    return { state: 'unknown', text: 'GitHub release ' + tag + ' state is unknown (' + reason + ').' };
+  }
+}
+
+// Explain a missing bot promotion. This never authorizes a tag, even for a version change.
+async function explainSkip({ env, run, v, git, api }) {
+  const sha = env.GITHUB_SHA;
+  const parent = git('rev-parse', '--verify', 'HEAD^1').trim();
+  const previous = JSON.parse(git('show', parent + ':package.json')).version;
+  const { state, text } = await releaseState('v' + v, api);
+  const change = 'Version changed from ' + previous + ' to ' + v + ' at ' + sha + '.';
+  let reason;
+  if (previous === v) {
+    reason = 'Ordinary maintenance. Version ' + v + ' is unchanged at ' + sha + '.';
+    if (state === 'absent') reason += ' An earlier release may be outstanding. See docs/releases.md.';
+  } else if (state === 'published') reason = change + ' No further GitHub release is needed.';
+  else if (!newer(v, previous)) reason = change + ' It moved backward, so review main before any release.';
+  else
+    reason =
+      'Pending manual release. ' +
+      change +
+      ' The release bot did not prepare it, so nothing was published. Follow the recovery steps in docs/releases.md.';
+  return [
+    'No merged ECU release PR from the release bot on this revision. No tag or release requested.',
+    reason,
+    text + ' npm was not checked here.',
+    'Main CI: https://github.com/' + REPO + '/actions/runs/' + run.id,
+  ]
+    .map((line) => '- ' + line + '\n')
+    .join('');
 }
 
 export async function runAutomation(mode, input) {
@@ -168,9 +211,7 @@ export async function runAutomation(mode, input) {
     fs.appendFileSync(env.GITHUB_OUTPUT, 'tag=' + (tag ?? '') + '\n');
     fs.appendFileSync(
       env.GITHUB_STEP_SUMMARY,
-      tag
-        ? 'Release PR verified for ' + tag + '.\n'
-        : 'No merged ECU release PR on this revision. No tag or release requested.\n',
+      tag ? 'Release PR verified for ' + tag + '.\n' : await explainSkip(input),
     );
   } else throw new Error('Expected detect or guard');
 }

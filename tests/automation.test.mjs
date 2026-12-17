@@ -66,7 +66,7 @@ function dir(t) {
   t.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 3 }));
   return root;
 }
-function fixture(t) {
+function fixture(t, previous = '0.2.0-beta.3') {
   const root = dir(t);
   fs.mkdirSync(path.join(root, 'docs/releases'), { recursive: true });
   fs.mkdirSync(path.join(root, 'dist'));
@@ -84,7 +84,11 @@ function fixture(t) {
     if (args.includes('--is-shallow-repository')) return 'false';
     if (args.includes('HEAD')) return sha;
     if (args[0] === 'diff') return paths.join('\n');
-    if (args[0] === 'show') return JSON.stringify({ version: '0.2.0-beta.3' });
+    if (args[0] === 'show' && args.at(-1).endsWith(':package.json')) {
+      const revision = args.at(-1).split(':')[0];
+      if ([base, parent, source, 'HEAD^1'].includes(revision)) return JSON.stringify({ version: previous });
+      if ([metadata, promotion, sha, 'HEAD', 'HEAD^2'].includes(revision)) return JSON.stringify({ version: v });
+    }
     if (args[0] === 'tag') return '';
     if (args[0] === 'merge-base' || args.includes('--diff-filter=A')) return base;
     if (args.includes('--first-parent') && args.includes(base + '..' + source))
@@ -218,6 +222,20 @@ test('only a single live artifact from the tested main run is eligible', async (
   }
   await assert.rejects(testedArchive({ ...run, id: null }, f.api), /run ID/);
 });
+test('an archive from an older run of the same commit is never eligible', async (t) => {
+  const { testedArchive } = await automation();
+  const f = fixture(t);
+  const older = { ...run, run_number: 1 };
+  const newest = { ...run, id: 124, run_number: 2 };
+  const withRuns = (...workflow_runs) => ({
+    api: async (r) => (r.startsWith('actions/workflows/ci.yml/runs?') ? { workflow_runs } : f.api(r)),
+  });
+  await assert.rejects(testedArchive(run, withRuns(older, newest).api), /newer/i);
+  for (const conclusion of ['failure', null])
+    await assert.rejects(testedArchive(run, withRuns(older, { ...newest, conclusion }).api), /CI to pass/);
+  await assert.rejects(testedArchive(run, withRuns().api), /CI to pass/);
+  assert.equal(await testedArchive(run, withRuns({ ...newest, id: 122, run_number: 0 }, older).api), f.hash);
+});
 
 test('promotion must preserve the reviewed tree, dev revision and main ancestry', async (t) => {
   const { inspect } = await automation();
@@ -319,6 +337,94 @@ test('automation outputs a validated tag or an explicit skip and never writes a 
   assert.match(fs.readFileSync(summary, 'utf8'), /No merged ECU release PR/);
   await assert.rejects(runAutomation('publish', input), /detect or guard/);
 });
+test('detection distinguishes pending manual publication from maintenance without authorizing either', async (t) => {
+  const { runAutomation } = await automation();
+  // Keep the same release-looking title on both human merges. Only the package version changes.
+  const human = { ...pr, user: { login: 'owner' }, body: 'Promote reviewed dev changes.' };
+  async function detect(previous) {
+    const f = fixture(t, previous);
+    const output = path.join(f.root, 'output');
+    const summary = path.join(f.root, 'summary');
+    await runAutomation('detect', {
+      ...f,
+      env: { ...env, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary },
+      api: async (route) => {
+        if (route === 'commits/' + sha + '/pulls') return [human];
+        if (route === 'releases/tags/' + tag) return null;
+        return f.api(route);
+      },
+    });
+    const outputs = fs.readFileSync(output, 'utf8');
+    assert.match(outputs, /^tag=$/m);
+    assert.doesNotMatch(outputs, /^(?:tag|sha|sync_base|state)=.+/m);
+    return fs.readFileSync(summary, 'utf8');
+  }
+  const pending = await detect('0.2.0');
+  const maintenance = await detect(v);
+  assert.match(pending, /recover/i);
+  assert.ok(pending.includes(v) && pending.includes(sha));
+  assert.match(maintenance, /maintenance|unchanged version|no version change/i);
+  assert.doesNotMatch(maintenance, /recover/i);
+});
+async function explain(t, previous, release) {
+  const { runAutomation } = await automation();
+  const f = fixture(t, previous);
+  const output = path.join(f.root, 'output');
+  const summary = path.join(f.root, 'summary');
+  const routes = [];
+  await runAutomation('detect', {
+    ...f,
+    env: { ...env, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary },
+    api: async (route, optional) => {
+      routes.push(route);
+      if (route === 'commits/' + sha + '/pulls') return [];
+      if (route !== 'releases/tags/' + tag) return f.api(route);
+      assert.equal(optional, true);
+      if (release instanceof Error) throw release;
+      return release;
+    },
+  });
+  assert.equal(fs.readFileSync(output, 'utf8'), 'tag=\n');
+  return { text: fs.readFileSync(summary, 'utf8'), routes };
+}
+test('maintenance after a release stays green and reports the published version', async (t) => {
+  const { text, routes } = await explain(t, v, { tag_name: tag, draft: false });
+  assert.match(text, /Ordinary maintenance/);
+  assert.match(text, new RegExp('GitHub release ' + tag + ' is already published'));
+  assert.doesNotMatch(text, /recover|unknown/i);
+  // The release tag belongs to an earlier commit here. Maintenance has no reason to inspect it.
+  assert.ok(!routes.some((route) => route.startsWith('git/')));
+});
+test('maintenance reports an unpublished version instead of claiming that nothing is outstanding', async (t) => {
+  const { text } = await explain(t, v, null);
+  assert.match(text, /Ordinary maintenance/);
+  assert.match(text, /not published/);
+  assert.match(text, /may be outstanding/);
+});
+test('an unavailable or unexpected release lookup is unknown and never read as absence', async (t) => {
+  for (const release of [
+    new Error('releases lookup failed with 503'),
+    undefined,
+    { tag_name: 'v9.9.9', draft: false },
+    { tag_name: tag, draft: true },
+  ]) {
+    const maintenance = (await explain(t, v, release)).text;
+    assert.match(maintenance, /Ordinary maintenance/);
+    assert.match(maintenance, /unknown/);
+    assert.doesNotMatch(maintenance, /already published|not published/);
+    const pending = (await explain(t, '0.2.0', release)).text;
+    assert.match(pending, /Pending manual release/);
+    assert.match(pending, /unknown/);
+  }
+  assert.match((await explain(t, v, new Error('failed with 503'))).text, /failed with 503/);
+});
+test('a version change that is published or moves backward is not offered for recovery', async (t) => {
+  const published = (await explain(t, '0.2.0', { tag_name: tag, draft: false })).text;
+  assert.match(published, /already published/);
+  const backward = (await explain(t, '0.4.0', null)).text;
+  assert.match(backward, /0\.4\.0.*0\.3\.0/);
+  for (const text of [published, backward]) assert.doesNotMatch(text, /recover|Pending/i);
+});
 test('CI reports preview, manual review and no change without granting write access', (t) => {
   const root = dir(t),
     summary = path.join(root, 'summary');
@@ -368,45 +474,57 @@ test('GitHub-only health checks validate the checksum manifest against the asset
   release.assets[0].digest = 'sha256:' + digest(Buffer.from('other'));
   assert.throws(() => releases.githubHealth(release, sums), /digest/);
 });
+// Keep trigger, job and step conditions distinct. A matching concurrency key cannot authorize a job.
+const workflow = (name) =>
+  fs
+    .readFileSync(new URL('../.github/workflows/' + name + '.yml', import.meta.url), 'utf8')
+    .replaceAll('\r\n', '\n')
+    .replace(/^ *#.*\n/gm, '');
+const [header, jobText] = workflow('release').split('\njobs:\n');
+const jobs = Object.fromEntries(
+  jobText.split(/(?=^ {2}[\w-]+:\n)/m).map((block) => {
+    const [key, ...body] = block.split('\n');
+    return [key.trim().slice(0, -1), body.join('\n')];
+  }),
+);
+const { candidate, automatic, 'sync-dev': sync, publish } = jobs;
+function condition(job) {
+  const value = job.match(/^ {4}if: .*(?:\n {6}.+)*/m);
+  assert.ok(value, 'Expected a job-level condition');
+  return value[0].replace(/\s+/g, ' ');
+}
+
 test('workflow limits automated release writes to checked pushes and keeps npm separately gated', () => {
-  const read = (name) =>
-    fs.readFileSync(new URL('../.github/workflows/' + name + '.yml', import.meta.url), 'utf8');
-  const release = read('release');
-  assert.match(release, /workflow_dispatch:/);
-  assert.ok(release.includes('file="dist/ecu-$version.tgz"'));
-  assert.match(release, /workflow_run:/);
-  assert.match(release, /github.event.workflow_run.event == 'push'/);
-  assert.match(release, /github.event.workflow_run.head_sha == github.sha/);
-  assert.match(release, /vars.ECU_AUTO_RELEASE_ENABLED == 'true'/);
-  assert.match(release, /vars.ECU_AUTO_NPM_ENABLED == 'true'/);
-  assert.match(release, /vars.ECU_PUBLISH_ENABLED == 'true'/);
-  const section = release.split('  automatic:')[1].split('\n  publish:')[0];
-  assert.match(section, /environment: release-github/);
-  assert.ok(section.includes('git tag -s "$RELEASE_TAG" "$GITHUB_SHA" -m "$RELEASE_TAG"'));
-  assert.match(section, /needs.candidate.outputs.sha/);
-  assert.match(section, /run-id: \$\{\{ github.event.workflow_run.id/);
-  assert.match(release, /needs: \[candidate, automatic\]/);
-  const sync = section.split('  sync-dev:')[1];
-  assert.match(sync, /needs\.candidate\.result == 'success'/);
-  assert.match(sync, /needs\.automatic\.result == 'success' \|\| needs\.candidate\.outputs\.tag == ''/);
-  assert.ok(release.includes('sync_base: ${{ steps.identify.outputs.sync_base }}'));
-  assert.ok(sync.includes('ECU_SYNC_RELEASE_TAG: ${{ needs.candidate.outputs.tag }}'));
-  assert.match(
-    sync,
-    /ECU_SYNC_RELEASE_BASE: .*needs\.automatic\.result == 'success' && needs\.candidate\.outputs\.sync_base \|\| ''/,
-  );
-  assert.match(sync, /pull-requests: write/);
-  assert.match(sync, /node release\/branches\.mjs sync/);
-  assert.doesNotMatch(sync, /^\s*contents: write|git push|git\/refs/m);
-  assert.match(sync, /environment: ecu-sync/);
-  assert.match(sync, /permissions:\s+contents: read\s+actions: read\s+pull-requests: write\s+steps:/);
-  assert.match(sync, /uses: actions\/create-github-app-token@[a-f0-9]{40}/);
-  assert.match(sync, /repositories: ecu\s+permission-contents: write\s+permission-pull-requests: write/);
-  assert.match(sync, /steps\.app\.outcome == 'success' && steps\.app\.outputs\.token/);
-  assert.ok(sync.includes('private-key: ${{ secrets.ECU_SYNC_PRIVATE_KEY }}'));
-  assert.doesNotMatch(release.replace(sync, ''), /ECU_SYNC_|environment: ecu-sync/);
-  assert.match(release, /github.event_name == 'workflow_dispatch'\s*$/m);
-  assert.doesNotMatch(section, /npm publish|id-token: write|--force/);
+  assert.match(header, /^ {2}workflow_run:/m);
+  const detect = condition(candidate);
+  assert.match(detect, /github\.event_name == 'workflow_run'/);
+  assert.match(detect, /github\.event\.workflow_run\.event == 'push'/);
+  assert.match(detect, /github\.event\.workflow_run\.head_sha == github\.sha/);
+  assert.match(detect, /github\.event\.workflow_run\.conclusion == 'success'/);
+  assert.match(detect, /vars\.ECU_AUTO_RELEASE_ENABLED == 'true'/);
+  assert.match(condition(automatic), /needs\.candidate\.outputs\.tag != ''/);
+  assert.match(automatic, /^ {4}environment: release-github$/m);
+  assert.match(automatic, /^ {4}concurrency: ecu-release-writer$/m);
+  assert.ok(automatic.includes('git tag -s "$RELEASE_TAG" "$GITHUB_SHA" -m "$RELEASE_TAG"'));
+  assert.match(automatic, /needs\.candidate\.outputs\.sha/);
+  assert.match(automatic, /run-id: \$\{\{ github\.event\.workflow_run\.id \}\}/);
+  assert.match(header, /^ {2}workflow_dispatch:/m);
+  assert.match(condition(jobs.quality), /github\.event_name == 'workflow_dispatch'$/);
+  assert.doesNotMatch(automatic, /--force/);
+  const gate = condition(publish);
+  assert.match(gate, /vars\.ECU_PUBLISH_ENABLED == 'true'/);
+  assert.match(gate, /vars\.ECU_AUTO_NPM_ENABLED == 'true'/);
+  assert.match(gate, /needs\.automatic\.result == 'success'/);
+  assert.match(gate, /inputs\.mode == 'publish'/);
+  assert.match(publish, /^ {4}environment: release$/m);
+  assert.match(publish, /^ {4}concurrency: ecu-release-writer$/m);
+  assert.match(publish, /^ {6}id-token: write$/m);
+  assert.ok(publish.includes('file="dist/ecu-$version.tgz"'));
+  for (const [id, job] of Object.entries({ header, ...jobs })) {
+    if (id !== 'automatic') assert.doesNotMatch(job, /ECU_TAG_SIGNING_KEY|environment: release-github/);
+    if (id !== 'publish') assert.doesNotMatch(job, /npm publish|id-token: write/);
+    if (id !== 'sync-dev') assert.doesNotMatch(job, /ECU_SYNC_|environment: ecu-sync/);
+  }
   const order = [
     'node release/automatic.mjs guard',
     'git tag -s',
@@ -416,11 +534,41 @@ test('workflow limits automated release writes to checked pushes and keeps npm s
   ];
   let last = -1;
   for (const needle of order) {
-    const index = section.indexOf(needle);
+    const index = automatic.indexOf(needle);
     assert.ok(index > last, needle);
     last = index;
   }
-  assert.doesNotMatch(read('ci'), /ECU_AUTO_RELEASE_ENABLED|ECU_RELEASE_PR_ENABLED/);
-  assert.match(read('ci'), /ECU_MANUAL_RELEASE_PR_ENABLED/);
-  assert.match(read('maintenance'), /monitor-github/);
+  assert.doesNotMatch(workflow('ci'), /ECU_AUTO_RELEASE_ENABLED/);
+  assert.match(workflow('maintenance'), /monitor-github/);
+});
+
+test('return sync keeps its own identity and cannot write refs directly', () => {
+  assert.match(sync, /^ {4}needs: \[candidate, automatic\]/m);
+  assert.match(condition(sync), /needs\.candidate\.result == 'success'/);
+  assert.match(condition(sync), /needs\.automatic\.result == 'success' \|\| needs\.candidate\.outputs\.tag == ''/);
+  assert.ok(candidate.includes('sync_base: ${{ steps.identify.outputs.sync_base }}'));
+  assert.ok(sync.includes('ECU_SYNC_RELEASE_TAG: ${{ needs.candidate.outputs.tag }}'));
+  assert.match(
+    sync,
+    /ECU_SYNC_RELEASE_BASE: .*needs\.automatic\.result == 'success' && needs\.candidate\.outputs\.sync_base \|\| ''/,
+  );
+  assert.match(sync, /node release\/branches\.mjs sync/);
+  assert.doesNotMatch(sync, /^\s*contents: write|git push|git\/refs|--force/m);
+  assert.match(sync, /environment: ecu-sync/);
+  assert.match(sync, /permissions:\s+contents: read\s+actions: read\s+pull-requests: write\s+steps:/);
+  assert.match(sync, /uses: actions\/create-github-app-token@[a-f0-9]{40}/);
+  assert.match(sync, /repositories: ecu\s+permission-contents: write\s+permission-pull-requests: write/);
+  assert.match(sync, /steps\.app\.outcome == 'success' && steps\.app\.outputs\.token/);
+  assert.ok(sync.includes('private-key: ${{ secrets.ECU_SYNC_PRIVATE_KEY }}'));
+});
+
+test('npm promotion acts only on the fresh registry decision and checks the final channel', () => {
+  const wait = publish.match(/(\w+)=\$\(node release\/gates\.mjs registry wait\)/);
+  assert.ok(wait, 'Capture the channel decision after the registry wait');
+  const afterWait = publish.slice(wait.index + wait[0].length);
+  const guard = 'if [[ "$' + wait[1] + '" == resume ]]; then';
+  const promotion = afterWait.split(guard)[1]?.split(/\n +fi\b/)[0];
+  assert.ok(promotion?.includes('npm dist-tag add '), 'Only resume can move the channel');
+  assert.equal(publish.match(/npm dist-tag add /g)?.length, 1);
+  assert.match(afterWait, /\n +fi\s+node release\/gates\.mjs channel "\$channel"/);
 });
