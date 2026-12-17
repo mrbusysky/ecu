@@ -21,6 +21,7 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 - The read-only `review-level-switches` command compares live and saved actor values and identifies risks to unsaved work before switching, reloading or creating a level in Unreal Editor.
 - `trace-gameplay-ui` traces focus, input routing, repeated callbacks and incorrect displays in UMG, Slate and CommonUI. It shares a read-only guide with bug diagnosis and Unreal MCP and skips unreliable package checks during Play In Editor.
 - `trace-animation` diagnoses missing gestures using supplied records only. It distinguishes playback on the wrong mesh, disconnected slots and later blends that replace a pose. Bug diagnosis and Unreal MCP share its guide and skip live graph exports because a UE 5.9 read can temporarily modify the graph.
+- Request `inspect-material-shaders` explicitly to trace material bindings, overrides and graph connections from supplied records. It preserves unsaved previews and distinguishes shader statistics from measured GPU time. Bug diagnosis, profiling, editor scripting and Unreal MCP share the guide. An optional instruction sets the same limits before skill selection.
 
 ### Changed
 

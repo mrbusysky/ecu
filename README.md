@@ -1,10 +1,10 @@
 <h1 align="center">
-  <img src="docs/ecu-overview.svg" width="100%" alt="ECU: Engine Control Unit — Plan, build, test and review Unreal Engine C++" />
+  <img src="docs/ecu-overview.svg" width="100%" alt="ECU for Unreal Engine — C++ development and read-only Blueprint inspection" />
 </h1>
 
 <p align="center">
-  <strong>Build Unreal Engine 5.9 plugins and gameplay code with your AI coding agent.</strong><br />
-  ECU (Engine Control Unit) supports 22 clients with managed plugins, portable skills and optional project hooks.
+  <strong>Build Unreal Engine 5.9 plugins and gameplay in C++. Diagnose existing gameplay Blueprints without editing them.</strong><br />
+  ECU (Engine Control Unit) gives AI coding agents in 22 clients tools to trace bugs, inspect assets and review performance.
 </p>
 
 <p align="center">
@@ -77,7 +77,7 @@ ECU supports **22 installer targets**. Choose a target ID in parentheses. The th
 | Optional hooks | Grok Build editor / Cursor (`cursor`), OpenCode (`opencode`), GitHub Copilot (`copilot`), Grok Build terminal (`grok`), Qwen Code (`qwen`), Mistral Vibe (`mistral-vibe`), Hermes Agent (`hermes`), OpenClaw (`openclaw`), Kiro (`kiro`), Pi Coding Agent (`pi`) |
 | Skills only | Zed (shared Agent Skills) (`zed`), JoyCode (`joycode`), AdaL (`adal`), Trae (`trae`), DeepSeek Harness (`deepseek`) |
 
-All 19 portable targets get 34 workflows, two supporting skills and four role guides. Ask your client to use `ecu-plan` or `ecu-doctor`. Command syntax and skill discovery vary by client. Role guides describe separate review passes and do not start subagents.
+All 19 portable targets get 35 workflows, two supporting skills and four role guides. Ask your client to use `ecu-plan` or `ecu-doctor`. Command syntax and skill discovery vary by client. Role guides describe separate review passes and do not start subagents.
 
 To preview adding Cursor and OpenCode to the current project, run this from its root. Remove `--dry-run` after reviewing the paths.
 
@@ -107,10 +107,11 @@ Already using [Claude Code](https://api-docs.deepseek.com/quick_start/agent_inte
 
 ## What is ECU?
 
-ECU guides coding agents through Unreal C++ tasks, from planning a module to testing it in the editor.
+ECU helps coding agents develop Unreal projects in C++ and diagnose how code, Blueprints and assets work together.
 
 - **Plan before editing.** Review the proposed files, module boundaries and tests before work starts.
-- **Build for Unreal.** Skills cover Epic's C++ conventions, module dependencies, CoreRedirects and automation tests. Gameplay stays in C++. Python is for editor tasks.
+- **Build for Unreal.** ECU uses C++ for new gameplay code and Python for editor tasks. Skills cover Epic's conventions, module dependencies, CoreRedirects and automation tests.
+- **Trace existing behavior.** Follow a [gameplay Blueprint](skills/blueprint/SKILL.md) into its C++ calls or use [material inspection](skills/inspect-material-shaders/SKILL.md) to trace a parameter to the visible mesh. Both workflows are read-only.
 - **Work in the editor or a terminal.** The Unreal Assistant workflow uses Live Coding for eligible changes and hands off builds that require closing the editor.
 - **Build with the project's Unreal tools.** [Preview a target, prepare a launcher or refresh IDE files](skills/unreal-standards/references/build-and-test.md). [Package a plugin](skills/unreal-standards/references/plugin-packaging.md) from an isolated copy.
 - **Review the result.** Hooks check supported edits and flag issues such as debug output. A separate review agent can inspect the diff.
@@ -122,9 +123,9 @@ The name is a pun. A car’s ECU runs the engine, and this one helps you work in
 
 | What you get | |
 | --- | --- |
-| **34 shared workflows** across all clients. Claude Code and Codex each include a setup command for **35 commands** total. | Plan, inspect gameplay Blueprints, diagnose missing assets, compare Fab listings, review level switches, diagnose gameplay abilities, trace skeletal animation and gameplay UI, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, add multiplayer features, online services and dedicated servers, build, validate content, package games, test, review, fix bugs, refactor, clean up, plan backends, automate editor batches, investigate crashes, profile and assess upgrades |
+| **35 shared workflows** across all clients. Claude Code and Codex each include a setup command for **36 commands** total. | Plan, inspect gameplay Blueprints, diagnose missing assets, compare Fab listings, review level switches, diagnose gameplay abilities, trace skeletal animation and gameplay UI, inspect materials and shaders, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, add multiplayer features, online services and dedicated servers, build, validate content, package games, test, review, fix bugs, refactor, clean up, plan backends, automate editor batches, investigate crashes, profile and assess upgrades |
 | **4 specialist roles** | Planner, test writer, build-error fixer and independent C++ reviewer. The plugins support agents and portable clients receive role guides. |
-| **25 rule files** | Epic's coding standard, engine practices, Blueprint diagnosis, Enhanced Input, gameplay abilities, skeletal animation, Gameplay Tags, gameplay UI, local saves, NPC AI, Niagara, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, plugin packaging, security, UE6 readiness |
+| **26 rule files** | Epic's coding standard, engine practices, Blueprint diagnosis, Enhanced Input, gameplay abilities, skeletal animation, materials, Gameplay Tags, gameplay UI, local saves, NPC AI, Niagara, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, plugin packaging, security, UE6 readiness |
 | **Hooks** | The three managed plugins include session, edit and review checks. Optional portable integrations vary by client. |
 | **16 helper scripts** | Engine discovery, scaffolding, version checks, native builds, plugin packaging, headless tests, evidence checks, module analysis, CoreRedirects and installers |
 
@@ -361,6 +362,7 @@ The panel starts the agent as a child process of the editor, and ends it when th
 | Understanding a Blueprint | `/ecu:blueprint "Why does this door open for only one player?"` with a graph screenshot or log |
 | Diagnosing a gameplay menu | `/ecu:trace-gameplay-ui "Why does Back close the old panel after I reopen the menu?"` with the affected player, widget and input records. The [read-only review](skills/unreal-standards/references/gameplay-ui.md) distinguishes focus from the callback that ran. |
 | A montage starts but the character stays idle | `/ecu:trace-animation "Why does the wave montage play without moving the arm?"` Share the visible mesh, animation instance and any existing graph or pose records. The [animation guide](skills/unreal-standards/references/gameplay-animation.md) checks which instance received the request and what reached the final pose. |
+| A sign stayed dim after a brightness update | `/ecu:inspect-material-shaders "Which material instance received the update?"` Share existing records of the visible mesh slot, its assigned instance and the parameter write. The [material guide](skills/unreal-standards/references/materials.md) compares the receiver with the bound instance and traces overrides. You can supply the [optional safety instruction](docs/installation.md#optional-material-safety-instruction) before asking. |
 | An ability stopped working after respawn | `/ecu:trace-ability "Why did my GAS interaction stop after respawn?"` Supply the player's grant, possession and ability actor info records. The [ability guide](skills/unreal-standards/references/gameplay-abilities.md) checks for a missing grant or a stale avatar without retrying the interaction. |
 | Tracking a missing icon | `/ecu:diagnose-missing-assets /Game/UI/T_Map.T_Map "Why is the icon blank in the Win64 build?"` with the matching log or package inventory |
 | Checking a proposed map reload | `/ecu:review-level-switches "The floor moved in the editor. What would I lose by reloading this map?"` with the live and saved transforms for the same actor |
@@ -394,7 +396,7 @@ In Codex use `$ecu:…`, and in Antigravity `/ecu-…`. You can also just descri
 
 ## Commands
 
-The table uses Claude Code syntax. In Claude Code, invoke `build`, `package-game` and `install-rules` explicitly. See [command formats for other clients](#claude-code-codex-and-antigravity-compared). For portable clients, replace `/ecu:` with `ecu-` and ask for the skill by name. The setup commands `install-rules` and `install-agents` are specific to their plugins.
+The table uses Claude Code syntax. Invoke `build`, `package-game` and `inspect-material-shaders` explicitly. The plugin setup commands also require an explicit request, `install-rules` in Claude Code and `install-agents` in Codex. See [command formats for other clients](#claude-code-codex-and-antigravity-compared). For portable clients, replace `/ecu:` with `ecu-` and ask for the skill by name.
 
 | Command | What it does |
 | --- | --- |
@@ -425,6 +427,7 @@ The table uses Claude Code syntax. In Claude Code, invoke `build`, `package-game
 | `/ecu:review-level-switches <question>` | Compares live and saved values and flags risks to unsaved work before a level switch, reload or creation. Leaves the editor unchanged. |
 | `/ecu:trace-ability <question>` | Checks Gameplay Ability System grants, activation, tags, costs, cooldowns and prediction from existing records without activating an ability. |
 | `/ecu:trace-animation <question>` | Traces missing motion through animation instances, montage slots, transitions, layers and notifies using supplied records only. Skips editor calls and live graph exports. |
+| `/ecu:inspect-material-shaders <question>` | On explicit request, traces material bindings, overrides and graph connections using only the records you supply. Distinguishes shader statistics from measured GPU time. Leaves the editor and unsaved previews untouched. |
 | `/ecu:trace-gameplay-ui <question>` | Traces focus, input, repeated callbacks and incorrect values in UMG, Slate and CommonUI without changing the game or editor. |
 | `/ecu:fab <question>` | Searches Fab listings, sellers and your library, compares licenses and compatibility, and explains recorded import status without downloading anything |
 | `/ecu:fix-crash <symptom or report>` | Match crash evidence to the build, reproduce the cause and check a focused fix |
@@ -492,6 +495,7 @@ General C++ advice (`std::` containers, RAII everywhere, GoogleTest, CMake) is o
 | `gameplay-ui.md` | UMG, Slate and CommonUI widget lifetime, per-player focus, input routing, duplicate callbacks and stale displays |
 | `gameplay-abilities.md` | Read-only Gameplay Ability System diagnosis across grants, respawn, activation, cost, cooldown and prediction |
 | `gameplay-animation.md` | Diagnose skeletal animation from supplied graphs, screenshots, logs and pose records only. Live UE 5.9 graph reads can create temporary nodes and change package state. |
+| `materials.md` | Trace mesh slots, material overrides and connected pins from supplied evidence only. Keep unsaved previews separate from saved graphs and shader statistics separate from measured GPU time. |
 | `gameplay-tags.md` | Owner, source and target tags, exact and hierarchical matches, and evidence that a check ran |
 | `save-games.md` | Local checkpoints, slot ownership, version migration, failed writes and recovery |
 | `npc-ai.md` | Possession, Blackboard and Behavior Tree tasks, StateTree transitions, EQS and navigation |
@@ -561,14 +565,14 @@ The hooks watch each tool's file-editing tools, not shell commands.
 | --- | --- | --- | --- |
 | Manual install | Local marketplace or plugin folder | Local marketplace | `install-antigravity.mjs` |
 | Run a command | `/ecu:plan` | `$ecu:plan` | `/ecu-plan` |
-| Commands | 35 including `install-rules` | 35 including `install-agents` | 34 |
+| Commands | 36 including `install-rules` | 36 including `install-agents` | 35 |
 | Agents | Included | `$ecu:install-agents` | Included, as subagents |
 | Always-on standard | Optional, with `/ecu:install-rules` | Loads as a skill when relevant | Includes C++, `Build.cs`, descriptors and scripts under `Content/Python/` |
 | Hooks | Automatic | After you trust them in `/hooks` | Automatic |
 | Unreal MCP from a terminal | `.mcp.json` | `.codex/config.toml` | Antigravity's MCP config |
 | Plans and handoffs | `.claude/plans/` | `.agents/plans/` | `.agents/plans/` |
 
-All clients share 34 workflows and two supporting skills, `unreal-standards` and `unreal-mcp`. Including setup commands, Claude Code and Codex each have 37 skill folders. Antigravity and each portable target have 36. See the [skill inventory](COMPATIBILITY.md#skill-inventory) and [portable client coverage](COMPATIBILITY.md#portable-client-coverage).
+All clients share 35 workflows and two supporting skills, `unreal-standards` and `unreal-mcp`. Including setup commands, Claude Code and Codex each have 38 skill folders. Antigravity and each portable target have 37. See the [skill inventory](COMPATIBILITY.md#skill-inventory) and [portable client coverage](COMPATIBILITY.md#portable-client-coverage).
 
 ## Settings
 
@@ -667,7 +671,7 @@ Review the requested action in the panel. Approve only the specific action you i
 
 For a live inspection, open the asset in the intended project and ask a focused question such as `$ecu:blueprint /Game/ThirdPerson/Blueprints/BP_ThirdPersonCharacter.BP_ThirdPersonCharacter "Which pins feed Move from IA_Move in EventGraph?"` ECU needs access to the relevant Unreal MCP reads. The [inspection guide](skills/unreal-standards/references/blueprints.md) separates possible paths from execution observed on a specific instance.
 
-Inspection stops before compilation, edits or saves. ECU keeps uncertain Blueprint consumers safe during C++ cleanup and refactoring. It doesn't create Blueprint assets or add new Blueprint exposure.
+**Can ECU generate a Blueprint?** The `blueprint` skill diagnoses existing assets. It stops before creation, graph edits, compilation or saves. During C++ refactoring, ECU preserves symbols when Blueprint callers are uncertain. Unreal Engine 5.9 itself supports [creating Blueprint classes](https://dev.epicgames.com/documentation/unreal-engine/creating-blueprint-classes-in-unreal-engine) in the Content Browser, Level Editor and Class Viewer.
 
 **Why is an asset visible in the editor but missing in the game?** Use [`/ecu:diagnose-missing-assets`](skills/diagnose-missing-assets/SKILL.md) in Claude Code, `$ecu:diagnose-missing-assets` in Codex, `/ecu-diagnose-missing-assets` in Antigravity or `ecu-diagnose-missing-assets` in a portable client. Give the affected build, the object that should use the asset and any existing logs or inventories. The asset path is optional.
 
@@ -680,6 +684,8 @@ A granted ability can still point to the previous pawn after respawn. The [read-
 **Why did a montage start without moving my character?** Use [`/ecu:trace-animation`](skills/trace-animation/SKILL.md) in Claude Code, `$ecu:trace-animation` in Codex, `/ecu-trace-animation` in Antigravity or `ecu-trace-animation` in a portable client. Supply an existing graph screenshot, log or pose sample for the affected mesh and frame.
 
 A montage can play on a hidden mesh. Even on the visible mesh, a disconnected slot or a later blend can keep the gesture out of the final pose. The guide tells the agent to use only the records you supply and skip editor calls and live graph exports. If the evidence ends at playback, the agent should leave the visible result open and ask for the smallest missing record.
+
+**How do I inspect a material without opening the editor?** Request [`/ecu:inspect-material-shaders`](skills/inspect-material-shaders/SKILL.md) in Claude Code, `$ecu:inspect-material-shaders` in the Codex plugin, `/ecu-inspect-material-shaders` in Antigravity or `ecu-inspect-material-shaders` in a portable client. Include existing records of the affected mesh slot, graph pins or shader measurements. The [optional safety instruction](docs/installation.md#optional-material-safety-instruction) can guide the agent before it selects a skill. It does not invoke this command.
 
 **Why does a menu act twice or show the wrong value?** Use [`/ecu:trace-gameplay-ui`](skills/trace-gameplay-ui/SKILL.md) in Claude Code, `$ecu:trace-gameplay-ui` in Codex, `/ecu-trace-gameplay-ui` in Antigravity or `ecu-trace-gameplay-ui` in a portable client. Supply the player, the affected widget and any existing input, callback or value records.
 

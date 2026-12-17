@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="ECU · Engine Control Unit · Unreal Engine C++" />
+  <img src="../ecu-overview.svg" width="100%" alt="Unreal Engine 向け ECU · C++ 開発と読み取り専用の Blueprint 調査" />
 </h1>
 
-<p align="center" lang="ja-JP"><strong>AI コーディングエージェントと一緒に Unreal Engine 5.9 の C++ プラグインやゲームプレイコードの実装を計画し、ビルド、テスト、レビューまで進められます。ECU は 22 種類のクライアントに対応しています。</strong></p>
+<p align="center" lang="ja-JP"><strong>AI コーディングエージェントと一緒に、C++ を中心とした Unreal Engine 5.9 のプラグインやゲームプレイコードの実装を計画し、ビルド、テスト、レビューまで進められます。既存のゲームプレイ用ブループリント（Blueprint）の問題も、内容を変更せずに診断できます。ECU は 22 種類のクライアントに対応しています。</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -158,7 +158,7 @@ Codex 用の `.codex/config.toml` はファイルが存在しない場合にの�
 
 ## ワークフロー
 
-以下の 34 個のワークフローでは Claude Code のコマンド表記を使っています。接頭辞 `/ecu:` は、Codex では `$ecu:`、Antigravity では `/ecu-`、ポータブルスキルでは `ecu-` に置き換えます。ビルドとゲームのパッケージ化は明示的に呼び出してください。
+以下の 35 個のワークフローでは Claude Code のコマンド表記を使っています。接頭辞 `/ecu:` は、Codex では `$ecu:`、Antigravity では `/ecu-`、ポータブルスキルでは `ecu-` に置き換えます。ビルド、ゲームのパッケージ化、マテリアルの調査には、それぞれのコマンドを明示的に呼び出してください。
 
 | コマンド | 用途 |
 | --- | --- |
@@ -183,6 +183,7 @@ Codex 用の `.codex/config.toml` はファイルが存在しない場合にの�
 | `/ecu:review-level-switches <question>` | エディタ上の現在値と保存済みの値を比較し、レベルの切り替え、再読み込み、新規作成で失われるおそれのある未保存の変更を示します。エディタの状態は変更しません。 |
 | `/ecu:trace-ability <question>` | 既存の記録をもとに、GAS のアビリティの付与、発動、コスト、クールダウン、クライアント側の予測に関する問題を調べます。アビリティの発動やゲーム状態の変更は行いません。 |
 | `/ecu:trace-animation <question>` | モンタージュを再生しても対象のボーンが動かない原因を、提供されたグラフやポーズの記録だけで調べます。エディタへの問い合わせやグラフのエクスポートは行いません。 |
+| `/ecu:inspect-material-shaders <question>` | 提供された記録だけをもとに、メッシュへのマテリアルの割り当て、パラメータのオーバーライド、グラフの接続を調べます。シェーダーの統計と GPU 処理時間の実測値を区別し、エディタや未保存のプレビューは変更しません。 |
 | `/ecu:trace-gameplay-ui <question>` | ゲームやエディタを変更せずに、UMG、Slate、CommonUI のフォーカス、入力の経路、コールバックの重複実行、誤った表示値を調べます。 |
 | `/ecu:fab <question>` | Fab の商品や販売者、自分のライブラリ内のアセットを検索します。ライセンスごとの価格と互換性を比較し、ダウンロードせずに記録からインポート状況を説明します。 |
 | `/ecu:fix-crash <symptom or report>` | クラッシュレポートとビルドを照合し、現象を再現して原因箇所の修正を検証します。 |

@@ -34,6 +34,7 @@ const RULE_PATHS = new Map([
   ['enhanced-input.md', ['**/{Input,EnhancedInput}/**/*.{h,hpp,cpp,inl}']],
   ['gameplay-abilities.md', ['**/{GameplayAbilities,AbilitySystem,GAS}/**/*.{h,hpp,cpp,inl}', '**/Content/**/{GA,GE}_*.uasset']],
   ['gameplay-animation.md', ['**/Content/**/{ABP,AM}_*.uasset', '**/*AnimInstance.{h,hpp,cpp,inl}', '**/*AnimNotify*.{h,hpp,cpp,inl}']],
+  ['materials.md', ['**/Content/**/{M,MI}_*.uasset']],
   ['gameplay-tags.md', ['**/GameplayTags/**/*.{h,hpp,cpp,inl}', '**/*GameplayTags.{h,hpp,cpp,inl}', '**/Config/DefaultGameplayTags.ini', '**/Config/Tags/**/*.ini']],
   ['gameplay-ui.md', ['**/Content/**/WBP_*.uasset', '**/GameplayUI/**/*.{h,hpp,cpp,inl}']],
   ['npc-ai.md', ['**/{AI,BehaviorTree,StateTree,Navigation,EQS}/**/*.{h,hpp,cpp,inl}']],

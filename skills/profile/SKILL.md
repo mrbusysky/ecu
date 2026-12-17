@@ -1,11 +1,13 @@
 ---
-description: Measure Unreal performance with Unreal Insights, stat counters or a supplied capture. Compare CPU, GPU, frame time or memory against a repeatable baseline and report uncertainty.
+description: Profile Unreal performance (CPU, GPU, frame time, memory) against a repeatable baseline with Unreal Insights, stat counters or captures. Assess material shader costs from supplied records only.
 argument-hint: "<scenario and metric> [target or capture]"
 ---
 
 # Measure a performance problem
 
 Scenario — `$ARGUMENTS`
+
+For material shader permutations, appearance or cost, follow `${ECU_ROOT}/skills/unreal-standards/references/materials.md`. Use supplied evidence only and stop before discovery, capture or changes. If the guide is unavailable, explain the gap and stop. Keep general frame timing and Niagara visibility on their usual paths below.
 
 For Niagara, use the matched lifecycle and camera checks in `${ECU_ROOT}/skills/unreal-standards/references/niagara.md`.
 

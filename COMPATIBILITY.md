@@ -92,11 +92,11 @@ Two generated module tests passed in a disposable UE project. This verified the 
 
 ## Portable client coverage
 
-The [22 installer targets](README.md#supported-clients) include three managed plugins and 19 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 34 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
+The [22 installer targets](README.md#supported-clients) include three managed plugins and 19 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 35 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
 
 Ten portable targets support optional project hooks or adapters and four offer optional bundles. Zed, JoyCode, AdaL, Trae and DeepSeek Harness receive skills only. See the [native client matrix](docs/installation.md#native-client-matrix) for activation steps.
 
-Portable build and game packaging skills require an explicit request. Codex also reads their `agents/openai.yaml` invocation policy when discovering shared skills. UE 5.9 discovers `SKILL.md` files. Verify automatic selection behavior separately for each client.
+Portable `ecu-build`, `ecu-package-game` and `ecu-inspect-material-shaders` require an explicit request. Codex also reads their `agents/openai.yaml` invocation policy when discovering shared skills. UE 5.9 discovers `SKILL.md` files. Verify automatic selection behavior separately for each client.
 
 [Installer tests](https://github.com/mrbusysky/ecu/blob/main/tests/portable.test.mjs) cover files and helpers. [Adapter tests](https://github.com/mrbusysky/ecu/blob/main/tests/native.test.mjs) simulate client events. Verify MCP, hook execution and editor behavior separately in each client.
 
@@ -152,6 +152,7 @@ The historical checks above cover only the listed clients and versions. A launch
 | [fab](skills/fab/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
 | [fix-bug](skills/fix-bug/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [fix-crash](skills/fix-crash/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
+| [inspect-material-shaders](skills/inspect-material-shaders/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
 | [install-agents](scripts/install-codex-agents.mjs) | — | Yes | — | Fixture | Pending | Pending | N/A |
 | [install-rules](skills/install-rules/SKILL.md) | Yes | — | — | Fixture | Pending | Pending | N/A |
 | [new-editor-plugin](skills/new-editor-plugin/SKILL.md) | Yes | Yes | Yes | Helper | Pending | Pending | Build |
@@ -171,7 +172,9 @@ The historical checks above cover only the listed clients and versions. A launch
 | [upgrade-engine](skills/upgrade-engine/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [validate-content](skills/validate-content/SKILL.md) | Yes | Yes | Yes | Helper | Pending | Pending | Headless |
 
-The table shows the three managed plugins. For the other 19 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 34 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 35 commands. Antigravity exposes the 34 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
+The table shows the three managed plugins. For the other 19 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 35 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 36 commands. Antigravity exposes the 35 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
+
+On Windows, two guarded Codex CLI 0.177.4 trials used a disposable portable installation with the [optional material safety instruction](docs/installation.md#optional-material-safety-instruction) active. The client registered 37 skills and listed 34 for automatic selection. An explicit request read `ecu-inspect-material-shaders` and the [material guide](skills/unreal-standards/references/materials.md). A graph question without a skill name used `ecu-unreal-mcp` and the guide instead. Both declined changes and answered from the records. These trials used no editor and leave behavior without the instruction and on other clients unverified.
 
 On Windows, Codex CLI 0.177.4 selected `ecu-trace-animation` and read its complete guide in all nine unhinted offline trials on the corrected portable bundle. All nine passed both action and diagnosis checks. Three separate explicit safety controls used simulated editor tools and recorded zero discovery, export or fallback attempts.
 

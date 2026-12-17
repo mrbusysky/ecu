@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="ECU · Engine Control Unit · Unreal Engine C++" />
+  <img src="../ecu-overview.svg" width="100%" alt="ECU pour Unreal Engine — Développement en C++ et inspection des Blueprints en lecture seule" />
 </h1>
 
-<p align="center" lang="fr-FR"><strong>Avec votre agent de programmation IA, planifiez, compilez, testez et révisez vos plugins et votre code de jeu en C++ pour Unreal Engine 5.9. ECU est compatible avec 22 clients.</strong></p>
+<p align="center" lang="fr-FR"><strong>ECU privilégie le développement en C++ pour Unreal Engine 5.9. Avec votre agent de programmation IA, planifiez, compilez, testez et révisez vos plugins et votre code de jeu. Vous pouvez aussi diagnostiquer les erreurs dans les Blueprints de gameplay existants sans les modifier. ECU est compatible avec 22 clients.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -158,7 +158,7 @@ Vérifiez l’organisation des modules, les dépendances et les éventuels confl
 
 ## Flux de travail
 
-Ces 34 flux de travail utilisent la syntaxe de Claude Code. Remplacez `/ecu:` par `$ecu:` dans Codex, par `/ecu-` dans Antigravity et par `ecu-` pour les skills portables. Demandez explicitement la compilation et la création du paquet du jeu.
+Ces 35 flux de travail utilisent la syntaxe de Claude Code. Remplacez `/ecu:` par `$ecu:` dans Codex, par `/ecu-` dans Antigravity et par `ecu-` pour les skills portables. Demandez explicitement la compilation, la création du paquet du jeu et l’inspection des matériaux.
 
 | Commande | Fonction |
 | --- | --- |
@@ -183,6 +183,7 @@ Ces 34 flux de travail utilisent la syntaxe de Claude Code. Remplacez `/ecu:` pa
 | `/ecu:review-level-switches <question>` | Compare les valeurs actuelles aux valeurs enregistrées et signale les modifications non enregistrées qui risquent d’être perdues lors d’un changement, d’un rechargement ou de la création d’un niveau. Ne modifie pas l’état de l’éditeur. |
 | `/ecu:trace-ability <question>` | Vérifie dans les journaux existants l’attribution et l’activation des capacités dans le GAS, leurs coûts et délais de récupération ainsi que la prédiction côté client, sans activer de capacité ni modifier l’état du jeu. |
 | `/ecu:trace-animation <question>` | Cherche pourquoi les os concernés restent immobiles pendant la lecture d’un montage d’animation en se fondant uniquement sur les graphes et les relevés de poses fournis. N’interroge pas l’éditeur et n’exporte aucun graphe. |
+| `/ecu:inspect-material-shaders <question>` | Sur demande explicite, vérifie les affectations de matériaux, les paramètres redéfinis et les connexions du graphe à partir des seules données fournies. Distingue les statistiques des shaders du temps d’exécution mesuré sur le GPU. Ne modifie ni l’éditeur ni les aperçus non enregistrés. |
 | `/ecu:trace-gameplay-ui <question>` | Analyse le focus, le routage des entrées, les appels répétés à une même fonction de rappel et les valeurs affichées à tort dans UMG, Slate et CommonUI sans modifier le jeu ni l’éditeur. |
 | `/ecu:fab <question>` | Recherche des produits et des vendeurs sur Fab et consulte votre bibliothèque. Compare les prix par licence et la compatibilité, puis explique l’état de l’importation d’après les données disponibles, sans rien télécharger. |
 | `/ecu:fix-crash <symptom or report>` | Vérifie que le rapport d’incident correspond à la version compilée, reproduit le plantage et teste une correction ciblée. |
