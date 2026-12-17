@@ -9,7 +9,7 @@ import { makeTempDir, makeUnrealProject, removeDir } from './helpers.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const expectedFiles = [
   'README.md', 'SOURCE.txt', 'asset-naming.md', 'backend-services.md', 'blueprints.md', 'build-and-test.md', 'coding-standard.md', 'editor-extensions.md', 'engine-practices.md',
-  'enhanced-input.md', 'gameplay-ui.md', 'git-workflow.md', 'modularity.md', 'networking.md', 'niagara.md', 'npc-ai.md', 'online-services.md', 'platforms.md',
+  'enhanced-input.md', 'gameplay-abilities.md', 'gameplay-tags.md', 'gameplay-ui.md', 'git-workflow.md', 'modularity.md', 'networking.md', 'niagara.md', 'npc-ai.md', 'online-services.md', 'platforms.md',
   'plugin-packaging.md', 'plugin-structure.md', 'python.md', 'save-games.md', 'security.md', 'ue6-readiness.md',
 ];
 const install = (args) =>
@@ -82,10 +82,12 @@ test('ordinary C++ keeps core and security guidance without loading specialty gu
   const read = (name) => fs.readFileSync(path.join(dir, name + '.md'), 'utf8');
   const paths = (name) => read(name).split('---')[1];
   for (const name of ['README', 'security', 'coding-standard']) assert.match(paths(name), /"\*\*\/\*\.\{h,hpp,cpp,inl/);
-  for (const name of ['backend-services', 'blueprints', 'networking', 'online-services', 'editor-extensions', 'enhanced-input', 'gameplay-ui', 'save-games', 'npc-ai', 'niagara', 'python']) {
+  for (const name of ['backend-services', 'blueprints', 'networking', 'online-services', 'editor-extensions', 'enhanced-input', 'gameplay-abilities', 'gameplay-tags', 'gameplay-ui', 'save-games', 'npc-ai', 'niagara', 'python']) {
     assert.doesNotMatch(paths(name), /"\*\*\/\*\.\{h,hpp,cpp,inl/);
     assert.ok(read('README').includes('./' + name + '.md'));
   }
+  assert.match(read('networking'), /`\.\/gameplay-abilities\.md`/);
+  assert.match(read('gameplay-abilities'), /`\.\/gameplay-tags\.md`/);
   assert.match(paths('plugin-structure'), /uplugin,uproject/);
   assert.match(paths('plugin-structure'), /Build\.cs/);
   assert.match(paths('build-and-test'), /Tests/);
@@ -124,9 +126,33 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
     ['Content/HUD/WBP_Pause.uasset', ['gameplay-ui.md']],
     ['Source/Game/Private/GameplayUI/PausePanel.cpp', ['gameplay-ui.md']],
     ['Plugins/Game/Source/Game/Public/GameplayUI/HUD/Score.h', ['gameplay-ui.md']],
+    ['Source/Game/AbilitySystem/Relay.cpp', ['gameplay-abilities.md']],
+    ['Plugins/R/Source/P/Public/GameplayAbilities/Use.h', ['gameplay-abilities.md']],
+    ['Source/GAS/Internal/Stats.inl', ['gameplay-abilities.md']],
+    ['Content/GA_Use.uasset', ['gameplay-abilities.md']],
+    ['Plugins/R/Content/Effects/GE_Cost.uasset', ['gameplay-abilities.md']],
+    ['Config/DefaultGameplayTags.ini', ['gameplay-tags.md']],
+    ['Plugins/P/Config/Tags/Town/Access.ini', ['gameplay-tags.md']],
+    ['Config/Tags/Area.ini', ['gameplay-tags.md']],
+    ['Source/Game/GameplayTags/World.h', ['gameplay-tags.md']],
+    ['Source/Game/Private/GameGameplayTags.cpp', ['gameplay-tags.md']],
+    ['Source/Game/GAS/MyGameplayTags.h', ['gameplay-abilities.md', 'gameplay-tags.md']],
+    ['Source/Networking/Server.cpp', ['networking.md']],
+    ['Source/Tags/Local.h', ['coding-standard.md']],
+    ['Source/UI/AbilityButton.cpp', ['coding-standard.md']],
+    ['Content/WBP_AbilityMenu.uasset', ['gameplay-ui.md']],
+    ['Content/BP_AbilityPawn.uasset', ['blueprints.md']],
+    ['Config/DefaultInput.ini', []],
+    ['Config/DefaultGame.ini', []],
+    ['Source/Game.Build.cs', ['plugin-structure.md']],
+    ['Game.uproject', ['plugin-structure.md']],
+    ['Plugins/P/P.uplugin', ['plugin-packaging.md']],
   ]) {
     const rules = rulesFor(file);
     for (const name of expected) assert.ok(rules.includes(name), file + ' needs ' + name);
+    for (const name of ['gameplay-abilities.md', 'gameplay-tags.md']) {
+      if (!expected.includes(name)) assert.ok(!rules.includes(name), file + ' should skip ' + name);
+    }
   }
   assert.deepEqual(rulesFor('Docs/Overview.md'), []);
   for (const file of [

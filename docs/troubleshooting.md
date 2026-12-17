@@ -79,6 +79,12 @@ Run `node cli/ecu.mjs doctor --unreal --project "path/to/project" --skill review
 
 Match the actor and map in both records. A dirty flag alone cannot identify the changed property. If the affected packages are unknown or the proposed load cannot explicitly fail on unsaved changes, keep the switch pending. Reloading the same map can lose work. Never reload it to obtain a comparison.
 
+## An ability is listed but activation is unclear
+
+For project skills, run `node cli/ecu.mjs doctor --unreal --project "path/to/project" --skill trace-ability --offline`. For other clients, [check the active copy](#find-the-copy-a-client-might-be-using). If the [ability guide](../skills/unreal-standards/references/gameplay-abilities.md) or a required [tag guide](../skills/unreal-standards/references/gameplay-tags.md) is unavailable, report the gap and stop with the supplied records.
+
+An inactive grant cannot explain an earlier attempt. Match the run, player, component, spec and attempt. After respawn, compare the recorded avatar with the possessed pawn. For prediction, match the connection and prediction key to the server decision. If the inspector is unavailable or the actor reference is uncertain, leave the result open. Never retry activation as a diagnostic step.
+
 ## A gameplay UI trace stops at an unknown step
 
 For project skills, run `node cli/ecu.mjs doctor --unreal --project "path/to/project" --skill trace-gameplay-ui --offline`. For other clients, [check the active copy](#find-the-copy-a-client-might-be-using). If the [guide](../skills/unreal-standards/references/gameplay-ui.md) is missing, use only supplied records.

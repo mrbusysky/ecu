@@ -158,7 +158,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 
 ## 工作流程
 
-以下 32 個工作流程採用 Claude Code 的指令格式。請依照使用的用戶端替換 `/ecu:` 前綴。Codex 使用 `$ecu:`，Antigravity 使用 `/ecu-`，可攜式技能使用 `ecu-`。建置與遊戲封裝指令需要明確呼叫。
+以下 33 個工作流程採用 Claude Code 的指令格式。請依照使用的用戶端替換 `/ecu:` 前綴。Codex 使用 `$ecu:`，Antigravity 使用 `/ecu-`，可攜式技能使用 `ecu-`。建置與遊戲封裝指令需要明確呼叫。
 
 | 指令 | 用途 |
 | --- | --- |
@@ -181,6 +181,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 | `/ecu:blueprint [object-path] <question>` | 追蹤現有藍圖的執行路徑與資料流，在不修改藍圖的情況下診斷錯誤。 |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | 從來源參照追蹤到執行時的使用位置，診斷資產遺失或載入錯誤的原因，不修改專案。 |
 | `/ecu:review-level-switches <question>` | 比較編輯器中的目前值與已儲存的值，指出切換、重新載入或建立關卡時可能遺失的未儲存變更。不會改變編輯器狀態。 |
+| `/ecu:trace-ability <question>` | 根據現有紀錄排查 GAS 中的技能授予、啟用、資源消耗、冷卻與用戶端預測問題，不會啟用技能或變更遊戲狀態。 |
 | `/ecu:trace-gameplay-ui <question>` | 追查 UMG、Slate 和 CommonUI 中的焦點、輸入傳遞路徑、回呼重複執行及數值顯示錯誤等問題，不變更遊戲或編輯器的狀態。 |
 | `/ecu:fab <question>` | 搜尋 Fab 商品、賣家與個人資源庫中的資產，比較各授權方案的價格與資產相容性，並根據現有紀錄說明匯入狀態，無須下載檔案。 |
 | `/ecu:fix-crash <symptom or report>` | 核對當機報告與建置版本，重現問題，並驗證修正結果。 |

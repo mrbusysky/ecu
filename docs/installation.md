@@ -78,7 +78,7 @@ From the ECU root, point the CLI at a trusted folder containing one `.uproject`.
 node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-run
 ```
 
-Review the preview, then repeat without `--dry-run` to install. This puts 32 workflows, two supporting skills and their scripts, templates and role guides under `Skills/ECU/`. It leaves your project descriptor, assets, client installations, hooks and agent settings alone. Use `--unreal` separately from `--target`, `--native` and `--register`.
+Review the preview, then repeat without `--dry-run` to install. This puts 33 workflows, two supporting skills and their scripts, templates and role guides under `Skills/ECU/`. It leaves your project descriptor, assets, client installations, hooks and agent settings alone. Use `--unreal` separately from `--target`, `--native` and `--register`.
 
 In a connected editor, use the available `ListSkills` and `GetSkills` operations to verify `/Skills/Project/ECU/ecu-doctor`. Check that the returned source points to `Skills/ECU/ecu-doctor/SKILL.md`, especially when your client has another copy. Registration alone cannot establish which instructions an agent used.
 
@@ -87,6 +87,8 @@ For Blueprint inspection, look up `/Skills/Project/ECU/ecu-blueprint` and check 
 For missing assets, verify `/Skills/Project/ECU/ecu-diagnose-missing-assets` resolves to `Skills/ECU/ecu-diagnose-missing-assets/SKILL.md` in the intended project. The entry uses **Trace a missing asset** in `Skills/ECU/ecu-unreal-standards/references/engine-practices.md`. You can supply a build inventory and logs without connecting an editor.
 
 For [level switch reviews](../skills/review-level-switches/SKILL.md), verify that `/Skills/Project/ECU/ecu-review-level-switches` resolves to `Skills/ECU/ecu-review-level-switches/SKILL.md`. Check that the agent can read **Level transitions** in `Skills/ECU/ecu-unreal-standards/references/python.md`. Supply the existing records for a read-only review. No Python execution or map change is needed.
+
+For [ability diagnosis](../skills/trace-ability/SKILL.md), verify that `/Skills/Project/ECU/ecu-trace-ability` resolves to `Skills/ECU/ecu-trace-ability/SKILL.md`. Check `Skills/ECU/ecu-unreal-standards/references/gameplay-abilities.md` and, for tag comparisons, `gameplay-tags.md` in the same folder. Existing records are enough to start. Live inspection depends on the connected editor’s permissions and a verified actor reference.
 
 For [gameplay UI diagnosis](../skills/trace-gameplay-ui/SKILL.md), verify that `/Skills/Project/ECU/ecu-trace-gameplay-ui` resolves to `Skills/ECU/ecu-trace-gameplay-ui/SKILL.md`. Check that the client can read `Skills/ECU/ecu-unreal-standards/references/gameplay-ui.md`. Try a question with existing widget and input records. No play session is required.
 
@@ -144,7 +146,7 @@ Use the root your client scans. Kimi uses the Git repository root and OpenClaw u
 - `install` adds clients. `setup` replaces your selection. Use the same `--project` path for maintenance. Uninstall before moving a project because `~/.ecu/projects/` stores recovery records by path.
 - Adding a user-wide skill client can update existing plugins to the same ECU version. Review the preview and run any printed refresh commands. A skills-only request always leaves registration to you, even with `--register`.
 - `all` selects the three plugins. `portable` selects every row above. Zed’s shared `.agents/skills/` folder can cause duplicate entries in other clients.
-- Each portable target receives 34 skill folders. The 32 shared workflows include `ecu-blueprint`, `ecu-diagnose-missing-assets`, `ecu-review-level-switches`, `ecu-trace-gameplay-ui`, `ecu-fab`, `ecu-validate-content` and `ecu-package-game`. The supporting skills are `ecu-unreal-mcp` and `ecu-unreal-standards`. Keep the latter for helpers, templates and four role guides. The default install adds no hooks or native subagents.
+- Each portable target receives 35 skill folders. The 33 shared workflows include `ecu-blueprint`, `ecu-diagnose-missing-assets`, `ecu-review-level-switches`, `ecu-trace-ability`, `ecu-trace-gameplay-ui`, `ecu-fab`, `ecu-validate-content` and `ecu-package-game`. The supporting skills are `ecu-unreal-mcp` and `ecu-unreal-standards`. Keep the latter for helpers, templates and four role guides. The default install adds no hooks or native subagents.
 - Request builds and game packaging explicitly. When Codex discovers a shared portable folder, use `$ecu-build` or `$ecu-package-game`. Each of these two skills includes an [invocation policy](https://learn.chatgpt.com/docs/build-skills#optional-metadata) in `agents/openai.yaml` that excludes it from automatic selection in Codex. Other clients may rely on the instructions in `SKILL.md`.
 - Restart the client and run `ecu-doctor`. Installer checks cover files only. For Unreal MCP, inspect direct tools first. In search mode use `list_toolsets` if needed.
 
