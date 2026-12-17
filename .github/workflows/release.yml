@@ -254,10 +254,15 @@ jobs:
           else
             test "$state" = resume
           fi
-          node release/gates.mjs registry wait
           channel=latest
           if [[ "$version" == *-* ]]; then channel=next; fi
-          npm dist-tag add "@mrbusysky/ecu@$version" "$channel"
+          # The channel can change during the wait. Read it again before moving it.
+          promotion=$(node release/gates.mjs registry wait)
+          if [[ "$promotion" == resume ]]; then
+            npm dist-tag add "@mrbusysky/ecu@$version" "$channel"
+          else
+            test "$promotion" = current
+          fi
           node release/gates.mjs channel "$channel"
       - name: Attach archive and checksums to the existing tag
         env:

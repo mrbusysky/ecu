@@ -153,11 +153,25 @@ The promotion PR merge is the approval point for automatic GitHub distribution. 
 
 - To stop preparation, turn off `ECU_MANUAL_RELEASE_PR_ENABLED`, leave the legacy switch off and inspect any active run. Check for a signed proposal or temporary ref before retrying. Do not delete an unknown ref.
 - If either branch moves, review and close any stale metadata PR. Check current CI and issue a fresh request for the new dev SHA. Use the same process after a verified maintenance sync or a [history repair](#keep-dev-current). An interrupted request can reuse a verified identical commit.
+- If the release check reports a **Pending manual release**, follow [Recover a skipped manual release](#recover-a-skipped-manual-release).
 - If metadata already merged into dev, finish promotion or verify that the version is unpublished everywhere and review a PR reversing just its eight files. Do not roll back a published version.
 - If the candidate job skips, inspect the main push, release switches and PR metadata. If a CI artifact expired, rerun main CI on the same tip to rebuild and retest it. If signing or environment access fails, resolve the cause and retry the release workflow only while the same revision is still main.
 - A verified existing tag at that commit can resume. Conflicting targets, unverified signatures, unexpected bytes or changed notes stop the run. Never force-update a tag. A failed upload can leave a draft. A tag can exist before GitHub finishes verifying its signature. Check it before retrying.
 - If npm fails after GitHub succeeds, the GitHub release remains public. Use manual publication below with the same reviewed tag and matching archive. Automatic runs never announce to Discord.
 - Disable future writes by removing the relevant switches. Cancel pending runs separately. Removing a switch does not undo an existing release. Keep manual procedures available for channel promotions and releases prepared outside the bot PR.
+
+### Recover a skipped manual release
+
+Automatic publication only accepts a version prepared by the release bot. A version prepared by hand can reach main with green CI and stay unpublished. The release check then reports a **Pending manual release**. First confirm that the version has no Git tag, GitHub release or npm version. Then choose one route.
+
+**Sign it yourself.** Create the signed tag as described in [Prepare a version](#prepare-a-version), then use [manual publication](#publish-and-recover).
+
+**Let the bot prepare it again.** This needs no local signing key. Main returns to the previous version for a short time.
+
+1. Open a PR into dev that reverses only the eight version files. Use a title such as `chore: reopen the 0.6.0 batch`. The finished features stay under Unreleased.
+2. Promote dev to main with a merge commit. Wait for main CI and the return sync.
+3. Merge one more reviewed PR into dev. The preparation request refuses a dev tip that is the return sync itself. Use this PR to edit the Unreleased notes, because the bot builds the release notes from them.
+4. Enable `ECU_MANUAL_RELEASE_PR_ENABLED` and [request preparation](#request-release-preparation) for the new dev commit. Then follow the normal release steps.
 
 ## Prepare a version
 

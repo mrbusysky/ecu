@@ -35,8 +35,14 @@ async function latestCI(sha, api, branch = 'main') {
   const ci = runs.workflow_runs.sort((a, b) => b.run_number - a.run_number)[0];
   return ci;
 }
+// An older success cannot stand in for a newer pending or failed run of the same commit.
+export async function currentRun(sha, api) {
+  const ci = await latestCI(sha, api);
+  validateCI(sha, ci);
+  return ci;
+}
 export async function requireCI(sha, api) {
-  validateCI(sha, await latestCI(sha, api));
+  await currentRun(sha, api);
 }
 export async function requireDevCI(sha, api) {
   validateCI(sha, await latestCI(sha, api, 'dev'), 'dev');
@@ -99,36 +105,80 @@ export function reviewNotes(root, v) {
     throw new Error('Review release notes first');
 }
 
+const channelFor = (v) => (v.includes('-') ? 'next' : 'latest');
+
+async function readChannel(fetcher) {
+  const res = await fetcher('https://registry.npmjs.org/' + PACKAGE.replace('/', '%2f'), {
+    signal: AbortSignal.timeout(10000),
+    cache: 'no-store',
+  });
+  // Only a package that may not exist yet can report 404 as an unused channel.
+  if (res.status === 404) return 'absent';
+  const tags = res.ok ? (await res.json())['dist-tags'] : null;
+  if (!tags) throw new Error('npm channel lookup failed');
+  return tags;
+}
+
+// While waiting, an unreadable channel is unknown and can be read again. A newer release always stops.
+async function channelState(v, wait, fetcher) {
+  let tags;
+  try {
+    tags = await readChannel(fetcher);
+  } catch (error) {
+    if (!wait) throw error;
+    return 'unknown';
+  }
+  if (tags === 'absent') return wait ? 'unknown' : 'resume';
+  const current = tags[channelFor(v)];
+  if (current && newer(current, v)) throw new Error('Refusing to overwrite newer release');
+  return current === v ? 'current' : 'resume';
+}
+
+// npm can serve the package document from a cache for five minutes. Wait longer than that.
+const attempts = 40;
+const pause = () => new Promise((resolve) => setTimeout(resolve, 10000));
+
 export async function channel(v, tag, wait = false, fetcher = fetch) {
-  if (tag !== (v.includes('-') ? 'next' : 'latest')) throw new Error('Unexpected release channel');
-  for (let i = 0; i < (wait ? 30 : 1); i++) {
-    const res = await fetcher('https://registry.npmjs.org/' + PACKAGE.replace('/', '%2f'), {
-      signal: AbortSignal.timeout(10000),
-      cache: 'no-store',
-    });
-    if (!res.ok && !(res.status === 404 && !wait)) throw new Error('npm channel lookup failed');
-    const current = res.ok ? (await res.json())['dist-tags']?.[tag] : null;
-    if (current && newer(current, v)) throw new Error('Refusing to overwrite newer release');
-    if (!wait || current === v) return;
-    await new Promise((resolve) => setTimeout(resolve, 10000));
+  if (tag !== channelFor(v)) throw new Error('Unexpected release channel');
+  for (let i = 0; i < (wait ? attempts : 1); i++) {
+    const state = await channelState(v, wait, fetcher);
+    if (!wait || state === 'current') return;
+    await pause();
   }
   throw new Error('Verify npm channel before retrying');
 }
 
+// While waiting, a failed read can be tried again. Different bytes always stop.
+async function versionState(v, wait, integrity, fetcher) {
+  let status, meta;
+  try {
+    const res = await fetcher('https://registry.npmjs.org/' + PACKAGE.replace('/', '%2f') + '/' + v, {
+      signal: AbortSignal.timeout(10000),
+      cache: 'no-store',
+    });
+    status = res.status;
+    meta = res.ok ? await res.json() : null;
+  } catch (error) {
+    if (!wait) throw error;
+    return 'unknown';
+  }
+  if (wait && (status === 429 || status >= 500)) return 'unknown';
+  return registryState(status, meta, integrity);
+}
+
+// Without waiting: publish or resume. After waiting: resume or current, from a second channel read.
 export async function registry(v, wait, dir = 'dist', expected = process.env.ARCHIVE_SHA, fetcher = fetch) {
   const name = archiveName(v);
   const bytes = fs.readFileSync(path.join(dir, name));
   const hash = digest(bytes);
   if (expected !== hash) throw new Error('Unexpected archive digest');
   const integrity = 'sha512-' + createHash('sha512').update(bytes).digest('base64');
-  for (let i = 0; i < (wait ? 30 : 1); i++) {
-    const res = await fetcher('https://registry.npmjs.org/' + PACKAGE.replace('/', '%2f') + '/' + v, {
-      signal: AbortSignal.timeout(10000),
-      cache: 'no-store',
-    });
-    const action = registryState(res.status, res.ok ? await res.json() : null, integrity);
-    if (!wait || action === 'resume') return action;
-    await new Promise((resolve) => setTimeout(resolve, 10000));
+  for (let i = 0; i < (wait ? attempts : 1); i++) {
+    const action = await versionState(v, wait, integrity, fetcher);
+    if (!wait) return action;
+    const state = action === 'resume' ? await channelState(v, true, fetcher) : 'unknown';
+    if (state !== 'unknown') return state;
+    await pause();
   }
   throw new Error('Timed out waiting for npm. Re-run with the same reviewed tag.');
 }
@@ -136,7 +186,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const v = version(readJson('package.json').version);
   if (process.argv[2] === 'channel') await channel(v, process.argv[3], true);
   else if (process.argv[2] === 'registry') {
-    if (process.argv[3] !== 'wait') await channel(v, v.includes('-') ? 'next' : 'latest');
+    if (process.argv[3] !== 'wait') await channel(v, channelFor(v));
     process.stdout.write(await registry(v, process.argv[3] === 'wait'));
   } else await verify(v);
 }
