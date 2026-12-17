@@ -98,6 +98,31 @@ async function monitor() {
   process.stdout.write(result + '\n');
 }
 
+function localFiles(v, root) {
+  const files = [archiveName(v), 'SHA256SUMS'].map((name) => {
+    const bytes = fs.readFileSync(path.join(root, 'dist', name));
+    return { name, bytes, digest: 'sha256:' + digest(bytes) };
+  });
+  const [archive, sums] = files;
+  if (sums.bytes.toString('utf8') !== archive.digest.slice(7) + '  ' + archive.name + '\n')
+    throw new Error('The checksum manifest does not match the release archive');
+  return files;
+}
+
+// Check every existing asset before the first write so a conflict leaves the release unchanged.
+function missingFiles(files, release) {
+  const names = release.assets.map((a) => a.name);
+  const extra = release.draft && names.some((name) => !files.some((file) => file.name === name));
+  if (extra || new Set(names).size !== names.length) throw new Error('Unexpected release assets');
+  return files.filter((file) => {
+    const existing = release.assets.find((a) => a.name === file.name);
+    if (existing && existing.digest !== file.digest)
+      throw new Error('Existing release asset differs ' + file.name);
+    if (!existing && !release.draft) throw new Error('Published release missing ' + file.name);
+    return !existing;
+  });
+}
+
 export async function publish(v, send = request, root = process.cwd()) {
   const tag = 'v' + version(v);
   const notes = fs.readFileSync(path.join(root, 'docs/releases', v + '.md'), 'utf8').replaceAll('\r\n', '\n');
@@ -111,28 +136,22 @@ export async function publish(v, send = request, root = process.cwd()) {
     if (![body.trim(), notes.trim()].includes(existing) || candidate.prerelease !== v.includes('-'))
       throw new Error('Existing release differs from reviewed notes');
   }
+  const files = localFiles(v, root);
+  const missing = candidate ? missingFiles(files, candidate) : files;
   const release =
     candidate ??
     (await send(api, 'POST', { tag_name: tag, name: tag, body, draft: true, prerelease: v.includes('-') }));
   const url = api + '/' + release.id;
-  for (const file of [archiveName(v), 'SHA256SUMS']) {
-    const bytes = fs.readFileSync(path.join(root, 'dist', file));
-    const existing = release.assets.find((a) => a.name === file);
-    const hash = 'sha256:' + digest(bytes);
-    if (existing) {
-      if (existing.digest !== hash) throw new Error('Existing release asset differs ' + file);
-      continue;
-    }
-    if (!release.draft) throw new Error('Published release missing ' + file);
+  for (const file of missing) {
     const upload =
       'https://uploads.github.com/repos/' +
       REPO +
       '/releases/' +
       release.id +
       '/assets?name=' +
-      encodeURIComponent(file);
-    const saved = await send(upload, 'POST', bytes);
-    if (saved.digest !== hash) throw new Error('Uploaded release asset differs ' + file);
+      encodeURIComponent(file.name);
+    const saved = await send(upload, 'POST', file.bytes);
+    if (saved.digest !== file.digest) throw new Error('Uploaded release asset differs ' + file.name);
   }
   if (release.draft) await send(url, 'PATCH', { draft: false, make_latest: v.includes('-') ? 'false' : 'true' });
 }

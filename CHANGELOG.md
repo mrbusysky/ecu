@@ -9,6 +9,10 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-17
+
+ECU now includes 35 shared workflows. You can follow a Blueprint call into C++, trace an asset that disappears after cooking, or check why a material update missed the mesh on screen. New gameplay development remains C++-first.
+
 ### Added
 
 - Contributors can compare skill discovery by name and description across generated client layouts with `node quality/context.mjs --discovery`. The offline audit checks explicit-only actions and reports incorrect entries, policies and guide links.
@@ -26,11 +30,26 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 ### Changed
 
 - Dev CI previews the next ECU version without editing files. The repository owner can request a signed release proposal for a specific dev commit. Merging the verified proposal still opens a separate review into main when enabled.
+- Release checks now explain why nothing was published. Publishing retries check existing GitHub files before uploading and read the npm channel again before moving it.
 
 ### Fixed
 
 - Codex now omits portable `ecu-build` and `ecu-package-game` from automatic selection while keeping both available by explicit request. Doctor reports missing or changed invocation policies.
 - Editor scripting and Unreal MCP guidance now keep the current map open during previews and diagnosis. A separately approved switch or reload requires fresh package checks and an explicit policy that blocks the load on unsaved changes.
+
+### Compatibility
+
+ECU targets Unreal Engine 5.9. The installer uses Node.js 22 or later. Available Unreal MCP operations depend on the connected editor, enabled toolsets and permissions. Animation and material diagnosis use only records you provide.
+
+Request material inspection, builds and game packaging explicitly. For material inspection, use `/ecu:inspect-material-shaders` in Claude Code, `$ecu:inspect-material-shaders` in the Codex plugin, `/ecu-inspect-material-shaders` in Antigravity or `ecu-inspect-material-shaders` by name in a portable client. The optional `MaterialInspection.md.tmpl` can guide an agent before skill selection. ECU leaves your project instructions unchanged.
+
+### Upgrade and rollback
+
+After publication, use `npx @mrbusysky/ecu@0.6.0` before each command below. The `--offline` flag tells ECU to use the bundled version. The first invocation of npx may still download the package from npm.
+
+1. Preview with `update --offline --dry-run`. For a project installation, include the original `--project` path. Update Unreal project skills separately with `--unreal --project "path/to/project"`. Keep those scope flags for each subsequent command.
+2. Review the changed files, preserve any local edits and repeat without `--dry-run`. Follow the client refresh instructions and start a new session. Check the installation with `doctor --offline`.
+3. If a previous managed snapshot exists, preview `rollback --offline --dry-run`, then run `rollback --offline` to restore it. Review any text you copied into your own project instructions separately.
 
 ## [0.5.0] - 2026-12-15
 
@@ -342,7 +361,8 @@ The first versioned release. Earlier builds (0.1.0 to 0.1.2) were internal; thei
 - The Antigravity plugin follows Antigravity's documentation, but hasn't been checked with `agy plugin validate` yet.
 - UE 5.9's Unreal MCP and Toolset Registry are experimental, so their names may change.
 
-[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/mrbusysky/ecu/releases/tag/v0.6.0
 [0.5.0]: https://github.com/mrbusysky/ecu/releases/tag/v0.5.0
 [0.4.4]: https://github.com/mrbusysky/ecu/releases/tag/v0.4.4
 [0.4.3]: https://github.com/mrbusysky/ecu/releases/tag/v0.4.3
