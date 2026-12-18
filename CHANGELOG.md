@@ -9,6 +9,8 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-18
+
 ECU now supports explicitly requested, previewed single-scope edits to existing Actor Blueprints while keeping C++ as the default for new gameplay and read-only diagnosis unchanged.
 
 ### Added
@@ -18,6 +20,10 @@ ECU now supports explicitly requested, previewed single-scope edits to existing 
 ### Changed
 
 - Updated English and translated READMEs, `COMPATIBILITY.md`, `docs/troubleshooting.md` and `docs/ecu-overview.svg` to document approved single-scope Actor Blueprint edits alongside read-only diagnosis and live UE 5.9 verification results.
+
+### Compatibility
+
+ECU targets Unreal Engine 5.9. Single-scope Actor Blueprint edits were verified live on Windows x64 with UE 5.9.0 CL 61469031 in a disposable Third Person Blueprint project. See [COMPATIBILITY.md](COMPATIBILITY.md#unreal-validation) for the recorded checks. Interactive Ctrl+Z and Ctrl+Y across compile boundaries with placed actor overrides, and automatic selection by Unreal Assistant, remain unverified. Blueprint edits run only when you request them explicitly through the `blueprint` command. Read-only diagnosis stays the default.
 
 ## [0.6.0] - 2026-12-17
 
@@ -371,7 +377,8 @@ The first versioned release. Earlier builds (0.1.0 to 0.1.2) were internal; thei
 - The Antigravity plugin follows Antigravity's documentation, but hasn't been checked with `agy plugin validate` yet.
 - UE 5.9's Unreal MCP and Toolset Registry are experimental, so their names may change.
 
-[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/mrbusysky/ecu/releases/tag/v0.7.0
 [0.6.0]: https://github.com/mrbusysky/ecu/releases/tag/v0.6.0
 [0.5.0]: https://github.com/mrbusysky/ecu/releases/tag/v0.5.0
 [0.4.4]: https://github.com/mrbusysky/ecu/releases/tag/v0.4.4
