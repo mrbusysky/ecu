@@ -19,6 +19,10 @@ ECU now supports explicitly requested, previewed single-scope edits to existing 
 
 - Updated English and translated READMEs, `COMPATIBILITY.md`, `docs/troubleshooting.md` and `docs/ecu-overview.svg` to document approved single-scope Actor Blueprint edits alongside read-only diagnosis and live UE 5.9 verification results.
 
+### Compatibility
+
+ECU targets Unreal Engine 5.9. Single-scope Actor Blueprint edits were verified live on Windows x64 with UE 5.9.0 CL 61469031 in a disposable Third Person Blueprint project. See [COMPATIBILITY.md](COMPATIBILITY.md#unreal-validation) for the recorded checks. Interactive Ctrl+Z and Ctrl+Y across compile boundaries with placed actor overrides, and automatic selection by Unreal Assistant, remain unverified. Blueprint edits run only when you request them explicitly through the `blueprint` command. Read-only diagnosis stays the default.
+
 ## [0.6.0] - 2026-12-17
 
 ECU now includes 35 shared workflows. You can follow a Blueprint call into C++, trace an asset that disappears after cooking, or check why a material update missed the mesh on screen. New gameplay development remains C++-first.
