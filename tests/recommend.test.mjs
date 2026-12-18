@@ -163,13 +163,12 @@ test('a plan is read-only by default and requires unambiguous commits to apply',
   assert.throws(() => planRelease(process.cwd(), ['--push'], fake('')), /option/);
 });
 
-test('dev plans one promotion, PRs and branch pushes run full CI and main always builds the archive', () => {
+test('dev plans one promotion, ordinary PRs run full CI and main always builds the archive', () => {
   const ci = fs.readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
   assert.match(ci, /branches: \[main, dev\]/);
   assert.match(ci, /github\.head_ref == 'main' && github\.base_ref == 'dev'/);
   assert.match(ci, /steps\.verify\.outcome == 'success' && steps\.verify\.outputs\.reuse == 'true'/);
-  const full =
-    "!cancelled() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')";
+  const full = "!cancelled() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')";
   for (const job of ['quality', 'distribution']) {
     const block = ci.split('\n  ' + job + ':')[1].split(/\n {2}\w/)[0];
     assert.ok(block.includes('needs: sync') && block.includes(full), job);
@@ -177,14 +176,16 @@ test('dev plans one promotion, PRs and branch pushes run full CI and main always
   }
   const distribution = ci.split('\n  distribution:')[1].split('\n  test:')[0];
   assert.ok(
-    distribution.includes("reuse: ${{ github.ref != 'refs/heads/main' && needs.sync.outputs.reuse == 'true' }}"),
+    distribution.includes(
+      "reuse: ${{ github.event_name == 'pull_request' && needs.sync.outputs.reuse == 'true' }}",
+    ),
   );
   assert.match(ci, /github\.head_ref == 'dev' && github\.base_ref == 'main'/);
   assert.match(ci, /github\.base_ref == 'main' && github\.event\.pull_request\.base\.sha/);
   const matrix = ci.split('\n  test:')[1].split('\n  release-plan:')[0];
   assert.match(
     matrix,
-    /needs: sync\s+if: >-\s+!cancelled\(\) && \(github\.event_name == 'pull_request' \|\|\s+\(\(github\.ref == 'refs\/heads\/main' \|\| github\.ref == 'refs\/heads\/dev'\) && needs\.sync\.outputs\.reuse != 'true'\)\)/,
+    /needs: sync\s+if: >-\s+!cancelled\(\) && \(github\.event_name == 'pull_request' \|\|\s+\(github\.ref == 'refs\/heads\/main' && needs\.sync\.outputs\.reuse != 'true'\)\)/,
   );
   assert.doesNotMatch(ci.split('\n  release-plan:')[1], /needs: sync|outputs\.reuse/);
   const [planner, draft] = ci.split('\n  release-plan:')[1].split('\n  release-promotion:');

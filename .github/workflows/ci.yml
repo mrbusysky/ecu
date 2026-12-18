@@ -20,7 +20,7 @@ jobs:
   sync:
     if: >-
       github.repository == 'mrbusysky/ecu' &&
-      ((github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) ||
+      ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
        (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
         ((github.head_ref == 'main' && github.base_ref == 'dev') ||
          (github.head_ref == 'dev' && github.base_ref == 'main'))))
@@ -32,10 +32,10 @@ jobs:
     outputs:
       reuse: ${{ steps.verify.outcome == 'success' && steps.verify.outputs.reuse == 'true' }}
     steps:
-      # Only run the verifier from the protected main revision. Dev pushes use main's verifier too.
+      # Only run the verifier from the protected main revision.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.ref == 'refs/heads/dev' && 'main' || github.base_ref == 'main' && github.event.pull_request.base.sha || github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.base_ref == 'main' && github.event.pull_request.base.sha || github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
         continue-on-error: true
         id: checkout
@@ -47,29 +47,28 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node quality/sync.mjs
 
-  # A skipped verifier or missing output always selects full CI. Dev pushes test the merged result
-  # unless the verifier proves the PR already tested this exact merge.
+  # A skipped verifier or missing output always selects full CI.
   quality:
     needs: sync
-    if: "!cancelled() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')"
+    if: "!cancelled() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')"
     uses: ./.github/workflows/quality.yml
     with:
       reuse: ${{ needs.sync.outputs.reuse == 'true' }}
   distribution:
     needs: sync
-    if: "!cancelled() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')"
+    if: "!cancelled() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')"
     uses: ./.github/workflows/package.yml
     with:
       # Release jobs consume only the archive built and exercised on this main push.
-      reuse: ${{ github.ref != 'refs/heads/main' && needs.sync.outputs.reuse == 'true' }}
+      reuse: ${{ github.event_name == 'pull_request' && needs.sync.outputs.reuse == 'true' }}
       macos-tests: ${{ needs.sync.outputs.reuse != 'true' }}
   test:
     needs: sync
     if: >-
       !cancelled() && (github.event_name == 'pull_request' ||
-      ((github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev') && needs.sync.outputs.reuse != 'true'))
+      (github.ref == 'refs/heads/main' && needs.sync.outputs.reuse != 'true'))
     name: Tests (${{ matrix.os }}, Node ${{ matrix.node }})
-    # Preserve the required PR check names. Branch pushes need no placeholder jobs.
+    # Preserve the required PR check names. Main pushes need no placeholder jobs.
     runs-on: ${{ needs.sync.outputs.reuse == 'true' && 'ubuntu-slim' || matrix.os }}
     strategy:
       fail-fast: false
@@ -114,7 +113,7 @@ jobs:
     needs: [sync, distribution]
     if: >-
       !cancelled() && (github.event_name == 'pull_request' ||
-      ((github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev') && needs.sync.outputs.reuse != 'true'))
+      (github.ref == 'refs/heads/main' && needs.sync.outputs.reuse != 'true'))
     name: Tests (macos-latest, Node ${{ matrix.node }})
     runs-on: ubuntu-slim
     permissions: {}
