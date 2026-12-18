@@ -1,9 +1,9 @@
 <h1 align="center">
-  <img src="docs/ecu-overview.svg" width="100%" alt="ECU for Unreal Engine — C++ development and read-only Blueprint inspection" />
+  <img src="docs/ecu-overview.svg" width="100%" alt="ECU for Unreal Engine — C++ development, read-only Blueprint inspection and approved single-scope Actor Blueprint edits" />
 </h1>
 
 <p align="center">
-  <strong>Build Unreal Engine 5.9 plugins and gameplay in C++. Diagnose existing gameplay Blueprints without editing them.</strong><br />
+  <strong>Build Unreal Engine 5.9 plugins and gameplay in C++. Diagnose gameplay Blueprints read-only by default, with previewed single-scope Actor Blueprint edits on explicit request.</strong><br />
   ECU (Engine Control Unit) gives AI coding agents in 22 clients tools to trace bugs, inspect assets and review performance.
 </p>
 
@@ -111,7 +111,7 @@ ECU helps coding agents develop Unreal projects in C++ and diagnose how code, Bl
 
 - **Plan before editing.** Review the proposed files, module boundaries and tests before work starts.
 - **Build for Unreal.** ECU uses C++ for new gameplay code and Python for editor tasks. Skills cover Epic's conventions, module dependencies, CoreRedirects and automation tests.
-- **Trace existing behavior.** Follow a [gameplay Blueprint](skills/blueprint/SKILL.md) into its C++ calls or use [material inspection](skills/inspect-material-shaders/SKILL.md) to trace a parameter to the visible mesh. Both workflows are read-only.
+- **Trace existing behavior.** Follow a [gameplay Blueprint](skills/blueprint/SKILL.md) into its C++ calls read-only (with explicitly requested, previewed single-scope Actor Blueprint edits separated in [`blueprint-authoring.md`](skills/unreal-standards/references/blueprint-authoring.md)), or use [material inspection](skills/inspect-material-shaders/SKILL.md) to trace a parameter to the visible mesh read-only.
 - **Work in the editor or a terminal.** The Unreal Assistant workflow uses Live Coding for eligible changes and hands off builds that require closing the editor.
 - **Build with the project's Unreal tools.** [Preview a target, prepare a launcher or refresh IDE files](skills/unreal-standards/references/build-and-test.md). [Package a plugin](skills/unreal-standards/references/plugin-packaging.md) from an isolated copy.
 - **Review the result.** Hooks check supported edits and flag issues such as debug output. A separate review agent can inspect the diff.
@@ -125,7 +125,7 @@ The name is a pun. A car’s ECU runs the engine, and this one helps you work in
 | --- | --- |
 | **35 shared workflows** across all clients. Claude Code and Codex each include a setup command for **36 commands** total. | Plan, inspect gameplay Blueprints, diagnose missing assets, compare Fab listings, review level switches, diagnose gameplay abilities, trace skeletal animation and gameplay UI, inspect materials and shaders, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, add multiplayer features, online services and dedicated servers, build, validate content, package games, test, review, fix bugs, refactor, clean up, plan backends, automate editor batches, investigate crashes, profile and assess upgrades |
 | **4 specialist roles** | Planner, test writer, build-error fixer and independent C++ reviewer. The plugins support agents and portable clients receive role guides. |
-| **26 rule files** | Epic's coding standard, engine practices, Blueprint diagnosis, Enhanced Input, gameplay abilities, skeletal animation, materials, Gameplay Tags, gameplay UI, local saves, NPC AI, Niagara, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, plugin packaging, security, UE6 readiness |
+| **27 rule files** | Epic's coding standard, engine practices, Blueprint diagnosis, single-scope Actor Blueprint edits, Enhanced Input, gameplay abilities, skeletal animation, materials, Gameplay Tags, gameplay UI, local saves, NPC AI, Niagara, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, plugin packaging, security, UE6 readiness |
 | **Hooks** | The three managed plugins include session, edit and review checks. Optional portable integrations vary by client. |
 | **16 helper scripts** | Engine discovery, scaffolding, version checks, native builds, plugin packaging, headless tests, evidence checks, module analysis, CoreRedirects and installers |
 
@@ -422,7 +422,7 @@ The table uses Claude Code syntax. Invoke `build`, `package-game` and `inspect-m
 | `/ecu:add-backend-service <feature> [provider]` | Choose the owner of persistent data, compare service options, isolate the provider and plan offline tests |
 | `/ecu:editor-script <task> [folder]` | Preview an editor-only Python batch, check conflicts and verify approved changes |
 | **Diagnostics** | |
-| `/ecu:blueprint [object-path] <question>` | Traces an existing gameplay Blueprint, explains instance differences and diagnoses errors without changing the asset |
+| `/ecu:blueprint [object-path] <question>` | Traces an existing gameplay Blueprint read-only by default, explains instance differences and diagnoses errors, or applies an explicitly approved single-scope edit to an existing Actor Blueprint |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Traces a missing or incorrectly loaded asset from its source reference through delivery and runtime use without changing the project |
 | `/ecu:review-level-switches <question>` | Compares live and saved values and flags risks to unsaved work before a level switch, reload or creation. Leaves the editor unchanged. |
 | `/ecu:trace-ability <question>` | Checks Gameplay Ability System grants, activation, tags, costs, cooldowns and prediction from existing records without activating an ability. |
@@ -491,6 +491,7 @@ General C++ advice (`std::` containers, RAII everywhere, GoogleTest, CMake) is o
 | `coding-standard.md` | Epic's standard in 20 sections: naming, comments, `const`, modern C++, formatting, includes, API design, platform and third-party code, size limits |
 | `engine-practices.md` | Threads and safe shutdown, performance, asset loading, missing asset diagnosis, profiling, console variables, deprecation, save-data versions |
 | `blueprints.md` | Read-only inspection of existing gameplay Blueprints, execution and data paths, instance overrides, runtime errors and C++ calls |
+| `blueprint-authoring.md` | Explicitly requested, previewed single-scope edits to an existing Actor Blueprint with pin-connectivity, compile, undo and single-asset save checks |
 | `enhanced-input.md` | Local player controls, context ownership, respawn, menu focus and device checks |
 | `gameplay-ui.md` | UMG, Slate and CommonUI widget lifetime, per-player focus, input routing, duplicate callbacks and stale displays |
 | `gameplay-abilities.md` | Read-only Gameplay Ability System diagnosis across grants, respawn, activation, cost, cooldown and prediction |
@@ -529,7 +530,7 @@ General C++ advice (`std::` containers, RAII everywhere, GoogleTest, CMake) is o
 9. **Epic's naming:** `U`, `A`, `S`, `F`, `E`, `I`, `T` prefixes, `b` for bools, PascalCase.
 10. **Small and focused:** functions of 50 code lines or fewer, files under 800, nesting of 4 or fewer.
 11. **Tests first,** in `Private/Tests/`.
-12. **C++ gameplay and shipped modules** — no new Blueprint exposure, and logic in plain C++, with Actors and widgets as thin adapters.
+12. **C++ gameplay and shipped modules** — no new Blueprint exposure or Blueprint assets, and logic in plain C++ with thin adapters; single-scope edits to an existing Actor Blueprint only on explicit request.
 13. **Current APIs:** `FAppStyle`, `UAssetDefinitionDefault`, `UToolMenus`, `TObjectPtr`.
 14. **Epic's style details:** `const` where it fits, explicit lambda captures, `enum class`, always-braced blocks, your own namespace.
 15. **Threads and assets:** UObjects and Slate only on the game thread, and async loading for assets that aren't always needed.

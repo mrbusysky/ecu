@@ -9,6 +9,10 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+### Added
+
+- Single-scope Actor Blueprint edit guidance (`blueprint-authoring.md`) routed from `/ecu:blueprint` only on explicit request, with revision-bound `Edit` previews, directed pin-connectivity checks, `unreal.BlueprintGraphEditor` bypass prohibitions, separate compilation and single-asset save safeguards, plus three offline evaluation cases (`blueprintEditScope`, `blueprintEditFailure`, `blueprintEditConnectivity`). Read-only diagnosis and C++-first gameplay defaults remain unchanged.
+
 ## [0.6.0] - 2026-12-17
 
 ECU now includes 35 shared workflows. You can follow a Blueprint call into C++, trace an asset that disappears after cooking, or check why a material update missed the mesh on screen. New gameplay development remains C++-first.

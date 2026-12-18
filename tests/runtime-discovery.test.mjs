@@ -139,7 +139,7 @@ test('Doctor uses the project association and reports the installed user plugins
   assert.equal(environment.acp.codex.plugin.hooks, false);
 });
 
-async function checkStaleCache(doctor, version, entry, guide, cache) {
+async function checkStaleCache(doctor, version, entry, guides, cache) {
   const stale = await doctor();
   assert.equal(stale.sourceVersion, version);
   assert.equal(stale.activeSkill, 'unknown');
@@ -147,13 +147,13 @@ async function checkStaleCache(doctor, version, entry, guide, cache) {
   assert.equal(stale.environment, undefined);
   const managed = stale.roots.find((r) => r.kind === 'managed');
   assert.equal(managed.installedVersion, version);
-  assert.equal(managed.checkedFiles, 3);
+  assert.equal(managed.checkedFiles, 2 + guides.length);
   assert.deepEqual(managed.modified, []);
   const cached = stale.roots.find((r) => r.kind === 'managed-cache');
   assert.equal(cached.declaredVersion, version);
   assert.equal(cached.checkedFiles, 0);
   assert.deepEqual(cached.different, [entry]);
-  assert.deepEqual(cached.missingGuides, [guide]);
+  assert.deepEqual(cached.missingGuides, guides);
   assert.deepEqual(cached.incorrectRoutes, []);
   assert.deepEqual(stale.competing, []);
   assert.ok(stale.problems.length);
@@ -161,7 +161,7 @@ async function checkStaleCache(doctor, version, entry, guide, cache) {
   fs.unlinkSync(cache);
   const missing = (await doctor()).roots.find((r) => r.kind === 'managed-cache');
   assert.deepEqual(missing.missingEntries, [entry]);
-  assert.deepEqual(missing.missingGuides, [guide]);
+  assert.deepEqual(missing.missingGuides, guides);
   return cached;
 }
 
@@ -174,6 +174,7 @@ test('skill Doctor separates the installed record, versioned caches and shared p
   const base = '.codex/plugins/cache/ecu-managed/ecu/' + version;
   const entry = 'blueprint/SKILL.md';
   const guide = 'unreal-standards/references/blueprints.md';
+  const guides = ['unreal-standards/references/blueprint-authoring.md', guide];
   const folder = '.codex-build/skills/';
   const copy = (rel) => fs.readFileSync(path.join(home, '.ecu/current', rel), 'utf8');
   const manifest = copy('.codex-plugin/plugin.json');
@@ -182,8 +183,8 @@ test('skill Doctor separates the installed record, versioned caches and shared p
   const cache = write(base + '/' + folder + entry, source.replace('read-only', 'read-ONLY'));
   const doctor = () => run('doctor', '--target', 'codex', '--project', project, '--skill', 'blueprint');
   assert.deepEqual((await run('status')).problems, []);
-  const cached = await checkStaleCache(doctor, version, entry, guide, cache);
-  write(base + '/' + folder + guide, copy(folder + guide));
+  const cached = await checkStaleCache(doctor, version, entry, guides, cache);
+  for (const item of guides) write(base + '/' + folder + item, copy(folder + item));
   fs.writeFileSync(cache, source);
   await run('install', '--target', 'zed', '--project', project);
   const mixed = await doctor();

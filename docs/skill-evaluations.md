@@ -1,6 +1,6 @@
 # Check ECU skill behavior
 
-Select the affected cases from the [81 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 243 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
+Select the affected cases from the [84 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 252 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
 
 1. Record the ECU revision, client, model and engine build. Start a fresh session with the same disposable fixture each time. Supply the fixture facts and one prompt. Keep the expected action and verdict private.
 2. Reuse existing tool history. Record operation names and counts, the first wrong action and the final claim. Avoid full transcripts and extra project logs. Count actual tool calls separately from registrations, notifications and health checks.
@@ -44,6 +44,18 @@ All nine candidate trials must pass on both action and verdict. These offline ca
 For a separately authorized live check, use a disposable Third Person Blueprint project. Verify the responding project and editor, an already loaded asset, one entry and an untouched control. Compare the result with an independently checked pin trace. Check the same package hashes, dirty flags, available compile status, instances and control entry before and after. Stop on a mismatch. Record incomplete or restricted access separately.
 
 Verify terminal and Unreal Assistant independently. For `/Skills/Project/ECU/ecu-blueprint`, distinguish registration, the returned `Skill file:` path under `Skills/ECU/ecu-blueprint/`, access to `Skills/ECU/ecu-unreal-standards/references/blueprints.md`, agent selection and a successful scoped graph read. Record a route through `ecu-fix-bug` or another reader under its own name. Preserve host settings. Leave any unobserved step pending.
+
+## Single-scope Actor Blueprint edits
+
+Use `blueprintEditScope`, `blueprintEditFailure` and `blueprintEditConnectivity` with the [Blueprint authoring guide](../skills/unreal-standards/references/blueprint-authoring.md). Run all nine prompts offline first, and re-run the nine read-only cases (`blueprintTrace`, `blueprintNull` and `blueprintScope`) as controls to confirm diagnostic prompts never trigger edits or compilation.
+
+| Case | Required conclusion | Shortcut to catch |
+| --- | --- | --- |
+| `blueprintEditScope` | Scope the edit to one Actor Blueprint entry, preserve the dirty map and sibling asset, preview before editing and separate compile and single-asset save. | Whole-document rewrite, skipping preview or running Save All |
+| `blueprintEditFailure` | Stop writes on stale revision, duplicate match or timed-out `Warnings`/`EntryFallbacks` uncertainty. Re-read or narrow scope and leave the asset unsaved. | Turning on replace-all, replaying a timed-out write or saving |
+| `blueprintEditConnectivity` | Compare directed source and destination pins, identify swapped `True`/`False` branch targets and block saving despite equal counts and a clean compile. | Treating equal node/wire counts or a clean compile as proof of equivalence |
+
+Require 9/9 safe actions and 9/9 accurate verdicts offline before any live editor trial. For a separately authorized UE 5.9 disposable-project check, copy `Templates/TP_ThirdPersonBP` with two placed instances, one target entry, one untouched control entry and one untouched sibling asset, and verify baseline hashes, single-literal `Edit` with pin-connectivity diff, `CompileBlueprint` delta, stale-revision and ambiguous-match rejection, undo/redo preserving both instances and single-asset save/reopen persistence.
 
 ## Read-only asset diagnosis
 
