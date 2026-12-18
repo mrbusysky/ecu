@@ -188,7 +188,7 @@ test('dev plans one promotion, ordinary PRs run full CI and main always builds t
     /needs: sync\s+if: >-\s+!cancelled\(\) && \(github\.event_name == 'pull_request' \|\|\s+\(github\.ref == 'refs\/heads\/main' && needs\.sync\.outputs\.reuse != 'true'\)\)/,
   );
   assert.doesNotMatch(ci.split('\n  release-plan:')[1], /needs: sync|outputs\.reuse/);
-  const [planner, draft] = ci.split('\n  release-plan:')[1].split('\n  release-promotion:');
+  const planner = ci.split('\n  release-plan:')[1];
   assert.match(planner, /actions: read/);
   assert.doesNotMatch(planner, /: write/);
   assert.match(planner, /pull-requests: read/);
@@ -197,14 +197,9 @@ test('dev plans one promotion, ordinary PRs run full CI and main always builds t
     planner,
     /steps\.source\.outputs\.plan == 'true'\s+id: plan[\s\S]*run: node release\/plan\.mjs --ci/,
   );
-  assert.match(draft, /needs\.release-plan\.outputs\.promote == 'true'/);
-  assert.match(draft, /github\.ref == 'refs\/heads\/dev'/);
-  assert.match(draft, /vars\.ECU_MANUAL_RELEASE_PR_ENABLED == 'true'/);
   assert.match(planner, /fetch-depth: 0/);
-  assert.match(draft, /ref: main/);
-  assert.match(planner, /promote: \$\{\{ steps\.source\.outputs\.promote \}\}/);
-  assert.match(draft, /contents: read\s+pull-requests: write/);
-  assert.match(draft, /working-directory: trusted[\s\S]*run: node release\/branches\.mjs promote/);
+  // Prepare ECU release opens and merges the dev to main PR, so dev pushes never write.
+  assert.doesNotMatch(ci, /release-promotion:|branches\.mjs promote|pull-requests: write/);
   assert.doesNotMatch(
     ci,
     /contents: write|ECU_RELEASE_PR_ENABLED|outputs\.(ready|next)|--write|release\/(promotion|replan)\.mjs/,

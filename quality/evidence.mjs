@@ -36,6 +36,30 @@ function testedOnMac(job, revision) {
   });
 }
 
+// "Re-run failed jobs" copies passing jobs into the new attempt without their steps.
+// Read each copied job from the earlier attempt of the same run and commit where it ran.
+async function restoreSteps(run, jobs, api) {
+  const copied = (job) => job.conclusion === 'success' && !job.steps?.length;
+  const missing = new Set([...jobs.values()].filter(copied).map((job) => job.name));
+  for (let attempt = run.run_attempt - 1; missing.size && attempt >= 1; attempt--) {
+    const result = await api('actions/runs/' + run.id + '/attempts/' + attempt + '/jobs?per_page=100');
+    if (result.total_count !== result.jobs.length) return false;
+    for (const job of result.jobs) {
+      if (
+        missing.has(job.name) &&
+        job.run_id === run.id &&
+        job.head_sha === run.head_sha &&
+        job.conclusion === 'success' &&
+        job.steps?.length
+      ) {
+        jobs.set(job.name, { ...jobs.get(job.name), steps: job.steps });
+        missing.delete(job.name);
+      }
+    }
+  }
+  return true;
+}
+
 // GitHub reports the source SHA on PR runs and can drop the PR link after merge.
 // Each successful check records the actual refs/pull/N/merge checkout instead.
 export async function testedMerge(pr, api, sourceRepo = REPO) {
@@ -44,6 +68,8 @@ export async function testedMerge(pr, api, sourceRepo = REPO) {
   const result = await api('actions/runs/' + run.id + '/jobs?per_page=100');
   const jobs = new Map(result.jobs.map((job) => [job.name, job]));
   if (result.total_count !== jobs.size || jobs.size !== result.jobs.length) return null;
+  if (Number.isSafeInteger(run.run_attempt) && run.run_attempt > 1 && !(await restoreSteps(run, jobs, api)))
+    return null;
   if (![...tests, ...lifecycle].every((name) => jobs.get(name)?.conclusion === 'success')) return null;
   const steps = tests.map((name) =>
     jobs

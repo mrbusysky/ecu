@@ -9,6 +9,13 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+### Changed
+
+- **Prepare ECU release** now runs end to end. Leave `dev_sha` empty to release the current dev tip. The sync app opens the metadata PR and the `dev` → `main` PR, so their checks start without approval, and each PR merges only after its own checks pass and a fresh verification. Dev pushes only preview the version.
+- A hand-made `dev` → `main` PR now fails the required title check while dev holds a prepared version or proposes a release.
+- CI reuses results from retried PR checks, so a promotion no longer reruns everything after **Re-run failed jobs**.
+- Local repository checks skip files that Git ignores, such as personal plans.
+
 ## [0.7.0] - 2026-12-18
 
 ECU now supports explicitly requested, previewed single-scope edits to existing Actor Blueprints while keeping C++ as the default for new gameplay and read-only diagnosis unchanged.

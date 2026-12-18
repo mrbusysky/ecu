@@ -24,8 +24,8 @@ function expectedPull(pr, sync) {
   );
 }
 
-// A green push on main isn't evidence that the new PR has run its own checks.
-async function checksPassed(pr, api) {
+// A green push isn't evidence that the new PR has run its own checks.
+export async function checksPassed(pr, api, branch = 'main') {
   const runs = await api('actions/runs?event=pull_request&head_sha=' + pr.head.sha + '&per_page=100');
   if (runs.total_count !== runs.workflow_runs.length) throw new Error('Incomplete workflow history');
   const current = runs.workflow_runs.filter(
@@ -33,7 +33,7 @@ async function checksPassed(pr, api) {
       run.created_at >= pr.created_at &&
       run.event === 'pull_request' &&
       run.head_sha === pr.head.sha &&
-      run.head_branch === 'main' &&
+      run.head_branch === branch &&
       run.head_repository?.full_name === REPO &&
       run.pull_requests?.some(
         (pull) => pull.number === pr.number && pull.head.sha === pr.head.sha && pull.base.sha === pr.base.sha,
