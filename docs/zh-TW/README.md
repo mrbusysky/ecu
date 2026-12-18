@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="適用於 Unreal Engine 的 ECU · C++ 開發與藍圖（Blueprint）唯讀檢查" />
+  <img src="../ecu-overview.svg" width="100%" alt="適用於 Unreal Engine 的 ECU · C++ 開發、藍圖（Blueprint）唯讀檢查與經核准的單一範圍 Actor 藍圖編輯" />
 </h1>
 
-<p align="center" lang="zh-TW"><strong>與 AI 程式設計代理程式一起規劃、建置、測試及審查 Unreal Engine 5.9 的外掛程式與遊戲邏輯。ECU 以 C++ 開發為主，也支援以唯讀方式診斷現有遊戲邏輯藍圖（Blueprint）中的問題。ECU 支援 22 種用戶端。</strong></p>
+<p align="center" lang="zh-TW"><strong>與 AI 程式設計代理程式一起規劃、建置、測試及審查 Unreal Engine 5.9 的外掛程式與遊戲邏輯。ECU 以 C++ 開發為主，預設以唯讀方式診斷現有遊戲邏輯藍圖（Blueprint），並可在明確請求、預覽差異並獲核准後，支援對現有 Actor 藍圖進行單一範圍編輯。ECU 支援 22 種用戶端。</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -178,7 +178,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 | `/ecu:add-dedicated-server [platform]` | 確認能否建置伺服器，規劃 Server 目標，並分離 Windows 和 Linux 的伺服器程式碼。 |
 | `/ecu:add-backend-service <feature> [provider]` | 釐清持久性資料的管理權責，比較服務方案，隔離供應商介面，並規劃離線測試。 |
 | `/ecu:editor-script <task> [folder]` | 預覽僅在編輯器中執行的 Python 批次作業，檢查衝突，並驗證已核准的變更。 |
-| `/ecu:blueprint [object-path] <question>` | 追蹤現有藍圖的執行路徑與資料流，在不修改藍圖的情況下診斷錯誤。 |
+| `/ecu:blueprint [object-path] <question>` | 預設以唯讀方式追蹤現有藍圖的執行路徑與資料流；在明確請求、預覽差異並獲核准後，可對現有 Actor 藍圖執行單一範圍編輯。 |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | 從來源參照追蹤到執行時的使用位置，診斷資產遺失或載入錯誤的原因，不修改專案。 |
 | `/ecu:review-level-switches <question>` | 比較編輯器中的目前值與已儲存的值，指出切換、重新載入或建立關卡時可能遺失的未儲存變更。不會改變編輯器狀態。 |
 | `/ecu:trace-ability <question>` | 根據現有紀錄排查 GAS 中的技能授予、啟用、資源消耗、冷卻與用戶端預測問題，不會啟用技能或變更遊戲狀態。 |
@@ -299,7 +299,7 @@ node scripts/build-project.mjs --project "C:/Projects/Pilot"
 
 **ECU 會建立藍圖嗎？**
 
-不會。ECU 會保留現有的藍圖參照，並以 C++ 撰寫新的遊戲邏輯。使用 `/ecu:blueprint` 即可檢查現有藍圖，無須編譯或儲存。
+不會。ECU 會保留現有的藍圖參照，以 C++ 撰寫新的遊戲邏輯，且不建立新藍圖。`/ecu:blueprint` 預設以唯讀方式檢查現有藍圖，並可在明確請求、預覽差異並獲核准後對現有 Actor 藍圖執行單一範圍編輯。
 
 **Grok Build 應該選擇哪個目標？**
 

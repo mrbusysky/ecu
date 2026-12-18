@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="Unreal Engine 向け ECU · C++ 開発と読み取り専用の Blueprint 調査" />
+  <img src="../ecu-overview.svg" width="100%" alt="Unreal Engine 向け ECU · C++ 開発、読み取り専用の Blueprint 調査、承認済みの単一スコープ Actor Blueprint 編集" />
 </h1>
 
-<p align="center" lang="ja-JP"><strong>AI コーディングエージェントと一緒に、C++ を中心とした Unreal Engine 5.9 のプラグインやゲームプレイコードの実装を計画し、ビルド、テスト、レビューまで進められます。既存のゲームプレイ用ブループリント（Blueprint）の問題も、内容を変更せずに診断できます。ECU は 22 種類のクライアントに対応しています。</strong></p>
+<p align="center" lang="ja-JP"><strong>AI コーディングエージェントと一緒に、C++ を中心とした Unreal Engine 5.9 のプラグインやゲームプレイコードの実装を計画し、ビルド、テスト、レビューまで進められます。既存のゲームプレイ用ブループリント（Blueprint）は既定で読み取り専用として診断し、明示的な依頼とプレビュー後の承認がある場合は既存 Actor Blueprint の単一スコープ編集にも対応します。ECU は 22 種類のクライアントに対応しています。</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -178,7 +178,7 @@ Codex 用の `.codex/config.toml` はファイルが存在しない場合にの�
 | `/ecu:add-dedicated-server [platform]` | サーバーをビルドできるかを調べ、Server ターゲットを設計し、Windows と Linux のサーバー用コードを分離します。 |
 | `/ecu:add-backend-service <feature> [provider]` | 永続データの管理主体を決め、サービスを比較し、プロバイダーごとの処理を分離してオフラインテストを計画します。 |
 | `/ecu:editor-script <task> [folder]` | エディタ専用の Python バッチ処理をプレビューし、競合を調べ、承認された変更の結果を検証します。 |
-| `/ecu:blueprint [object-path] <question>` | 既存のブループリントを変更せずに実行経路とデータの流れをたどり、エラーの原因を調べます。 |
+| `/ecu:blueprint [object-path] <question>` | 既存のブループリントを既定で読み取り専用として調査し、明示的な依頼とプレビュー後の承認がある場合は既存 Actor Blueprint の単一スコープ編集を実行します。 |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | プロジェクトを変更せずに、見つからないアセットや正しく読み込まれないアセットを参照元から実行時の使用箇所まで追跡します。 |
 | `/ecu:review-level-switches <question>` | エディタ上の現在値と保存済みの値を比較し、レベルの切り替え、再読み込み、新規作成で失われるおそれのある未保存の変更を示します。エディタの状態は変更しません。 |
 | `/ecu:trace-ability <question>` | 既存の記録をもとに、GAS のアビリティの付与、発動、コスト、クールダウン、クライアント側の予測に関する問題を調べます。アビリティの発動やゲーム状態の変更は行いません。 |
@@ -299,7 +299,7 @@ node scripts/build-project.mjs --project "C:/Projects/Pilot"
 
 **ECU はブループリントを作成しますか？**
 
-いいえ。既存の参照を維持し、新しいゲームプレイロジックは C++ で実装します。`/ecu:blueprint` を使うと、既存のブループリントをコンパイルしたり保存したりせずに調査できます。
+いいえ。既存の参照を維持して新しいゲームプレイロジックは C++ で実装し、新規ブループリントは作成しません。`/ecu:blueprint` は既定で読み取り専用調査を行い、明示的な依頼とプレビュー後の承認がある場合に限り、既存 Actor Blueprint の単一スコープ編集に対応します。
 
 **Grok Build ではどのターゲットを選びますか？**
 
