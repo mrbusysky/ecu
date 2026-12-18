@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="适用于 Unreal Engine 的 ECU · C++ 开发与蓝图（Blueprint）只读检查" />
+  <img src="../ecu-overview.svg" width="100%" alt="适用于 Unreal Engine 的 ECU · C++ 开发、蓝图（Blueprint）只读检查与经批准的单作用域 Actor 蓝图编辑" />
 </h1>
 
-<p align="center" lang="zh-CN"><strong>与 AI 编程智能体一起规划、构建、测试和审查 Unreal Engine 5.9 插件与游戏逻辑。ECU 以 C++ 开发为主，也支持以只读方式诊断现有游戏逻辑蓝图（Blueprint）中的问题。ECU 支持 22 种客户端。</strong></p>
+<p align="center" lang="zh-CN"><strong>与 AI 编程智能体一起规划、构建、测试和审查 Unreal Engine 5.9 插件与游戏逻辑。ECU 以 C++ 开发为主，默认以只读方式诊断现有游戏逻辑蓝图（Blueprint），并在明确请求、预览差异并获批准后支持对现有 Actor 蓝图进行单作用域编辑。ECU 支持 22 种客户端。</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -178,7 +178,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 | `/ecu:add-dedicated-server [platform]` | 检查是否支持服务器构建，规划 Server 目标，并隔离 Windows 和 Linux 的服务器代码。 |
 | `/ecu:add-backend-service <feature> [provider]` | 明确持久化数据的归属，比较服务方案，隔离供应商接口并规划离线测试。 |
 | `/ecu:editor-script <task> [folder]` | 预览仅在编辑器中运行的 Python 批处理脚本，检查冲突，并验证获批的更改。 |
-| `/ecu:blueprint [object-path] <question>` | 跟踪现有蓝图的执行路径和数据流，在不修改蓝图的情况下诊断错误。 |
+| `/ecu:blueprint [object-path] <question>` | 默认以只读方式跟踪现有蓝图的执行路径与数据流；在明确请求、预览差异并获批准后，可对现有 Actor 蓝图执行单作用域编辑。 |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | 从源引用追踪到运行时的使用位置，诊断资源缺失或加载错误的原因，不修改项目。 |
 | `/ecu:review-level-switches <question>` | 比较编辑器中的当前值与已保存的值，指出切换、重新加载或新建关卡时可能丢失的未保存更改。不会改变编辑器状态。 |
 | `/ecu:trace-ability <question>` | 根据现有记录排查 GAS 中的技能授予、激活、资源消耗、冷却和客户端预测问题，不激活技能或更改游戏状态。 |
@@ -299,7 +299,7 @@ node scripts/build-project.mjs --project "C:/Projects/Pilot"
 
 **ECU 会创建蓝图吗？**
 
-不会。ECU 会保留已有蓝图引用，并使用 C++ 编写新的游戏逻辑。使用 `/ecu:blueprint` 可以检查现有蓝图，无需编译或保存。
+不会。ECU 会保留已有蓝图引用，使用 C++ 编写新的游戏逻辑，且不创建新蓝图。`/ecu:blueprint` 默认以只读方式检查现有蓝图，并可在明确请求、预览差异并获批准后对现有 Actor 蓝图执行单作用域编辑。
 
 **Grok Build 应该选择哪个目标？**
 

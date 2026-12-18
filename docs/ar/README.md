@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="ECU لمحرك Unreal Engine — التطوير بلغة C++ وفحص مخططات Blueprint دون تعديلها" />
+  <img src="../ecu-overview.svg" width="100%" alt="ECU لمحرك Unreal Engine — التطوير بلغة C++ وفحص مخططات Blueprint وتعديلات Actor Blueprint المعتمدة ضمن نطاق واحد" />
 </h1>
 
-<p align="center" lang="ar"><strong>خطّط مع وكيل البرمجة بالذكاء الاصطناعي لبناء إضافات Unreal Engine 5.9 ومنطق اللعب بلغة C++، ثم اختبر الشفرة وراجعها. وشخّص أخطاء منطق اللعب في مخططات Blueprint الموجودة دون تعديلها. يدعم ECU 22 عميلاً.</strong></p>
+<p align="center" lang="ar"><strong>خطّط مع وكيل البرمجة بالذكاء الاصطناعي لبناء إضافات Unreal Engine 5.9 ومنطق اللعب بلغة C++، ثم اختبر الشفرة وراجعها. شخّص مخططات Blueprint الموجودة للقراءة فقط افتراضياً، مع دعم تعديلات Actor Blueprint المعتمدة ضمن نطاق واحد بعد المعاينة. يدعم ECU 22 عميلاً.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -178,7 +178,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 | `/ecu:add-dedicated-server [platform]` | التحقق من دعم الخادم المخصص وعزل شفرته |
 | `/ecu:add-backend-service <feature> [provider]` | اختيار مزوّد خدمة وتخطيط اختبارات دون اتصال |
 | `/ecu:editor-script <task> [folder]` | معاينة معالجة دفعة من المهام بلغة Python داخل المحرر فقط |
-| `/ecu:blueprint [object-path] <question>` | يتتبّع مسار التنفيذ وتدفّق البيانات في مخطط Blueprint موجود ويشخّص الأخطاء دون تعديل المخطط |
+| `/ecu:blueprint [object-path] <question>` | يتتبّع مسار التنفيذ وتدفّق البيانات في مخطط Blueprint موجود للقراءة فقط افتراضياً، ويدعم تعديلاً معتمداً ضمن نطاق واحد لمخطط Actor Blueprint موجود بعد المعاينة |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | يتتبّع الأصل المفقود أو المحمّل بشكل غير صحيح من مرجعه في المصدر إلى موضع استخدامه وقت التشغيل دون تعديل المشروع. |
 | `/ecu:review-level-switches <question>` | يقارن القيم الحالية في المحرّر بالقيم المحفوظة، ويوضّح ما قد يضيع من تعديلات غير محفوظة عند تبديل المستوى أو إعادة تحميله أو إنشاء مستوى جديد، من دون تغيير حالة المحرّر. |
 | `/ecu:trace-ability <question>` | يستند إلى السجلات الموجودة لتشخيص مشكلات منح القدرات وتفعيلها وتكلفتها وفترات الانتظار والتنبؤ من جانب العميل في نظام GAS، من دون تفعيل أي قدرة أو تغيير حالة اللعبة. |
@@ -299,7 +299,7 @@ node scripts/build-project.mjs --project "C:/Projects/Pilot"
 
 **هل ينشئ ECU مخططات Blueprint؟**
 
-لا، فهو يحافظ على المراجع الحالية ويستخدم C++ لمنطق اللعب الجديد. يمكنك استخدام `/ecu:blueprint` لفحص مخطط موجود دون تجميعه أو حفظه.
+لا، فهو يحافظ على المراجع الحالية ويستخدم C++ لمنطق اللعب الجديد ولا ينشئ مخططات Blueprint جديدة. يُستخدم `/ecu:blueprint` لفحص المخططات الموجودة للقراءة فقط افتراضياً، كما يدعم عند الطلب الصريح تعديلاً معتمداً ضمن نطاق واحد لمخطط Actor Blueprint موجود بعد المعاينة.
 
 **ما الهدف المناسب عند استخدام Grok Build؟**
 

@@ -24,6 +24,12 @@ The [release workflow](https://github.com/mrbusysky/ecu/actions/runs/48949001013
 
 ## Unreal validation
 
+**18 December 2026 · Unreleased single-scope Actor Blueprint edits · Windows x64 · UE 5.9.0 CL 61469031**
+
+In a disposable Third Person Blueprint project, Unreal MCP registered `/Skills/Project/ECU/ecu-blueprint` and returned the installed skill referencing the [Blueprint authoring guide](skills/unreal-standards/references/blueprint-authoring.md). On `/Game/ThirdPerson/Blueprints/BP_ThirdPersonCharacter.BP_ThirdPersonCharacter`, single-scope `Read` and `Edit` (`bReplaceAll = false`) on `Move` proved both `bDslOmitted = false` (canonicalizing stock `BreakRotator` binds to inline `.roll`/`.yaw`) and `bDslOmitted = true` (an exact 1-line literal edit with zero warnings, zero `EntryFallbacks`, and the untouched control entry `Aim` byte-identical). `CompileBlueprint` returned zero diagnostics, stale-revision and ambiguous-match edits were rejected without mutating the graph, and `UndoHistoryToolset` recorded the two `Graph DSL edit` transactions scoped strictly to the target Blueprint (with no MCP undo/redo write tool exposed).
+
+Single-asset `SaveAsset` cleared the target dirty flag and changed only `BP_ThirdPersonCharacter.uasset` on disk across all 72 content assets (leaving `BP_ThirdPersonGameMode.uasset` hash-identical). After a clean editor exit and fresh restart, reading the full Blueprint matched the saved edit byte-for-byte. Interactive GUI Ctrl+Z/Ctrl+Y across compile boundaries with placed actor overrides and automatic selection by Unreal Assistant remain unverified.
+
 **16 December 2026 · Unreleased skeletal animation diagnosis · Windows x64 · UE 5.9.0 CL 61469031**
 
 An earlier disposable build registered 36 project skills. Explicit retrieval returned the animation entry and guide. One scoped `AnimBlueprintDslToolset.Read` matched three independently recorded pose connections, but the target emitted four modification notifications and six dirty-state changes. Fifteen additional project packages finished loading during the interval. The final graph fingerprints and content files matched the baseline.

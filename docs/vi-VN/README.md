@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="ECU cho Unreal Engine · Phát triển bằng C++ và kiểm tra Blueprint ở chế độ chỉ đọc" />
+  <img src="../ecu-overview.svg" width="100%" alt="ECU cho Unreal Engine · Phát triển bằng C++, kiểm tra Blueprint chỉ đọc và chỉnh sửa Actor Blueprint một phạm vi đã phê duyệt" />
 </h1>
 
-<p align="center" lang="vi-VN"><strong>Cùng trợ lý lập trình AI lên kế hoạch, biên dịch, kiểm thử và rà soát plugin cũng như mã điều khiển lối chơi trên Unreal Engine 5.9 với C++ là ngôn ngữ chính. Bạn cũng có thể chẩn đoán lỗi trong Blueprint điều khiển lối chơi hiện có mà không thay đổi nội dung. ECU hỗ trợ 22 ứng dụng.</strong></p>
+<p align="center" lang="vi-VN"><strong>Cùng trợ lý lập trình AI lên kế hoạch, biên dịch, kiểm thử và rà soát plugin cũng như mã điều khiển lối chơi trên Unreal Engine 5.9 với C++ là ngôn ngữ chính. Mặc định chẩn đoán Blueprint hiện có ở chế độ chỉ đọc, đồng thời hỗ trợ chỉnh sửa một phạm vi trên Actor Blueprint hiện có khi được yêu cầu rõ ràng, xem trước và phê duyệt. ECU hỗ trợ 22 ứng dụng.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -178,7 +178,7 @@ Bảng dưới đây liệt kê 35 quy trình theo cú pháp Claude Code. Thay `
 | `/ecu:add-dedicated-server [platform]` | Kiểm tra khả năng hỗ trợ và tách riêng mã máy chủ chuyên dụng |
 | `/ecu:add-backend-service <feature> [provider]` | Chọn nhà cung cấp và lập kế hoạch kiểm thử ngoại tuyến |
 | `/ecu:editor-script <task> [folder]` | Xem trước tác vụ Python hàng loạt chỉ chạy trong trình biên tập |
-| `/ecu:blueprint [object-path] <question>` | Theo dõi luồng thực thi và luồng dữ liệu trong Blueprint hiện có, chẩn đoán lỗi mà không thay đổi nội dung. |
+| `/ecu:blueprint [object-path] <question>` | Mặc định theo dõi luồng thực thi và dữ liệu của Blueprint hiện có ở chế độ chỉ đọc; khi có yêu cầu rõ ràng cùng bản xem trước và phê duyệt, áp dụng chỉnh sửa một phạm vi trên Actor Blueprint hiện có. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Theo dõi tài nguyên bị thiếu hoặc tải sai từ tham chiếu ban đầu đến nơi sử dụng khi chạy mà không thay đổi dự án. |
 | `/ecu:review-level-switches <question>` | So sánh giá trị hiện tại với giá trị đã lưu và chỉ ra những thay đổi chưa lưu có thể bị mất khi chuyển màn, tải lại màn hoặc tạo màn mới. Giữ nguyên trạng thái trình biên tập. |
 | `/ecu:trace-ability <question>` | Dựa vào nhật ký có sẵn để chẩn đoán các vấn đề về cấp và kích hoạt kỹ năng, chi phí sử dụng, thời gian hồi chiêu và dự đoán phía máy khách trong GAS. Không kích hoạt kỹ năng hay thay đổi trạng thái trò chơi. |
@@ -299,7 +299,7 @@ Nếu thiếu kỹ năng, hãy kiểm tra phạm vi cài đặt, khởi động 
 
 **ECU có tạo Blueprint không?**
 
-Không. ECU giữ nguyên các tham chiếu hiện có và dùng C++ cho logic trò chơi mới. Dùng `/ecu:blueprint` để kiểm tra Blueprint hiện có mà không cần biên dịch hoặc lưu.
+Không. ECU giữ nguyên các tham chiếu hiện có, dùng C++ cho logic trò chơi mới và không tạo Blueprint mới. `/ecu:blueprint` mặc định kiểm tra Blueprint hiện có ở chế độ chỉ đọc và chỉ hỗ trợ chỉnh sửa một phạm vi trên Actor Blueprint hiện có khi được yêu cầu rõ ràng, xem trước và phê duyệt.
 
 **Dùng đích nào cho Grok Build?**
 

@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="ECU para a Unreal Engine — Desenvolvimento em C++ e inspeção de Blueprints em modo somente leitura" />
+  <img src="../ecu-overview.svg" width="100%" alt="ECU para a Unreal Engine — Desenvolvimento em C++, inspeção de Blueprints somente leitura e edições aprovadas de escopo único em Actor Blueprints" />
 </h1>
 
-<p align="center" lang="pt-BR"><strong>O ECU prioriza o desenvolvimento em C++ para a Unreal Engine 5.9. Use seu agente de programação com IA para planejar, compilar, testar e revisar plugins e código de jogo. Você também pode diagnosticar erros nos Blueprints de jogabilidade existentes sem alterá-los. O ECU é compatível com 22 clientes.</strong></p>
+<p align="center" lang="pt-BR"><strong>O ECU prioriza o desenvolvimento em C++ para a Unreal Engine 5.9. Use seu agente de programação com IA para planejar, compilar, testar e revisar plugins e código de jogo. Diagnostique Blueprints de jogabilidade existentes em modo somente leitura por padrão, com suporte a edições aprovadas de escopo único em Actor Blueprints existentes após prévia. O ECU é compatível com 22 clientes.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -178,7 +178,7 @@ Estes 35 fluxos de trabalho usam a sintaxe do Claude Code. Substitua `/ecu:` por
 | `/ecu:add-dedicated-server [platform]` | Verifica o suporte à compilação de um servidor dedicado, planeja o alvo Server e isola o código para Windows e Linux. |
 | `/ecu:add-backend-service <feature> [provider]` | Define qual sistema controla os dados persistentes, compara provedores, isola a integração e planeja testes offline. |
 | `/ecu:editor-script <task> [folder]` | Mostra uma prévia do processamento em lote com Python no editor, identifica conflitos e verifica as alterações aprovadas. |
-| `/ecu:blueprint [object-path] <question>` | Rastreia o fluxo de execução e de dados de um Blueprint existente e diagnostica erros sem alterá-lo. |
+| `/ecu:blueprint [object-path] <question>` | Rastreia execução e dados de um Blueprint existente em modo somente leitura por padrão e, sob solicitação explícita após prévia e aprovação, aplica uma edição de escopo único a um Actor Blueprint existente. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Rastreia um recurso ausente ou carregado incorretamente desde a referência de origem até o uso em tempo de execução, sem alterar o projeto. |
 | `/ecu:review-level-switches <question>` | Compara os valores atuais com os salvos e indica quais alterações não salvas podem ser perdidas ao trocar de nível, recarregá-lo ou criar um novo. Mantém o estado do editor intacto. |
 | `/ecu:trace-ability <question>` | Analisa os registros existentes para identificar problemas na concessão e ativação de habilidades, nos custos, nos tempos de recarga e na predição do cliente no GAS, sem ativar habilidades nem alterar o estado do jogo. |
@@ -299,7 +299,7 @@ Se faltarem skills, verifique se a instalação foi feita para o usuário ou par
 
 **O ECU cria Blueprints?**
 
-Não. Ele preserva as referências existentes e implementa a nova lógica do jogo em C++. Use `/ecu:blueprint` para inspecionar um Blueprint existente sem compilá-lo nem salvá-lo.
+Não. Ele preserva as referências existentes, implementa a nova lógica do jogo em C++ e não cria novos Blueprints. `/ecu:blueprint` inspeciona Blueprints existentes em modo somente leitura por padrão e oferece suporte, sob solicitação explícita após prévia e aprovação, a edições de escopo único em Actor Blueprints existentes.
 
 **Qual destino devo escolher para o Grok Build?**
 

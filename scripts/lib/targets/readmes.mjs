@@ -27,7 +27,7 @@ const SHARED = [
   '',
   'ECU helps an AI agent plan, build, test and review Unreal Engine 5.9 plugins and gameplay in C++. Use Unreal MCP for approved editor checks and Python for editor-only automation.',
   '',
-  `Use \`${commandFor('antigravity', 'blueprint')}\` for read-only diagnosis of existing gameplay Blueprints. Invoke \`${commandFor('antigravity', 'inspect-material-shaders')}\` explicitly to inspect materials and shader costs using only supplied records.`,
+  `Use \`${commandFor('antigravity', 'blueprint')}\` for read-only diagnosis of existing gameplay Blueprints, or explicitly approved single-scope edits to an existing Actor Blueprint. Invoke \`${commandFor('antigravity', 'inspect-material-shaders')}\` explicitly to inspect materials and shader costs using only supplied records.`,
   '',
   "The full documentation is in the ECU repository's main README.",
   '',
