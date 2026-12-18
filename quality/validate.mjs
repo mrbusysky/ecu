@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { antigravityFiles } from '../scripts/lib/targets/antigravity.mjs';
@@ -41,31 +42,50 @@ export function registryErrors(expected, actual) {
   return errors;
 }
 
-export function* inventory(dir = '') {
+const skipped = [
+  '.git',
+  '.tools',
+  '.codex-build',
+  'coverage',
+  'dist',
+  'node_modules',
+  'ECU-handoff.md',
+  'ECU-scope.md',
+];
+const checked =
+  /(?:\.(?:mjs|js|ts|md|json|ya?ml|toml|sh|ps1|tmpl)|CODEOWNERS|LICENSE|\.gitattributes|\.gitignore)$/;
+const isSkipped = (rel) => skipped.some((name) => rel === name || rel.startsWith(name + '/'));
+
+// Tracked and new files only, so local notes that Git ignores never fail the checks.
+function gitFiles() {
+  try {
+    const out = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    return out
+      .split('\0')
+      .filter(Boolean)
+      .sort()
+      .filter((rel) => fs.statSync(path.join(root, rel), { throwIfNoEntry: false })?.isFile());
+  } catch {
+    return null;
+  }
+}
+
+function* walk(dir) {
   for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
     const rel = path.posix.join(dir, entry.name);
-    if (
-      [
-        '.git',
-        '.tools',
-        '.codex-build',
-        'coverage',
-        'dist',
-        'node_modules',
-        'ECU-handoff.md',
-        'ECU-scope.md',
-      ].includes(rel)
-    )
-      continue;
-    if (entry.isDirectory()) yield* inventory(rel);
-    else if (
-      entry.isFile() &&
-      /(?:\.(?:mjs|js|ts|md|json|ya?ml|toml|sh|ps1|tmpl)|CODEOWNERS|LICENSE|\.gitattributes|\.gitignore)$/.test(
-        rel,
-      )
-    )
-      yield rel;
+    if (isSkipped(rel)) continue;
+    if (entry.isDirectory()) yield* walk(rel);
+    else if (entry.isFile()) yield rel;
   }
+}
+
+// Outside a Git checkout, such as an extracted archive, walk the folder instead.
+export function* inventory() {
+  for (const rel of gitFiles() ?? walk('')) if (!isSkipped(rel) && checked.test(rel)) yield rel;
 }
 
 export function skillErrors(name, text, generated = false) {

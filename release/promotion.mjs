@@ -71,6 +71,10 @@ export async function request(route, data, method = 'POST', token = process.env.
   return response.json();
 }
 
+// GitHub Actions signs every release commit. Either it or the sync app may open the PRs.
+export const releaseBots = Object.freeze(['github-actions[bot]', 'mrbusysky-ecu-sync[bot]']);
+export const isReleaseBot = (login) => releaseBots.includes(login);
+
 export async function ensureCurrent(api, dev, main) {
   if ((await api('branches/dev')).commit.sha !== dev || (await api('branches/main')).commit.sha !== main)
     throw new Error('Branches changed. Re-run planning on the latest dev after syncing main.');
@@ -82,7 +86,7 @@ async function openPromotion(api, old) {
   if (
     pulls.length > 1 ||
     (pr &&
-      (pr.user?.login !== 'github-actions[bot]' ||
+      (!isReleaseBot(pr.user?.login) ||
         pr.base?.ref !== 'dev' ||
         pr.head?.ref !== branch ||
         pr.head?.sha !== old ||
@@ -174,7 +178,7 @@ export async function promote(input) {
   if ((await api('git/ref/heads/' + branch)).object.sha !== head || (await openPromotion(api, head)))
     throw new Error('Promotion branch or PR changed. Inspect the signed proposal before retrying.');
   await ensureCurrent(api, dev, main);
-  return write('pulls', { title, body, head: branch, base: 'dev', draft: false });
+  return (input.open ?? write)('pulls', { title, body, head: branch, base: 'dev', draft: false });
 }
 
 function publisher(root) {
@@ -201,7 +205,7 @@ export function updateRef(git, { temp, head, old, dev, next, cleanup }) {
   git('push', '--force-with-lease=' + ref + ':' + old, 'origin', head + ':' + ref);
 }
 
-export async function submitDraft(root, env, git, main, { next, head: dev }) {
+export async function submitDraft(root, env, git, main, { next, head: dev }, open) {
   if (
     env.GITHUB_ACTIONS !== 'true' ||
     env.GITHUB_EVENT_NAME !== 'workflow_dispatch' ||
@@ -219,9 +223,11 @@ export async function submitDraft(root, env, git, main, { next, head: dev }) {
     files: additions(root, next),
     next,
     temp: 'automation/prepare-' + env.GITHUB_RUN_ID + '-' + env.GITHUB_RUN_ATTEMPT,
+    open,
   });
   fs.appendFileSync(
     env.GITHUB_STEP_SUMMARY,
-    '[Review metadata PR #' + pr.number + '](https://github.com/' + REPO + '/pull/' + pr.number + ') into dev.\n',
+    '[Release PR #' + pr.number + '](https://github.com/' + REPO + '/pull/' + pr.number + ') into dev.\n',
   );
+  return pr;
 }

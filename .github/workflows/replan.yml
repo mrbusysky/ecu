@@ -5,9 +5,10 @@ on:
   workflow_dispatch:
     inputs:
       dev_sha:
-        description: Full current dev SHA from the successful CI preview
+        description: Optional. Leave empty to release the current dev tip, or paste a full dev SHA from the CI preview
         type: string
-        required: true
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -22,7 +23,9 @@ jobs:
       github.actor_id == github.repository_owner_id && github.actor == github.triggering_actor &&
       github.run_attempt == '1' && vars.ECU_MANUAL_RELEASE_PR_ENABLED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # The job waits for the release and promotion PR checks, then merges both with the sync app.
+    timeout-minutes: 60
+    environment: ecu-sync
     concurrency:
       group: ecu-release-draft
       cancel-in-progress: false
@@ -31,15 +34,20 @@ jobs:
       pull-requests: write
       actions: read
     steps:
-      - name: Check the pinned branches before checkout
+      # Resolve the dev tip once. Every later check and write is pinned to this SHA.
+      - name: Pin the dev commit and check both branches before checkout
+        id: dev
         env:
           GH_TOKEN: ${{ github.token }}
-          EXPECTED_DEV: ${{ inputs.dev_sha }}
+          REQUESTED_DEV: ${{ inputs.dev_sha }}
         shell: bash
         run: |
-          [[ "$EXPECTED_DEV" =~ ^[a-f0-9]{40}$ ]]
-          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/dev" --jq .commit.sha)" = "$EXPECTED_DEV"
+          current="$(gh api "repos/$GITHUB_REPOSITORY/branches/dev" --jq .commit.sha)"
+          expected="${REQUESTED_DEV:-$current}"
+          [[ "$expected" =~ ^[a-f0-9]{40}$ ]]
+          test "$current" = "$expected"
           test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
+          echo "sha=$expected" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
@@ -47,7 +55,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.dev_sha }}
+          ref: ${{ steps.dev.outputs.sha }}
           path: source
           fetch-depth: 0
           persist-credentials: false
@@ -55,11 +63,25 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Verify the owner request and prepare signed metadata for review into dev
+      # The app opens and merges the PRs, so their checks start without a manual approval.
+      - name: Get the sync app identity
+        id: app
+        if: vars.ECU_SYNC_CLIENT_ID != ''
+        continue-on-error: true
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.ECU_SYNC_CLIENT_ID }}
+          private-key: ${{ secrets.ECU_SYNC_PRIVATE_KEY }}
+          repositories: ecu
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Verify the owner request, prepare the release and merge it into dev and main
         working-directory: trusted
         env:
           GH_TOKEN: ${{ github.token }}
-          EXPECTED_DEV: ${{ inputs.dev_sha }}
+          EXPECTED_DEV: ${{ steps.dev.outputs.sha }}
+          ECU_APP_TOKEN: ${{ steps.app.outcome == 'success' && steps.app.outputs.token || '' }}
+          ECU_APP_SLUG: ${{ steps.app.outputs.app-slug }}
           ECU_PUBLISH_ENABLED: ${{ vars.ECU_PUBLISH_ENABLED }}
           ECU_MANUAL_RELEASE_PR_ENABLED: ${{ vars.ECU_MANUAL_RELEASE_PR_ENABLED }}
         run: node release/replan.mjs ../source

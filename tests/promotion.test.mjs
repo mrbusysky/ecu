@@ -3,7 +3,14 @@ import assert from 'node:assert/strict';
 import { REPO } from '../cli/version.mjs';
 import { releasePaths } from '../release/metadata.mjs';
 import { additions, promote, promotionDetails, updateRef } from '../release/promotion.mjs';
-import { prepareRequest, verifyRequest, verifyBaseline } from '../release/replan.mjs';
+import {
+  appWriter,
+  preparedRelease,
+  prepareRequest,
+  runRequest,
+  verifyRequest,
+  verifyBaseline,
+} from '../release/replan.mjs';
 import { devRoute } from '../release/branches.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -55,6 +62,22 @@ test('promotion preserves dev, generates a ready PR and cleans up the staging re
   assert.equal(open.data.draft, false);
   assert.ok(open.data.body.includes(promotionDetails(next, dev, main).marker));
   assert.throws(() => promotionDetails(next, 'bad', main), /revision/);
+});
+
+test('a separate writer opens the release PR while GitHub Actions signs the commit', async () => {
+  const input = inputs();
+  const opened = [];
+  await promote({ ...input, open: async (route, data) => (opened.push({ route, data }), pr) });
+  assert.equal(opened.length, 1);
+  assert.equal(opened[0].route, 'pulls');
+  assert.equal(opened[0].data.head, 'automation/ecu-release');
+  assert.ok(!input.calls.some((call) => call.route === 'pulls'));
+  assert.ok(input.calls.some((call) => call.route === 'graphql'));
+  // An open proposal from the app passes the PR check and reaches commit verification.
+  const reused = inputs([{ ...pr, user: { login: 'mrbusysky-ecu-sync[bot]' } }]);
+  await assert.rejects(promote(reused), (error) => !/promotion PR or head/.test(error.message));
+  const other = inputs([{ ...pr, user: { login: 'mrbusysky-ecu-sync' } }]);
+  await assert.rejects(promote(other), /promotion PR or head/);
 });
 
 test('stale or unexpected open proposals cannot be refreshed or replaced', async () => {
@@ -289,6 +312,71 @@ test('owner requests require a protected dispatch, current tips and green CI', a
   }
 });
 
+test('only the sync app identity may open and merge release PRs from Prepare', () => {
+  assert.equal(typeof appWriter({ ECU_APP_TOKEN: 'token', ECU_APP_SLUG: 'mrbusysky-ecu-sync' }), 'function');
+  for (const env of [
+    {},
+    { ECU_APP_TOKEN: 'token' },
+    { ECU_APP_SLUG: 'mrbusysky-ecu-sync' },
+    { ECU_APP_TOKEN: 'token', ECU_APP_SLUG: 'github-actions' },
+    { ECU_APP_TOKEN: 'token', ECU_APP_SLUG: 'another-app' },
+  ])
+    assert.equal(appWriter(env), null, JSON.stringify(env));
+});
+
+test('a request after the release PR merged resumes with the promotion, and only for the owner', async () => {
+  const { env, sync } = repair();
+  const repo = { full_name: REPO };
+  const git = (cmd) => (cmd === 'rev-parse' ? dev + '\n' : assert.fail(cmd));
+  const api = (tip) => async (route) => {
+    assert.equal(route, 'commits/' + dev + '/pulls?per_page=100');
+    return [tip];
+  };
+  const release = { ...sync, head: { repo, ref: 'automation/ecu-release', sha: head } };
+  assert.equal(await preparedRelease({ main, env, git, api: api(release) }), dev);
+  assert.equal(await preparedRelease({ main, env, git, api: api(sync) }), null);
+  await assert.rejects(
+    preparedRelease({ main, env: { ...env, GITHUB_ACTOR_ID: '999' }, git, api: api(release) }),
+    /owner request/,
+  );
+});
+
+test('a request prepares, merges and promotes with the app, resumes after the metadata merge and reports stops', async () => {
+  const { env, sync } = repair();
+  const repo = { full_name: REPO };
+  const summary = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ecu-run-')), 'summary.md');
+  const app = { ...env, GITHUB_STEP_SUMMARY: summary, ECU_APP_TOKEN: 'token', ECU_APP_SLUG: 'mrbusysky-ecu-sync' };
+  const plain = { ...env, GITHUB_STEP_SUMMARY: summary };
+  const git = (cmd) => (cmd === 'rev-parse' ? dev + '\n' : assert.fail(cmd));
+  const release = { ...sync, head: { repo, ref: 'automation/ecu-release', sha: head } };
+  const api = (tip) => async (route) => {
+    assert.equal(route, 'commits/' + dev + '/pulls?per_page=100');
+    return [tip];
+  };
+  const calls = [];
+  const deps = {
+    root: 'source',
+    main,
+    git,
+    prepare: async (input) => (calls.push(['prepare', typeof input.open]), { number: 5 }),
+    pull: async (number) => (calls.push(['pull', number]), old),
+    promote: async (sha, input) => (calls.push(['promote', sha, typeof input.app]), { number: 6 }),
+  };
+  assert.deepEqual(await runRequest({ ...deps, env: app, api: api(sync) }), { number: 6 });
+  assert.deepEqual(calls.splice(0), [
+    ['prepare', 'function'],
+    ['pull', 5],
+    ['promote', old, 'function'],
+  ]);
+  assert.deepEqual(await runRequest({ ...deps, env: plain, api: api(sync) }), { number: 5 });
+  assert.deepEqual(calls.splice(0), [['prepare', 'undefined']]);
+  assert.equal(await runRequest({ ...deps, env: app, api: api(sync), prepare: async () => undefined }), undefined);
+  assert.deepEqual(await runRequest({ ...deps, env: app, api: api(release) }), { number: 6 });
+  assert.deepEqual(calls.splice(0), [['promote', dev, 'function']]);
+  await assert.rejects(runRequest({ ...deps, env: plain, api: api(release) }), /Finish or reverse/);
+  assert.match(fs.readFileSync(summary, 'utf8'), /\*\*Stopped:\*\* Finish or reverse/);
+});
+
 test('replanning is manual, shares the draft lock and executes only protected main code', () => {
   const workflow = fs.readFileSync('.github/workflows/replan.yml', 'utf8');
   assert.match(workflow, /name: Prepare ECU release/);
@@ -302,7 +390,12 @@ test('replanning is manual, shares the draft lock and executes only protected ma
   assert.match(workflow, /github.ref == 'refs\/heads\/main'/);
   assert.match(workflow, /group: ecu-release-draft\s+cancel-in-progress: false/);
   assert.match(workflow, /ref: \$\{\{ github.sha \}\}\s+path: trusted/);
-  assert.match(workflow, /ref: \$\{\{ inputs.dev_sha \}\}\s+path: source/);
+  assert.match(workflow, /ref: \$\{\{ steps.dev.outputs.sha \}\}\s+path: source/);
+  assert.match(workflow, /dev_sha:[\s\S]*?required: false/);
+  assert.ok(workflow.indexOf('id: dev') < workflow.indexOf('actions/checkout'));
+  assert.match(workflow, /environment: ecu-sync/);
+  assert.match(workflow, /create-github-app-token@[0-9a-f]{40}/);
+  assert.match(workflow, /timeout-minutes: 60/);
   assert.match(workflow, /working-directory: trusted[\s\S]*run: node release\/replan\.mjs \.\.\/source/);
   assert.doesNotMatch(
     workflow,

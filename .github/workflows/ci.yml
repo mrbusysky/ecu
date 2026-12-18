@@ -139,8 +139,6 @@ jobs:
       contents: read
       actions: read
       pull-requests: read
-    outputs:
-      promote: ${{ steps.source.outputs.promote }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -160,34 +158,3 @@ jobs:
         if: github.repository != 'mrbusysky/ecu' || steps.source.outputs.plan == 'true'
         id: plan
         run: node release/plan.mjs --ci
-
-  release-promotion:
-    needs: release-plan
-    if: >-
-      github.event_name == 'push' && github.ref == 'refs/heads/dev' &&
-      github.repository == 'mrbusysky/ecu' && vars.ECU_MANUAL_RELEASE_PR_ENABLED == 'true' &&
-      needs.release-plan.outputs.promote == 'true'
-    runs-on: ubuntu-latest
-    concurrency:
-      group: ecu-release-draft
-      cancel-in-progress: false
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      # Verify the merged metadata again using only trusted main code.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: main
-          path: trusted
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24'
-          package-manager-cache: false
-      - name: Open dev to main after the signed metadata merges
-        working-directory: trusted
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ECU_MANUAL_RELEASE_PR_ENABLED: ${{ vars.ECU_MANUAL_RELEASE_PR_ENABLED }}
-        run: node release/branches.mjs promote

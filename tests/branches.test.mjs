@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { findOnPath } from '../scripts/lib/which.mjs';
 import { REPO } from '../cli/version.mjs';
-import { openMainPromotion, devRoute, syncDev, verifyPromotion } from '../release/branches.mjs';
+import { openMainPromotion, devRoute, pendingRelease, syncDev, verifyPromotion } from '../release/branches.mjs';
 import { finishSync } from '../release/sync.mjs';
 import { promotionDetails } from '../release/promotion.mjs';
 import { releasePaths } from '../release/metadata.mjs';
@@ -105,6 +105,16 @@ test('only a verified bot promotion on the current dev and main revisions passes
       verifyPromotion(pr, client({ ['branches/' + branch]: { commit: { sha: head } } })),
       /Branches changed|verified release/,
     );
+});
+
+test('the sync app may open release PRs, but the signed commit stays with GitHub Actions', async () => {
+  const app = { login: 'mrbusysky-ecu-sync[bot]' };
+  await verifyPromotion({ ...pr, user: app }, client());
+  await assert.rejects(verifyPromotion({ ...pr, user: { login: 'mrbusysky-ecu-sync' } }, client()));
+  await assert.rejects(
+    verifyPromotion({ ...pr, user: app }, client({ ['commits/' + head]: { ...commit, author: app } })),
+    /verified release/,
+  );
 });
 
 test('only the exact signed merge into dev opens or reuses a dev to main release PR', async () => {
@@ -460,4 +470,30 @@ test('the main branch gate accepts only local dev, including for bots', () => {
     assert.equal(run.status, expected, run.stderr || source + ':' + ref);
     if (expected) assert.match(run.stdout, /Open contributor PRs against dev/);
   }
+});
+
+test('a hand-made dev to main PR is blocked while a release is prepared or proposed', () => {
+  const git = (versions) => (cmd, ref) => {
+    assert.equal(cmd, 'show');
+    return JSON.stringify({ version: versions[ref.split(':')[0]] });
+  };
+  const same = git({ HEAD: '0.7.0', 'refs/remotes/origin/main': '0.7.0' });
+  const plan = (result) => () => ({ review: [], next: null, ...result });
+  assert.equal(pendingRelease('root', same, plan({})), null);
+  assert.match(pendingRelease('root', same, plan({ next: '0.8.0' })), /proposes ECU 0\.8\.0[\s\S]*Prepare ECU release/);
+  assert.match(pendingRelease('root', same, plan({ review: ['f'.repeat(40)] })), /classify/);
+  const prepared = git({ HEAD: '0.8.0', 'refs/remotes/origin/main': '0.7.0' });
+  assert.match(pendingRelease('root', prepared, () => assert.fail('no plan needed')), /prepared version/);
+});
+
+test('the title job runs the promotion guard from trusted main code, skipping release bots', () => {
+  const guard = titleJob.indexOf('node release/branches.mjs guard');
+  assert.ok(guard > 0, 'guard step');
+  const step = titleJob.slice(titleJob.lastIndexOf('      - ', guard), guard);
+  assert.match(step, /github\.base_ref == 'main' && !contains\(fromJSON\(/);
+  assert.match(step, /mrbusysky-ecu-sync\[bot\]/);
+  const block = titleJob.slice(titleJob.lastIndexOf('      - uses: actions/checkout', guard) - 400, guard);
+  assert.match(block, /ref: \$\{\{ github\.event\.pull_request\.base\.sha \}\}\s+path: guard-trusted/);
+  assert.match(block, /ref: \$\{\{ github\.event\.pull_request\.head\.sha \}\}\s+path: guard-source\s+fetch-depth: 0/);
+  assert.ok(guard < titleJob.indexOf('pnpm install'));
 });

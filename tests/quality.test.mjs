@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { findOnPath } from '../scripts/lib/which.mjs';
 import { fileURLToPath } from 'node:url';
-import { problems, registryErrors, skillErrors, validateRepository } from '../quality/validate.mjs';
+import { inventory, problems, registryErrors, skillErrors, validateRepository } from '../quality/validate.mjs';
 import { payload } from '../cli/files.mjs';
 import { verifyDevChecks } from '../release/replan.mjs';
 import { releaseManifest } from '../release/pack.mjs';
@@ -52,6 +52,20 @@ test('skill descriptions and generated names must match the inventory', () => {
     skill.replace('name: plan', ''),
   ])
     assert.ok(skillErrors('plan', bad, true).length);
+});
+
+test('repository checks skip files that Git ignores', () => {
+  const dir = path.join(root, '.agents/plans');
+  const created = !existsSync(dir);
+  const file = path.join(dir, 'inventory-ignored-' + process.pid + '.md');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(file, 'Local notes that only exist on this machine\n');
+  try {
+    assert.ok(![...inventory()].some((name) => name.startsWith('.agents/plans/')));
+    assert.ok([...inventory()].includes('package.json'));
+  } finally {
+    rmSync(created ? dir : file, { recursive: true, force: true });
+  }
 });
 
 test('command inventory rejects duplicate, missing and unexpected commands for each client', () => {
@@ -276,6 +290,47 @@ test('an unchanged promotion reuses full dev PR checks and revalidates them afte
   assert.equal(await f.check(true), false);
 });
 
+// "Re-run failed jobs" copies passing jobs into the new attempt without their steps.
+function retriedFixture() {
+  const f = promotionFixture();
+  const run = f.prior.runs[0];
+  run.run_attempt = 3;
+  const earlier = [];
+  for (const job of f.prior.jobs) {
+    if (!job.steps?.length) continue;
+    earlier.push({ ...job, run_id: run.id, head_sha: run.head_sha, steps: job.steps });
+    job.steps = [];
+  }
+  f.routes.set('actions/runs/' + run.id + '/attempts/2/jobs?per_page=100', { total_count: 0, jobs: [] });
+  f.routes.set('actions/runs/' + run.id + '/attempts/1/jobs?per_page=100', {
+    total_count: earlier.length,
+    jobs: earlier,
+  });
+  return { ...f, earlier };
+}
+
+test('a retried run still proves a full merge through the attempt where each job ran', async () => {
+  assert.equal(await retriedFixture().check(), true);
+  for (const change of [
+    (f) => {
+      f.earlier[0].head_sha = '0'.repeat(40);
+    },
+    (f) => {
+      f.earlier[0].run_id += 1;
+    },
+    (f) => {
+      f.earlier[0].conclusion = 'failure';
+    },
+    (f) => {
+      f.earlier.splice(0, 1);
+    },
+  ]) {
+    const f = retriedFixture();
+    change(f);
+    assert.equal(await f.check(), false);
+  }
+});
+
 test('macOS result jobs alone cannot prove a full merge was tested', async () => {
   for (const corrupt of [
     (job) => {
@@ -390,8 +445,7 @@ test('only CI on the same PR can cancel an older run and marking ready does not 
     ),
   );
   assert.ok(ci.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}"));
-  for (const workflow of [ci, read('.github/workflows/replan.yml')])
-    assert.match(workflow, /group: ecu-release-draft\s+cancel-in-progress: false/);
+  assert.match(read('.github/workflows/replan.yml'), /group: ecu-release-draft\s+cancel-in-progress: false/);
   assert.match(feedback, /pull_request:\s+types: \[opened, edited, reopened, synchronize\]/);
   assert.doesNotMatch(feedback, /ready_for_review|cancel-in-progress/);
   const groups = release.split('\nconcurrency:')[1].split('\njobs:')[0];
