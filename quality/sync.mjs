@@ -77,19 +77,8 @@ async function reusePromotion(pr, revision, api) {
   return true;
 }
 
-// A dev push can reuse only a full PR run that tested this exact merge: the same parents and files.
-// A merge after dev moved, a squash, a fork or a lightweight run selects full CI.
-async function reuseDevPush(event, revision, api) {
-  const pr = await mergedPull(revision, 'dev', api);
-  if (pr.base.sha !== event.before) return false;
-  const prior = await priorChecks(await api('git/commits/' + revision), pr, api);
-  return prior?.full === true;
-}
-
 async function reusePush(event, revision, api) {
-  if (event.after !== revision || event.forced !== false) return false;
-  if (event.ref === 'refs/heads/dev') return reuseDevPush(event, revision, api);
-  if (event.ref !== 'refs/heads/main') return false;
+  if (event.ref !== 'refs/heads/main' || event.after !== revision || event.forced !== false) return false;
   const pr = await mergedPull(revision, 'main', api);
   if (pr.base.sha !== event.before || !matchesBranch(pr.head, 'dev')) return false;
   const commit = await api('git/commits/' + revision);
