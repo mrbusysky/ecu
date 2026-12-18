@@ -17,7 +17,6 @@ ECU now supports explicitly requested, previewed single-scope edits to existing 
 
 ### Changed
 
-- Each push to `dev` now runs the quality, test and archive checks. It skips repeated work only when the merged PR already ran full checks on that exact merge, so changes from separately tested PRs are tested together before release preparation.
 - Updated English and translated READMEs, `COMPATIBILITY.md`, `docs/troubleshooting.md` and `docs/ecu-overview.svg` to document approved single-scope Actor Blueprint edits alongside read-only diagnosis and live UE 5.9 verification results.
 
 ### Compatibility
