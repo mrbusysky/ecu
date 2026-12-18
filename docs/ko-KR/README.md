@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="Unreal Engine용 ECU · C++ 개발 및 블루프린트(Blueprint) 읽기 전용 검사" />
+  <img src="../ecu-overview.svg" width="100%" alt="Unreal Engine용 ECU · C++ 개발, 블루프린트(Blueprint) 읽기 전용 검사 및 승인된 단일 범위 Actor Blueprint 편집" />
 </h1>
 
-<p align="center" lang="ko-KR"><strong>AI 코딩 에이전트와 함께 C++을 중심으로 Unreal Engine 5.9용 플러그인과 게임플레이 코드를 설계하고 빌드, 테스트, 리뷰할 수 있습니다. 기존 게임플레이 블루프린트(Blueprint)를 변경하지 않고도 문제를 진단할 수 있습니다. ECU는 클라이언트 22종을 지원합니다.</strong></p>
+<p align="center" lang="ko-KR"><strong>AI 코딩 에이전트와 함께 C++을 중심으로 Unreal Engine 5.9용 플러그인과 게임플레이 코드를 설계하고 빌드, 테스트, 리뷰할 수 있습니다. 기존 게임플레이 블루프린트(Blueprint)는 기본적으로 읽기 전용으로 진단하며, 명시적 요청과 미리보기 승인 시 기존 Actor Blueprint의 단일 범위 편집도 지원합니다. ECU는 클라이언트 22종을 지원합니다.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -178,7 +178,7 @@ Codex용 `.codex/config.toml` 파일은 해당 파일이 없을 때만 생성됩
 | `/ecu:add-dedicated-server [platform]` | 서버 빌드 지원 여부를 확인하고 Server 타깃을 설계한 뒤 Windows 및 Linux용 서버 코드를 분리합니다. |
 | `/ecu:add-backend-service <feature> [provider]` | 영구 데이터를 관리할 주체를 정하고 서비스를 비교합니다. 공급자별 구현을 분리하고 오프라인 테스트를 계획합니다. |
 | `/ecu:editor-script <task> [folder]` | 에디터 전용 Python 일괄 작업을 미리 보고 충돌을 점검한 뒤 승인된 변경 사항을 검증합니다. |
-| `/ecu:blueprint [object-path] <question>` | 기존 블루프린트를 변경하지 않고 실행 경로와 데이터 흐름을 추적해 오류를 진단합니다. |
+| `/ecu:blueprint [object-path] <question>` | 기존 블루프린트를 기본적으로 읽기 전용으로 추적·진단하며, 명시적 요청과 미리보기 승인 시 기존 Actor Blueprint의 단일 범위 편집을 수행합니다. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | 프로젝트를 변경하지 않고 누락되거나 잘못 로드된 에셋을 원본 참조부터 런타임에 사용하는 지점까지 추적합니다. |
 | `/ecu:review-level-switches <question>` | 현재 값과 저장된 값을 비교하고 레벨을 전환하거나 다시 불러오거나 새로 만들 때 잃을 수 있는 미저장 변경 사항을 알려 줍니다. 에디터 상태는 변경하지 않습니다. |
 | `/ecu:trace-ability <question>` | 기존 기록을 바탕으로 GAS의 어빌리티 부여, 활성화, 비용, 쿨다운, 클라이언트 예측 관련 문제를 진단합니다. 어빌리티를 활성화하거나 게임 상태를 변경하지 않습니다. |
@@ -299,7 +299,7 @@ node scripts/build-project.mjs --project "C:/Projects/Pilot"
 
 **ECU가 블루프린트를 생성하나요?**
 
-아니요. 기존 참조는 유지하고 새 게임플레이 로직은 C++로 구현합니다. `/ecu:blueprint`를 사용하면 기존 블루프린트를 컴파일하거나 저장하지 않고 살펴볼 수 있습니다.
+아니요. 기존 참조를 유지하고 새 게임플레이 로직은 C++로 구현하며 새 블루프린트는 생성하지 않습니다. `/ecu:blueprint`는 기본적으로 읽기 전용으로 기존 블루프린트를 검사하며, 명시적 요청과 미리보기 승인 시에만 기존 Actor Blueprint의 단일 범위 편집을 지원합니다.
 
 **Grok Build에는 어떤 타깃을 사용해야 하나요?**
 

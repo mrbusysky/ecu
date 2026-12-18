@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="Unreal Engine için ECU — C++ ile geliştirme ve Blueprint’leri salt okunur modda inceleme" />
+  <img src="../ecu-overview.svg" width="100%" alt="Unreal Engine için ECU — C++ geliştirme, salt okunur Blueprint inceleme ve onaylı tek kapsamlı Actor Blueprint düzenlemeleri" />
 </h1>
 
-<p align="center" lang="tr"><strong>Yapay zekâ destekli kodlama ajanınızla Unreal Engine 5.9 için C++ eklentilerini ve oynanış kodunu planlayın, derleyin, test edin ve gözden geçirin. Mevcut Blueprint’leri değiştirmeden oynanış hatalarını teşhis edin. ECU 22 istemciyi destekler.</strong></p>
+<p align="center" lang="tr"><strong>Yapay zekâ destekli kodlama ajanınızla Unreal Engine 5.9 için C++ eklentilerini ve oynanış kodunu planlayın, derleyin, test edin ve gözden geçirin. Mevcut oynanış Blueprint’lerini varsayılan olarak salt okunur teşhis edin; açık istek, önizleme ve onay üzerine mevcut Actor Blueprint’lerde tek kapsamlı düzenlemeler yapın. ECU 22 istemciyi destekler.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -178,7 +178,7 @@ Aşağıdaki 35 iş akışı Claude Code söz dizimini kullanır. `/ecu:` öneki
 | `/ecu:add-dedicated-server [platform]` | Özel sunucu desteğini denetler ve sunucu kodunu ayırır |
 | `/ecu:add-backend-service <feature> [provider]` | Hizmet sağlayıcıyı seçer ve çevrimdışı testleri planlar |
 | `/ecu:editor-script <task> [folder]` | Yalnızca editörde çalışacak bir Python toplu işlemini önizler |
-| `/ecu:blueprint [object-path] <question>` | Mevcut bir Blueprint üzerinde değişiklik yapmadan yürütme ve veri akışını izler, hataları teşhis eder. |
+| `/ecu:blueprint [object-path] <question>` | Mevcut bir Blueprint’i varsayılan olarak salt okunur inceler; açık istek, önizleme ve onay ile mevcut bir Actor Blueprint’te tek kapsamlı düzenleme uygular. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Eksik veya hatalı yüklenen bir varlığı, projeyi değiştirmeden kaynak başvurusundan çalışma zamanında kullanıldığı yere kadar izler. |
 | `/ecu:review-level-switches <question>` | Mevcut değerleri kayıtlı değerlerle karşılaştırır. Başka bir seviyeye geçerken, seviyeyi yeniden yüklerken veya yeni bir seviye oluştururken hangi kaydedilmemiş değişikliklerin kaybolabileceğini belirtir. Editörün durumunu değiştirmez. |
 | `/ecu:trace-ability <question>` | Mevcut kayıtlardan GAS’ta yeteneklerin nasıl verildiğini ve etkinleştirildiğini, maliyetleri, bekleme sürelerini ve istemci tarafındaki tahminleri inceler. Yetenekleri etkinleştirmez veya oyun durumunu değiştirmez. |
@@ -299,7 +299,7 @@ Beceriler görünmüyorsa kurulum kapsamını kontrol edin, istemciyi yeniden ba
 
 **ECU Blueprint oluşturur mu?**
 
-Hayır. Mevcut başvuruları korur ve yeni oynanış mantığını C++ ile yazar. `/ecu:blueprint` ile mevcut bir Blueprint’i derlemeden veya kaydetmeden inceleyebilirsiniz.
+Hayır. Mevcut başvuruları korur, yeni oynanış mantığını C++ ile yazar ve yeni Blueprint oluşturmaz. `/ecu:blueprint` mevcut Blueprint’leri varsayılan olarak salt okunur inceler; açık istek, önizleme ve onay ile mevcut bir Actor Blueprint’te tek kapsamlı düzenlemeleri destekler.
 
 **Grok Build için hangi hedefi seçmeliyim?**
 

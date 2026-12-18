@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="ECU dla Unreal Engine — programowanie w C++ i analiza Blueprintów w trybie tylko do odczytu" />
+  <img src="../ecu-overview.svg" width="100%" alt="ECU dla Unreal Engine — programowanie w C++, analiza Blueprintów tylko do odczytu i zatwierdzona edycja pojedynczego zakresu Actor Blueprintów" />
 </h1>
 
-<p align="center" lang="pl"><strong>ECU stawia na programowanie w C++ dla Unreal Engine 5.9. Z pomocą agenta AI planuj, kompiluj, testuj i sprawdzaj wtyczki oraz kod rozgrywki. Możesz też diagnozować błędy w istniejących Blueprintach rozgrywki bez wprowadzania w nich zmian. ECU obsługuje 22 klientów.</strong></p>
+<p align="center" lang="pl"><strong>ECU stawia na programowanie w C++ dla Unreal Engine 5.9. Z pomocą agenta AI planuj, kompiluj, testuj i sprawdzaj wtyczki oraz kod rozgrywki. Diagnozuj istniejące Blueprinty rozgrywki domyślnie tylko do odczytu, a na wyraźne żądanie po podglądzie i zatwierdzeniu wykonuj edycje pojedynczego zakresu istniejących Actor Blueprintów. ECU obsługuje 22 klientów.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -178,7 +178,7 @@ Tabela zawiera 35 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpow
 | `/ecu:add-dedicated-server [platform]` | Sprawdza możliwość kompilacji serwera dedykowanego i wydziela jego kod |
 | `/ecu:add-backend-service <feature> [provider]` | Wybiera dostawcę usługi i planuje testy offline |
 | `/ecu:editor-script <task> [folder]` | Pokazuje plan operacji wsadowej w Pythonie wykonywanej tylko w edytorze |
-| `/ecu:blueprint [object-path] <question>` | Śledzi przebieg wykonania i przepływ danych w istniejącym Blueprincie oraz diagnozuje błędy bez wprowadzania zmian. |
+| `/ecu:blueprint [object-path] <question>` | Domyślnie śledzi przebieg wykonania i danych w istniejącym Blueprincie tylko do odczytu, a na wyraźne żądanie po podglądzie i zatwierdzeniu wprowadza zmianę w pojedynczym zakresie istniejącego Actor Blueprintu. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Śledzi brakujący lub błędnie wczytany zasób od pierwotnego odwołania po użycie podczas działania gry, bez zmieniania projektu. |
 | `/ecu:review-level-switches <question>` | Porównuje bieżące wartości z zapisanymi i wskazuje, które niezapisane zmiany mogą zniknąć przy zmianie poziomu, jego ponownym wczytaniu lub utworzeniu nowego poziomu. Nie zmienia stanu edytora. |
 | `/ecu:trace-ability <question>` | Na podstawie istniejących logów sprawdza przyznawanie i aktywację umiejętności w GAS, ich koszty i czasy odnowienia oraz predykcję po stronie klienta. Nie aktywuje umiejętności ani nie zmienia stanu gry. |
@@ -299,7 +299,7 @@ Jeśli brakuje umiejętności, sprawdź zakres instalacji, uruchom klienta ponow
 
 **Czy ECU tworzy Blueprinty?**
 
-Nie. ECU zachowuje istniejące odwołania, a nową logikę rozgrywki tworzy w C++. Polecenie `/ecu:blueprint` pozwala przeanalizować istniejący Blueprint bez kompilowania go ani zapisywania.
+Nie. ECU zachowuje istniejące odwołania, nową logikę rozgrywki tworzy w C++ i nie generuje nowych Blueprintów. Polecenie `/ecu:blueprint` domyślnie analizuje istniejące Blueprinty tylko do odczytu, a na wyraźne żądanie po podglądzie i zatwierdzeniu obsługuje edycję pojedynczego zakresu istniejącego Actor Blueprintu.
 
 **Jaki identyfikator wybrać dla Grok Build?**
 
