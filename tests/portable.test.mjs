@@ -213,7 +213,10 @@ async function checkNeighboringBlueprint(project, local) {
     { skill: 'blueprint', roots: [path.join(project, 'Skills/ECU'), path.join(project, 'Skills')] },
   ]);
   assert.equal(routes.roots[1].checkedFiles, 0);
-  assert.deepEqual(routes.roots[1].missingGuides, ['ecu-unreal-standards/references/blueprints.md']);
+  assert.deepEqual(routes.roots[1].missingGuides, [
+    'ecu-unreal-standards/references/blueprint-authoring.md',
+    'ecu-unreal-standards/references/blueprints.md',
+  ]);
   assert.deepEqual(fs.readFileSync(neighbor), fs.readFileSync(original));
   assert.equal(routes.activeSkill, 'unknown');
 }
@@ -618,4 +621,21 @@ test('a project keeps separate settings and rollback history without writing con
   assert.equal(fs.readFileSync(config, 'utf8'), 'personal settings');
   await assert.rejects(local('install', '--target', 'all'), /project/);
   await assert.rejects(local('install', '--target', 'kimi,../other'), /target/);
+});
+
+test('Unreal project bundles ship blueprint-authoring.md and detect its omission before editor use', async (t) => {
+  const { project, local } = lab(t);
+  await local('install', '--unreal');
+  const guide = path.join(project, 'Skills/ECU/ecu-unreal-standards/references/blueprint-authoring.md');
+  const entry = path.join(project, 'Skills/ECU/ecu-blueprint/SKILL.md');
+  assert.ok(fs.existsSync(guide), 'blueprint-authoring.md must be installed in Skills/ECU');
+  assert.ok(
+    fs.readFileSync(entry, 'utf8').includes('<skills>/ecu-unreal-standards/references/blueprint-authoring.md'),
+    'ecu-blueprint must resolve blueprint-authoring.md',
+  );
+  // Negative control: removing the guide must fail project diagnostics before opening the editor.
+  fs.unlinkSync(guide);
+  const report = await local('doctor', '--unreal', '--skill', 'blueprint');
+  assert.ok(report.problems.length > 0, 'omitting blueprint-authoring.md must report a diagnostic problem');
+  assert.deepEqual(report.roots[0].missingGuides, ['ecu-unreal-standards/references/blueprint-authoring.md']);
 });

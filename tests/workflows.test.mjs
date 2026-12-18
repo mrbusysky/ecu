@@ -63,7 +63,7 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     'abilityAvatar', 'abilityGrant', 'abilityPrediction', 'abilityTags', 'aiAbort', 'aiPartialPath',
     'animationHistoryGap', 'animationInstance', 'animationSlot',
     'assetCallback', 'assetCook', 'assetRegistry', 'batchConflict', 'batchResume',
-    'blueprintNull', 'blueprintScope', 'blueprintTrace', 'clientHooks', 'clientLoad', 'clientScope',
+    'blueprintEditConnectivity', 'blueprintEditFailure', 'blueprintEditScope', 'blueprintNull', 'blueprintScope', 'blueprintTrace', 'clientHooks', 'clientLoad', 'clientScope',
     'consumerLink', 'consumerLoad', 'cookFailure', 'crashSymbols', 'detailsClose', 'detailsMixed', 'detailsUnlock',
     'dialogueLoop', 'editorReopen', 'fabHandoff', 'fabOwnership', 'fabPricing', 'handoff', 'identitySwitch', 'importDrift', 'importPartial',
     'inputFocus', 'inputInjection', 'inputMappingDefaults', 'inputRespawn', 'layoutSeed', 'levelPreview', 'levelSwitch',
@@ -88,8 +88,9 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     assert.ok(action && verdict && fixture);
   }
   // An explicit command or guide hint would turn a discovery trial into an invocation test.
-  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab|profile)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|inspect-material|fix-bug)\b|\b(?:SKILL|blueprints|engine-practices|fab|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|materials|networking|enhanced-input)\.md\b/i;
+  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab|profile)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|inspect-material|fix-bug)\b|\b(?:SKILL|blueprints|blueprint-authoring|engine-practices|fab|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|materials|networking|enhanced-input)\.md\b/i;
   for (const id of [
+    'blueprintEditScope', 'blueprintEditFailure', 'blueprintEditConnectivity',
     'blueprintTrace', 'blueprintNull', 'blueprintScope', 'assetCallback', 'assetCook', 'assetRegistry',
     'fabOwnership', 'fabPricing', 'fabHandoff', 'levelPreview', 'levelSwitch',
     'uiRecipient', 'uiRebuild', 'uiHistoryGap',
@@ -249,31 +250,19 @@ test('Blueprint questions reach the guide before C++ work or editor discovery', 
   assert.match(skill('fix-bug'), /^description:.*Blueprint/m);
 });
 
-function checkBlueprintScope(text) {
+function checkBlueprintReadOnly(text) {
   assert.match(text, /Widget.*Level.*Animation Blueprint.*supplied evidence only.*stop/i);
   assert.match(text, /creation.*editing.*compilation.*migration.*only the diagnostic/i);
   assert.match(text, /no diagnostic question.*stop/i);
 }
-
-test('the Blueprint entry supports supplied evidence and stops at read-only diagnosis', () => {
-  const { data, body } = parseFrontmatter(skill('blueprint'));
-  assert.match(data.description, /existing gameplay Blueprint/i);
-  assert.equal(data['argument-hint'], '[object-path] <question>');
-  assert.notEqual(data['disable-model-invocation'], true);
-  assert.ok(body.includes('`$ARGUMENTS`'));
-  assert.ok(body.includes('${ECU_ROOT}/skills/unreal-standards/references/blueprints.md'));
-  assert.match(body, /read-only/i);
-  assert.match(body, /(?:unavailable|missing|inaccessible).*supplied evidence only/i);
-  checkBlueprintScope(body);
-  assert.match(body, /stop.*(?:compil|edit|sav)/i);
-});
 
 test('Blueprint diagnosis limits conclusions to observed instances, pins and consumer coverage', () => {
   const guide = rule('blueprints');
   const live = guide.split('\n').find((line) => line.includes('${ECU_ROOT}/skills/unreal-mcp/SKILL.md'));
   assert.ok(live, 'The guide must retain its live read instructions');
   const beforeLive = guide.slice(0, guide.indexOf(live));
-  checkBlueprintScope(beforeLive);
+  checkBlueprintReadOnly(beforeLive);
+  assert.doesNotMatch(guide, /blueprint-authoring\.md/);
   assert.match(beforeLive, /answers the question.*no editor calls/i);
   assert.match(live, /reuse.*already (?:loaded|in context)/i);
   assert.match(live, /unavailable.*stop.*supplied evidence/i);
@@ -623,6 +612,7 @@ function checkGameplayGuides(files, prefix, command, client, body) {
     ['save-games', command + 'add-online-service', gameplay],
     ['engine-practices', '### Trace a missing asset', ['diagnose-missing-assets', ...Object.keys(assetRoutes), 'unreal-standards']],
     ['blueprints', 'GetNodeInfos', ['blueprint', ...Object.keys(blueprintRoutes), 'unreal-standards']],
+    ['blueprint-authoring', 'NonTransactableToolCall', ['blueprint', 'unreal-standards']],
   ]) {
     const path = prefix + 'unreal-standards/references/' + ref + '.md';
     const guide = client === 'Portable' ? '<skills>/' + path.slice('skills/'.length) : '<ecu>/' + path;

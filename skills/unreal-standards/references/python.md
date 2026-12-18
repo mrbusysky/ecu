@@ -32,7 +32,7 @@ On refusal, timeout, prompt or mismatch, stop, report any named packages and unc
 | A named reusable editor-only action | Consider the optional Python path in `/ecu:add-mcp-toolset`. |
 | A maintained C++ extension or command-line job | Use the C++ toolset or commandlet workflow. |
 
-First verify that the target editor has Python Editor Script Plugin (`PythonScriptPlugin`) enabled and loaded. Check the actual editor Python environment and API version. System Python and an installed plugin directory are insufficient evidence. Discover available MCP tools and inspect the schema for `execute_python` if present. Never assume it is exposed. Do not change the project's plugin settings silently.
+First verify that the target editor has Python Editor Script Plugin (`PythonScriptPlugin`) enabled and loaded. Check the actual editor Python environment and API version. System Python and an installed plugin directory are insufficient evidence. Discover available MCP tools and inspect the schema for `execute_python` if present. Never assume it is exposed. Do not change the project's plugin settings silently. Never call `unreal.BlueprintGraphEditor` via Python to bypass filtered or unavailable MCP Blueprint tools; it lacks `FGraphDslService` revisions and `AIAccessMode` checks.
 
 ## Preview and recovery
 

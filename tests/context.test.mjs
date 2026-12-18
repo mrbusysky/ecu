@@ -142,7 +142,12 @@ test('audit counts the generated catalog and attributes shared reads once per re
   const { skills, agents, guides, current, perReader } = auditContext(files);
   assert.equal(Object.keys(skills).length, files.filter((f) => f.path.endsWith('/SKILL.md')).length);
   assert.equal(Object.keys(agents).length, 4);
-  assert.equal(Object.keys(guides).length, 27);
+  assert.equal(Object.keys(guides).length, 28);
+  const blueprintEditReaders = Object.keys(skills).filter((name) => skills[name].guides.includes('blueprint-authoring.md'));
+  assert.deepEqual(blueprintEditReaders.sort(), ['blueprint', 'unreal-standards']);
+  for (const agent of Object.values(agents)) {
+    assert.ok(!agent.guides.includes('blueprint-authoring.md'), 'C++ agents must not preload blueprint-authoring.md');
+  }
   const animationReaders = Object.keys(skills).filter((name) => skills[name].guides.includes('gameplay-animation.md'));
   assert.deepEqual(animationReaders.sort(), ['fix-bug', 'trace-animation', 'unreal-mcp', 'unreal-standards']);
   const materialReaders = Object.keys(skills).filter((name) => skills[name].guides.includes('materials.md'));

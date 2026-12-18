@@ -8,7 +8,7 @@ import { makeTempDir, makeUnrealProject, removeDir } from './helpers.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const expectedFiles = [
-  'README.md', 'SOURCE.txt', 'asset-naming.md', 'backend-services.md', 'blueprints.md', 'build-and-test.md', 'coding-standard.md', 'editor-extensions.md', 'engine-practices.md',
+  'README.md', 'SOURCE.txt', 'asset-naming.md', 'backend-services.md', 'blueprint-authoring.md', 'blueprints.md', 'build-and-test.md', 'coding-standard.md', 'editor-extensions.md', 'engine-practices.md',
   'enhanced-input.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'gameplay-ui.md', 'git-workflow.md', 'materials.md', 'modularity.md', 'networking.md', 'niagara.md', 'npc-ai.md', 'online-services.md', 'platforms.md',
   'plugin-packaging.md', 'plugin-structure.md', 'python.md', 'save-games.md', 'security.md', 'ue6-readiness.md',
 ];
@@ -82,7 +82,7 @@ test('ordinary C++ keeps core and security guidance without loading specialty gu
   const read = (name) => fs.readFileSync(path.join(dir, name + '.md'), 'utf8');
   const paths = (name) => read(name).split('---')[1];
   for (const name of ['README', 'security', 'coding-standard']) assert.match(paths(name), /"\*\*\/\*\.\{h,hpp,cpp,inl/);
-  for (const name of ['backend-services', 'blueprints', 'networking', 'online-services', 'editor-extensions', 'enhanced-input', 'gameplay-abilities', 'gameplay-animation', 'gameplay-tags', 'gameplay-ui', 'materials', 'save-games', 'npc-ai', 'niagara', 'python']) {
+  for (const name of ['backend-services', 'blueprint-authoring', 'blueprints', 'networking', 'online-services', 'editor-extensions', 'enhanced-input', 'gameplay-abilities', 'gameplay-animation', 'gameplay-tags', 'gameplay-ui', 'materials', 'save-games', 'npc-ai', 'niagara', 'python']) {
     assert.doesNotMatch(paths(name), /"\*\*\/\*\.\{h,hpp,cpp,inl/);
     assert.ok(read('README').includes('./' + name + '.md'));
   }
@@ -130,7 +130,7 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
     ['Plugins/Tools/Tools.uplugin', ['plugin-packaging.md']],
     ['Source/Game/Private/Tests/Name.cpp', ['build-and-test.md']],
     ['Content/Python/check.py', ['python.md', 'security.md']],
-    ['Content/Lab/BP_Sign.uasset', ['blueprints.md']],
+    ['Content/Lab/BP_Sign.uasset', ['blueprints.md', 'blueprint-authoring.md']],
     ['Content/HUD/WBP_Pause.uasset', ['gameplay-ui.md']],
     ['Source/Game/Private/GameplayUI/PausePanel.cpp', ['gameplay-ui.md']],
     ['Plugins/Game/Source/Game/Public/GameplayUI/HUD/Score.h', ['gameplay-ui.md']],
@@ -178,7 +178,7 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
     ['Source/Tags/Local.h', ['coding-standard.md']],
     ['Source/UI/AbilityButton.cpp', ['coding-standard.md']],
     ['Content/WBP_AbilityMenu.uasset', ['gameplay-ui.md']],
-    ['Content/BP_AbilityPawn.uasset', ['blueprints.md']],
+    ['Content/BP_AbilityPawn.uasset', ['blueprints.md', 'blueprint-authoring.md']],
     ['Config/DefaultInput.ini', []],
     ['Config/DefaultGame.ini', []],
     ['Source/Game.Build.cs', ['plugin-structure.md']],
@@ -201,6 +201,10 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
   }
   for (const file of ['Source/Game/Player.cpp', 'Demo.uproject', 'Content/Lab/SM_Sign.uasset']) {
     assert.ok(!rulesFor(file).includes('blueprints.md'), file);
+    assert.ok(!rulesFor(file).includes('blueprint-authoring.md'), file);
+  }
+  for (const file of ['Content/HUD/WBP_Pause.uasset', 'Content/ABP_Rider.uasset']) {
+    assert.ok(!rulesFor(file).includes('blueprint-authoring.md'), file);
   }
   assert.ok(!rulesFor('Source/Game/Player.cpp').includes('enhanced-input.md'));
   assert.ok(!rulesFor('Source/Game/Input/Notes.md').includes('enhanced-input.md'));
