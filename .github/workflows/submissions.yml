@@ -25,18 +25,44 @@ jobs:
           if [[ "$SOURCE_REPO" == "$GITHUB_REPOSITORY" && "$GITHUB_HEAD_REF" == dev ]]; then exit 0; fi
           echo "::error::Open contributor PRs against dev. Only this repository's dev can merge into main."
           exit 1
+      # Block a hand-made promotion while dev has a prepared or proposed release.
+      # Trusted main code plans from the full dev history before any PR code runs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.base_ref == 'main' && !contains(fromJSON('["github-actions[bot]", "mrbusysky-ecu-sync[bot]"]'), github.event.pull_request.user.login)
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: guard-trusted
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.base_ref == 'main' && !contains(fromJSON('["github-actions[bot]", "mrbusysky-ecu-sync[bot]"]'), github.event.pull_request.user.login)
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: guard-source
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require Prepare ECU release while a release is pending
+        if: github.base_ref == 'main' && !contains(fromJSON('["github-actions[bot]", "mrbusysky-ecu-sync[bot]"]'), github.event.pull_request.user.login)
+        working-directory: guard-trusted
+        shell: bash
+        run: |
+          # Main code from before this guard existed cannot run it yet.
+          if ! grep -q "argv\[2\] === 'guard'" release/branches.mjs; then
+            echo "::notice::Promotion guard not on main yet."
+            exit 0
+          fi
+          node release/branches.mjs guard ../guard-source
       # Verify both bot PRs from their protected base before checking out proposed changes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: >-
           (github.base_ref == 'dev' && github.head_ref == 'automation/ecu-release') ||
-          (github.base_ref == 'main' && github.event.pull_request.user.login == 'github-actions[bot]')
+          (github.base_ref == 'main' && contains(fromJSON('["github-actions[bot]", "mrbusysky-ecu-sync[bot]"]'), github.event.pull_request.user.login))
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
       - name: Verify the signed release commit and recorded revisions
         if: >-
           (github.base_ref == 'dev' && github.head_ref == 'automation/ecu-release') ||
-          (github.base_ref == 'main' && github.event.pull_request.user.login == 'github-actions[bot]')
+          (github.base_ref == 'main' && contains(fromJSON('["github-actions[bot]", "mrbusysky-ecu-sync[bot]"]'), github.event.pull_request.user.login))
         env:
           GH_TOKEN: ${{ github.token }}
         run: node release/branches.mjs verify

@@ -1,10 +1,12 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { REPO } from '../cli/version.mjs';
 import { github, mergedPull } from './gates.mjs';
 import { releasePaths } from './metadata.mjs';
-import { ensureCurrent, promotionDetails, request } from './promotion.mjs';
+import { ensureCurrent, isReleaseBot, promotionDetails, request } from './promotion.mjs';
 import { reader } from './history.mjs';
+import { planRelease } from './plan.mjs';
 import { canResumeSync } from './recovery.mjs';
 import { finishSync } from './sync.mjs';
 
@@ -17,7 +19,7 @@ function requireBotPull(pr, head, base) {
     pr.base.ref !== base ||
     pr.head?.repo?.full_name !== REPO ||
     pr.head.ref !== head ||
-    pr.user?.login !== bot ||
+    !isReleaseBot(pr.user?.login) ||
     !sha.test(pr.head.sha) ||
     !sha.test(pr.base.sha)
   )
@@ -128,6 +130,20 @@ export async function devRoute(revision, api = github, git = reader(process.cwd(
   return versionAt(revision) === versionAt('refs/remotes/origin/main') ? 'plan' : 'hold';
 }
 
+// A hand-made dev to main PR must not ship features without a release. Maintenance
+// promotions with nothing to release still pass; the bot opens release promotions.
+export function pendingRelease(root, git = reader(root), plan = planRelease) {
+  const versionAt = (ref) => JSON.parse(git('show', ref + ':package.json')).version;
+  if (versionAt('HEAD') !== versionAt('refs/remotes/origin/main'))
+    return 'Dev holds a prepared version that main does not have yet. Finish it with Prepare ECU release.';
+  const preview = plan(root, [], git);
+  if (preview.review.length)
+    return 'The release planner cannot classify ' + preview.review.join(', ') + '. Fix the history first.';
+  if (preview.next)
+    return 'Dev CI proposes ECU ' + preview.next + '. Run Prepare ECU release instead of promoting by hand.';
+  return null;
+}
+
 export async function syncDev(main, api = github, write = request, finish) {
   if (!sha.test(main)) throw new Error('Invalid main revision');
   const dev = (await api('branches/dev')).commit.sha;
@@ -164,7 +180,13 @@ export async function syncDev(main, api = github, write = request, finish) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { GITHUB_EVENT_NAME: event, GITHUB_REPOSITORY: repo, GITHUB_SHA: revision } = process.env;
   if (repo !== REPO) throw new Error('Expected the ECU repository');
-  if (process.argv[2] === 'verify' && event === 'pull_request') {
+  if (process.argv[2] === 'guard' && event === 'pull_request') {
+    const reason = pendingRelease(path.resolve(process.argv[3]));
+    if (reason) {
+      console.log('::error::' + reason);
+      process.exitCode = 1;
+    }
+  } else if (process.argv[2] === 'verify' && event === 'pull_request') {
     await verifyPromotion(JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')).pull_request);
   } else if (process.argv[2] === 'source' && event === 'push' && process.env.GITHUB_REF === 'refs/heads/dev') {
     const route = await devRoute(revision);
@@ -179,16 +201,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       );
     if (route === 'sync')
       fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, 'Main synced into dev. Release planning skipped.\n');
-  } else if (
-    process.argv[2] === 'promote' &&
-    event === 'push' &&
-    process.env.GITHUB_REF === 'refs/heads/dev' &&
-    process.env.GITHUB_ACTIONS === 'true' &&
-    process.env.ECU_MANUAL_RELEASE_PR_ENABLED === 'true'
-  ) {
-    const main = reader(process.cwd())('rev-parse', 'HEAD').trim();
-    const pr = await openMainPromotion(revision, main);
-    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, 'Review dev to main PR #' + pr.number + '.\n');
+    if (route === 'promote')
+      fs.appendFileSync(
+        process.env.GITHUB_STEP_SUMMARY,
+        'Release metadata merged. Prepare ECU release opens and merges the dev to main PR.\n',
+      );
   } else if (
     process.argv[2] === 'sync' &&
     event === 'workflow_run' &&

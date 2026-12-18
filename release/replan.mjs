@@ -6,7 +6,8 @@ import { github, mergedPull, requireCI, requireDevCI } from './gates.mjs';
 import { testedMerge } from '../quality/evidence.mjs';
 import { reader } from './history.mjs';
 import { checkDraft, planRelease } from './plan.mjs';
-import { ensureCurrent, submitDraft } from './promotion.mjs';
+import { ensureCurrent, isReleaseBot, request, submitDraft } from './promotion.mjs';
+import { drivePromotion, drivePull } from './drive.mjs';
 import { canResumeSync } from './recovery.mjs';
 
 const sha = /^[a-f0-9]{40}$/;
@@ -111,7 +112,7 @@ export async function verifyBaseline({ source, base, current, next }, { main, gi
   if (env.ECU_PUBLISH_ENABLED === 'true') await checkRegistry(current, next, fetcher);
 }
 
-export async function prepareRequest({ root, main, env, git, api = github, submit = submitDraft, fetcher }) {
+export async function prepareRequest({ root, main, env, git, api = github, submit = submitDraft, fetcher, open }) {
   const pr = await verifyRequest({ main, env, git, api });
   const dev = pr.merge_commit_sha;
   const preview = planRelease(root, [], git);
@@ -129,11 +130,58 @@ export async function prepareRequest({ root, main, env, git, api = github, submi
   await ensureCurrent(api, dev, main);
   const plan = planRelease(root, ['--write'], git);
   if (plan.head !== dev || plan.next !== preview.next) throw new Error('Stale release plan');
-  return submit(root, env, git, main, plan);
+  return submit(root, env, git, main, plan, open);
+}
+
+// A request after the release PR merged resumes with the dev to main PR.
+export async function preparedRelease({ main, env, git, api = github }) {
+  const dev = git('rev-parse', 'HEAD').trim();
+  requireOwnerDispatch(env, main, dev);
+  const pr = await mergedPull(dev, 'dev', api);
+  return pr.head.repo.full_name === REPO && pr.head.ref === 'automation/ecu-release' ? dev : null;
+}
+
+// Only the sync app identity may write PRs and merges. Without it, stop after opening the release PR.
+export function appWriter(env) {
+  const { ECU_APP_TOKEN: token, ECU_APP_SLUG: slug } = env;
+  if (!token || !slug || !isReleaseBot(slug + '[bot]') || slug + '[bot]' === 'github-actions[bot]') return null;
+  return (route, data, method) => request(route, data, method, token);
+}
+
+export async function runRequest({
+  root,
+  main,
+  env,
+  git,
+  api = github,
+  review = request,
+  prepare = prepareRequest,
+  pull = drivePull,
+  promote = drivePromotion,
+}) {
+  const app = appWriter(env);
+  const report = (line) => fs.appendFileSync(env.GITHUB_STEP_SUMMARY, line + '\n');
+  const deps = { api, review, app, report };
+  try {
+    const prepared = await preparedRelease({ main, env, git, api });
+    if (prepared) {
+      if (!app) throw new Error('Finish or reverse the prepared release');
+      return await promote(prepared, deps);
+    }
+    const pr = await prepare({ root, main, env, git, api, open: app ?? undefined });
+    if (!pr || !app) return pr;
+    report('Waiting for the checks on release PR #' + pr.number + '.');
+    const dev = await pull(pr.number, { api, review, app });
+    report('Merged release PR #' + pr.number + ' into dev as `' + dev + '`.');
+    return await promote(dev, deps);
+  } catch (error) {
+    report('**Stopped:** ' + error.message);
+    throw error;
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = path.resolve(process.argv[2]);
   const main = reader(process.cwd())('rev-parse', 'HEAD').trim();
-  await prepareRequest({ root, main, env: process.env, git: reader(root) });
+  await runRequest({ root, main, env: process.env, git: reader(root) });
 }
