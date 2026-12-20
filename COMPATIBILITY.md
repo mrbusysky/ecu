@@ -107,7 +107,7 @@ Two generated module tests passed in a disposable UE project. This verified the 
 
 ## Portable client coverage
 
-The [22 installer targets](README.md#supported-clients) include three managed plugins and 19 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 38 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
+The [22 installer targets](README.md#supported-clients) include three managed plugins and 19 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 39 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
 
 Ten portable targets support optional project hooks or adapters and four offer optional bundles. Zed, JoyCode, AdaL, Trae and DeepSeek Harness receive skills only. See the [native client matrix](docs/installation.md#native-client-matrix) for activation steps.
 
@@ -179,6 +179,7 @@ The historical checks above cover only the listed clients and versions. A launch
 | [refactor-clean](skills/refactor-clean/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [review](skills/review/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [review-blueprint-undo-redo](skills/review-blueprint-undo-redo/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
+| [review-game-features](skills/review-game-features/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
 | [review-level-switches](skills/review-level-switches/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
 | [test](skills/test/SKILL.md) | Yes | Yes | Yes | Headless | Pending | Pending | Headless |
 | [trace-ability](skills/trace-ability/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
@@ -190,7 +191,9 @@ The historical checks above cover only the listed clients and versions. A launch
 | [upgrade-engine](skills/upgrade-engine/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [validate-content](skills/validate-content/SKILL.md) | Yes | Yes | Yes | Helper | Pending | Pending | Headless |
 
-The table shows the three managed plugins. For the other 19 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 38 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 39 commands. Antigravity exposes the 38 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
+The table shows the three managed plugins. For the other 19 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 39 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 40 commands. Antigravity exposes the 39 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
+
+On Windows, Codex CLI 0.177.4 selected [review-game-features](skills/review-game-features/SKILL.md) and read the [shared guide](skills/unreal-standards/references/game-features.md) for three synthetic questions on a disposable pilot. Separate headless UE 5.9 tests checked two activation cycles with transient feature data and a host built without the optional plugin. Unreal Assistant selection and packaged client delivery remain unverified.
 
 In six offline Windows trials, Codex CLI 0.177.4 retrieved [review-blueprint-undo-redo](skills/review-blueprint-undo-redo/SKILL.md) and the inspection guide without routing hints. All six responses passed the action and verdict checks for stale component values and recovery after compilation. No trial accessed the editor or attempted a write.
 
