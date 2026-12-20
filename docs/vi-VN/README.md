@@ -158,7 +158,7 @@ Kiểm tra cấu trúc mô-đun, các phụ thuộc và xung đột tên. Sau kh
 
 ## Quy trình làm việc
 
-Bảng dưới đây liệt kê 39 quy trình theo cú pháp Claude Code. Thay `/ecu:` bằng `$ecu:` cho Codex, `/ecu-` cho Antigravity hoặc `ecu-` cho kỹ năng độc lập. Khi cần biên dịch, đóng gói trò chơi hoặc kiểm tra vật liệu, bạn phải gọi trực tiếp lệnh tương ứng.
+Bảng dưới đây liệt kê 40 quy trình theo cú pháp Claude Code. Thay `/ecu:` bằng `$ecu:` cho Codex, `/ecu-` cho Antigravity hoặc `ecu-` cho kỹ năng độc lập. Khi cần biên dịch, đóng gói trò chơi hoặc kiểm tra vật liệu, bạn phải gọi trực tiếp lệnh tương ứng.
 
 | Lệnh | Mục đích |
 | --- | --- |
@@ -184,6 +184,7 @@ Bảng dưới đây liệt kê 39 quy trình theo cú pháp Claude Code. Thay `
 | `/ecu:review-game-features <question>` | Chỉ dựa trên dữ liệu được cung cấp để kiểm tra các quan hệ phụ thuộc của plugin Game Feature tùy chọn và quá trình thêm, gỡ thành phần mà không thay đổi dự án. |
 | `/ecu:review-level-switches <question>` | So sánh giá trị hiện tại với giá trị đã lưu và chỉ ra những thay đổi chưa lưu có thể bị mất khi chuyển màn, tải lại màn hoặc tạo màn mới. Giữ nguyên trạng thái trình biên tập. |
 | `/ecu:trace-ability <question>` | Dựa vào nhật ký có sẵn để chẩn đoán các vấn đề về cấp và kích hoạt kỹ năng, chi phí sử dụng, thời gian hồi chiêu và dự đoán phía máy khách trong GAS. Không kích hoạt kỹ năng hay thay đổi trạng thái trò chơi. |
+| `/ecu:trace-mass-smart-objects <question>` | Chỉ dùng bản ghi bạn cung cấp để kiểm tra các thay đổi do bộ xử lý Mass Entity thực hiện, quá trình đồng bộ dữ liệu từ Mass sang Actor và việc đặt chỗ trong Smart Object. Không thay đổi dự án. |
 | `/ecu:trace-pcg <question>` | Chỉ dùng bản ghi bạn cung cấp để chẩn đoán tình trạng đồ thị PCG trong Unreal cho kết quả thiếu, không nhất quán hoặc chậm ở từng ô. Không tạo lại nội dung. |
 | `/ecu:check-generated-layout <question>` | Chỉ dùng bản ghi bạn cung cấp để kiểm tra riêng khả năng tái tạo cùng bố cục màn chơi và khả năng đi đến các lối ra bắt buộc. Không chạy lại trình tạo màn chơi. |
 | `/ecu:trace-animation <question>` | Chỉ dùng đồ thị hoặc bản ghi tư thế bạn cung cấp để tìm nguyên nhân các xương cần chuyển động vẫn đứng yên khi phát montage. Không truy vấn trình chỉnh sửa hay xuất đồ thị từ đó. |

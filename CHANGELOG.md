@@ -12,6 +12,9 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 ### Added
 
 - The `blueprint` skill can now guide creation of one approved Actor Blueprint. It checks the parent, exact `BP_` name and destination before creation and requires separate verification of compilation, branch behavior, saving and reopening.
+- ECU now explains how UE 5.9 plugins can ship Markdown skills or generate instructions in C++, and how to check which copy a client retrieved while preserving project files and access restrictions.
+- Planning and review now check C++ Render Dependency Graph passes and compute shaders for unsafe thread access, short-lived extraction destinations and missing GPU readback evidence. The optional `RDGInspection.md.tmpl` asks the agent to skip directory listings from the first request. ECU leaves project instructions unchanged.
+- `trace-mass-smart-objects` checks Mass Entity processor access, deferred changes, Actor synchronization and Smart Object claims from supplied records. Planning and review share the same checks for late cancellation after another agent takes a slot.
 - `review-game-features` checks optional Game Feature dependencies and traces missing or duplicate components across activation cycles using only supplied records. Planning, plugin setup and code review share the same Modular Gameplay guidance.
 - `review-blueprint-undo-redo` checks supplied Actor Blueprint records for stale component values after Undo. Blueprint edit guidance now covers wiring, comment layout and instance overrides across compilation and Redo.
 - ECU can plan and review Unreal PCG C++ elements. `trace-pcg` diagnoses missing, inconsistent or slow graph output across cells using supplied evidence only.

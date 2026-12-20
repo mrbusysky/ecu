@@ -7,6 +7,8 @@ argument-hint: "<what agents should be able to do with the plugin>"
 
 Request: `$ARGUMENTS`
 
+For a plugin that needs instructions, read **Plugin agent skills** in `${ECU_ROOT}/skills/unreal-standards/references/editor-extensions.md`. For offline diagnosis, use supplied records only and stop before project searches or editor discovery. If the guide is missing, stop and report the gap. Continue below only for a separate callable operation.
+
 1. Read the "MCP toolset" section of `${ECU_ROOT}/skills/unreal-standards/references/editor-extensions.md`, and `security.md` in the same folder. If the engine source is available (`engineDir` from `node "${ECU_ROOT}/scripts/ue-env.mjs"`), grep `Engine/Plugins/Experimental/ToolsetRegistry` for `UToolsetDefinition` and `RegisterToolsetClass`, and follow what your engine version has.
 2. **Check it's needed.** Reuse current discovery per `${ECU_ROOT}/skills/unreal-mcp/SKILL.md`. Check shipped tools and existing plugin helpers against the requested inputs, outputs and side effects. If one already covers the task, use it within scope and stop. A tool unavailable in this session alone cannot establish a capability gap. Add a toolset only for a specific reusable plugin operation that remains uncovered.
 3. **Design the tools with the user**, in a short list. For each tool:

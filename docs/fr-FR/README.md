@@ -158,7 +158,7 @@ Vérifiez l’organisation des modules, les dépendances et les éventuels confl
 
 ## Flux de travail
 
-Ces 39 flux de travail utilisent la syntaxe de Claude Code. Remplacez `/ecu:` par `$ecu:` dans Codex, par `/ecu-` dans Antigravity et par `ecu-` pour les skills portables. Demandez explicitement la compilation, la création du paquet du jeu et l’inspection des matériaux.
+Ces 40 flux de travail utilisent la syntaxe de Claude Code. Remplacez `/ecu:` par `$ecu:` dans Codex, par `/ecu-` dans Antigravity et par `ecu-` pour les skills portables. Demandez explicitement la compilation, la création du paquet du jeu et l’inspection des matériaux.
 
 | Commande | Fonction |
 | --- | --- |
@@ -184,6 +184,7 @@ Ces 39 flux de travail utilisent la syntaxe de Claude Code. Remplacez `/ecu:` pa
 | `/ecu:review-game-features <question>` | Vérifie les dépendances des plugins Game Feature facultatifs ainsi que l’ajout et le retrait des composants sur les acteurs, à partir des seuls relevés fournis et sans modifier le projet. |
 | `/ecu:review-level-switches <question>` | Compare les valeurs actuelles aux valeurs enregistrées et signale les modifications non enregistrées qui risquent d’être perdues lors d’un changement, d’un rechargement ou de la création d’un niveau. Ne modifie pas l’état de l’éditeur. |
 | `/ecu:trace-ability <question>` | Vérifie dans les journaux existants l’attribution et l’activation des capacités dans le GAS, leurs coûts et délais de récupération ainsi que la prédiction côté client, sans activer de capacité ni modifier l’état du jeu. |
+| `/ecu:trace-mass-smart-objects <question>` | Examine les mises à jour effectuées par les processeurs Mass Entity, la synchronisation de Mass vers les acteurs et la réservation des emplacements des Smart Objects à partir des seuls relevés fournis, sans modifier le projet. |
 | `/ecu:trace-pcg <question>` | Analyse uniquement les relevés fournis pour déterminer pourquoi le graphe PCG d’Unreal Engine produit des résultats absents, incohérents ou tardifs selon les cellules. Ne régénère aucun contenu. |
 | `/ecu:check-generated-layout <question>` | Évalue séparément la reproductibilité de la génération du niveau et l’accessibilité des sorties obligatoires à partir des seuls relevés fournis. Ne relance pas la génération. |
 | `/ecu:trace-animation <question>` | Cherche pourquoi les os concernés restent immobiles pendant la lecture d’un montage d’animation en se fondant uniquement sur les graphes et les relevés de poses fournis. N’interroge pas l’éditeur et n’exporte aucun graphe. |

@@ -158,7 +158,7 @@ Revisa la estructura de los módulos, las dependencias y los posibles conflictos
 
 ## Flujos de trabajo
 
-Estos 39 flujos de trabajo usan la sintaxis de Claude Code. Sustituye `/ecu:` por `$ecu:` en Codex, por `/ecu-` en Antigravity y por `ecu-` para las skills portátiles. Solicita explícitamente la compilación, el empaquetado del juego y la inspección de materiales.
+Estos 40 flujos de trabajo usan la sintaxis de Claude Code. Sustituye `/ecu:` por `$ecu:` en Codex, por `/ecu-` en Antigravity y por `ecu-` para las skills portátiles. Solicita explícitamente la compilación, el empaquetado del juego y la inspección de materiales.
 
 | Comando | Función |
 | --- | --- |
@@ -184,6 +184,7 @@ Estos 39 flujos de trabajo usan la sintaxis de Claude Code. Sustituye `/ecu:` po
 | `/ecu:review-game-features <question>` | Revisa las dependencias de los plugins opcionales de Game Feature y cómo se añaden y retiran los componentes de los actores usando solo los registros aportados, sin modificar el proyecto. |
 | `/ecu:review-level-switches <question>` | Compara los valores actuales con los guardados e indica qué cambios sin guardar podrían perderse al cambiar de nivel, volver a cargarlo o crear uno nuevo. No modifica el editor. |
 | `/ecu:trace-ability <question>` | Analiza los registros existentes para detectar problemas de asignación y activación de habilidades, costes, tiempos de reutilización y predicción del cliente en GAS, sin activar habilidades ni alterar el estado del juego. |
+| `/ecu:trace-mass-smart-objects <question>` | Revisa las actualizaciones que realizan los procesadores de Mass Entity, la sincronización de datos de Mass a los actores y la reserva de plazas de los Smart Objects. Solo usa los registros proporcionados y no modifica el proyecto. |
 | `/ecu:trace-pcg <question>` | Usa solo los registros proporcionados para investigar por qué el grafo PCG de Unreal Engine no produce resultados en algunas celdas, genera resultados incoherentes o tarda demasiado. No regenera contenido. |
 | `/ecu:check-generated-layout <question>` | Evalúa por separado si la generación del nivel es reproducible y si se puede llegar a todas las salidas obligatorias. Usa solo los registros proporcionados y no repite la generación. |
 | `/ecu:trace-animation <question>` | Analiza únicamente los grafos y registros de poses proporcionados para determinar por qué no se mueven los huesos esperados al reproducir un montaje de animación. No consulta el editor ni exporta grafos. |

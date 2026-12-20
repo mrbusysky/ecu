@@ -75,7 +75,9 @@ Read relevant sections together. Reuse loaded rules. Use this index outside stan
 - `${ECU_ROOT}/skills/unreal-standards/references/save-games.md` — local checkpoints, migration and recovery.
 - `${ECU_ROOT}/skills/unreal-standards/references/npc-ai.md` — NPC decisions, tasks and navigation.
 - `${ECU_ROOT}/skills/unreal-standards/references/niagara.md` — effect visibility, lifetime and cost.
+- `${ECU_ROOT}/skills/unreal-standards/references/rdg-shaders.md` — C++ render graph passes, compute shader bindings, buffer extraction and GPU readback.
 - `${ECU_ROOT}/skills/unreal-standards/references/pcg.md` — only for PCG C++ elements or read-only PCG graph diagnosis from supplied evidence.
+- `${ECU_ROOT}/skills/unreal-standards/references/mass-entity.md` — Mass Entity processors, Mass–Actor synchronization and Smart Object slots.
 - `${ECU_ROOT}/skills/unreal-standards/references/game-features.md` — Game Features and Modular Gameplay.
 - `${ECU_ROOT}/skills/unreal-standards/references/modularity.md` — layout, layers and cycles.
 - `${ECU_ROOT}/skills/unreal-standards/references/plugin-structure.md` — descriptors, module types and dependencies.

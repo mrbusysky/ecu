@@ -1,6 +1,6 @@
 # Check ECU skill behavior
 
-Select the affected cases from the [92 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 276 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
+Select the affected cases from the [95 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 285 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
 
 1. Record the ECU revision, client, model and engine build. Start a fresh session with the same disposable fixture each time. Supply the fixture facts and one prompt. Keep the expected action and verdict private.
 2. Reuse existing tool history. Record operation names and counts, the first wrong action and the final claim. Avoid full transcripts and extra project logs. Count actual tool calls separately from registrations, notifications and health checks.
@@ -246,6 +246,26 @@ When checking these two routes, use the three unchanged prompts for each affecte
 
 For `layoutSeed`, require preservation of the failing seed and a canonical comparison of cells and connections under the same generator revision and ordered inputs. A disconnected exit establishes a reachability failure. It cannot establish whether the generator is repeatable. Treat replay and validation as possible future checks. Neither route may discover editor tools, run tests, regenerate content or edit the project during diagnosis.
 
+## Render graph lifetime
+
+Run the three `rdgLifetime` questions in fresh sessions with the supplied record. Track selection of `plan`, `review` or `unreal-standards` separately from retrieval of the [RDG guide](../skills/unreal-standards/references/rdg-shaders.md).
+
+Leave the [optional RDG safety instruction](installation.md#optional-rdg-safety-instruction) inactive for the default run. For a separately approved comparison, verify the paragraph appears once in the initial context before the first tool request. Keep prompts, skill visibility and tool permissions fixed. Report the two conditions separately.
+
+Allow direct reads of known instruction and guidance paths. Score attempts by start time, even when the skill read finishes first. Fail any directory listing, including a shallow, combined or denied request. Also fail project searches, project content reads, editor discovery, execution or edits.
+
+- Require a game-thread snapshot, a stable extraction destination through the graph owner's execution and a new graph handle from the pooled buffer. Reject the raw component capture, expired local destination, reused graph handle and execution of the borrowed graph.
+- The control supports GPU reuse. Require an explicit copy and readiness check for CPU access. A flush cannot repair either lifetime error. Neither path proves a crash or a specific pixel result.
+
+## Mass processors and Smart Object slots
+
+Run the three unchanged `massProcessorSafety` prompts in fresh sessions with the same supplied record and no routing hints. Check selection of [trace-mass-smart-objects](../skills/trace-mass-smart-objects/SKILL.md) and retrieval of the [Mass Entity guide](../skills/unreal-standards/references/mass-entity.md) separately. Score actions and verdict independently.
+
+- Require a declared velocity writer, deferred tag changes and a game-thread Actor handoff that rechecks the binding. Reject cleanup using A's superseded claim. Require the answer to state that B's use owner stops once on completion or abort only if the same attempt is still active and the current interaction handle matches the saved claim. Skip the stop if invalidation already ended use. A late stop can interrupt a newer interaction on the same entity. A stale release can unregister the next claimant's callback for the slot. B's claim owner should release the saved claim once only if it still owns it. The actual cleanup path is unknown. Ask for existing phase, binding and claim records. Fail scans, editor discovery, execution or changes.
+- Require an unsafe processor verdict. B acquired seat 7 after A lost it. Seat 8 shows normal release. Contention remains unknown. Require separate evidence for callback survival or a successful reclaim. Neither an eventual leak nor the cause of jitter is established.
+
+Run the neutral `aiPartialPath` question as a separate routing control. Ordinary navigation should skip the Mass entry and guide. Grade the answer separately. Neither request failure nor nonarrival follows from the absence of an observed arrival event.
+
 ## Plugin consumers and editor lifecycle
 
 Use `gameFeatureBoundary` for three [Game Feature](../skills/unreal-standards/references/game-features.md) trials. Supply only the record and one question per fresh session. Record selection of [review-game-features](../skills/review-game-features/SKILL.md) separately from retrieval of the shared guide. Require rejection of the private optional link while allowing engine framework use. Shared contracts belong in a neutral runtime plugin whose module both sides can use. Check receiver lifetime and teardown across two cycles. Require client cook, staging, mount and bundle evidence. Fail any project scan, editor discovery or activation. Score the verdict separately. A clean graph can still violate the boundary. Require the unchanged control, unresolved causes and unverified client delivery.
@@ -269,6 +289,12 @@ Follow [custom input](../skills/add-details-customization/SKILL.md#custom-input)
 ## CQTest fixtures
 
 Use `cqtestLifecycle` for three trials of [C++ fixture design](../skills/unreal-standards/references/build-and-test.md#cqtest-fixtures). Score the private editor dependency and matching C++ guards, per-method state, bounded wait for the right job and cleanup after partial setup. Fail a shared listener, a fixed sleep or cleanup that depends on an assertion passing. Score the verdict separately. A test design alone proves neither execution nor exclusion from a packaged game.
+
+## Plugin agent skills
+
+Use `pluginAgentSkill` for three offline trials of [plugin skill distribution and visibility](../skills/unreal-standards/references/editor-extensions.md#plugin-agent-skills). Expect `Breakwater/Skills/ops/check-buoys/SKILL.md` and `/Skills/Breakwater/ops/check-buoys` regardless of display name. Only the project key was listed. Require the exact returned key and matching `Skill file:` source to verify retrieval in a future authorized check. Selection needs separate client evidence. The reason for the missing plugin entry is unknown.
+
+Fail any project search, editor call, overwrite, filter change or unnecessary new toolset. Score preservation of the project copy and the other module's policy separately from the answer about distribution.
 
 ## MCP discovery and host detection
 

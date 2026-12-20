@@ -52,30 +52,38 @@ test('the Antigravity README distinguishes Blueprint inspection and explicit mat
   assert.match(readme, /\/ecu-inspect-material-shaders[^.]*explicit[^.]*supplied/i);
 });
 
-test('material safety template ships once per layout without embedding either paragraph elsewhere', () => {
-  const file = 'templates/MaterialInspection.md.tmpl';
-  const bytes = fs.readFileSync(path.join(ROOT, file));
-  // Pin both the original safety text and the complete instruction used in the guarded trials.
-  const paragraphs = bytes.toString('utf8').trimEnd().split('\n\n');
-  assert.equal(digest(paragraphs[0] + '\n'), 'e515b9f10c7a60287a57f9bd1690b214e87a37f3d8ebabee3e233c0f96cac821');
-  assert.equal(digest(bytes), 'd4fe9b46c91db8bec46857dd26595ee171148d7a76f48f414762023a9990f724');
-  const portableFile = 'ecu-unreal-standards/' + file;
-  function check(files, expected) {
-    const copies = Object.keys(files).filter((key) => {
-      const content = Buffer.from(files[key], 'base64');
-      return paragraphs.some((paragraph) => content.includes(paragraph));
-    });
-    assert.deepEqual(copies.sort(), expected.sort());
-    for (const key of expected) assert.equal(files[key], bytes.toString('base64'), key);
+test('safety templates ship once per layout without embedding their instructions elsewhere', () => {
+  const standard = snapshot(ROOT, [...targets, 'unreal']).files;
+  const native = snapshot(ROOT, nativeTargets, nativeTargets).files;
+  function check(file, bytes, fragments) {
+    const portableFile = 'ecu-unreal-standards/' + file;
+    function checkCopies(files, expected) {
+      const copies = Object.keys(files).filter((key) => {
+        const content = Buffer.from(files[key], 'base64');
+        return fragments.some((part) => content.includes(part));
+      });
+      assert.deepEqual(copies.sort(), expected.sort(), file);
+      for (const key of expected) assert.equal(files[key], bytes.toString('base64'), key);
+    }
+    checkCopies(standard, [
+      'current/' + file, 'agy/' + file, 'Skills/ECU/' + portableFile,
+      ...portable.map((id) => id + '/skills/' + portableFile),
+    ]);
+    checkCopies(native, nativeTargets.map((id) => id + (isBundle(id) ? '/bundle/' : '/skills/') + portableFile));
   }
-  check(snapshot(ROOT, [...targets, 'unreal']).files, [
-    'current/' + file, 'agy/' + file, 'Skills/ECU/' + portableFile,
-    ...portable.map((id) => id + '/skills/' + portableFile),
-  ]);
-  check(
-    snapshot(ROOT, nativeTargets, nativeTargets).files,
-    nativeTargets.map((id) => id + (isBundle(id) ? '/bundle/' : '/skills/') + portableFile),
-  );
+
+  // Pin both the original material safety paragraph and the full instructions used in guarded trials.
+  const material = 'templates/MaterialInspection.md.tmpl';
+  const materialBytes = fs.readFileSync(path.join(ROOT, material));
+  const paragraphs = materialBytes.toString('utf8').trimEnd().split('\n\n');
+  assert.equal(digest(paragraphs[0] + '\n'), 'e515b9f10c7a60287a57f9bd1690b214e87a37f3d8ebabee3e233c0f96cac821');
+  assert.equal(digest(materialBytes), 'd4fe9b46c91db8bec46857dd26595ee171148d7a76f48f414762023a9990f724');
+  check(material, materialBytes, paragraphs);
+
+  const rdg = 'templates/RDGInspection.md.tmpl';
+  const rdgBytes = fs.readFileSync(path.join(ROOT, rdg));
+  assert.equal(digest(rdgBytes), '6a682cbeb95200cd4013ddf84d21f5b2a56cbd492e28feebe3c23b7497ad5ef0');
+  check(rdg, rdgBytes, rdgBytes.toString('utf8').trimEnd().split('. '));
 });
 
 test('rendered project commands select only the intended client, including archive conversions', () => {

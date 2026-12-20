@@ -158,7 +158,7 @@ Prüfe die Modulstruktur, die Abhängigkeiten und mögliche Namenskonflikte. Beg
 
 ## Arbeitsabläufe
 
-Die folgenden 39 Arbeitsabläufe verwenden die Syntax von Claude Code. Ersetze `/ecu:` in Codex durch `$ecu:`, in Antigravity durch `/ecu-` und bei portablen Skills durch `ecu-`. Fordere den Build, das Erstellen des Spielpakets und die Materialprüfung ausdrücklich an.
+Die folgenden 40 Arbeitsabläufe verwenden die Syntax von Claude Code. Ersetze `/ecu:` in Codex durch `$ecu:`, in Antigravity durch `/ecu-` und bei portablen Skills durch `ecu-`. Fordere den Build, das Erstellen des Spielpakets und die Materialprüfung ausdrücklich an.
 
 | Befehl | Funktion |
 | --- | --- |
@@ -184,6 +184,7 @@ Die folgenden 39 Arbeitsabläufe verwenden die Syntax von Claude Code. Ersetze `
 | `/ecu:review-game-features <question>` | Prüft ausschließlich anhand der bereitgestellten Aufzeichnungen die Abhängigkeiten optionaler Game-Feature-Plugins sowie das Hinzufügen und Entfernen von Komponenten bei Actors, ohne das Projekt zu ändern. |
 | `/ecu:review-level-switches <question>` | Vergleicht aktuelle und gespeicherte Werte und zeigt, welche ungespeicherten Änderungen beim Wechseln, Neuladen oder Erstellen eines Levels verloren gehen könnten. Der Editor bleibt unverändert. |
 | `/ecu:trace-ability <question>` | Prüft anhand vorhandener Protokolle die Vergabe und Aktivierung von Fähigkeiten im GAS, ihre Kosten und Abklingzeiten sowie die Vorhersage auf dem Client, ohne Fähigkeiten auszulösen oder den Spielzustand zu ändern. |
+| `/ecu:trace-mass-smart-objects <question>` | Prüft nur anhand der bereitgestellten Aufzeichnungen die von Mass-Entity-Prozessoren vorgenommenen Aktualisierungen, die Synchronisierung von Mass zu Actors und die Reservierung von Smart-Object-Slots. Ändert das Projekt nicht. |
 | `/ecu:trace-pcg <question>` | Untersucht nur anhand der bereitgestellten Aufzeichnungen, warum der PCG-Graph in Unreal Engine in einzelnen Zellen keine, widersprüchliche oder verspätete Ergebnisse liefert. Generiert keine Inhalte neu. |
 | `/ecu:check-generated-layout <question>` | Prüft nur anhand der bereitgestellten Aufzeichnungen getrennt, ob die Levelgenerierung reproduzierbar ist und ob alle erforderlichen Ausgänge erreichbar sind. Wiederholt die Generierung nicht. |
 | `/ecu:trace-animation <question>` | Untersucht nur anhand der bereitgestellten Graphen und Posendaten, warum sich die erwarteten Knochen beim Abspielen einer Animationsmontage nicht bewegen. Fragt den Editor nicht ab und exportiert keine Graphen. |

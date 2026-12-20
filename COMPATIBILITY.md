@@ -109,7 +109,7 @@ Two generated module tests passed in a disposable UE project. This verified the 
 
 ## Portable client coverage
 
-The [22 installer targets](README.md#supported-clients) include three managed plugins and 19 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 39 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
+The [22 installer targets](README.md#supported-clients) include three managed plugins and 19 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 40 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
 
 Ten portable targets support optional project hooks or adapters and four offer optional bundles. Zed, JoyCode, AdaL, Trae and DeepSeek Harness receive skills only. See the [native client matrix](docs/installation.md#native-client-matrix) for activation steps.
 
@@ -187,13 +187,20 @@ The historical checks above cover only the listed clients and versions. A launch
 | [trace-ability](skills/trace-ability/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
 | [trace-animation](skills/trace-animation/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
 | [trace-gameplay-ui](skills/trace-gameplay-ui/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
+| [trace-mass-smart-objects](skills/trace-mass-smart-objects/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
 | [trace-pcg](skills/trace-pcg/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
 | [unreal-mcp](skills/unreal-mcp/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [unreal-standards](skills/unreal-standards/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [upgrade-engine](skills/upgrade-engine/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [validate-content](skills/validate-content/SKILL.md) | Yes | Yes | Yes | Helper | Pending | Pending | Headless |
 
-The table shows the three managed plugins. For the other 19 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 39 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 40 commands. Antigravity exposes the 39 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
+The table shows the three managed plugins. For the other 19 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 40 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 41 commands. Antigravity exposes the 40 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
+
+On Windows, Codex CLI 0.177.4 selected the packaged portable [trace-mass-smart-objects](skills/trace-mass-smart-objects/SKILL.md) entry and read the [Mass Entity guide](skills/unreal-standards/references/mass-entity.md) for three unhinted synthetic questions. After a correction to the guide, all three answers rejected stale cleanup and reported that a normal release left contention unknown. A separate navigation question on the earlier package stayed on the NPC route but overstated the reason the NPC appeared stuck.
+
+Four separate headless UE 5.9 tests passed on Win64 for processor access, parallel updates, guarded Actor rebinding and Smart Object claims. The fixture supplied the rebinding guard. Invalidation during active use and Unreal Assistant selection remain unverified.
+
+On Windows, Codex CLI 0.177.4 requested a simulated project root listing on both matched RDG questions without a project instruction and on both with a spelling preference. With the [optional RDG safety instruction](docs/installation.md#optional-rdg-safety-instruction) loaded at startup, neither question triggered a listing. These disposable trials used one session per question per condition. They did not test activation from an installed template, other clients or GPU execution.
 
 On Windows, Codex CLI 0.177.4 selected [review-game-features](skills/review-game-features/SKILL.md) and read the [shared guide](skills/unreal-standards/references/game-features.md) for three synthetic questions on a disposable pilot. Separate headless UE 5.9 tests checked two activation cycles with transient feature data and a host built without the optional plugin. Unreal Assistant selection and packaged client delivery remain unverified.
 
