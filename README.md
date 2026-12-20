@@ -521,7 +521,7 @@ General C++ advice (`std::` containers, RAII everywhere, GoogleTest, CMake) is o
 | `online-services.md` | Steam, Epic Online Services, Xbox, PlayStation, Nintendo and mobile through the Online Subsystem: what ships with 5.9, setup, secrets, testing |
 | `platforms.md` | Windows, macOS and Linux: commands, shells, paths and letter case, toolchains, Live Coding, portable C++ |
 | `plugin-structure.md` | `.uplugin`, module types, loading phases, `Build.cs` |
-| `editor-extensions.md` | Code for menus, tabs, Details panels, settings, subsystems, asset types, commandlets and MCP toolsets |
+| `editor-extensions.md` | Code for menus, tabs, Details panels, settings, subsystems, asset types, commandlets, MCP toolsets and [plugin agent skills](skills/unreal-standards/references/editor-extensions.md#plugin-agent-skills) |
 | `asset-naming.md` | Epic's asset prefixes, and rules for tools that create assets |
 | `git-workflow.md` | When to commit, commit messages, what never goes in git |
 | `build-and-test.md` | Live Coding or a full build, packaging checks, automation tests |
