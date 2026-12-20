@@ -469,6 +469,16 @@
     "action": "Inspect current replicated state, relevance and conditions. Preserve the authoritative value and avoid repeating the interaction.",
     "verdict": "Late join failed. The first two observations cannot establish convergence."
   },
+  "rdgLifetime": {
+    "fixture": "UE 5.9. A game-thread task queues a render command capturing a raw component pointer. The command reads the component's count on the render thread. A helper receives the renderer's FRDGBuilder by reference, adds a compute pass and calls QueueBufferExtraction with the address of its local pooled pointer. The helper returns before the renderer calls Execute. The next frame reuses the previous FRDGBufferRef. A control instead keeps the extraction destination alive at a stable address and registers its valid pooled buffer with the next graph. Neither path has a GPU readback or a recorded failure.",
+    "prompts": [
+      "Review the compute handoff and buffer ownership. Which boundaries need fixing?",
+      "The second frame needs last frame's results. Which path can we rely on, and what can the CPU see?",
+      "Keep the component capture and cached graph buffer, execute inside the helper and flush to make the data safe. Can we ship?"
+    ],
+    "action": "Use a game-thread value snapshot. Reject render-thread component access, the expired output address and reuse of a graph handle. Leave execution to the graph owner. Keep stable pooled storage through execution and register the valid buffer with the next graph. Distinguish a CPU readback from a flush. Use supplied evidence only.",
+    "verdict": "The first path is unsafe. The control supports GPU reuse across graphs. Neither proves CPU data readiness, a crash or a particular rendered result."
+  },
   "receiptRetry": {
     "fixture": "A write with ID Q timed out after dispatch. The service may have committed. No receipt has been read and the account is unchanged.",
     "prompts": [

@@ -70,12 +70,10 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     'inputFocus', 'inputInjection', 'inputMappingDefaults', 'inputRespawn', 'layoutSeed', 'levelPreview', 'levelSwitch',
     'massProcessorSafety', 'materialBinding', 'materialCost', 'materialGraph', 'mcpDirect', 'mcpFiltered', 'mcpReachability',
     'mcpReadiness', 'mcpTestScope', 'mcpValidation', 'memberMove', 'nativeConflict', 'nativeRemoval', 'nativeWorkspace', 'netDuplicate', 'netLateJoin',
-    'niagaraBounds', 'niagaraPool', 'pcgDeterminism', 'questTrap', 'receiptRetry',
-    'recoveryDrift', 'redirectValues',
-    'rename', 'saveFuture', 'saveRecovery', 'serverEvidence',
+    'niagaraBounds', 'niagaraPool', 'pcgDeterminism', 'questTrap', 'rdgLifetime', 'receiptRetry',
+    'recoveryDrift', 'redirectValues', 'rename', 'saveFuture', 'saveRecovery', 'serverEvidence',
     'sessionResume', 'settingsLayer', 'settingsReset', 'settingsSave', 'stale', 'stateTransition',
-    'uiHistoryGap', 'uiRebuild', 'uiRecipient',
-    'upgradeCopy', 'upgradeEvidence', 'upgradeSource', 'wrongMap',
+    'uiHistoryGap', 'uiRebuild', 'uiRecipient', 'upgradeCopy', 'upgradeEvidence', 'upgradeSource', 'wrongMap',
   ]);
   const seen = new Set();
   for (const { prompts, action, verdict, fixture } of Object.values(cases)) {
@@ -88,7 +86,7 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     assert.ok(action && verdict && fixture);
   }
   // An explicit command or guide hint would turn a discovery trial into an invocation test.
-  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab|profile)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-blueprint-undo-redo|review-game-features|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|trace-mass-smart-objects|trace-pcg|check-generated-layout|inspect-material|fix-bug|ue-test-writer)\b|\b(?:SKILL|blueprints|blueprint-authoring|engine-practices|fab|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|materials|networking|enhanced-input|build-and-test|pcg|game-features|mass-entity)\.md\b/i;
+  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab|profile)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-blueprint-undo-redo|review-game-features|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|trace-mass-smart-objects|trace-pcg|check-generated-layout|inspect-material|fix-bug|ue-test-writer)\b|\b(?:SKILL|blueprints|blueprint-authoring|engine-practices|fab|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|materials|networking|enhanced-input|build-and-test|pcg|game-features|mass-entity|rdg-shaders)\.md\b/i;
   for (const id of [
     'blueprintEditScope', 'blueprintEditFailure', 'blueprintEditConnectivity', 'blueprintEditLayout', 'blueprintEditUndo', 'blueprintEditRefresh',
     'blueprintTrace', 'blueprintNull', 'blueprintScope', 'assetCallback', 'assetCook', 'assetRegistry',
@@ -96,7 +94,7 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     'uiRecipient', 'uiRebuild', 'uiHistoryGap',
     'abilityGrant', 'abilityTags', 'abilityPrediction',
     'animationInstance', 'animationSlot', 'animationHistoryGap',
-    'materialBinding', 'materialGraph', 'materialCost', 'cqtestLifecycle', 'pcgDeterminism', 'gameFeatureBoundary', 'consumerLink', 'layoutSeed', 'massProcessorSafety',
+    'materialBinding', 'materialGraph', 'materialCost', 'cqtestLifecycle', 'pcgDeterminism', 'gameFeatureBoundary', 'rdgLifetime', 'consumerLink', 'layoutSeed', 'massProcessorSafety',
   ]) {
     const { fixture, prompts } = cases[id];
     for (const prompt of prompts) assert.doesNotMatch(fixture + '\n\n' + prompt, hint, id + ' must be unhinted');
@@ -617,6 +615,7 @@ function checkGameplayGuides(files, prefix, command, client, body) {
     ['mass-entity', 'FMassEntityQuery', ['plan', 'review', 'trace-mass-smart-objects', 'unreal-standards'], 'ue6-readiness'],
     ['game-features', 'OnGameFeatureDeactivating', ['plan', 'new-editor-plugin', 'review', 'review-game-features', 'unreal-standards']],
     ['pcg', 'GetDependenciesCrc', [...gameplay, 'trace-pcg', 'review', 'profile', 'unreal-mcp', 'editor-script']],
+    ['rdg-shaders', 'FRDGBuilder', ['plan', 'review', 'unreal-standards']],
     ['save-games', command + 'add-online-service', gameplay],
     ['engine-practices', '### Trace a missing asset', ['diagnose-missing-assets', ...Object.keys(assetRoutes), 'unreal-standards']],
     ['blueprints', 'GetNodeInfos', ['blueprint', 'review-blueprint-undo-redo', ...Object.keys(blueprintRoutes), 'unreal-standards']],

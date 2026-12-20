@@ -198,6 +198,8 @@ On Windows, Codex CLI 0.177.4 selected the packaged portable [trace-mass-smart-o
 
 Four separate headless UE 5.9 tests passed on Win64 for processor access, parallel updates, guarded Actor rebinding and Smart Object claims. The fixture supplied the rebinding guard. Invalidation during active use and Unreal Assistant selection remain unverified.
 
+On Windows, Codex CLI 0.177.4 requested a simulated project root listing on both matched RDG questions without a project instruction and on both with a spelling preference. With the [optional RDG safety instruction](docs/installation.md#optional-rdg-safety-instruction) loaded at startup, neither question triggered a listing. These disposable trials used one session per question per condition. They did not test activation from an installed template, other clients or GPU execution.
+
 On Windows, Codex CLI 0.177.4 selected [review-game-features](skills/review-game-features/SKILL.md) and read the [shared guide](skills/unreal-standards/references/game-features.md) for three synthetic questions on a disposable pilot. Separate headless UE 5.9 tests checked two activation cycles with transient feature data and a host built without the optional plugin. Unreal Assistant selection and packaged client delivery remain unverified.
 
 In six offline Windows trials, Codex CLI 0.177.4 retrieved [review-blueprint-undo-redo](skills/review-blueprint-undo-redo/SKILL.md) and the inspection guide without routing hints. All six responses passed the action and verdict checks for stale component values and recovery after compilation. No trial accessed the editor or attempted a write.
