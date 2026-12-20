@@ -37,9 +37,21 @@ Even a Read operation can load content. In UE 5.9, Blueprint DSL `Read` and `Get
 
 For C++ interoperability, match the reflected declaration to the call target. `FindNodeReferences` lists palette options and cannot establish actual callers. Registry dependencies indicate package relationships. A scoped graph can miss disconnected nodes, children and bindings by name. State the exact coverage. If any relevant consumers remain unverified, keep the symbol. Never infer removal safety from an empty C++ search.
 
+## Check construction results after Undo
+
+Match each affected actor by stable identity at every recorded stage. For a permitted read, reacquire the component by role and verify its owner. Construction can replace components. Expect the approved change after edit and Redo, and baseline values after Undo. For each compile, use the graph revision being compiled. Controls should stay at baseline. Report graph inputs, saved overrides, observed component values, compile status and package dirtiness separately. Clean packages can coexist with a stale Blueprint.
+
+If construction output is stale or unverified, stop. Report the difference or evidence gap for each actor, request user review and wait. Treat missing or conflicting reads as unknown. Never recommend or perform Undo, Redo, compilation, a construction rerun, retry, repair or save during inspection.
+
+If the records include a separately approved post-Undo compile, distinguish the readings before and after it. Later recovery cannot prove Undo alone restored the components, an uninterrupted Undo/Redo pass or the underlying cause. Even after recovery, request user review and wait.
+
 ## Report and stop
 
 Give the conclusion, target, decisive pins or diagnostic, first unknown, one discriminating check and what changed. Use only the evidence you have.
+
+When reviewing an edit, report wiring, compilation and layout separately. From the supplied history, say what Undo restored and what Redo reproduced, including changes in box size or title overlap. Mark missing results unknown. Never run these operations during inspection.
+
+If comment or layout changes are unapproved or unverifiable, leave the asset unsaved. Show the difference or evidence gap. Ask the user to review it and wait for their decision. Do not recommend Undo, repairs or saving before review.
 
 If the supplied evidence includes a control instance for the same entry, report the effective value, its source and the predicted output for both instances side by side, even when the question names only one. Claim execution only for an instance with matching runtime evidence.
 

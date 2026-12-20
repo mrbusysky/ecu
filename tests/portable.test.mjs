@@ -190,7 +190,15 @@ async function checkBlueprintGuide(project, doctor) {
   const key = 'Skills/ECU/ecu-unreal-standards/references/blueprints.md';
   const guide = path.join(project, key);
   const bytes = fs.readFileSync(guide);
-  for (const name of ['blueprint', 'plan', 'fix-bug', 'review', 'refactor-clean', 'unreal-mcp']) {
+  for (const name of [
+    'blueprint',
+    'review-blueprint-undo-redo',
+    'plan',
+    'fix-bug',
+    'review',
+    'refactor-clean',
+    'unreal-mcp',
+  ]) {
     const entry = path.join(project, 'Skills/ECU', 'ecu-' + name, 'SKILL.md');
     const body = fs.readFileSync(entry, 'utf8');
     const link = body.match(/<skills>\/([\w./-]+\/blueprints\.md)/);

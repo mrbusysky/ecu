@@ -158,7 +158,7 @@ Vérifiez l’organisation des modules, les dépendances et les éventuels confl
 
 ## Flux de travail
 
-Ces 35 flux de travail utilisent la syntaxe de Claude Code. Remplacez `/ecu:` par `$ecu:` dans Codex, par `/ecu-` dans Antigravity et par `ecu-` pour les skills portables. Demandez explicitement la compilation, la création du paquet du jeu et l’inspection des matériaux.
+Ces 36 flux de travail utilisent la syntaxe de Claude Code. Remplacez `/ecu:` par `$ecu:` dans Codex, par `/ecu-` dans Antigravity et par `ecu-` pour les skills portables. Demandez explicitement la compilation, la création du paquet du jeu et l’inspection des matériaux.
 
 | Commande | Fonction |
 | --- | --- |
@@ -179,6 +179,7 @@ Ces 35 flux de travail utilisent la syntaxe de Claude Code. Remplacez `/ecu:` pa
 | `/ecu:add-backend-service <feature> [provider]` | Détermine quel système gère les données persistantes, compare les fournisseurs, isole l’intégration et prévoit des tests hors ligne. |
 | `/ecu:editor-script <task> [folder]` | Affiche un aperçu du traitement Python réservé à l’éditeur, repère les conflits et vérifie les modifications approuvées. |
 | `/ecu:blueprint [object-path] <question>` | Suit le flux d’exécution et de données d’un Blueprint existant en lecture seule par défaut et applique, sur demande explicite après aperçu et approbation, une modification sur une seule portée d’un Actor Blueprint existant. |
+| `/ecu:review-blueprint-undo-redo <question>` | Vérifie les effets des commandes Annuler et Rétablir dans un Blueprint avant et après compilation, à partir des seuls relevés fournis et sans modifier l’éditeur. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Suit un asset manquant ou mal chargé depuis sa référence d’origine jusqu’à son utilisation à l’exécution, sans modifier le projet. |
 | `/ecu:review-level-switches <question>` | Compare les valeurs actuelles aux valeurs enregistrées et signale les modifications non enregistrées qui risquent d’être perdues lors d’un changement, d’un rechargement ou de la création d’un niveau. Ne modifie pas l’état de l’éditeur. |
 | `/ecu:trace-ability <question>` | Vérifie dans les journaux existants l’attribution et l’activation des capacités dans le GAS, leurs coûts et délais de récupération ainsi que la prédiction côté client, sans activer de capacité ni modifier l’état du jeu. |

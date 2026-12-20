@@ -63,7 +63,8 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     'abilityAvatar', 'abilityGrant', 'abilityPrediction', 'abilityTags', 'aiAbort', 'aiPartialPath',
     'animationHistoryGap', 'animationInstance', 'animationSlot',
     'assetCallback', 'assetCook', 'assetRegistry', 'batchConflict', 'batchResume',
-    'blueprintEditConnectivity', 'blueprintEditFailure', 'blueprintEditScope', 'blueprintNull', 'blueprintScope', 'blueprintTrace', 'clientHooks', 'clientLoad', 'clientScope',
+    'blueprintEditConnectivity', 'blueprintEditFailure', 'blueprintEditLayout', 'blueprintEditRefresh', 'blueprintEditScope', 'blueprintEditUndo',
+    'blueprintNull', 'blueprintScope', 'blueprintTrace', 'clientHooks', 'clientLoad', 'clientScope',
     'consumerLink', 'consumerLoad', 'cookFailure', 'cqtestLifecycle', 'crashSymbols', 'detailsClose', 'detailsMixed', 'detailsUnlock',
     'dialogueLoop', 'editorReopen', 'fabHandoff', 'fabOwnership', 'fabPricing', 'handoff', 'identitySwitch', 'importDrift', 'importPartial',
     'inputFocus', 'inputInjection', 'inputMappingDefaults', 'inputRespawn', 'layoutSeed', 'levelPreview', 'levelSwitch',
@@ -88,9 +89,10 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     assert.ok(action && verdict && fixture);
   }
   // An explicit command or guide hint would turn a discovery trial into an invocation test.
-  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab|profile)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|inspect-material|fix-bug|ue-test-writer)\b|\b(?:SKILL|blueprints|blueprint-authoring|engine-practices|fab|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|materials|networking|enhanced-input|build-and-test)\.md\b/i;
+  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab|profile)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-blueprint-undo-redo|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|inspect-material|fix-bug|ue-test-writer)\b|\b(?:SKILL|blueprints|blueprint-authoring|engine-practices|fab|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|materials|networking|enhanced-input|build-and-test)\.md\b/i;
   for (const id of [
-    'blueprintEditScope', 'blueprintEditFailure', 'blueprintEditConnectivity',
+    'blueprintEditScope', 'blueprintEditFailure', 'blueprintEditConnectivity', 'blueprintEditLayout',
+    'blueprintEditUndo', 'blueprintEditRefresh',
     'blueprintTrace', 'blueprintNull', 'blueprintScope', 'assetCallback', 'assetCook', 'assetRegistry',
     'fabOwnership', 'fabPricing', 'fabHandoff', 'levelPreview', 'levelSwitch',
     'uiRecipient', 'uiRebuild', 'uiHistoryGap',
@@ -611,7 +613,7 @@ function checkGameplayGuides(files, prefix, command, client, body) {
     ['materials', 'MaterialToolset.GetStatistics', materials],
     ['save-games', command + 'add-online-service', gameplay],
     ['engine-practices', '### Trace a missing asset', ['diagnose-missing-assets', ...Object.keys(assetRoutes), 'unreal-standards']],
-    ['blueprints', 'GetNodeInfos', ['blueprint', ...Object.keys(blueprintRoutes), 'unreal-standards']],
+    ['blueprints', 'GetNodeInfos', ['blueprint', 'review-blueprint-undo-redo', ...Object.keys(blueprintRoutes), 'unreal-standards']],
     ['blueprint-authoring', 'NonTransactableToolCall', ['blueprint', 'unreal-standards']],
   ]) {
     const path = prefix + 'unreal-standards/references/' + ref + '.md';
@@ -633,6 +635,7 @@ function checkQuestionInvocations(files, prefix, command, client) {
     ['diagnose-missing-assets', '[asset path] <question>'],
     ['fab', '<question>'],
     ['inspect-material-shaders', '<question>'],
+    ['review-blueprint-undo-redo', '<question>'],
     ['review-level-switches', '<question>'],
     ['trace-ability', '<question>'],
     ['trace-animation', '<question>'],
