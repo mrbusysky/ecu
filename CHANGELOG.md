@@ -11,6 +11,7 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ### Added
 
+- ECU's test writer can now use UE 5.9 CQTest fixtures with per-method setup, bounded waits and cleanup. The dependency stays private to editor builds.
 - `ue-api.mjs` searches local Unreal C++ headers by symbol or partial name and reports candidate declarations, include paths, owning modules and deprecation notices.
 
 ### Changed

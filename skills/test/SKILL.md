@@ -5,6 +5,8 @@ argument-hint: "[test filter, e.g. MyTool or MyTool.Editor.Naming]"
 
 # Run automation tests
 
+For CQTest design or review alone, read **CQTest fixtures** in `${ECU_ROOT}/skills/unreal-standards/references/build-and-test.md` for the Editor build gate, per-method lifecycle and evidence report. Stop before discovery or execution. Even in an outline, report build, discovery, execution and packaged dependency exclusion separately. Mark each missing result unverified.
+
 Filter: `$ARGUMENTS`. If it's empty, use the plugin's name, from the plugin you're working on or the only plugin under `Plugins/`.
 
 Map affected consumers to known checks. Preserve the requested suite. Report gaps without guessing filters. Reuse matching evidence for unchanged inputs.
