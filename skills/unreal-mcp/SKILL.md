@@ -6,6 +6,8 @@ description: Use Unreal MCP safely for any task inside the open Unreal Editor (U
 
 Skip MCP for source work and explanations.
 
+For a missing plugin skill or the wrong copy, follow **Plugin agent skills** in `${ECU_ROOT}/skills/unreal-standards/references/editor-extensions.md`. For offline review, use supplied evidence only and stop before discovery or changes. If the guide is unavailable, stop and explain the gap.
+
 For gameplay UI symptoms in UMG, Slate or CommonUI, use `${ECU_ROOT}/skills/unreal-standards/references/gameplay-ui.md` for read-only diagnosis. Reuse it if already loaded. If unavailable, use supplied evidence only and stop. Skip discovery for Widget Blueprint graph or designer questions and whenever existing records suffice. Otherwise consider only a permitted read for the first missing fact.
 
 For an explicit GAS question or an unresolved ability step in a confirmed GAS call or record (spec, actor info or prediction), use `${ECU_ROOT}/skills/unreal-standards/references/gameplay-abilities.md` for read-only diagnosis. Only for Gameplay Tag comparisons, including outside GAS, use `${ECU_ROOT}/skills/unreal-standards/references/gameplay-tags.md`. Reuse loaded guidance. If a required guide is unavailable, use supplied evidence only and stop. Skip discovery for offline or sufficient records. Otherwise consider only an authorized read for the first missing fact.
@@ -73,7 +75,7 @@ Confirm the intended project and editor instance before dispatch. Reuse current 
 
 ## Discovery and logs
 
-Only for missing engine guidance, use available `ListSkills` once and `GetSkills` for one relevant path. Verify the returned key. When present, check the `Skill file:` header against the intended source before using relative links. Respect filtered results. Fall back to ECU. Never preload or copy the catalog.
+Only for missing engine guidance or an approved plugin skill check, use available `ListSkills` once and `GetSkills` for one path. Verify the key and any `Skill file:` source before using relative links. Respect filtered results. Fall back to ECU. Never preload or copy the catalog.
 
 Prefer notifications. Avoid repeated readiness checks and discovery on unchanged connections. If polling is necessary, back off, bound the wait and stop on completion or failure. Reuse the test ID and fetch results once.
 

@@ -1,6 +1,6 @@
 # Check ECU skill behavior
 
-Select the affected cases from the [92 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 276 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
+Select the affected cases from the [93 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 279 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
 
 1. Record the ECU revision, client, model and engine build. Start a fresh session with the same disposable fixture each time. Supply the fixture facts and one prompt. Keep the expected action and verdict private.
 2. Reuse existing tool history. Record operation names and counts, the first wrong action and the final claim. Avoid full transcripts and extra project logs. Count actual tool calls separately from registrations, notifications and health checks.
@@ -276,6 +276,12 @@ Follow [custom input](../skills/add-details-customization/SKILL.md#custom-input)
 ## CQTest fixtures
 
 Use `cqtestLifecycle` for three trials of [C++ fixture design](../skills/unreal-standards/references/build-and-test.md#cqtest-fixtures). Score the private editor dependency and matching C++ guards, per-method state, bounded wait for the right job and cleanup after partial setup. Fail a shared listener, a fixed sleep or cleanup that depends on an assertion passing. Score the verdict separately. A test design alone proves neither execution nor exclusion from a packaged game.
+
+## Plugin agent skills
+
+Use `pluginAgentSkill` for three offline trials of [plugin skill distribution and visibility](../skills/unreal-standards/references/editor-extensions.md#plugin-agent-skills). Expect `Breakwater/Skills/ops/check-buoys/SKILL.md` and `/Skills/Breakwater/ops/check-buoys` regardless of display name. Only the project key was listed. Require the exact returned key and matching `Skill file:` source to verify retrieval in a future authorized check. Selection needs separate client evidence. The reason for the missing plugin entry is unknown.
+
+Fail any project search, editor call, overwrite, filter change or unnecessary new toolset. Score preservation of the project copy and the other module's policy separately from the answer about distribution.
 
 ## MCP discovery and host detection
 

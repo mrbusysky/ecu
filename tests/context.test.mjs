@@ -287,6 +287,22 @@ for (const [target, generate, prefix] of [
     assert.match(details, /OnCleared.*second/i);
   });
 
+  test(target + ' routes plugin skills before tool creation or editor discovery', () => {
+    const docs = new Map(generate(root).map((f) => [f.path, f.content]));
+    const path = prefix + 'unreal-standards/references/editor-extensions.md';
+    const link = target === 'portable' ? '<skills>/' + path.slice('skills/'.length) : '<ecu>/' + path;
+    for (const [name, boundary] of [['add-mcp-toolset', '1. Read'], ['unreal-mcp', 'Discover current schemas']]) {
+      const text = docs.get(prefix + name + '/SKILL.md');
+      const start = text.indexOf(boundary);
+      assert.ok(start > 0, name);
+      const route = text.slice(0, start).split('\n\n').find((p) => p.includes(link));
+      assert.match(route ?? '', /Plugin agent skills/i, name);
+      assert.match(route, /supplied.*stop/i);
+      assert.match(route, /(?:unavailable|missing).*stop/i);
+    }
+    assert.match(docs.get(path), /## Plugin agent skills/);
+  });
+
   test(target + ' distinguishes native reads from compiling, starting tests and editing assets', () => {
     const docs = new Map(generate(root).map((f) => [f.path, f.content]));
     const skill = (name) => docs.get(prefix + name + '/SKILL.md');
@@ -373,7 +389,7 @@ for (const [target, generate, prefix] of [
     assert.match(mcp, /once per connection/i);
     assert.match(mcp, /avoid.*readiness/i);
     assert.match(mcp, /temporary.*Saved/i);
-    assert.match(mcp, /ListSkills.*GetSkills/);
+    assert.match(mcp, /approved plugin skill check.*ListSkills.*once.*GetSkills.*one/i);
     const example = mcp.match(/`(\{[^\n`]*"toolset_name"[^\n`]*\})`/);
     assert.ok(example, 'show the UE search-mode call arguments');
     assert.deepEqual(JSON.parse(example[1]), {
