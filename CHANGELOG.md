@@ -11,6 +11,7 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ### Added
 
+- `review-game-features` checks optional Game Feature dependencies and traces missing or duplicate components across activation cycles using only supplied records. Planning, plugin setup and code review share the same Modular Gameplay guidance.
 - `review-blueprint-undo-redo` checks supplied Actor Blueprint records for stale component values after Undo. Blueprint edit guidance now covers wiring, comment layout and instance overrides across compilation and Redo.
 - ECU can plan and review Unreal PCG C++ elements. `trace-pcg` diagnoses missing, inconsistent or slow graph output across cells using supplied evidence only.
 - `check-generated-layout` checks generated levels for repeatability and reachable exits from supplied records. Layout diagnosis stops before replay or validation.

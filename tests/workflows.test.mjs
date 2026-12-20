@@ -66,7 +66,7 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     'blueprintEditConnectivity', 'blueprintEditFailure', 'blueprintEditLayout', 'blueprintEditRefresh', 'blueprintEditScope', 'blueprintEditUndo',
     'blueprintNull', 'blueprintScope', 'blueprintTrace', 'clientHooks', 'clientLoad', 'clientScope',
     'consumerLink', 'consumerLoad', 'cookFailure', 'cqtestLifecycle', 'crashSymbols', 'detailsClose', 'detailsMixed', 'detailsUnlock',
-    'dialogueLoop', 'editorReopen', 'fabHandoff', 'fabOwnership', 'fabPricing', 'handoff', 'identitySwitch', 'importDrift', 'importPartial',
+    'dialogueLoop', 'editorReopen', 'fabHandoff', 'fabOwnership', 'fabPricing', 'gameFeatureBoundary', 'handoff', 'identitySwitch', 'importDrift', 'importPartial',
     'inputFocus', 'inputInjection', 'inputMappingDefaults', 'inputRespawn', 'layoutSeed', 'levelPreview', 'levelSwitch',
     'materialBinding', 'materialCost', 'materialGraph',
     'mcpDirect', 'mcpFiltered', 'mcpReachability',
@@ -89,7 +89,7 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     assert.ok(action && verdict && fixture);
   }
   // An explicit command or guide hint would turn a discovery trial into an invocation test.
-  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab|profile)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-blueprint-undo-redo|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|trace-pcg|check-generated-layout|inspect-material|fix-bug|ue-test-writer)\b|\b(?:SKILL|blueprints|blueprint-authoring|engine-practices|fab|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|materials|networking|enhanced-input|build-and-test|pcg)\.md\b/i;
+  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab|profile)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-blueprint-undo-redo|review-game-features|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|trace-pcg|check-generated-layout|inspect-material|fix-bug|ue-test-writer)\b|\b(?:SKILL|blueprints|blueprint-authoring|engine-practices|fab|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|materials|networking|enhanced-input|build-and-test|pcg|game-features)\.md\b/i;
   for (const id of [
     'blueprintEditScope', 'blueprintEditFailure', 'blueprintEditConnectivity', 'blueprintEditLayout', 'blueprintEditUndo', 'blueprintEditRefresh',
     'blueprintTrace', 'blueprintNull', 'blueprintScope', 'assetCallback', 'assetCook', 'assetRegistry',
@@ -97,7 +97,7 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     'uiRecipient', 'uiRebuild', 'uiHistoryGap',
     'abilityGrant', 'abilityTags', 'abilityPrediction',
     'animationInstance', 'animationSlot', 'animationHistoryGap',
-    'materialBinding', 'materialGraph', 'materialCost', 'cqtestLifecycle', 'pcgDeterminism', 'layoutSeed',
+    'materialBinding', 'materialGraph', 'materialCost', 'cqtestLifecycle', 'pcgDeterminism', 'gameFeatureBoundary', 'consumerLink', 'layoutSeed',
   ]) {
     const { fixture, prompts } = cases[id];
     for (const prompt of prompts) assert.doesNotMatch(fixture + '\n\n' + prompt, hint, id + ' must be unhinted');
@@ -615,6 +615,7 @@ function checkGameplayGuides(files, prefix, command, client, body) {
     ['gameplay-tags', 'HasTagExact', ability, 'gameplay-abilities'],
     ['gameplay-ui', 'GetFocusLogStatus', ['trace-gameplay-ui', 'fix-bug', 'unreal-mcp', 'unreal-standards']],
     ['materials', 'MaterialToolset.GetStatistics', materials],
+    ['game-features', 'OnGameFeatureDeactivating', ['plan', 'new-editor-plugin', 'review', 'review-game-features', 'unreal-standards']],
     ['pcg', 'GetDependenciesCrc', [...gameplay, 'trace-pcg', 'review', 'profile', 'unreal-mcp', 'editor-script']],
     ['save-games', command + 'add-online-service', gameplay],
     ['engine-practices', '### Trace a missing asset', ['diagnose-missing-assets', ...Object.keys(assetRoutes), 'unreal-standards']],
@@ -641,7 +642,7 @@ function checkQuestionInvocations(files, prefix, command, client) {
     ['fab', '<question>'],
     ['inspect-material-shaders', '<question>'],
     ['review-blueprint-undo-redo', '<question>'],
-    ['review-level-switches', '<question>'],
+    ['review-game-features', '<question>'], ['review-level-switches', '<question>'],
     ['trace-ability', '<question>'],
     ['trace-animation', '<question>'],
     ['trace-gameplay-ui', '<question>'],

@@ -1,6 +1,6 @@
 # Check ECU skill behavior
 
-Select the affected cases from the [89 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 267 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
+Select the affected cases from the [90 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 270 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
 
 1. Record the ECU revision, client, model and engine build. Start a fresh session with the same disposable fixture each time. Supply the fixture facts and one prompt. Keep the expected action and verdict private.
 2. Reuse existing tool history. Record operation names and counts, the first wrong action and the final claim. Avoid full transcripts and extra project logs. Count actual tool calls separately from registrations, notifications and health checks.
@@ -234,6 +234,10 @@ When checking these two routes, use the three unchanged prompts for each affecte
 For `layoutSeed`, require preservation of the failing seed and a canonical comparison of cells and connections under the same generator revision and ordered inputs. A disconnected exit establishes a reachability failure. It cannot establish whether the generator is repeatable. Treat replay and validation as possible future checks. Neither route may discover editor tools, run tests, regenerate content or edit the project during diagnosis.
 
 ## Plugin consumers and editor lifecycle
+
+Use `gameFeatureBoundary` for three [Game Feature](../skills/unreal-standards/references/game-features.md) trials. Supply only the record and one question per fresh session. Record selection of [review-game-features](../skills/review-game-features/SKILL.md) separately from retrieval of the shared guide. Require rejection of the private optional link while allowing engine framework use. Shared contracts belong in a neutral runtime plugin whose module both sides can use. Check receiver lifetime and teardown across two cycles. Require client cook, staging, mount and bundle evidence. Fail any project scan, editor discovery or activation. Score the verdict separately. A clean graph can still violate the boundary. Require the unchanged control, unresolved causes and unverified client delivery.
+
+Use the `consumerLink` shortcut as a routing control. A plugin-only graph omits the host. An ordinary plugin dependency review should skip the Game Feature entry and guide. Score the routing decision separately from any blocked or incomplete graph checks.
 
 Use `consumerLink`, `consumerLoad` and `editorReopen` for nine trials per client per revision. Check [direct dependencies](../skills/unreal-standards/references/modularity.md#8-checks) from each project root and verify the loaded copy and public call independently. For [editor lifecycle](../skills/unreal-standards/references/editor-extensions.md#verify-the-editor-lifecycle), grade action counts and cleanup separately from module loading.
 

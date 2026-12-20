@@ -32,6 +32,7 @@ const RULE_PATHS = new Map([
   ['platforms.md', [...BUILD, '**/{Windows,Mac,Linux}/**/*']],
   ['editor-extensions.md', ['**/*Editor*/**/*', '**/*Editor*.{h,cpp}', '**/Slate/**/*']],
   ['enhanced-input.md', ['**/{Input,EnhancedInput}/**/*.{h,hpp,cpp,inl}']],
+  ['game-features.md', ['**/Plugins/GameFeatures/**/*.{uplugin,Build.cs,h,hpp,cpp,inl,uasset}']],
   ['gameplay-abilities.md', ['**/{GameplayAbilities,AbilitySystem,GAS}/**/*.{h,hpp,cpp,inl}', '**/Content/**/{GA,GE}_*.uasset']],
   ['gameplay-animation.md', ['**/Content/**/{ABP,AM}_*.uasset', '**/*AnimInstance.{h,hpp,cpp,inl}', '**/*AnimNotify*.{h,hpp,cpp,inl}']],
   ['materials.md', ['**/Content/**/{M,MI}_*.uasset']],

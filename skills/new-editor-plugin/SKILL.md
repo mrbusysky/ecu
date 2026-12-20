@@ -7,6 +7,8 @@ argument-hint: "<PluginName> [what the tool should do]"
 
 Request: `$ARGUMENTS`
 
+For Game Features or Modular Gameplay, read `${ECU_ROOT}/skills/unreal-standards/references/game-features.md`. Skip the generic plugin scaffold. For diagnosis or a supplied-record review, use supplied evidence only and stop before project scans or editor discovery. For creation, plan the optional runtime boundary with `/ecu:plan` and wait for approval. If the guide is missing, flag the gap and stop.
+
 Make a task list of these steps, and tick them off as you go.
 
 ## 1. Look before building

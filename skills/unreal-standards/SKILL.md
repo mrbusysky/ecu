@@ -39,7 +39,7 @@ Apply Epic’s C++20 conventions and the ECU rules below. For an explanation, an
     - no cycles between modules or plugins;
     - a new module or plugin only for a real reason (load rules, reuse, heavy dependencies, build time).
 
-    See `modularity.md`. Reuse the graph for the same path until descriptors, build rules or module layout change. Otherwise check dependencies with `node "${ECU_ROOT}/scripts/module-graph.mjs"`.
+    See `modularity.md`. Reuse the same path’s graph until descriptors, build rules or module layout change. Otherwise run `node "${ECU_ROOT}/scripts/module-graph.mjs"`.
 17. **Inside the editor, never close it.** When the session runs in the Unreal Assistant panel (`inEditor: true` from `ue-env`, or the session-start message says so), closing or restarting the editor ends the session. Compile body changes with Live Coding through the MCP, and hand full builds to the user, as the build skill says.
 18. **Windows, macOS and Linux**:
     - check `platform` from `ue-env` before giving commands, and say which shell a command is for (PowerShell, Command Prompt, or bash/zsh);
@@ -60,7 +60,7 @@ Apply Epic’s C++20 conventions and the ECU rules below. For an explanation, an
 
 ## Reference files
 
-Use only the sections needed for the current task. Reuse material already in context, including installed project rules. Use this index for work outside conventional folders. Group related reads and expand when scope is uncertain.
+Read relevant sections together. Reuse loaded rules. Use this index outside standard folders and expand if scope is unclear.
 
 - `${ECU_ROOT}/skills/unreal-standards/references/coding-standard.md` — C++ conventions and UObject rules.
 - `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md` — threads, performance, loading, read-only diagnosis of missing assets, saved data.
@@ -76,6 +76,7 @@ Use only the sections needed for the current task. Reuse material already in con
 - `${ECU_ROOT}/skills/unreal-standards/references/npc-ai.md` — NPC decisions, tasks and navigation.
 - `${ECU_ROOT}/skills/unreal-standards/references/niagara.md` — effect visibility, lifetime and cost.
 - `${ECU_ROOT}/skills/unreal-standards/references/pcg.md` — only for PCG C++ elements or read-only PCG graph diagnosis from supplied evidence.
+- `${ECU_ROOT}/skills/unreal-standards/references/game-features.md` — Game Features and Modular Gameplay.
 - `${ECU_ROOT}/skills/unreal-standards/references/modularity.md` — layout, layers and cycles.
 - `${ECU_ROOT}/skills/unreal-standards/references/plugin-structure.md` — descriptors, module types and dependencies.
 - `${ECU_ROOT}/skills/unreal-standards/references/networking.md` — authority, replication and RPCs.

@@ -158,7 +158,7 @@ Kiểm tra cấu trúc mô-đun, các phụ thuộc và xung đột tên. Sau kh
 
 ## Quy trình làm việc
 
-Bảng dưới đây liệt kê 38 quy trình theo cú pháp Claude Code. Thay `/ecu:` bằng `$ecu:` cho Codex, `/ecu-` cho Antigravity hoặc `ecu-` cho kỹ năng độc lập. Khi cần biên dịch, đóng gói trò chơi hoặc kiểm tra vật liệu, bạn phải gọi trực tiếp lệnh tương ứng.
+Bảng dưới đây liệt kê 39 quy trình theo cú pháp Claude Code. Thay `/ecu:` bằng `$ecu:` cho Codex, `/ecu-` cho Antigravity hoặc `ecu-` cho kỹ năng độc lập. Khi cần biên dịch, đóng gói trò chơi hoặc kiểm tra vật liệu, bạn phải gọi trực tiếp lệnh tương ứng.
 
 | Lệnh | Mục đích |
 | --- | --- |
@@ -181,6 +181,7 @@ Bảng dưới đây liệt kê 38 quy trình theo cú pháp Claude Code. Thay `
 | `/ecu:blueprint [object-path] <question>` | Mặc định theo dõi luồng thực thi và dữ liệu của Blueprint hiện có ở chế độ chỉ đọc; khi có yêu cầu rõ ràng cùng bản xem trước và phê duyệt, áp dụng chỉnh sửa một phạm vi trên Actor Blueprint hiện có. |
 | `/ecu:review-blueprint-undo-redo <question>` | Kiểm tra kết quả hoàn tác và làm lại trong Blueprint trước và sau khi biên dịch, chỉ dựa trên dữ liệu được cung cấp và không thay đổi trạng thái trình biên tập. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Theo dõi tài nguyên bị thiếu hoặc tải sai từ tham chiếu ban đầu đến nơi sử dụng khi chạy mà không thay đổi dự án. |
+| `/ecu:review-game-features <question>` | Chỉ dựa trên dữ liệu được cung cấp để kiểm tra các quan hệ phụ thuộc của plugin Game Feature tùy chọn và quá trình thêm, gỡ thành phần mà không thay đổi dự án. |
 | `/ecu:review-level-switches <question>` | So sánh giá trị hiện tại với giá trị đã lưu và chỉ ra những thay đổi chưa lưu có thể bị mất khi chuyển màn, tải lại màn hoặc tạo màn mới. Giữ nguyên trạng thái trình biên tập. |
 | `/ecu:trace-ability <question>` | Dựa vào nhật ký có sẵn để chẩn đoán các vấn đề về cấp và kích hoạt kỹ năng, chi phí sử dụng, thời gian hồi chiêu và dự đoán phía máy khách trong GAS. Không kích hoạt kỹ năng hay thay đổi trạng thái trò chơi. |
 | `/ecu:trace-pcg <question>` | Chỉ dùng bản ghi bạn cung cấp để chẩn đoán tình trạng đồ thị PCG trong Unreal cho kết quả thiếu, không nhất quán hoặc chậm ở từng ô. Không tạo lại nội dung. |
