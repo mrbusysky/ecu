@@ -158,7 +158,7 @@ Revisa la estructura de los módulos, las dependencias y los posibles conflictos
 
 ## Flujos de trabajo
 
-Estos 40 flujos de trabajo usan la sintaxis de Claude Code. Sustituye `/ecu:` por `$ecu:` en Codex, por `/ecu-` en Antigravity y por `ecu-` para las skills portátiles. Solicita explícitamente la compilación, el empaquetado del juego y la inspección de materiales.
+Estos 42 flujos de trabajo usan la sintaxis de Claude Code. Sustituye `/ecu:` por `$ecu:` en Codex, por `/ecu-` en Antigravity y por `ecu-` para las skills portátiles. Solicita explícitamente la compilación, el empaquetado del juego y la inspección de materiales.
 
 | Comando | Función |
 | --- | --- |
@@ -179,6 +179,8 @@ Estos 40 flujos de trabajo usan la sintaxis de Claude Code. Sustituye `/ecu:` po
 | `/ecu:add-backend-service <feature> [provider]` | Determina qué sistema controla los datos persistentes, compara proveedores, aísla la integración y prepara pruebas sin conexión. |
 | `/ecu:editor-script <task> [folder]` | Previsualiza un lote de Python exclusivo del editor, detecta conflictos y comprueba los cambios aprobados. |
 | `/ecu:blueprint [object-path] <question>` | Sigue la ejecución y el flujo de datos en modo de solo lectura por defecto. Con una solicitud expresa por separado y tras aprobar la vista previa, permite editar un único ámbito de un Actor Blueprint existente o crear uno solo en una carpeta verificada. Usa el nombre exacto aprobado con el prefijo `BP_` y no sobrescribe recursos. |
+| `/ecu:review-blueprint-creation <question>` | Revisa el nombre, el destino y las condiciones de guardado de un Actor Blueprint con los datos aportados. |
+| `/ecu:trace-blueprint-branches <question>` | Sigue las ramas de un Blueprint y compara los valores de las instancias con los datos aportados. |
 | `/ecu:review-blueprint-undo-redo <question>` | Revisa los resultados de deshacer y rehacer en un Blueprint antes y después de compilar. Solo usa los registros aportados y no modifica el editor. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Rastrea un recurso ausente o mal cargado desde la referencia de origen hasta su uso en tiempo de ejecución sin modificar el proyecto. |
 | `/ecu:review-game-features <question>` | Revisa las dependencias de los plugins opcionales de Game Feature y cómo se añaden y retiran los componentes de los actores usando solo los registros aportados, sin modificar el proyecto. |

@@ -158,7 +158,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 
 ## 工作流
 
-以下 40 个工作流使用 Claude Code 的命令格式。请将 `/ecu:` 替换为所用客户端的前缀。Codex 使用 `$ecu:`，Antigravity 使用 `/ecu-`，可移植技能使用 `ecu-`。构建、游戏打包和材质检查命令需要显式调用。
+以下 42 个工作流使用 Claude Code 的命令格式。请将 `/ecu:` 替换为所用客户端的前缀。Codex 使用 `$ecu:`，Antigravity 使用 `/ecu-`，可移植技能使用 `ecu-`。构建、游戏打包和材质检查命令需要显式调用。
 
 | 命令 | 用途 |
 | --- | --- |
@@ -179,6 +179,8 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 | `/ecu:add-backend-service <feature> [provider]` | 明确持久化数据的归属，比较服务方案，隔离供应商接口并规划离线测试。 |
 | `/ecu:editor-script <task> [folder]` | 预览仅在编辑器中运行的 Python 批处理脚本，检查冲突，并验证获批的更改。 |
 | `/ecu:blueprint [object-path] <question>` | 默认以只读方式跟踪现有蓝图的执行路径与数据流。经单独明确请求、预览和批准后，可对现有 Actor 蓝图执行单作用域编辑，或在已检查的文件夹中创建一个 Actor 蓝图。创建时原样使用已批准且以 `BP_` 开头的名称，不会覆盖现有资产。 |
+| `/ecu:review-blueprint-creation <question>` | 根据提供的记录检查 Actor 蓝图的名称、目标位置和保存条件。 |
+| `/ecu:trace-blueprint-branches <question>` | 根据提供的记录追踪蓝图分支并比较各实例的值。 |
 | `/ecu:review-blueprint-undo-redo <question>` | 仅根据提供的记录检查编译前后蓝图的撤销和重做结果，不更改编辑器状态。 |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | 从源引用追踪到运行时的使用位置，诊断资源缺失或加载错误的原因，不修改项目。 |
 | `/ecu:review-game-features <question>` | 仅根据提供的记录检查可选 Game Feature 插件的依赖关系以及组件的添加与清理情况，不更改项目。 |

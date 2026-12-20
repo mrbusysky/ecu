@@ -158,7 +158,7 @@ Codex 用の `.codex/config.toml` はファイルが存在しない場合にの�
 
 ## ワークフロー
 
-以下の 40 個のワークフローでは Claude Code のコマンド表記を使っています。接頭辞 `/ecu:` は、Codex では `$ecu:`、Antigravity では `/ecu-`、ポータブルスキルでは `ecu-` に置き換えます。ビルド、ゲームのパッケージ化、マテリアルの調査には、それぞれのコマンドを明示的に呼び出してください。
+以下の 42 個のワークフローでは Claude Code のコマンド表記を使っています。接頭辞 `/ecu:` は、Codex では `$ecu:`、Antigravity では `/ecu-`、ポータブルスキルでは `ecu-` に置き換えます。ビルド、ゲームのパッケージ化、マテリアルの調査には、それぞれのコマンドを明示的に呼び出してください。
 
 | コマンド | 用途 |
 | --- | --- |
@@ -179,6 +179,8 @@ Codex 用の `.codex/config.toml` はファイルが存在しない場合にの�
 | `/ecu:add-backend-service <feature> [provider]` | 永続データの管理主体を決め、サービスを比較し、プロバイダーごとの処理を分離してオフラインテストを計画します。 |
 | `/ecu:editor-script <task> [folder]` | エディタ専用の Python バッチ処理をプレビューし、競合を調べ、承認された変更の結果を検証します。 |
 | `/ecu:blueprint [object-path] <question>` | 既定では既存のブループリントを読み取り専用で診断します。別途、明示的な依頼とプレビュー後の承認があれば、既存の Actor Blueprint の指定範囲を 1 か所編集するか、確認済みのフォルダに `BP_` で始まる承認済みの名前をそのまま使って Actor Blueprint を 1 つ作成します。上書きはしません。ゲームプレイは原則 C++ で実装し、Blueprint に新たな C++ API は公開しません。 |
+| `/ecu:review-blueprint-creation <question>` | 提供された記録から Actor Blueprint の名前、作成先、保存条件を確認します。 |
+| `/ecu:trace-blueprint-branches <question>` | 提供された記録から Blueprint の分岐をたどり、インスタンスごとの値を比較します。 |
 | `/ecu:review-blueprint-undo-redo <question>` | 提供された記録だけを使い、コンパイル前後の Blueprint の取り消しとやり直しの結果を確認します。エディタの状態は変更しません。 |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | プロジェクトを変更せずに、見つからないアセットや正しく読み込まれないアセットを参照元から実行時の使用箇所まで追跡します。 |
 | `/ecu:review-game-features <question>` | プロジェクトを変更せず、提供された記録だけを使って、オプションの Game Feature プラグインの依存関係とコンポーネントの追加・削除を確認します。 |

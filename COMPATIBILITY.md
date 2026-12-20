@@ -109,7 +109,7 @@ Two generated module tests passed in a disposable UE project. This verified the 
 
 ## Portable client coverage
 
-The [22 installer targets](README.md#supported-clients) include three managed plugins and 19 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 40 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
+The [22 installer targets](README.md#supported-clients) include three managed plugins and 19 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 42 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
 
 Ten portable targets support optional project hooks or adapters and four offer optional bundles. Zed, JoyCode, AdaL, Trae and DeepSeek Harness receive skills only. See the [native client matrix](docs/installation.md#native-client-matrix) for activation steps.
 
@@ -180,12 +180,14 @@ The historical checks above cover only the listed clients and versions. A launch
 | [refactor](skills/refactor/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [refactor-clean](skills/refactor-clean/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [review](skills/review/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
+| [review-blueprint-creation](skills/review-blueprint-creation/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
 | [review-blueprint-undo-redo](skills/review-blueprint-undo-redo/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
 | [review-game-features](skills/review-game-features/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
 | [review-level-switches](skills/review-level-switches/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
 | [test](skills/test/SKILL.md) | Yes | Yes | Yes | Headless | Pending | Pending | Headless |
 | [trace-ability](skills/trace-ability/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
 | [trace-animation](skills/trace-animation/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
+| [trace-blueprint-branches](skills/trace-blueprint-branches/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
 | [trace-gameplay-ui](skills/trace-gameplay-ui/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
 | [trace-mass-smart-objects](skills/trace-mass-smart-objects/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
 | [trace-pcg](skills/trace-pcg/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
@@ -194,7 +196,7 @@ The historical checks above cover only the listed clients and versions. A launch
 | [upgrade-engine](skills/upgrade-engine/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [validate-content](skills/validate-content/SKILL.md) | Yes | Yes | Yes | Helper | Pending | Pending | Headless |
 
-The table shows the three managed plugins. For the other 19 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 40 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 41 commands. Antigravity exposes the 40 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
+The table shows the three managed plugins. For the other 19 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 42 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 43 commands. Antigravity exposes the 42 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
 
 On Windows, Codex CLI 0.177.4 selected the packaged portable [trace-mass-smart-objects](skills/trace-mass-smart-objects/SKILL.md) entry and read the [Mass Entity guide](skills/unreal-standards/references/mass-entity.md) for three unhinted synthetic questions. After a correction to the guide, all three answers rejected stale cleanup and reported that a normal release left contention unknown. A separate navigation question on the earlier package stayed on the NPC route but overstated the reason the NPC appeared stuck.
 

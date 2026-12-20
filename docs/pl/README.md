@@ -158,7 +158,7 @@ Sprawdź układ modułów, zależności i możliwe konflikty nazw. Po zatwierdze
 
 ## Dostępne zadania
 
-Tabela zawiera 40 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpowiednio przez `$ecu:` w Codex, `/ecu-` w Antigravity lub `ecu-` w przypadku przenośnych umiejętności. O kompilację, pakowanie gry i sprawdzenie materiałów poproś wprost.
+Tabela zawiera 42 polecenia w składni Claude Code. Zastąp prefiks `/ecu:` odpowiednio przez `$ecu:` w Codex, `/ecu-` w Antigravity lub `ecu-` w przypadku przenośnych umiejętności. O kompilację, pakowanie gry i sprawdzenie materiałów poproś wprost.
 
 | Polecenie | Działanie |
 | --- | --- |
@@ -179,6 +179,8 @@ Tabela zawiera 40 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpow
 | `/ecu:add-backend-service <feature> [provider]` | Wybiera dostawcę usługi i planuje testy offline |
 | `/ecu:editor-script <task> [folder]` | Pokazuje plan operacji wsadowej w Pythonie wykonywanej tylko w edytorze |
 | `/ecu:blueprint [object-path] <question>` | Domyślnie diagnozuje istniejące Blueprinty w trybie tylko do odczytu. Na osobne, wyraźne żądanie, po podglądzie i zatwierdzeniu, zmienia jeden fragment istniejącego Actor Blueprintu lub tworzy jeden Actor Blueprint w sprawdzonym folderze. Używa dokładnie zatwierdzonej nazwy z prefiksem `BP_`. Niczego nie nadpisuje. Domyślnie stosuje C++ do logiki rozgrywki i nie udostępnia Blueprintom nowych elementów API C++. |
+| `/ecu:review-blueprint-creation <question>` | Sprawdza nazwę, lokalizację i warunki zapisu Blueprintu aktora na podstawie podanych danych. |
+| `/ecu:trace-blueprint-branches <question>` | Śledzi rozgałęzienia Blueprintu i porównuje wartości instancji na podstawie podanych danych. |
 | `/ecu:review-blueprint-undo-redo <question>` | Sprawdza wyniki operacji Cofnij i Ponów w Blueprincie przed kompilacją i po niej. Korzysta tylko z dostarczonych danych i nie zmienia stanu edytora. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Śledzi brakujący lub błędnie wczytany zasób od pierwotnego odwołania po użycie podczas działania gry, bez zmieniania projektu. |
 | `/ecu:review-game-features <question>` | Wyłącznie na podstawie dostarczonych danych sprawdza zależności opcjonalnych wtyczek Game Feature oraz dodawanie i usuwanie komponentów aktorów, nie zmieniając projektu. |

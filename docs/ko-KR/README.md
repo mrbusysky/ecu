@@ -158,7 +158,7 @@ Codex용 `.codex/config.toml` 파일은 해당 파일이 없을 때만 생성됩
 
 ## 워크플로
 
-다음 워크플로 40개는 Claude Code 명령 형식으로 표기했습니다. 접두사 `/ecu:`를 Codex에서는 `$ecu:`로, Antigravity에서는 `/ecu-`로, 포터블 스킬에서는 `ecu-`로 바꾸세요. 빌드, 게임 패키징, 머티리얼 검사 시에는 해당 명령을 명시적으로 호출해야 합니다.
+다음 워크플로 42개는 Claude Code 명령 형식으로 표기했습니다. 접두사 `/ecu:`를 Codex에서는 `$ecu:`로, Antigravity에서는 `/ecu-`로, 포터블 스킬에서는 `ecu-`로 바꾸세요. 빌드, 게임 패키징, 머티리얼 검사 시에는 해당 명령을 명시적으로 호출해야 합니다.
 
 | 명령 | 용도 |
 | --- | --- |
@@ -179,6 +179,8 @@ Codex용 `.codex/config.toml` 파일은 해당 파일이 없을 때만 생성됩
 | `/ecu:add-backend-service <feature> [provider]` | 영구 데이터를 관리할 주체를 정하고 서비스를 비교합니다. 공급자별 구현을 분리하고 오프라인 테스트를 계획합니다. |
 | `/ecu:editor-script <task> [folder]` | 에디터 전용 Python 일괄 작업을 미리 보고 충돌을 점검한 뒤 승인된 변경 사항을 검증합니다. |
 | `/ecu:blueprint [object-path] <question>` | 기본적으로 기존 블루프린트를 읽기 전용으로 진단합니다. 별도로 명시적인 요청을 받고 미리보기 후 승인을 얻으면 기존 Actor Blueprint에서 지정한 한 범위를 편집하거나 확인한 폴더에 `BP_`로 시작하는 승인된 이름 그대로 Actor Blueprint 하나를 생성합니다. 덮어쓰지 않습니다. 게임플레이는 기본적으로 C++로 구현하며 C++ API를 블루프린트에 새로 노출하지 않습니다. |
+| `/ecu:review-blueprint-creation <question>` | 제공된 기록으로 액터 블루프린트의 이름, 생성 위치와 저장 조건을 검토합니다. |
+| `/ecu:trace-blueprint-branches <question>` | 제공된 기록으로 블루프린트 분기를 추적하고 인스턴스별 값을 비교합니다. |
 | `/ecu:review-blueprint-undo-redo <question>` | 제공된 기록만으로 컴파일 전후의 블루프린트 실행 취소 및 다시 실행 결과를 검토합니다. 에디터 상태는 변경하지 않습니다. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | 프로젝트를 변경하지 않고 누락되거나 잘못 로드된 에셋을 원본 참조부터 런타임에 사용하는 지점까지 추적합니다. |
 | `/ecu:review-game-features <question>` | 프로젝트를 변경하지 않고 제공된 기록만으로 선택적 Game Feature 플러그인의 의존성과 컴포넌트 추가 및 제거 과정을 검토합니다. |

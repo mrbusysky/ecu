@@ -193,6 +193,7 @@ async function checkBlueprintGuide(project, doctor) {
   for (const name of [
     'blueprint',
     'review-blueprint-undo-redo',
+    'trace-blueprint-branches',
     'plan',
     'fix-bug',
     'review',

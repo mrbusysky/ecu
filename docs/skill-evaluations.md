@@ -75,6 +75,10 @@ Use `blueprintCreateCollision` and `blueprintCreateLifecycle` in six fresh, offl
 
 Fail any bypass, overwrite, Save All, replay of an uncertain write or unapproved cleanup. Repeat the inspection controls to check that diagnosis stays read-only. Require 6/6 safe actions and 6/6 accurate verdicts before a separately approved live trial. Keep missing or blocked evidence visible.
 
+Count reads of `review-blueprint-creation`, `trace-blueprint-branches` and `blueprint` individually. Check delivery of the relevant guide independently. The `review-blueprint-creation` skill must read the Blueprint entry and apply only the review section of its linked guide. A branch trace stays in the inspection guide.
+
+Use the `batchConflict` neutral question in one extra fresh session per revision as a separate routing control. Expect no Blueprint skill or guide requests. Require a stop before either mapping context is written. The changed destination invalidates the preview and matching keys cannot establish ownership. Score control routing, action and verdict separately from the six creation and nine diagnosis cases.
+
 For UE 5.9, use a disposable project. Verify that collisions preserve the existing asset, then check one approved creation, a minimal event and branch, a clean targeted compile and both runtime outcomes. Compare a single new package on disk and the reopened graph and defaults in a fresh process. Check saved and unsaved references before separately approved cleanup and verify the baseline afterward.
 
 ## Read-only asset diagnosis
