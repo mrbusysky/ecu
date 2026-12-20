@@ -13,6 +13,8 @@ For Unreal PCG C++ elements or PCG graph review, read `${ECU_ROOT}/skills/unreal
 
 For Game Features or Modular Gameplay, read `${ECU_ROOT}/skills/unreal-standards/references/game-features.md`. For diagnosis or a supplied-record review, use supplied evidence only and stop before scans, editor discovery or changes. If the guide is missing, flag the gap and stop. Continue below only for an explicitly requested source review.
 
+For Mass Entity (MassEntity) processors, Actor synchronization with Mass or Smart Object slots, read `${ECU_ROOT}/skills/unreal-standards/references/mass-entity.md`. For diagnosis or a supplied-record review, use supplied evidence only and stop before scans, editor discovery or changes. If the guide is missing, flag the gap and stop. Continue below only for an explicitly requested source review.
+
 For C++ review with an empty scope, review uncommitted changes plus commits not on the main branch.
 
 1. Collect the change: `git diff` (and `git diff <base>...HEAD` if a base was given). Include staged changes and relevant untracked paths. Supply the changed paths and scope so the reviewer can read current files directly. Share missing content only when inaccessible.

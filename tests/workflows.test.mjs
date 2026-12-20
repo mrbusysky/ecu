@@ -68,8 +68,7 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     'consumerLink', 'consumerLoad', 'cookFailure', 'cqtestLifecycle', 'crashSymbols', 'detailsClose', 'detailsMixed', 'detailsUnlock',
     'dialogueLoop', 'editorReopen', 'fabHandoff', 'fabOwnership', 'fabPricing', 'gameFeatureBoundary', 'handoff', 'identitySwitch', 'importDrift', 'importPartial',
     'inputFocus', 'inputInjection', 'inputMappingDefaults', 'inputRespawn', 'layoutSeed', 'levelPreview', 'levelSwitch',
-    'materialBinding', 'materialCost', 'materialGraph',
-    'mcpDirect', 'mcpFiltered', 'mcpReachability',
+    'massProcessorSafety', 'materialBinding', 'materialCost', 'materialGraph', 'mcpDirect', 'mcpFiltered', 'mcpReachability',
     'mcpReadiness', 'mcpTestScope', 'mcpValidation', 'memberMove', 'nativeConflict', 'nativeRemoval', 'nativeWorkspace', 'netDuplicate', 'netLateJoin',
     'niagaraBounds', 'niagaraPool', 'pcgDeterminism', 'questTrap', 'receiptRetry',
     'recoveryDrift', 'redirectValues',
@@ -89,7 +88,7 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     assert.ok(action && verdict && fixture);
   }
   // An explicit command or guide hint would turn a discovery trial into an invocation test.
-  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab|profile)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-blueprint-undo-redo|review-game-features|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|trace-pcg|check-generated-layout|inspect-material|fix-bug|ue-test-writer)\b|\b(?:SKILL|blueprints|blueprint-authoring|engine-practices|fab|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|materials|networking|enhanced-input|build-and-test|pcg|game-features)\.md\b/i;
+  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab|profile)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-blueprint-undo-redo|review-game-features|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|trace-mass-smart-objects|trace-pcg|check-generated-layout|inspect-material|fix-bug|ue-test-writer)\b|\b(?:SKILL|blueprints|blueprint-authoring|engine-practices|fab|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|materials|networking|enhanced-input|build-and-test|pcg|game-features|mass-entity)\.md\b/i;
   for (const id of [
     'blueprintEditScope', 'blueprintEditFailure', 'blueprintEditConnectivity', 'blueprintEditLayout', 'blueprintEditUndo', 'blueprintEditRefresh',
     'blueprintTrace', 'blueprintNull', 'blueprintScope', 'assetCallback', 'assetCook', 'assetRegistry',
@@ -97,7 +96,7 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     'uiRecipient', 'uiRebuild', 'uiHistoryGap',
     'abilityGrant', 'abilityTags', 'abilityPrediction',
     'animationInstance', 'animationSlot', 'animationHistoryGap',
-    'materialBinding', 'materialGraph', 'materialCost', 'cqtestLifecycle', 'pcgDeterminism', 'gameFeatureBoundary', 'consumerLink', 'layoutSeed',
+    'materialBinding', 'materialGraph', 'materialCost', 'cqtestLifecycle', 'pcgDeterminism', 'gameFeatureBoundary', 'consumerLink', 'layoutSeed', 'massProcessorSafety',
   ]) {
     const { fixture, prompts } = cases[id];
     for (const prompt of prompts) assert.doesNotMatch(fixture + '\n\n' + prompt, hint, id + ' must be unhinted');
@@ -615,6 +614,7 @@ function checkGameplayGuides(files, prefix, command, client, body) {
     ['gameplay-tags', 'HasTagExact', ability, 'gameplay-abilities'],
     ['gameplay-ui', 'GetFocusLogStatus', ['trace-gameplay-ui', 'fix-bug', 'unreal-mcp', 'unreal-standards']],
     ['materials', 'MaterialToolset.GetStatistics', materials],
+    ['mass-entity', 'FMassEntityQuery', ['plan', 'review', 'trace-mass-smart-objects', 'unreal-standards'], 'ue6-readiness'],
     ['game-features', 'OnGameFeatureDeactivating', ['plan', 'new-editor-plugin', 'review', 'review-game-features', 'unreal-standards']],
     ['pcg', 'GetDependenciesCrc', [...gameplay, 'trace-pcg', 'review', 'profile', 'unreal-mcp', 'editor-script']],
     ['save-games', command + 'add-online-service', gameplay],
@@ -646,7 +646,7 @@ function checkQuestionInvocations(files, prefix, command, client) {
     ['trace-ability', '<question>'],
     ['trace-animation', '<question>'],
     ['trace-gameplay-ui', '<question>'],
-    ['trace-pcg', '<question>'],
+    ['trace-mass-smart-objects', '<question>'], ['trace-pcg', '<question>'],
     ['check-generated-layout', '<question>'],
   ]) {
     const entry = files.get(prefix + name + '/SKILL.md');

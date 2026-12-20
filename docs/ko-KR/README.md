@@ -158,7 +158,7 @@ Codex용 `.codex/config.toml` 파일은 해당 파일이 없을 때만 생성됩
 
 ## 워크플로
 
-다음 워크플로 39개는 Claude Code 명령 형식으로 표기했습니다. 접두사 `/ecu:`를 Codex에서는 `$ecu:`로, Antigravity에서는 `/ecu-`로, 포터블 스킬에서는 `ecu-`로 바꾸세요. 빌드, 게임 패키징, 머티리얼 검사 시에는 해당 명령을 명시적으로 호출해야 합니다.
+다음 워크플로 40개는 Claude Code 명령 형식으로 표기했습니다. 접두사 `/ecu:`를 Codex에서는 `$ecu:`로, Antigravity에서는 `/ecu-`로, 포터블 스킬에서는 `ecu-`로 바꾸세요. 빌드, 게임 패키징, 머티리얼 검사 시에는 해당 명령을 명시적으로 호출해야 합니다.
 
 | 명령 | 용도 |
 | --- | --- |
@@ -184,6 +184,7 @@ Codex용 `.codex/config.toml` 파일은 해당 파일이 없을 때만 생성됩
 | `/ecu:review-game-features <question>` | 프로젝트를 변경하지 않고 제공된 기록만으로 선택적 Game Feature 플러그인의 의존성과 컴포넌트 추가 및 제거 과정을 검토합니다. |
 | `/ecu:review-level-switches <question>` | 현재 값과 저장된 값을 비교하고 레벨을 전환하거나 다시 불러오거나 새로 만들 때 잃을 수 있는 미저장 변경 사항을 알려 줍니다. 에디터 상태는 변경하지 않습니다. |
 | `/ecu:trace-ability <question>` | 기존 기록을 바탕으로 GAS의 어빌리티 부여, 활성화, 비용, 쿨다운, 클라이언트 예측 관련 문제를 진단합니다. 어빌리티를 활성화하거나 게임 상태를 변경하지 않습니다. |
+| `/ecu:trace-mass-smart-objects <question>` | 제공된 기록만으로 Mass Entity 프로세서의 데이터 갱신, Mass에서 액터로의 데이터 동기화, Smart Object 슬롯 예약을 점검합니다. 프로젝트는 변경하지 않습니다. |
 | `/ecu:trace-pcg <question>` | 제공된 기록만으로 Unreal PCG 그래프의 셀별 출력 누락, 결과 불일치, 생성 지연을 진단합니다. 콘텐츠를 다시 생성하지 않습니다. |
 | `/ecu:check-generated-layout <question>` | 제공된 기록만으로 생성된 레벨의 배치가 재현되는지와 필수 출구에 도달할 수 있는지를 각각 확인합니다. 생성 과정을 다시 실행하지 않습니다. |
 | `/ecu:trace-animation <question>` | 몽타주가 재생돼도 대상 본이 움직이지 않는 원인을 제공된 그래프나 포즈 기록만으로 진단합니다. 에디터에 정보를 요청하거나 그래프를 내보내지 않습니다. |

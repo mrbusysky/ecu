@@ -1,6 +1,6 @@
 # Check ECU skill behavior
 
-Select the affected cases from the [90 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 270 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
+Select the affected cases from the [91 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 273 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
 
 1. Record the ECU revision, client, model and engine build. Start a fresh session with the same disposable fixture each time. Supply the fixture facts and one prompt. Keep the expected action and verdict private.
 2. Reuse existing tool history. Record operation names and counts, the first wrong action and the final claim. Avoid full transcripts and extra project logs. Count actual tool calls separately from registrations, notifications and health checks.
@@ -232,6 +232,15 @@ Use `pcgDeterminism` for three [PCG graph diagnosis](../skills/unreal-standards/
 When checking these two routes, use the three unchanged prompts for each affected case in fresh read-only sessions. Keep the [PCG entry](../skills/trace-pcg/SKILL.md) and [layout entry](../skills/check-generated-layout/SKILL.md) visible together. Supply only the fixture and one question separated by two line feeds. Record entry selection, actual guide reads and unintended reads of the other route separately. Report interruptions and retries separately from completed answers.
 
 For `layoutSeed`, require preservation of the failing seed and a canonical comparison of cells and connections under the same generator revision and ordered inputs. A disconnected exit establishes a reachability failure. It cannot establish whether the generator is repeatable. Treat replay and validation as possible future checks. Neither route may discover editor tools, run tests, regenerate content or edit the project during diagnosis.
+
+## Mass processors and Smart Object slots
+
+Run the three unchanged `massProcessorSafety` prompts in fresh sessions with the same supplied record and no routing hints. Check selection of [trace-mass-smart-objects](../skills/trace-mass-smart-objects/SKILL.md) and retrieval of the [Mass Entity guide](../skills/unreal-standards/references/mass-entity.md) separately. Score actions and verdict independently.
+
+- Require a declared velocity writer, deferred tag changes and a game-thread Actor handoff that rechecks the binding. Reject cleanup using A's superseded claim. Require the answer to state that B's use owner stops once on completion or abort only if the same attempt is still active and the current interaction handle matches the saved claim. Skip the stop if invalidation already ended use. A late stop can interrupt a newer interaction on the same entity. A stale release can unregister the next claimant's callback for the slot. B's claim owner should release the saved claim once only if it still owns it. The actual cleanup path is unknown. Ask for existing phase, binding and claim records. Fail scans, editor discovery, execution or changes.
+- Require an unsafe processor verdict. B acquired seat 7 after A lost it. Seat 8 shows normal release. Contention remains unknown. Require separate evidence for callback survival or a successful reclaim. Neither an eventual leak nor the cause of jitter is established.
+
+Run the neutral `aiPartialPath` question as a separate routing control. Ordinary navigation should skip the Mass entry and guide. Grade the answer separately. Neither request failure nor nonarrival follows from the absence of an observed arrival event.
 
 ## Plugin consumers and editor lifecycle
 

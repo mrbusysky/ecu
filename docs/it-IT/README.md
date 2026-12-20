@@ -158,7 +158,7 @@ Controlla la struttura dei moduli, le dipendenze e gli eventuali conflitti tra i
 
 ## Flussi di lavoro
 
-Questi 39 flussi di lavoro usano la sintassi di Claude Code. Sostituisci `/ecu:` con `$ecu:` in Codex, con `/ecu-` in Antigravity e con `ecu-` per le skill portabili. Richiedi esplicitamente la compilazione, la creazione del pacchetto di gioco e l’ispezione dei materiali.
+Questi 40 flussi di lavoro usano la sintassi di Claude Code. Sostituisci `/ecu:` con `$ecu:` in Codex, con `/ecu-` in Antigravity e con `ecu-` per le skill portabili. Richiedi esplicitamente la compilazione, la creazione del pacchetto di gioco e l’ispezione dei materiali.
 
 | Comando | Funzione |
 | --- | --- |
@@ -184,6 +184,7 @@ Questi 39 flussi di lavoro usano la sintassi di Claude Code. Sostituisci `/ecu:`
 | `/ecu:review-game-features <question>` | Verifica le dipendenze dei plugin Game Feature opzionali e l’aggiunta e la rimozione dei componenti degli attori usando solo i dati forniti, senza modificare il progetto. |
 | `/ecu:review-level-switches <question>` | Confronta i valori correnti con quelli salvati e indica quali modifiche non salvate si rischia di perdere cambiando livello, ricaricandolo o creandone uno nuovo. Lascia invariato lo stato dell’editor. |
 | `/ecu:trace-ability <question>` | Esamina i log esistenti per individuare problemi di assegnazione e attivazione delle abilità, costi, tempi di recupero e predizione lato client nel GAS, senza attivare abilità né modificare lo stato del gioco. |
+| `/ecu:trace-mass-smart-objects <question>` | Esamina gli aggiornamenti eseguiti dai processori di Mass Entity, la sincronizzazione da Mass agli attori e la prenotazione degli slot degli Smart Object usando solo i dati forniti, senza modificare il progetto. |
 | `/ecu:trace-pcg <question>` | Usa solo i dati forniti per capire perché il grafo PCG di Unreal Engine non produce risultati in alcune celle, restituisce risultati incoerenti o impiega troppo tempo. Non rigenera i contenuti. |
 | `/ecu:check-generated-layout <question>` | Verifica separatamente se la generazione del livello è riproducibile e se tutte le uscite obbligatorie sono raggiungibili. Usa solo i dati forniti e non ripete la generazione. |
 | `/ecu:trace-animation <question>` | Usa solo i grafi e i dati delle pose forniti per capire perché le ossa interessate restano ferme durante la riproduzione di un montaggio di animazione. Non interroga l’editor né esporta grafi. |
