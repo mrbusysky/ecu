@@ -158,7 +158,7 @@ Sprawdź układ modułów, zależności i możliwe konflikty nazw. Po zatwierdze
 
 ## Dostępne zadania
 
-Tabela zawiera 37 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpowiednio przez `$ecu:` w Codex, `/ecu-` w Antigravity lub `ecu-` w przypadku przenośnych umiejętności. O kompilację, pakowanie gry i sprawdzenie materiałów poproś wprost.
+Tabela zawiera 38 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpowiednio przez `$ecu:` w Codex, `/ecu-` w Antigravity lub `ecu-` w przypadku przenośnych umiejętności. O kompilację, pakowanie gry i sprawdzenie materiałów poproś wprost.
 
 | Polecenie | Działanie |
 | --- | --- |
@@ -179,6 +179,7 @@ Tabela zawiera 37 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpow
 | `/ecu:add-backend-service <feature> [provider]` | Wybiera dostawcę usługi i planuje testy offline |
 | `/ecu:editor-script <task> [folder]` | Pokazuje plan operacji wsadowej w Pythonie wykonywanej tylko w edytorze |
 | `/ecu:blueprint [object-path] <question>` | Domyślnie śledzi przebieg wykonania i danych w istniejącym Blueprincie tylko do odczytu, a na wyraźne żądanie po podglądzie i zatwierdzeniu wprowadza zmianę w pojedynczym zakresie istniejącego Actor Blueprintu. |
+| `/ecu:review-blueprint-undo-redo <question>` | Sprawdza wyniki operacji Cofnij i Ponów w Blueprincie przed kompilacją i po niej. Korzysta tylko z dostarczonych danych i nie zmienia stanu edytora. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Śledzi brakujący lub błędnie wczytany zasób od pierwotnego odwołania po użycie podczas działania gry, bez zmieniania projektu. |
 | `/ecu:review-level-switches <question>` | Porównuje bieżące wartości z zapisanymi i wskazuje, które niezapisane zmiany mogą zniknąć przy zmianie poziomu, jego ponownym wczytaniu lub utworzeniu nowego poziomu. Nie zmienia stanu edytora. |
 | `/ecu:trace-ability <question>` | Na podstawie istniejących logów sprawdza przyznawanie i aktywację umiejętności w GAS, ich koszty i czasy odnowienia oraz predykcję po stronie klienta. Nie aktywuje umiejętności ani nie zmienia stanu gry. |

@@ -24,11 +24,20 @@ The [release workflow](https://github.com/mrbusysky/ecu/actions/runs/48949001013
 
 ## Unreal validation
 
+**20 December 2026 · Actor Blueprint edits across compilation and restart · Windows x64 · UE 5.9.0 CL 61469031**
+
+All seven D3 checks passed on combined evidence. The two pawn fixtures used a local ECU 0.7.0 candidate based on `b27edc6` with working changes (archive SHA-256 `f6be522298050152c6488752585edd80d99f506c8f70556d15bcf226a11964f2`). The earlier [PR #150](https://github.com/mrbusysky/ecu/pull/150) trial supplied the ambiguous-match result. Unreal rejected the edit with `[edit-anchor-ambiguous]` and left the graph unchanged.
+
+- **Edit and history.** In a clean Third Person project, one scoped DSL edit changed `BP_SimFloatingPawn.ResetMaxSpeed` from a speed multiplier of 1.0 to 0.5. The targeted compile returned no diagnostics. Ctrl+Z restored 1.0 and Ctrl+Y restored 0.5 on the same transaction. Both placed pawns kept their identities, poses and distinct tag overrides. Across the target and `IncreaseMaxSpeed` control, all 21 directed connections and 21 node rectangles held. Both graphs had zero comment boxes. The Blueprint needed compilation after each shortcut. This run ended without saving the edit.
+- **Rejection and persistence.** In a second fixture, a native pin change set the same multiplier to 0.5. Unreal rejected a stale acceleration edit with `[stale-revision]`, preserving speed at 0.5 and acceleration at 1.0. A targeted compile with warnings treated as errors returned no diagnostics. One `SaveAsset` changed only the pawn Blueprint among 241 content files. A fresh editor process recovered the saved graph, pin connections, layout, control and both actor overrides. All 241 saved hashes held through shutdown.
+
+Both persistence sessions exited normally and logged a garbage collection warning about a temporary preview actor during shutdown. Other fixtures exposed extra rotation nodes, a narrowed comment box and two construction-driven component values that stayed stale after Undo. A separate replica reproduced the stale values and recovered after a diagnostic compile. The cause remains unresolved. Gameplay and automatic selection by Unreal Assistant remain unverified.
+
 **18 December 2026 · Unreleased single-scope Actor Blueprint edits · Windows x64 · UE 5.9.0 CL 61469031**
 
 In a disposable Third Person Blueprint project, Unreal MCP registered `/Skills/Project/ECU/ecu-blueprint` and returned the installed skill referencing the [Blueprint authoring guide](skills/unreal-standards/references/blueprint-authoring.md). On `/Game/ThirdPerson/Blueprints/BP_ThirdPersonCharacter.BP_ThirdPersonCharacter`, single-scope `Read` and `Edit` (`bReplaceAll = false`) on `Move` proved both `bDslOmitted = false` (canonicalizing stock `BreakRotator` binds to inline `.roll`/`.yaw`) and `bDslOmitted = true` (an exact 1-line literal edit with zero warnings, zero `EntryFallbacks`, and the untouched control entry `Aim` byte-identical). `CompileBlueprint` returned zero diagnostics, stale-revision and ambiguous-match edits were rejected without mutating the graph, and `UndoHistoryToolset` recorded the two `Graph DSL edit` transactions scoped strictly to the target Blueprint (with no MCP undo/redo write tool exposed).
 
-Single-asset `SaveAsset` cleared the target dirty flag and changed only `BP_ThirdPersonCharacter.uasset` on disk across all 72 content assets (leaving `BP_ThirdPersonGameMode.uasset` hash-identical). After a clean editor exit and fresh restart, reading the full Blueprint matched the saved edit byte-for-byte. Interactive GUI Ctrl+Z/Ctrl+Y across compile boundaries with placed actor overrides and automatic selection by Unreal Assistant remain unverified.
+Single-asset `SaveAsset` cleared the target dirty flag and changed only `BP_ThirdPersonCharacter.uasset` on disk across all 72 content assets (leaving `BP_ThirdPersonGameMode.uasset` hash-identical). After a clean editor exit and fresh restart, reading the full Blueprint matched the saved edit byte-for-byte. This character trial did not exercise interactive Undo and Redo with placed actor overrides.
 
 **16 December 2026 · Unreleased skeletal animation diagnosis · Windows x64 · UE 5.9.0 CL 61469031**
 
@@ -98,7 +107,7 @@ Two generated module tests passed in a disposable UE project. This verified the 
 
 ## Portable client coverage
 
-The [22 installer targets](README.md#supported-clients) include three managed plugins and 19 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 37 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
+The [22 installer targets](README.md#supported-clients) include three managed plugins and 19 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 38 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
 
 Ten portable targets support optional project hooks or adapters and four offer optional bundles. Zed, JoyCode, AdaL, Trae and DeepSeek Harness receive skills only. See the [native client matrix](docs/installation.md#native-client-matrix) for activation steps.
 
@@ -150,7 +159,7 @@ The historical checks above cover only the listed clients and versions. A launch
 | [add-online-service](skills/add-online-service/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [add-replicated-feature](skills/add-replicated-feature/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [add-settings-page](skills/add-settings-page/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
-| [blueprint](skills/blueprint/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
+| [blueprint](skills/blueprint/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
 | [build](skills/build/SKILL.md) | Yes | Yes | Yes | Build | Pending | Pending | Build |
 | [check-generated-layout](skills/check-generated-layout/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
 | [diagnose-missing-assets](skills/diagnose-missing-assets/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
@@ -169,6 +178,7 @@ The historical checks above cover only the listed clients and versions. A launch
 | [refactor](skills/refactor/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [refactor-clean](skills/refactor-clean/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [review](skills/review/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
+| [review-blueprint-undo-redo](skills/review-blueprint-undo-redo/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
 | [review-level-switches](skills/review-level-switches/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
 | [test](skills/test/SKILL.md) | Yes | Yes | Yes | Headless | Pending | Pending | Headless |
 | [trace-ability](skills/trace-ability/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
@@ -180,7 +190,9 @@ The historical checks above cover only the listed clients and versions. A launch
 | [upgrade-engine](skills/upgrade-engine/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [validate-content](skills/validate-content/SKILL.md) | Yes | Yes | Yes | Helper | Pending | Pending | Headless |
 
-The table shows the three managed plugins. For the other 19 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 37 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 38 commands. Antigravity exposes the 37 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
+The table shows the three managed plugins. For the other 19 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 38 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 39 commands. Antigravity exposes the 38 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
+
+In six offline Windows trials, Codex CLI 0.177.4 retrieved [review-blueprint-undo-redo](skills/review-blueprint-undo-redo/SKILL.md) and the inspection guide without routing hints. All six responses passed the action and verdict checks for stale component values and recovery after compilation. No trial accessed the editor or attempted a write.
 
 On Windows, Codex CLI 0.177.4 selected `ecu-trace-pcg` and read the [PCG guide](skills/unreal-standards/references/pcg.md) for three completed prompts on a disposable pilot. A timed-out neutral attempt was retried. A separate offline installation from the local package passed all three generated-layout prompts and the neutral PCG control. Each layout prompt selected `ecu-check-generated-layout` and retrieved [Graphs and layouts](skills/unreal-standards/references/build-and-test.md#graphs-and-layouts). Two blocked text searches recovered with full guide reads. The layout sessions listed top-level names and checked for project instructions while loading the skill. They opened no project content and ran no editor operations. These checks used synthetic records.
 

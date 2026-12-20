@@ -66,6 +66,16 @@ test('discovery covers every layout and separates setup and explicit actions fro
   }
 });
 
+test('Blueprint Undo and Redo are discoverable by name alongside the original Blueprint command', () => {
+  const { catalogs } = auditDiscovery();
+  for (const [client, { namesOnly }] of Object.entries(catalogs)) {
+    const prefix = ['claude', 'codex'].includes(client) ? 'ecu:' : 'ecu-';
+    assert.ok(namesOnly.includes(prefix + 'blueprint'), client);
+    const history = namesOnly.filter((name) => /blueprint.*(?:undo|redo)/.test(name));
+    assert.deepEqual(history, [prefix + 'review-blueprint-undo-redo'], client);
+  }
+});
+
 test('discovery checks the whole snapshot even when a query matches nothing', () => {
   const standard = snapshot(root, [...targets, 'unreal']).files;
   const native = snapshot(root, nativeTargets, nativeTargets).files;
