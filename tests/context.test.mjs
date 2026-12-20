@@ -62,6 +62,9 @@ test('discovery covers every layout and separates setup and explicit actions fro
     const descriptions = new Map(catalog.withDescriptions.map(({ name, description }) =>
       [name.replace(/^ecu[:-]/, ''), description]));
     assert.match(descriptions.get('fix-bug'), /material/i);
+    const mass = descriptions.get('trace-mass-smart-objects');
+    assert.ok(mass, 'Mass and Smart Object diagnosis must be eligible for discovery');
+    assert.match(mass, /Mass Entity.*Mass-to-Actor.*Smart Object.*supplied records/i);
     assert.match(descriptions.get('profile'), /material.*shader|shader.*material/i);
   }
 });
@@ -152,12 +155,22 @@ test('audit counts the generated catalog and attributes shared reads once per re
   const { skills, agents, guides, current, perReader } = auditContext(files);
   assert.equal(Object.keys(skills).length, files.filter((f) => f.path.endsWith('/SKILL.md')).length);
   assert.equal(Object.keys(agents).length, 4);
-  assert.equal(Object.keys(guides).length, 31);
+  assert.equal(Object.keys(guides).length, 32);
   const readsRdg = (reader) => reader.guides.includes('rdg-shaders.md');
   assert.deepEqual(Object.keys(skills).filter((name) => readsRdg(skills[name])).sort(), [
     'plan', 'review', 'unreal-standards',
   ]);
   assert.ok(!Object.values(agents).some(readsRdg));
+  const readsMass = (reader) => reader.guides.includes('mass-entity.md');
+  assert.deepEqual(Object.keys(skills).filter((name) => readsMass(skills[name])).sort(), [
+    'plan', 'review', 'trace-mass-smart-objects', 'unreal-standards',
+  ]);
+  const mass = skills['trace-mass-smart-objects'];
+  assert.deepEqual(mass.guides, ['mass-entity.md']);
+  assert.deepEqual(mass.skills, []);
+  assert.deepEqual(mass.agents, []);
+  assert.deepEqual(mass.scripts, []);
+  assert.ok(!Object.values(agents).some(readsMass));
   const readsFeatures = (reader) => reader.guides.includes('game-features.md');
   assert.deepEqual(Object.keys(skills).filter((name) => readsFeatures(skills[name])).sort(), [
     'new-editor-plugin', 'plan', 'review', 'review-game-features', 'unreal-standards',

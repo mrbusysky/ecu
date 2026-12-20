@@ -158,7 +158,7 @@ Sprawdź układ modułów, zależności i możliwe konflikty nazw. Po zatwierdze
 
 ## Dostępne zadania
 
-Tabela zawiera 39 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpowiednio przez `$ecu:` w Codex, `/ecu-` w Antigravity lub `ecu-` w przypadku przenośnych umiejętności. O kompilację, pakowanie gry i sprawdzenie materiałów poproś wprost.
+Tabela zawiera 40 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpowiednio przez `$ecu:` w Codex, `/ecu-` w Antigravity lub `ecu-` w przypadku przenośnych umiejętności. O kompilację, pakowanie gry i sprawdzenie materiałów poproś wprost.
 
 | Polecenie | Działanie |
 | --- | --- |
@@ -184,6 +184,7 @@ Tabela zawiera 39 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpow
 | `/ecu:review-game-features <question>` | Wyłącznie na podstawie dostarczonych danych sprawdza zależności opcjonalnych wtyczek Game Feature oraz dodawanie i usuwanie komponentów aktorów, nie zmieniając projektu. |
 | `/ecu:review-level-switches <question>` | Porównuje bieżące wartości z zapisanymi i wskazuje, które niezapisane zmiany mogą zniknąć przy zmianie poziomu, jego ponownym wczytaniu lub utworzeniu nowego poziomu. Nie zmienia stanu edytora. |
 | `/ecu:trace-ability <question>` | Na podstawie istniejących logów sprawdza przyznawanie i aktywację umiejętności w GAS, ich koszty i czasy odnowienia oraz predykcję po stronie klienta. Nie aktywuje umiejętności ani nie zmienia stanu gry. |
+| `/ecu:trace-mass-smart-objects <question>` | Wyłącznie na podstawie dostarczonych danych sprawdza aktualizacje wykonywane przez procesory Mass Entity, synchronizację danych z Mass do aktorów oraz rezerwacje miejsc w obiektach Smart Object. Nie zmienia projektu. |
 | `/ecu:trace-pcg <question>` | Wyłącznie na podstawie dostarczonych danych sprawdza, dlaczego graf PCG w Unreal Engine w poszczególnych komórkach nie zwraca wyników, zwraca niespójne wyniki lub działa zbyt wolno. Nie generuje zawartości ponownie. |
 | `/ecu:check-generated-layout <question>` | Wyłącznie na podstawie dostarczonych danych osobno ocenia powtarzalność generowania poziomu i możliwość dotarcia do wszystkich wymaganych wyjść. Nie uruchamia generatora ponownie. |
 | `/ecu:trace-animation <question>` | Korzystając wyłącznie z dostarczonych grafów i zapisów póz, sprawdza, dlaczego podczas odtwarzania montażu animacji odpowiednie kości pozostają nieruchome. Nie wysyła zapytań do edytora ani nie eksportuje grafów. |

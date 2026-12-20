@@ -35,6 +35,11 @@ const RULE_PATHS = new Map([
   ['game-features.md', ['**/Plugins/GameFeatures/**/*.{uplugin,Build.cs,h,hpp,cpp,inl,uasset}']],
   ['gameplay-abilities.md', ['**/{GameplayAbilities,AbilitySystem,GAS}/**/*.{h,hpp,cpp,inl}', '**/Content/**/{GA,GE}_*.uasset']],
   ['gameplay-animation.md', ['**/Content/**/{ABP,AM}_*.uasset', '**/*AnimInstance.{h,hpp,cpp,inl}', '**/*AnimNotify*.{h,hpp,cpp,inl}']],
+  ['mass-entity.md', [
+    '**/{MassEntity,MassGameplay,MassActors,MassSmartObjects,SmartObjects,SmartObjectsModule}/**/*.{h,hpp,cpp,inl}',
+    '**/Mass*{Processor,Fragment,Translator,Trait}.{h,hpp,cpp,inl}',
+    '**/SmartObject*.{h,hpp,cpp,inl}',
+  ]],
   ['materials.md', ['**/Content/**/{M,MI}_*.uasset']],
   ['gameplay-tags.md', ['**/GameplayTags/**/*.{h,hpp,cpp,inl}', '**/*GameplayTags.{h,hpp,cpp,inl}', '**/Config/DefaultGameplayTags.ini', '**/Config/Tags/**/*.ini']],
   ['gameplay-ui.md', ['**/Content/**/WBP_*.uasset', '**/GameplayUI/**/*.{h,hpp,cpp,inl}']],

@@ -23,6 +23,8 @@ Use `/ecu:upgrade-engine` to compare the exact source and target versions. Verif
 7. **New gameplay systems are a decision.** Before starting a large gameplay system, document its engine dependencies and ask about migration goals.
 8. **Editor tools depend on engine APIs too.** Keep menus, tabs and Details panels thin so changes to the engine have a smaller footprint.
 
+For Mass Entity data and processor boundaries or Smart Object ownership, see `${ECU_ROOT}/skills/unreal-standards/references/mass-entity.md`.
+
 ## In review
 
 The reviewer flags these as MEDIUM:
