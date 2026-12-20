@@ -1,6 +1,6 @@
-# Edit an existing Actor Blueprint in one scope (ECU)
+# Author one Actor Blueprint (ECU)
 
-Apply one explicitly requested, previewed edit to one graph entry of an existing Actor Blueprint. C++ remains ECU's default for gameplay and shipped modules. Approval to edit a Blueprint never authorizes adding or modifying C++ Blueprint exposure. Keep Blueprint creation, migration, Timelines, macro libraries, and Widget, Level or Animation Blueprints outside this workflow.
+For an existing Actor Blueprint, apply one explicitly requested, previewed edit to one graph entry using steps 1–4. For a new asset, use only **Create one Actor Blueprint** below. C++ remains ECU's default for gameplay and shipped modules. Neither workflow authorizes migration, new or changed C++ Blueprint exposure, Timelines, macro libraries, or Widget, Level or Animation Blueprints.
 
 ## 1. Confirm scope and clean baseline
 
@@ -50,3 +50,29 @@ A post-Undo compile requires separate approval for one targeted, no-save `Compil
 | Stale or unverified construction output, including missing or conflicting reads | Stop writes even with prior approval. Report each actor's difference or evidence gap, request user review and wait. Do not recommend or perform Undo, Redo, compilation, a construction rerun, retry, repair or save while review is pending. |
 | Timeout, dropped connection or uncertain rollback | Stop writes immediately. **Never replay.** Inspect editor state, control entry and disk before acting. |
 | Swapped pin endpoint, new compile error, extra dirty package or failed undo | Block saving and preserve evidence. Wait for user review and explicit approval before recovering from a checkpoint in a disposable fixture. |
+
+## Create one Actor Blueprint
+
+Reuse the Unreal MCP access rules in step 1 for this separately approved workflow. Match the editor and project, verify live schemas and write access for each planned call, and stop if any check fails. Never use `CreateFromActor`, `CreateMacroLibrary`, map changes or a Python bypass.
+
+### Before creation
+
+1. Verify the approved project folder exists and is writable. Require a valid `BP_` name and a Blueprintable Actor parent class. Reject invalid names and any path that changes under sanitization.
+2. Check for an on-disk package, an in-memory package or object, and a generated class named `<Name>_C` at the proposed destination. A filtered lookup cannot prove absence. Reject any collision. If availability is unknown, stop. Never overwrite, rename or add a suffix.
+3. Creation compiles internally and may save. Confirm Save on Compile is **Never**. Otherwise stop without changing settings. Record disk hashes for project content, dirty packages and a recoverable checkpoint. Preserve unrelated work.
+4. Preview the exact folder, asset name, parent class, requested graph, expected outcomes and internal compile. Wait for explicit creation approval. Recheck the destination, settings and baseline immediately before the call. Any change invalidates approval.
+
+### Create and verify
+
+1. Call `UBlueprintToolset::Create(FolderPath, AssetName, AssetType)` once with the approved parent as `AssetType`. Immediately compare disk hashes and dirty packages. Verify the returned object path, parent and generated class. Stop if the asset is missing or broken, identity is uncertain, the initial compile failed, content changed on disk or any other package changed state. Inspect the initial graph, native nodes, pins and class defaults. Empty DSL can hide disabled event placeholders.
+2. Use `Docs` and `Schema` to preview only the requested event and minimal branch. Obtain approval for the exact graph change and possible internal compilation. Choose exactly one path. Stop if neither applies or a disabled placeholder would be affected.
+   - For a readable existing entry, use a fresh scoped `Read` and revision-checked `Edit` as in steps 1–3.
+   - For a missing custom event, use one `UBlueprintDslToolset::Write` scoped to `GraphName/EntryName`. It has no revision guard. Immediately beforehand, verify this is still the new, unreferenced asset. Check saved and unsaved references, the unchanged native graph, absent entry and current approval. Never broaden scope.
+3. After either operation, apply the result, wiring and layout checks in step 4, items 1–3. Compare the full graph against the approved change, including other entries and placeholders. Stop on drift, warnings, entry fallbacks, unexpected package or disk changes, or missing evidence.
+4. Obtain separate compile approval. Run one targeted `UBlueprintToolset::CompileBlueprint` with `bWarningsAsErrors = true`. Require no diagnostics and an up-to-date Blueprint. Stop on errors, warnings or unavailable results. Recheck the compiled graph, defaults and layout against the preview. With authorized tests, observe both branch outcomes. Stop before saving if either differs or remains unverified.
+5. Wait for separate save approval. Immediately before saving, recheck the compiled revision, defaults, layout, dirty packages and disk hashes. Stop if anything changed or the target package now exists on disk. Call `SaveAsset` once, targeting only the new Blueprint. Never use Save All. Verify exactly one new file at the expected package path, all other hashes unchanged and a clean target.
+6. Obtain separate approval for a restart and stop if any work is unsaved. In a fresh editor process, compare the reopened graph, links, layout, defaults, parent and generated class with the verified asset. Confirm saved hashes still match.
+
+### If creation does not finish
+
+On timeout or uncertain delivery, stop writes and inspect the target. Never retry an uncertain write. A broken or unsaved new asset is a partial failure. Report the in-memory state and on-disk changes separately. Never automatically delete or clean up. Check saved referencers and unsaved references. Stop if any are present or unknown. Obtain explicit approval before cleanup or deletion.

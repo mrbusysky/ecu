@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="ECU für Unreal Engine – Entwicklung in C++, schreibgeschützte Blueprint-Prüfung und freigegebene Einzelbereichs-Bearbeitungen von Actor-Blueprints" />
+  <img src="../ecu-overview.svg" width="100%" alt="ECU für Unreal Engine – C++-Entwicklung, schreibgeschützte Blueprint-Prüfung sowie Erstellen und Bearbeiten von Actor-Blueprints nach Freigabe" />
 </h1>
 
-<p align="center" lang="de-DE"><strong>Bei ECU steht die Entwicklung in C++ für Unreal Engine 5.9 im Mittelpunkt. Plane, kompiliere, teste und prüfe mit deinem KI-Programmieragenten Plugins und Gameplay-Code. Diagnostiziere vorhandene Gameplay-Blueprints standardmäßig schreibgeschützt und bearbeite auf ausdrücklichen Wunsch einzelne Bereiche bestehender Actor-Blueprints nach Vorschau und Freigabe. ECU unterstützt 22 Clients.</strong></p>
+<p align="center" lang="de-DE"><strong>Bei ECU steht die Entwicklung in C++ für Unreal Engine 5.9 im Mittelpunkt. Plane, kompiliere, teste und prüfe mit deinem KI-Programmieragenten Plugins und Gameplay-Code. Die Blueprint-Diagnose ist standardmäßig schreibgeschützt. Auf ausdrücklichen Wunsch erstellt ECU nach Vorschau und Freigabe einen Actor-Blueprint oder bearbeitet einen einzelnen Bereich eines vorhandenen Actor-Blueprints. ECU unterstützt 22 Clients.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -178,7 +178,7 @@ Die folgenden 40 Arbeitsabläufe verwenden die Syntax von Claude Code. Ersetze `
 | `/ecu:add-dedicated-server [platform]` | Prüft, ob sich ein dedizierter Server bauen lässt, plant ein Server-Target und trennt den Servercode für Windows und Linux ab. |
 | `/ecu:add-backend-service <feature> [provider]` | Klärt, welches System dauerhafte Daten verwaltet, vergleicht Anbieter, kapselt die Anbindung und plant Offline-Tests. |
 | `/ecu:editor-script <task> [folder]` | Zeigt eine Vorschau der Python-Stapelverarbeitung im Editor, erkennt Konflikte und prüft freigegebene Änderungen. |
-| `/ecu:blueprint [object-path] <question>` | Verfolgt Ausführungs- und Datenfluss in einem vorhandenen Blueprint standardmäßig schreibgeschützt und führt auf ausdrücklichen Wunsch nach Vorschau und Freigabe einzelne Änderungen an einem bestehenden Actor-Blueprint aus. |
+| `/ecu:blueprint [object-path] <question>` | Verfolgt Ausführung und Datenfluss standardmäßig schreibgeschützt. Auf separaten ausdrücklichen Wunsch und nach Vorschau und Freigabe bearbeitet ECU einen Bereich eines bestehenden Actor-Blueprints oder erstellt genau einen Actor-Blueprint im geprüften Ordner. Der freigegebene Name mit dem Präfix `BP_` bleibt unverändert. ECU überschreibt keine Assets. |
 | `/ecu:review-blueprint-undo-redo <question>` | Prüft anhand der vorliegenden Aufzeichnungen die Ergebnisse von Undo und Redo im Blueprint vor und nach dem Kompilieren. Der Editor bleibt unverändert. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Verfolgt fehlende oder falsch geladene Assets von der ursprünglichen Referenz bis zur Verwendung zur Laufzeit, ohne das Projekt zu ändern. |
 | `/ecu:review-game-features <question>` | Prüft ausschließlich anhand der bereitgestellten Aufzeichnungen die Abhängigkeiten optionaler Game-Feature-Plugins sowie das Hinzufügen und Entfernen von Komponenten bei Actors, ohne das Projekt zu ändern. |
@@ -304,7 +304,7 @@ Wenn Skills fehlen, prüfe, ob sie für dein Benutzerkonto oder das Projekt inst
 
 **Erstellt ECU Blueprints?**
 
-Nein. ECU erhält vorhandene Referenzen, implementiert neue Spiellogik in C++ und erstellt keine neuen Blueprints. `/ecu:blueprint` untersucht vorhandene Blueprints standardmäßig schreibgeschützt und unterstützt auf ausdrücklichen Wunsch freigegebene Einzelbereichs-Änderungen an bestehenden Actor-Blueprints nach Vorschau.
+Ja. `/ecu:blueprint` untersucht vorhandene Blueprints standardmäßig schreibgeschützt. Du kannst ausdrücklich und separat darum bitten, genau einen Actor-Blueprint zu erstellen oder einen einzelnen Bereich eines bestehenden Actor-Blueprints zu bearbeiten. Beides erfordert eine Vorschau und deine Freigabe. Vor dem Erstellen prüft ECU, ob der Ordner existiert und beschreibbar ist. ECU verwendet exakt den freigegebenen Namen mit dem Präfix `BP_` und hält bei einem Namenskonflikt an, ohne etwas zu überschreiben. ECU erhält vorhandene Referenzen, verwendet für Spiellogik standardmäßig C++ und gibt keine weiteren C++-Schnittstellen für Blueprints frei.
 
 **Welche Ziel-ID brauche ich für Grok Build?**
 

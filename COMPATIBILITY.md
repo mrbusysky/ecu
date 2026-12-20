@@ -24,6 +24,8 @@ The [release workflow](https://github.com/mrbusysky/ecu/actions/runs/48949001013
 
 ## Unreal validation
 
+**Actor Blueprint creation · Pending live verification.** The creation guidance and two offline evaluation scenarios are included in source. The edit and history trials below cover existing assets only. Creation, both branch outcomes, single-asset saving, fresh reopening and cleanup still need a separate UE 5.9 trial.
+
 **20 December 2026 · Actor Blueprint edits across compilation and restart · Windows x64 · UE 5.9.0 CL 61469031**
 
 All seven D3 checks passed on combined evidence. The two pawn fixtures used a local ECU 0.7.0 candidate based on `b27edc6` with working changes (archive SHA-256 `f6be522298050152c6488752585edd80d99f506c8f70556d15bcf226a11964f2`). The earlier [PR #150](https://github.com/mrbusysky/ecu/pull/150) trial supplied the ambiguous-match result. Unreal rejected the edit with `[edit-anchor-ambiguous]` and left the graph unchanged.

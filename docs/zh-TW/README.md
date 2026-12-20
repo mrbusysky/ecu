@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="適用於 Unreal Engine 的 ECU · C++ 開發、藍圖（Blueprint）唯讀檢查與經核准的單一範圍 Actor 藍圖編輯" />
+  <img src="../ecu-overview.svg" width="100%" alt="適用於 Unreal Engine 的 ECU · C++ 開發、藍圖（Blueprint）唯讀檢查，以及經核准的 Actor 藍圖建立與編輯" />
 </h1>
 
-<p align="center" lang="zh-TW"><strong>與 AI 程式設計代理程式一起規劃、建置、測試及審查 Unreal Engine 5.9 的外掛程式與遊戲邏輯。ECU 以 C++ 開發為主，預設以唯讀方式診斷現有遊戲邏輯藍圖（Blueprint），並可在明確請求、預覽差異並獲核准後，支援對現有 Actor 藍圖進行單一範圍編輯。ECU 支援 22 種用戶端。</strong></p>
+<p align="center" lang="zh-TW"><strong>與 AI 程式設計代理程式一起規劃、建置、測試及審查 Unreal Engine 5.9 的外掛程式與遊戲邏輯。ECU 以 C++ 開發為主，預設以唯讀方式診斷現有遊戲邏輯藍圖（Blueprint）。若要編輯現有 Actor 藍圖中的單一範圍或建立一個 Actor 藍圖，須個別明確提出要求，預覽並核准該項操作。ECU 支援 22 種用戶端。</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -178,7 +178,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 | `/ecu:add-dedicated-server [platform]` | 確認能否建置伺服器，規劃 Server 目標，並分離 Windows 和 Linux 的伺服器程式碼。 |
 | `/ecu:add-backend-service <feature> [provider]` | 釐清持久性資料的管理權責，比較服務方案，隔離供應商介面，並規劃離線測試。 |
 | `/ecu:editor-script <task> [folder]` | 預覽僅在編輯器中執行的 Python 批次作業，檢查衝突，並驗證已核准的變更。 |
-| `/ecu:blueprint [object-path] <question>` | 預設以唯讀方式追蹤現有藍圖的執行路徑與資料流；在明確請求、預覽差異並獲核准後，可對現有 Actor 藍圖執行單一範圍編輯。 |
+| `/ecu:blueprint [object-path] <question>` | 預設以唯讀方式追蹤現有藍圖的執行路徑與資料流。經個別明確要求、預覽及核准後，可對現有 Actor 藍圖執行單一範圍編輯，或在已檢查的資料夾中建立一個 Actor 藍圖。建立時原樣使用已核准且以 `BP_` 開頭的名稱，不會覆寫現有資產。 |
 | `/ecu:review-blueprint-undo-redo <question>` | 僅依據提供的紀錄檢查編譯前後藍圖的復原與重做結果，不變更編輯器狀態。 |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | 從來源參照追蹤到執行時的使用位置，診斷資產遺失或載入錯誤的原因，不修改專案。 |
 | `/ecu:review-game-features <question>` | 僅依據提供的紀錄檢查選用的 Game Feature 外掛程式的相依關係，以及元件的新增與清理情形，不變更專案。 |
@@ -304,7 +304,7 @@ node scripts/build-project.mjs --project "C:/Projects/Pilot"
 
 **ECU 會建立藍圖嗎？**
 
-不會。ECU 會保留現有的藍圖參照，以 C++ 撰寫新的遊戲邏輯，且不建立新藍圖。`/ecu:blueprint` 預設以唯讀方式檢查現有藍圖，並可在明確請求、預覽差異並獲核准後對現有 Actor 藍圖執行單一範圍編輯。
+可以。`/ecu:blueprint` 預設以唯讀方式檢查現有藍圖。若要建立一個 Actor 藍圖或對現有 Actor 藍圖執行單一範圍編輯，須個別明確提出要求，預覽並核准該項操作。建立前，ECU 會確認專案內容目錄下的目標子資料夾已存在、可寫入，且名稱尚未使用。ECU 會原樣使用已核准且以 `BP_` 開頭的名稱，不會覆寫現有資產。ECU 預設以 C++ 撰寫遊戲邏輯，保留既有的藍圖參照，且不向藍圖開放新的 C++ 介面。
 
 **Grok Build 應該選擇哪個目標？**
 

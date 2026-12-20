@@ -48,6 +48,7 @@ const textFiles = (dir) => filesUnder(dir).filter((f) => /\.(md|json|toml|yaml)$
 test('the Antigravity README distinguishes Blueprint inspection and explicit material requests', () => {
   const readme = fs.readFileSync(path.join(antigravity, 'README.md'), 'utf8');
   assert.match(readme, /\/ecu-blueprint[^.]*read-only/i);
+  assert.match(readme, /approv[^.]*creat[^.]*one Actor Blueprint/i);
   assert.match(readme, /\/ecu-inspect-material-shaders[^.]*explicit[^.]*supplied/i);
 });
 

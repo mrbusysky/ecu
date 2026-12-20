@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
   <title id="title">ECU for Unreal Engine</title>
-  <desc id="desc">C++ development, read-only Blueprint inspection and approved single-scope Actor Blueprint edits. The ECU anvil sits above a stack of blueprints.</desc>
+  <desc id="desc">C++ development, read-only Blueprint inspection and approved Actor Blueprint creation and single-scope edits. The ECU anvil sits above a stack of blueprints.</desc>
   <defs>
     <linearGradient id="night" x2="1" y2=".4">
       <stop stop-color="#0d141e"/>

@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="Unreal Engine용 ECU · C++ 개발, 블루프린트(Blueprint) 읽기 전용 검사 및 승인된 단일 범위 Actor Blueprint 편집" />
+  <img src="../ecu-overview.svg" width="100%" alt="Unreal Engine용 ECU · C++ 개발, 블루프린트 읽기 전용 검사 및 승인을 거친 Actor Blueprint 편집과 생성" />
 </h1>
 
-<p align="center" lang="ko-KR"><strong>AI 코딩 에이전트와 함께 C++을 중심으로 Unreal Engine 5.9용 플러그인과 게임플레이 코드를 설계하고 빌드, 테스트, 리뷰할 수 있습니다. 기존 게임플레이 블루프린트(Blueprint)는 기본적으로 읽기 전용으로 진단하며, 명시적 요청과 미리보기 승인 시 기존 Actor Blueprint의 단일 범위 편집도 지원합니다. ECU는 클라이언트 22종을 지원합니다.</strong></p>
+<p align="center" lang="ko-KR"><strong>AI 코딩 에이전트와 함께 C++을 중심으로 Unreal Engine 5.9용 플러그인과 게임플레이 코드를 설계하고 빌드, 테스트, 리뷰할 수 있습니다. 기존 게임플레이 블루프린트(Blueprint)는 기본적으로 읽기 전용으로 진단합니다. 별도로 명시적인 요청을 받고 미리보기를 통해 승인을 얻은 경우에만 기존 Actor Blueprint에서 지정한 한 범위를 편집하거나 새 Actor Blueprint 하나를 생성합니다. ECU는 클라이언트 22종을 지원합니다.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -178,7 +178,7 @@ Codex용 `.codex/config.toml` 파일은 해당 파일이 없을 때만 생성됩
 | `/ecu:add-dedicated-server [platform]` | 서버 빌드 지원 여부를 확인하고 Server 타깃을 설계한 뒤 Windows 및 Linux용 서버 코드를 분리합니다. |
 | `/ecu:add-backend-service <feature> [provider]` | 영구 데이터를 관리할 주체를 정하고 서비스를 비교합니다. 공급자별 구현을 분리하고 오프라인 테스트를 계획합니다. |
 | `/ecu:editor-script <task> [folder]` | 에디터 전용 Python 일괄 작업을 미리 보고 충돌을 점검한 뒤 승인된 변경 사항을 검증합니다. |
-| `/ecu:blueprint [object-path] <question>` | 기존 블루프린트를 기본적으로 읽기 전용으로 추적·진단하며, 명시적 요청과 미리보기 승인 시 기존 Actor Blueprint의 단일 범위 편집을 수행합니다. |
+| `/ecu:blueprint [object-path] <question>` | 기본적으로 기존 블루프린트를 읽기 전용으로 진단합니다. 별도로 명시적인 요청을 받고 미리보기 후 승인을 얻으면 기존 Actor Blueprint에서 지정한 한 범위를 편집하거나 확인한 폴더에 `BP_`로 시작하는 승인된 이름 그대로 Actor Blueprint 하나를 생성합니다. 덮어쓰지 않습니다. 게임플레이는 기본적으로 C++로 구현하며 C++ API를 블루프린트에 새로 노출하지 않습니다. |
 | `/ecu:review-blueprint-undo-redo <question>` | 제공된 기록만으로 컴파일 전후의 블루프린트 실행 취소 및 다시 실행 결과를 검토합니다. 에디터 상태는 변경하지 않습니다. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | 프로젝트를 변경하지 않고 누락되거나 잘못 로드된 에셋을 원본 참조부터 런타임에 사용하는 지점까지 추적합니다. |
 | `/ecu:review-game-features <question>` | 프로젝트를 변경하지 않고 제공된 기록만으로 선택적 Game Feature 플러그인의 의존성과 컴포넌트 추가 및 제거 과정을 검토합니다. |
@@ -304,7 +304,7 @@ node scripts/build-project.mjs --project "C:/Projects/Pilot"
 
 **ECU가 블루프린트를 생성하나요?**
 
-아니요. 기존 참조를 유지하고 새 게임플레이 로직은 C++로 구현하며 새 블루프린트는 생성하지 않습니다. `/ecu:blueprint`는 기본적으로 읽기 전용으로 기존 블루프린트를 검사하며, 명시적 요청과 미리보기 승인 시에만 기존 Actor Blueprint의 단일 범위 편집을 지원합니다.
+네. Actor Blueprint 하나를 만들려면 진단과 별도로 생성을 명시적으로 요청하고 미리보기에서 폴더, 이름, 부모 클래스와 그래프를 확인한 뒤 승인하세요. ECU는 기존 폴더에 쓸 수 있는지 확인하고 `BP_`로 시작하는 승인된 이름을 그대로 사용합니다. 이름이 충돌하면 덮어쓰지 않고 중단합니다. `/ecu:blueprint`는 기본적으로 읽기 전용으로 진단합니다. 기존 Actor Blueprint를 편집할 때도 별도 요청과 미리보기 후 승인이 필요하며, 지정한 한 범위만 수정합니다. 기존 참조를 유지하고 게임플레이는 기본적으로 C++로 구현하며 C++ API를 블루프린트에 새로 노출하지 않습니다.
 
 **Grok Build에는 어떤 타깃을 사용해야 하나요?**
 

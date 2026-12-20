@@ -116,6 +116,8 @@ In a connected editor, use the available `ListSkills` and `GetSkills` operations
 
 For Blueprint inspection, look up `/Skills/Project/ECU/ecu-blueprint` and check that the returned `Skill file:` points to this project's `Skills/ECU/ecu-blueprint/SKILL.md`. The agent also needs to read `Skills/ECU/ecu-unreal-standards/references/blueprints.md`. You can ask about a supplied graph without an editor connection. Live graph inspection requires separate access to the editor's Blueprint tools.
 
+For a separate request to create one Actor Blueprint or edit a single scope, verify that the same bundle includes `Skills/ECU/ecu-unreal-standards/references/blueprint-authoring.md`. Confirm the editor, destination and available tools before approving a preview. Installing the skill grants no permission to write.
+
 For missing assets, verify `/Skills/Project/ECU/ecu-diagnose-missing-assets` resolves to `Skills/ECU/ecu-diagnose-missing-assets/SKILL.md` in the intended project. The entry uses **Trace a missing asset** in `Skills/ECU/ecu-unreal-standards/references/engine-practices.md`. You can supply a build inventory and logs without connecting an editor.
 
 For [Game Feature reviews](../skills/review-game-features/SKILL.md), verify that `/Skills/Project/ECU/ecu-review-game-features` resolves to `Skills/ECU/ecu-review-game-features/SKILL.md` and that `Skills/ECU/ecu-unreal-standards/references/game-features.md` is readable. Supply existing records. No editor connection or feature activation is required.
