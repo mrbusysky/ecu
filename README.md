@@ -593,6 +593,7 @@ Run these scripts with Node.js from the ECU root. For a read-only preview, use `
 | Script | What it does |
 | --- | --- |
 | `ue-env.mjs` | Finds the project, engine, build tools, MCP address, and whether it's running inside the editor |
+| `ue-api.mjs` | Finds C++ type and function declarations in `Public/` and `Classes/` headers. Reports candidate signatures, deprecations, file and line, include path and module `Build.cs`. |
 | `scaffold-plugin.mjs`, `add-module.mjs` | Preview or create a plugin or extend its descriptor with a new module |
 | `check-version.mjs` | Check plugin or game version metadata without writing it |
 | `build-project.mjs` | Preview an Editor or Game build with `--kind Editor` or `--kind Game`. Use `--prepare` for a launcher and `--status` to check the result. |
@@ -609,6 +610,16 @@ Run these scripts with Node.js from the ECU root. For a read-only preview, use `
 ```text
 node C:\ecu\scripts\ue-env.mjs --project "C:\Users\me\Documents\Unreal Projects\MyGame"
 ```
+
+With `ue-api.mjs`, use `--symbol` for an exact name or `--query` for a case-insensitive name fragment. Point `--path` at a project to include its configured engine, or limit the search to an engine, plugin or module directory. For a faster lookup, specify the module when you know it.
+
+```text
+node C:\ecu\scripts\ue-api.mjs --symbol AActor::GetStreamingBounds --path "C:\Program Files\Epic Games\UE_5.9\Engine\Source\Runtime\Engine"
+```
+
+Without `--path`, run inside a project or set `UE_ENGINE_DIR` to the folder containing `Engine/`. The JSON report lists up to 50 matches. Narrow an `ambiguous` or `truncated` search by module or qualified name. For `incomplete` results, check the warnings. The search reads header text without expanding macros or evaluating build conditions, so `not-found` cannot rule out an API.
+
+Check the overload, visibility and platform guards in the header. An alias can point to a forward declaration. A match alone cannot confirm that your target builds.
 
 ## Safety
 
