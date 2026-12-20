@@ -17,7 +17,7 @@ Read matching sections from the same reference folder when relevant.
 
 Use the caller's project findings and inspect gaps in the `.uproject`, the existing `Plugins/`, and any code that already does part of the job. Reuse the supplied module graph for the same scope and unchanged build rules, descriptors and module layout. Otherwise run `node "${ECU_ROOT}/scripts/module-graph.mjs" --path <projectDir>` to see the current modules and how they depend on each other, and note any problems it reports.
 
-Where an engine API matters and the engine source is available (use the supplied `engineDir`), grep the engine headers to confirm signatures rather than trusting memory. Say which ones you checked.
+When a plan depends on an engine API, use `node "${ECU_ROOT}/scripts/ue-api.mjs" --symbol "<Type>::<Method>" --path "<moduleDir>"` to locate candidates. Use the supplied `engineDir` if the module is unknown. Check the overload, visibility and platform guards in the header. Cite the file and line or mark the API unverified.
 
 Return a plan with these sections, short and concrete:
 
