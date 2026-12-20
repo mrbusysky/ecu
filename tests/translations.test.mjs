@@ -51,6 +51,15 @@ test('the English README links to every translation and local reference', () => 
   checkLinks('README.md', english);
 });
 
+test('English overview and FAQ distinguish read-only inspection from approved Actor creation', () => {
+  const description = read('docs/ecu-overview.svg').match(/<desc[^>]*>([^<]+)<\/desc>/)?.[1] ?? '';
+  assert.match(description, /read-only.*approved.*Actor Blueprint creation/i);
+  const faq = english.split('**Can ECU generate a Blueprint?**')[1]?.split('\n\n**')[0] ?? '';
+  assert.match(faq, /one Actor Blueprint.*explicit request/i);
+  assert.match(faq, /BP_.*collision.*approv/i);
+  assert.match(faq, /never overwrites/i);
+});
+
 test('archive documentation resolves local links and the README pins repository links to the release tag', () => {
   const version = '1.2.3-rc.4';
   const text = releaseReadme(english, version);
@@ -101,6 +110,10 @@ for (const file of pages.slice(1)) {
       sections,
     );
     assert.deepEqual(commands(text), commands(english));
+    const blueprint = text.split('\n').find((line) => line.startsWith('| `/ecu:blueprint '));
+    assert.ok(blueprint?.includes('BP_'), file + ' missing Actor Blueprint naming in the command table');
+    const faq = text.split('<a name="faq"></a>')[1].split('<a name="contribute"></a>')[0];
+    assert.match(faq, /BP_/, file + ' missing Actor Blueprint creation in the FAQ');
     const clients = text.split('<a name="clients"></a>')[1].split('<a name="installation"></a>')[0];
     const ids = [...clients.matchAll(/\(`([\w-]+)`\)/g)].map((m) => m[1]);
     assert.deepEqual(ids.sort(), [...targets].sort());

@@ -19,7 +19,7 @@ Apply Epic’s C++20 conventions and the ECU rules below. For an explanation, an
 9. **Naming**: `U` for UObjects, `A` for Actors, `S` for Slate widgets, `F` for structs and plain classes, `E` for enums, `I` for interfaces, `T` for templates, `b` for bools. PascalCase everywhere.
 10. **Small and focused**: functions of 50 code lines or fewer, files under 800 (aim for 200–400), nesting of 4 or fewer, about 4–5 parameters at most, one main type per header. Blank and comment-only lines don't count. A hook warns when Claude goes over.
 11. **Tests first**: write an automation test for each new behavior before the code, under `Private/Tests/`, inside `#if WITH_DEV_AUTOMATION_TESTS`.
-12. **C++ gameplay and shipped modules.** No new Blueprint exposure or new Blueprint assets. Keep logic in plain C++ and engine adapters thin; allow explicitly requested single-scope edits to an existing Actor Blueprint only via `blueprint-authoring.md`. Python is limited to editor automation. See `ue6-readiness.md`.
+12. **C++ gameplay and shipped modules.** No new Blueprint exposure. Keep logic in plain C++ with thin adapters. Creating one Actor Blueprint or making a single-scope edit requires an explicit request, preview and approval. Use Python only for editor automation. See `ue6-readiness.md`.
 13. **Use current APIs**: `FAppStyle` (not the deprecated `FEditorStyle`) and `UAssetDefinitionDefault` (not the deprecated `FAssetTypeActions_Base`). Prefer `UToolMenus` over `FExtender`, `TObjectPtr` over raw pointer members, and `std::atomic` over `TAtomic`.
 14. **Epic's style details**:
     - public section first;
@@ -65,7 +65,7 @@ Read relevant sections together. Reuse loaded rules. Use this index outside stan
 - `${ECU_ROOT}/skills/unreal-standards/references/coding-standard.md` — C++ conventions and UObject rules.
 - `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md` — threads, performance, loading, read-only diagnosis of missing assets, saved data.
 - `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md` — read-only diagnosis of existing gameplay Blueprints and calls into C++.
-- `${ECU_ROOT}/skills/unreal-standards/references/blueprint-authoring.md` — explicitly requested, previewed single-scope edits to an existing Actor Blueprint only.
+- `${ECU_ROOT}/skills/unreal-standards/references/blueprint-authoring.md` — create one Actor Blueprint or make a single-scope edit to an existing one after preview and approval.
 - `${ECU_ROOT}/skills/unreal-standards/references/enhanced-input.md` — local bindings, respawn and menu focus.
 - `${ECU_ROOT}/skills/unreal-standards/references/gameplay-ui.md` — read-only gameplay widget diagnosis, focus, input routing, duplicate callbacks and stale displays.
 - `${ECU_ROOT}/skills/unreal-standards/references/gameplay-abilities.md` — read-only Gameplay Ability System diagnosis, grants, avatar changes, activation, costs and prediction.

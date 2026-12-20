@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="适用于 Unreal Engine 的 ECU · C++ 开发、蓝图（Blueprint）只读检查与经批准的单作用域 Actor 蓝图编辑" />
+  <img src="../ecu-overview.svg" width="100%" alt="适用于 Unreal Engine 的 ECU · C++ 开发、蓝图（Blueprint）只读检查以及经批准的 Actor 蓝图创建和编辑" />
 </h1>
 
-<p align="center" lang="zh-CN"><strong>与 AI 编程智能体一起规划、构建、测试和审查 Unreal Engine 5.9 插件与游戏逻辑。ECU 以 C++ 开发为主，默认以只读方式诊断现有游戏逻辑蓝图（Blueprint），并在明确请求、预览差异并获批准后支持对现有 Actor 蓝图进行单作用域编辑。ECU 支持 22 种客户端。</strong></p>
+<p align="center" lang="zh-CN"><strong>与 AI 编程智能体一起规划、构建、测试和审查 Unreal Engine 5.9 插件与游戏逻辑。ECU 以 C++ 开发为主，默认以只读方式诊断现有游戏逻辑蓝图（Blueprint）。如需对现有 Actor 蓝图执行单作用域编辑或创建一个 Actor 蓝图，须单独明确提出请求，预览并批准相应操作。ECU 支持 22 种客户端。</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -178,7 +178,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 | `/ecu:add-dedicated-server [platform]` | 检查是否支持服务器构建，规划 Server 目标，并隔离 Windows 和 Linux 的服务器代码。 |
 | `/ecu:add-backend-service <feature> [provider]` | 明确持久化数据的归属，比较服务方案，隔离供应商接口并规划离线测试。 |
 | `/ecu:editor-script <task> [folder]` | 预览仅在编辑器中运行的 Python 批处理脚本，检查冲突，并验证获批的更改。 |
-| `/ecu:blueprint [object-path] <question>` | 默认以只读方式跟踪现有蓝图的执行路径与数据流；在明确请求、预览差异并获批准后，可对现有 Actor 蓝图执行单作用域编辑。 |
+| `/ecu:blueprint [object-path] <question>` | 默认以只读方式跟踪现有蓝图的执行路径与数据流。经单独明确请求、预览和批准后，可对现有 Actor 蓝图执行单作用域编辑，或在已检查的文件夹中创建一个 Actor 蓝图。创建时原样使用已批准且以 `BP_` 开头的名称，不会覆盖现有资产。 |
 | `/ecu:review-blueprint-undo-redo <question>` | 仅根据提供的记录检查编译前后蓝图的撤销和重做结果，不更改编辑器状态。 |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | 从源引用追踪到运行时的使用位置，诊断资源缺失或加载错误的原因，不修改项目。 |
 | `/ecu:review-game-features <question>` | 仅根据提供的记录检查可选 Game Feature 插件的依赖关系以及组件的添加与清理情况，不更改项目。 |
@@ -303,7 +303,7 @@ node scripts/build-project.mjs --project "C:/Projects/Pilot"
 
 **ECU 会创建蓝图吗？**
 
-不会。ECU 会保留已有蓝图引用，使用 C++ 编写新的游戏逻辑，且不创建新蓝图。`/ecu:blueprint` 默认以只读方式检查现有蓝图，并可在明确请求、预览差异并获批准后对现有 Actor 蓝图执行单作用域编辑。
+可以。`/ecu:blueprint` 默认以只读方式检查现有蓝图。如需创建一个 Actor 蓝图或对现有 Actor 蓝图执行单作用域编辑，须单独明确提出请求，预览并批准相应操作。创建前，ECU 会确认项目内容目录下的目标子文件夹已存在、可写，且名称未被占用。ECU 会原样使用已批准且以 `BP_` 开头的名称，不会覆盖现有资产。ECU 默认使用 C++ 编写游戏逻辑，保留已有蓝图引用，不向蓝图开放新的 C++ 接口。
 
 **Grok Build 应该选择哪个目标？**
 

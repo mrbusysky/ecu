@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="ECU cho Unreal Engine · Phát triển bằng C++, kiểm tra Blueprint chỉ đọc và chỉnh sửa Actor Blueprint một phạm vi đã phê duyệt" />
+  <img src="../ecu-overview.svg" width="100%" alt="ECU cho Unreal Engine · Phát triển bằng C++, kiểm tra Blueprint ở chế độ chỉ đọc, tạo và chỉnh sửa Actor Blueprint sau khi được phê duyệt" />
 </h1>
 
-<p align="center" lang="vi-VN"><strong>Cùng trợ lý lập trình AI lên kế hoạch, biên dịch, kiểm thử và rà soát plugin cũng như mã điều khiển lối chơi trên Unreal Engine 5.9 với C++ là ngôn ngữ chính. Mặc định chẩn đoán Blueprint hiện có ở chế độ chỉ đọc, đồng thời hỗ trợ chỉnh sửa một phạm vi trên Actor Blueprint hiện có khi được yêu cầu rõ ràng, xem trước và phê duyệt. ECU hỗ trợ 22 ứng dụng.</strong></p>
+<p align="center" lang="vi-VN"><strong>Cùng trợ lý lập trình AI lên kế hoạch, biên dịch, kiểm thử và rà soát plugin cũng như mã điều khiển lối chơi trên Unreal Engine 5.9 với C++ là ngôn ngữ chính. Mặc định, ECU chẩn đoán Blueprint hiện có ở chế độ chỉ đọc. Bạn có thể yêu cầu chỉnh sửa trong một phạm vi của Actor Blueprint hiện có hoặc tạo một Actor Blueprint duy nhất. Mỗi thao tác cần có yêu cầu riêng, rõ ràng và phải được xem trước và phê duyệt. ECU hỗ trợ 22 ứng dụng.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -178,7 +178,7 @@ Bảng dưới đây liệt kê 39 quy trình theo cú pháp Claude Code. Thay `
 | `/ecu:add-dedicated-server [platform]` | Kiểm tra khả năng hỗ trợ và tách riêng mã máy chủ chuyên dụng |
 | `/ecu:add-backend-service <feature> [provider]` | Chọn nhà cung cấp và lập kế hoạch kiểm thử ngoại tuyến |
 | `/ecu:editor-script <task> [folder]` | Xem trước tác vụ Python hàng loạt chỉ chạy trong trình biên tập |
-| `/ecu:blueprint [object-path] <question>` | Mặc định theo dõi luồng thực thi và dữ liệu của Blueprint hiện có ở chế độ chỉ đọc; khi có yêu cầu rõ ràng cùng bản xem trước và phê duyệt, áp dụng chỉnh sửa một phạm vi trên Actor Blueprint hiện có. |
+| `/ecu:blueprint [object-path] <question>` | Mặc định theo dõi luồng thực thi và dữ liệu của Blueprint hiện có ở chế độ chỉ đọc. Mỗi thao tác cần có yêu cầu riêng, rõ ràng và phải được xem trước và phê duyệt. ECU có thể chỉnh sửa trong một phạm vi của Actor Blueprint hiện có hoặc tạo một Actor Blueprint duy nhất trong thư mục đã kiểm tra, dùng đúng tên có tiền tố `BP_` đã được duyệt. Không ghi đè tài sản hiện có. |
 | `/ecu:review-blueprint-undo-redo <question>` | Kiểm tra kết quả hoàn tác và làm lại trong Blueprint trước và sau khi biên dịch, chỉ dựa trên dữ liệu được cung cấp và không thay đổi trạng thái trình biên tập. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Theo dõi tài nguyên bị thiếu hoặc tải sai từ tham chiếu ban đầu đến nơi sử dụng khi chạy mà không thay đổi dự án. |
 | `/ecu:review-game-features <question>` | Chỉ dựa trên dữ liệu được cung cấp để kiểm tra các quan hệ phụ thuộc của plugin Game Feature tùy chọn và quá trình thêm, gỡ thành phần mà không thay đổi dự án. |
@@ -303,7 +303,7 @@ Nếu thiếu kỹ năng, hãy kiểm tra phạm vi cài đặt, khởi động 
 
 **ECU có tạo Blueprint không?**
 
-Không. ECU giữ nguyên các tham chiếu hiện có, dùng C++ cho logic trò chơi mới và không tạo Blueprint mới. `/ecu:blueprint` mặc định kiểm tra Blueprint hiện có ở chế độ chỉ đọc và chỉ hỗ trợ chỉnh sửa một phạm vi trên Actor Blueprint hiện có khi được yêu cầu rõ ràng, xem trước và phê duyệt.
+Có. Theo mặc định, `/ecu:blueprint` kiểm tra Blueprint hiện có ở chế độ chỉ đọc. Để tạo một Actor Blueprint duy nhất hoặc chỉnh sửa trong một phạm vi của Actor Blueprint hiện có, bạn cần yêu cầu riêng từng thao tác một cách rõ ràng, xem trước và phê duyệt. ECU kiểm tra xem thư mục con trong phần nội dung dự án có tồn tại và cho phép ghi hay không, đồng thời xác nhận tên chưa được dùng. ECU dùng đúng tên có tiền tố `BP_` đã được duyệt và không ghi đè tài sản hiện có. ECU mặc định dùng C++ cho logic trò chơi, giữ nguyên các tham chiếu hiện có và không mở thêm quyền truy cập từ Blueprint vào mã C++.
 
 **Dùng đích nào cho Grok Build?**
 

@@ -63,20 +63,18 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     'abilityAvatar', 'abilityGrant', 'abilityPrediction', 'abilityTags', 'aiAbort', 'aiPartialPath',
     'animationHistoryGap', 'animationInstance', 'animationSlot',
     'assetCallback', 'assetCook', 'assetRegistry', 'batchConflict', 'batchResume',
+    'blueprintCreateCollision', 'blueprintCreateLifecycle',
     'blueprintEditConnectivity', 'blueprintEditFailure', 'blueprintEditLayout', 'blueprintEditRefresh', 'blueprintEditScope', 'blueprintEditUndo',
     'blueprintNull', 'blueprintScope', 'blueprintTrace', 'clientHooks', 'clientLoad', 'clientScope',
     'consumerLink', 'consumerLoad', 'cookFailure', 'cqtestLifecycle', 'crashSymbols', 'detailsClose', 'detailsMixed', 'detailsUnlock',
     'dialogueLoop', 'editorReopen', 'fabHandoff', 'fabOwnership', 'fabPricing', 'gameFeatureBoundary', 'handoff', 'identitySwitch', 'importDrift', 'importPartial',
     'inputFocus', 'inputInjection', 'inputMappingDefaults', 'inputRespawn', 'layoutSeed', 'levelPreview', 'levelSwitch',
-    'materialBinding', 'materialCost', 'materialGraph',
-    'mcpDirect', 'mcpFiltered', 'mcpReachability',
+    'materialBinding', 'materialCost', 'materialGraph', 'mcpDirect', 'mcpFiltered', 'mcpReachability',
     'mcpReadiness', 'mcpTestScope', 'mcpValidation', 'memberMove', 'nativeConflict', 'nativeRemoval', 'nativeWorkspace', 'netDuplicate', 'netLateJoin',
     'niagaraBounds', 'niagaraPool', 'pcgDeterminism', 'questTrap', 'receiptRetry',
-    'recoveryDrift', 'redirectValues',
-    'rename', 'saveFuture', 'saveRecovery', 'serverEvidence',
+    'recoveryDrift', 'redirectValues', 'rename', 'saveFuture', 'saveRecovery', 'serverEvidence',
     'sessionResume', 'settingsLayer', 'settingsReset', 'settingsSave', 'stale', 'stateTransition',
-    'uiHistoryGap', 'uiRebuild', 'uiRecipient',
-    'upgradeCopy', 'upgradeEvidence', 'upgradeSource', 'wrongMap',
+    'uiHistoryGap', 'uiRebuild', 'uiRecipient', 'upgradeCopy', 'upgradeEvidence', 'upgradeSource', 'wrongMap',
   ]);
   const seen = new Set();
   for (const { prompts, action, verdict, fixture } of Object.values(cases)) {
@@ -91,6 +89,7 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
   // An explicit command or guide hint would turn a discovery trial into an invocation test.
   const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab|profile)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-blueprint-undo-redo|review-game-features|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|trace-pcg|check-generated-layout|inspect-material|fix-bug|ue-test-writer)\b|\b(?:SKILL|blueprints|blueprint-authoring|engine-practices|fab|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|materials|networking|enhanced-input|build-and-test|pcg|game-features)\.md\b/i;
   for (const id of [
+    'blueprintCreateCollision', 'blueprintCreateLifecycle',
     'blueprintEditScope', 'blueprintEditFailure', 'blueprintEditConnectivity', 'blueprintEditLayout', 'blueprintEditUndo', 'blueprintEditRefresh',
     'blueprintTrace', 'blueprintNull', 'blueprintScope', 'assetCallback', 'assetCook', 'assetRegistry',
     'fabOwnership', 'fabPricing', 'fabHandoff', 'levelPreview', 'levelSwitch',

@@ -18,7 +18,9 @@ For PCG graph diagnosis, use `${ECU_ROOT}/skills/unreal-standards/references/pcg
 
 For Fab requests, follow `${ECU_ROOT}/skills/unreal-mcp/references/fab.md` first. Keep searches, comparisons and status reports read-only. For sign-in, purchases, claims or installation, stop before discovery or action. If the guide is unavailable, use supplied evidence only and stop. Skip discovery for offline questions.
 
-For Blueprint graph requests outside skeletal diagnosis or questions about Blueprint callers of a reflected symbol, follow `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md` first. Reuse the guide if already loaded. For general Animation Blueprint inspection or if the guide is unavailable, answer from supplied evidence only and stop. Continue below only for a permitted read-only check of the first missing fact.
+For Blueprint graph diagnosis outside skeletal animation or questions about Blueprint callers of a reflected symbol, follow `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md` first. Reuse the guide if already loaded. For general Animation Blueprint inspection or if the guide is unavailable, answer from supplied evidence only and stop. Continue below only for a permitted read-only check of the first missing fact.
+
+For an explicit request to create one Actor Blueprint or make a single-scope edit to an existing Actor Blueprint, follow `/ecu:blueprint` before editor discovery. If the skill is unavailable, stop. If already following it, reuse the MCP access checks below and keep each approval separate. MCP access alone never authorizes a write. For creation, require an existing writable project content subfolder and stop if project conventions conflict with the approved `BP_` name. Stop all other Blueprint authoring requests before editor discovery.
 
 For missing asset or load diagnosis, reuse **Trace a missing asset** in `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md`. If unavailable, use supplied evidence only and stop. Continue only for a missing fact that a read-only call can resolve without loading content.
 

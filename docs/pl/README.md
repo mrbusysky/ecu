@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="ECU dla Unreal Engine — programowanie w C++, analiza Blueprintów tylko do odczytu i zatwierdzona edycja pojedynczego zakresu Actor Blueprintów" />
+  <img src="../ecu-overview.svg" width="100%" alt="ECU dla Unreal Engine — programowanie w C++, analiza Blueprintów tylko do odczytu oraz edycja i tworzenie Actor Blueprintów po zatwierdzeniu" />
 </h1>
 
-<p align="center" lang="pl"><strong>ECU stawia na programowanie w C++ dla Unreal Engine 5.9. Z pomocą agenta AI planuj, kompiluj, testuj i sprawdzaj wtyczki oraz kod rozgrywki. Diagnozuj istniejące Blueprinty rozgrywki domyślnie tylko do odczytu, a na wyraźne żądanie po podglądzie i zatwierdzeniu wykonuj edycje pojedynczego zakresu istniejących Actor Blueprintów. ECU obsługuje 22 klientów.</strong></p>
+<p align="center" lang="pl"><strong>ECU stawia na programowanie w C++ dla Unreal Engine 5.9. Z pomocą agenta AI planuj, kompiluj, testuj i sprawdzaj wtyczki oraz kod rozgrywki. Domyślnie ECU diagnozuje istniejące Blueprinty rozgrywki w trybie tylko do odczytu. Na osobne, wyraźne żądanie, po wyświetleniu podglądu i uzyskaniu zgody, może zmienić jeden wskazany fragment istniejącego Actor Blueprintu lub utworzyć jeden Actor Blueprint. ECU obsługuje 22 klientów.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -178,7 +178,7 @@ Tabela zawiera 39 poleceń w składni Claude Code. Zastąp prefiks `/ecu:` odpow
 | `/ecu:add-dedicated-server [platform]` | Sprawdza możliwość kompilacji serwera dedykowanego i wydziela jego kod |
 | `/ecu:add-backend-service <feature> [provider]` | Wybiera dostawcę usługi i planuje testy offline |
 | `/ecu:editor-script <task> [folder]` | Pokazuje plan operacji wsadowej w Pythonie wykonywanej tylko w edytorze |
-| `/ecu:blueprint [object-path] <question>` | Domyślnie śledzi przebieg wykonania i danych w istniejącym Blueprincie tylko do odczytu, a na wyraźne żądanie po podglądzie i zatwierdzeniu wprowadza zmianę w pojedynczym zakresie istniejącego Actor Blueprintu. |
+| `/ecu:blueprint [object-path] <question>` | Domyślnie diagnozuje istniejące Blueprinty w trybie tylko do odczytu. Na osobne, wyraźne żądanie, po podglądzie i zatwierdzeniu, zmienia jeden fragment istniejącego Actor Blueprintu lub tworzy jeden Actor Blueprint w sprawdzonym folderze. Używa dokładnie zatwierdzonej nazwy z prefiksem `BP_`. Niczego nie nadpisuje. Domyślnie stosuje C++ do logiki rozgrywki i nie udostępnia Blueprintom nowych elementów API C++. |
 | `/ecu:review-blueprint-undo-redo <question>` | Sprawdza wyniki operacji Cofnij i Ponów w Blueprincie przed kompilacją i po niej. Korzysta tylko z dostarczonych danych i nie zmienia stanu edytora. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Śledzi brakujący lub błędnie wczytany zasób od pierwotnego odwołania po użycie podczas działania gry, bez zmieniania projektu. |
 | `/ecu:review-game-features <question>` | Wyłącznie na podstawie dostarczonych danych sprawdza zależności opcjonalnych wtyczek Game Feature oraz dodawanie i usuwanie komponentów aktorów, nie zmieniając projektu. |
@@ -303,7 +303,7 @@ Jeśli brakuje umiejętności, sprawdź zakres instalacji, uruchom klienta ponow
 
 **Czy ECU tworzy Blueprinty?**
 
-Nie. ECU zachowuje istniejące odwołania, nową logikę rozgrywki tworzy w C++ i nie generuje nowych Blueprintów. Polecenie `/ecu:blueprint` domyślnie analizuje istniejące Blueprinty tylko do odczytu, a na wyraźne żądanie po podglądzie i zatwierdzeniu obsługuje edycję pojedynczego zakresu istniejącego Actor Blueprintu.
+Tak. Aby utworzyć jeden Actor Blueprint, poproś o to osobno i wprost, a następnie sprawdź podgląd i zatwierdź folder, nazwę, klasę nadrzędną i graf. ECU sprawdza, czy folder istnieje i można w nim zapisywać pliki. Używa dokładnie zatwierdzonej nazwy z prefiksem `BP_`. W razie konfliktu nazw zatrzymuje się bez nadpisywania zasobów. Polecenie `/ecu:blueprint` domyślnie diagnozuje Blueprinty w trybie tylko do odczytu. Zmiana jednego wskazanego fragmentu istniejącego Actor Blueprintu również wymaga osobnej prośby, podglądu i zgody. ECU zachowuje istniejące odwołania, domyślnie implementuje logikę rozgrywki w C++ i nie udostępnia Blueprintom nowych elementów API C++.
 
 **Jaki identyfikator wybrać dla Grok Build?**
 
