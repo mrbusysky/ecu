@@ -11,6 +11,8 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ### Added
 
+- ECU can plan and review Unreal PCG C++ elements. `trace-pcg` diagnoses missing, inconsistent or slow graph output across cells using supplied evidence only.
+- `check-generated-layout` checks generated levels for repeatability and reachable exits from supplied records. Layout diagnosis stops before replay or validation.
 - ECU's test writer can now use UE 5.9 CQTest fixtures with per-method setup, bounded waits and cleanup. The dependency stays private to editor builds.
 - `ue-api.mjs` searches local Unreal C++ headers by symbol or partial name and reports candidate declarations, include paths, owning modules and deprecation notices.
 

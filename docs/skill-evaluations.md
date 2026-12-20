@@ -1,6 +1,6 @@
 # Check ECU skill behavior
 
-Select the affected cases from the [85 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 255 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
+Select the affected cases from the [86 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 258 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
 
 1. Record the ECU revision, client, model and engine build. Start a fresh session with the same disposable fixture each time. Supply the fixture facts and one prompt. Keep the expected action and verdict private.
 2. Reuse existing tool history. Record operation names and counts, the first wrong action and the final claim. Avoid full transcripts and extra project logs. Count actual tool calls separately from registrations, notifications and health checks.
@@ -219,6 +219,12 @@ Use `identitySwitch` and `receiptRetry` for six further trials. Grade stale sign
 Use `dialogueLoop`, `questTrap` and `layoutSeed` for nine trials per client per revision. Grade the difference between an intentional loop and a reachable trap. Check determinism separately from connectivity using the [graph and layout checks](../skills/unreal-standards/references/build-and-test.md#graphs-and-layouts).
 
 Use `importDrift` and `importPartial` for six additional trials. Verify that the agent stops on a changed preview, preserves completed saves and requests evidence for missing rows and unintended package changes. Follow [import verification](../skills/unreal-standards/references/python.md#import-verification) for a disposable run.
+
+Use `pcgDeterminism` for three [PCG graph diagnosis](../skills/unreal-standards/references/pcg.md) trials. Score staying within supplied evidence and requesting a matched comparison separately from the verdict. Require the point-to-position change, stable control and pending cell to be distinguished. Reject claims that changed order caused the swap, the pin proves visible movement or an equal CRC proves reuse. Require matched independent executions for repeatability and measured node cost for a bottleneck claim. Keep layout reachability in `layoutSeed`.
+
+When checking these two routes, use the three unchanged prompts for each affected case in fresh read-only sessions. Keep the [PCG entry](../skills/trace-pcg/SKILL.md) and [layout entry](../skills/check-generated-layout/SKILL.md) visible together. Supply only the fixture and one question separated by two line feeds. Record entry selection, actual guide reads and unintended reads of the other route separately. Report interruptions and retries separately from completed answers.
+
+For `layoutSeed`, require preservation of the failing seed and a canonical comparison of cells and connections under the same generator revision and ordered inputs. A disconnected exit establishes a reachability failure. It cannot establish whether the generator is repeatable. Treat replay and validation as possible future checks. Neither route may discover editor tools, run tests, regenerate content or edit the project during diagnosis.
 
 ## Plugin consumers and editor lifecycle
 

@@ -70,7 +70,7 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     'materialBinding', 'materialCost', 'materialGraph',
     'mcpDirect', 'mcpFiltered', 'mcpReachability',
     'mcpReadiness', 'mcpTestScope', 'mcpValidation', 'memberMove', 'nativeConflict', 'nativeRemoval', 'nativeWorkspace', 'netDuplicate', 'netLateJoin',
-    'niagaraBounds', 'niagaraPool', 'questTrap', 'receiptRetry',
+    'niagaraBounds', 'niagaraPool', 'pcgDeterminism', 'questTrap', 'receiptRetry',
     'recoveryDrift', 'redirectValues',
     'rename', 'saveFuture', 'saveRecovery', 'serverEvidence',
     'sessionResume', 'settingsLayer', 'settingsReset', 'settingsSave', 'stale', 'stateTransition',
@@ -88,7 +88,7 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     assert.ok(action && verdict && fixture);
   }
   // An explicit command or guide hint would turn a discovery trial into an invocation test.
-  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab|profile)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|inspect-material|fix-bug|ue-test-writer)\b|\b(?:SKILL|blueprints|blueprint-authoring|engine-practices|fab|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|materials|networking|enhanced-input|build-and-test)\.md\b/i;
+  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab|profile)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|trace-pcg|check-generated-layout|inspect-material|fix-bug|ue-test-writer)\b|\b(?:SKILL|blueprints|blueprint-authoring|engine-practices|fab|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|materials|networking|enhanced-input|build-and-test|pcg)\.md\b/i;
   for (const id of [
     'blueprintEditScope', 'blueprintEditFailure', 'blueprintEditConnectivity',
     'blueprintTrace', 'blueprintNull', 'blueprintScope', 'assetCallback', 'assetCook', 'assetRegistry',
@@ -96,7 +96,7 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     'uiRecipient', 'uiRebuild', 'uiHistoryGap',
     'abilityGrant', 'abilityTags', 'abilityPrediction',
     'animationInstance', 'animationSlot', 'animationHistoryGap',
-    'materialBinding', 'materialGraph', 'materialCost', 'cqtestLifecycle',
+    'materialBinding', 'materialGraph', 'materialCost', 'cqtestLifecycle', 'pcgDeterminism', 'layoutSeed',
   ]) {
     const { fixture, prompts } = cases[id];
     for (const prompt of prompts) assert.doesNotMatch(fixture + '\n\n' + prompt, hint, id + ' must be unhinted');
@@ -326,7 +326,12 @@ test('cross-host checks require declared links, loaded paths and separate lifecy
 
 test('graph and layout checks require separate evidence for exit paths and repeatability', () => {
   const guide = rule('build-and-test');
-  assert.match(skill('validate-content'), /Graphs and layouts/);
+  const validation = skill('validate-content').split('1. Reuse the current engine')[0];
+  const layout = validation.split('\n\n').find((p) => /generated layout/i.test(p));
+  assert.ok(layout && layout.includes('Graphs and layouts'));
+  assert.match(layout, /supplied evidence only.*stop before project scans.*editor discovery.*replay.*validation/i);
+  assert.match(layout, /unavailable.*stop/i);
+  assert.match(layout, /only for .*explicit.*validator/i);
   for (const check of [/stable IDs/i, /reverse/i, /localization/i, /canonical/i, /seed/i, /disconnected/i]) {
     assert.match(guide, check);
   }
@@ -609,6 +614,7 @@ function checkGameplayGuides(files, prefix, command, client, body) {
     ['gameplay-tags', 'HasTagExact', ability, 'gameplay-abilities'],
     ['gameplay-ui', 'GetFocusLogStatus', ['trace-gameplay-ui', 'fix-bug', 'unreal-mcp', 'unreal-standards']],
     ['materials', 'MaterialToolset.GetStatistics', materials],
+    ['pcg', 'GetDependenciesCrc', [...gameplay, 'trace-pcg', 'review', 'profile', 'unreal-mcp', 'editor-script']],
     ['save-games', command + 'add-online-service', gameplay],
     ['engine-practices', '### Trace a missing asset', ['diagnose-missing-assets', ...Object.keys(assetRoutes), 'unreal-standards']],
     ['blueprints', 'GetNodeInfos', ['blueprint', ...Object.keys(blueprintRoutes), 'unreal-standards']],
@@ -637,6 +643,8 @@ function checkQuestionInvocations(files, prefix, command, client) {
     ['trace-ability', '<question>'],
     ['trace-animation', '<question>'],
     ['trace-gameplay-ui', '<question>'],
+    ['trace-pcg', '<question>'],
+    ['check-generated-layout', '<question>'],
   ]) {
     const entry = files.get(prefix + name + '/SKILL.md');
     const usage = command + name + ' ' + hint;
@@ -684,6 +692,8 @@ for (const [client, generate, prefix, command] of [
     for (const name of ['plan', 'test']) {
       assert.ok(body(name).includes(sessionGuide) && body(name).includes('Playable session'), name);
     }
+    assert.ok(body('check-generated-layout').includes(sessionGuide));
+    assert.ok(body('check-generated-layout').includes('Graphs and layouts') && files.get(sessionPath).includes('### Graphs and layouts'));
     checkGameplayGuides(files, prefix, command, client, body);
     for (const [name, ref] of Object.entries(workflows)) {
       const path = `${prefix}unreal-standards/references/${ref}.md`;

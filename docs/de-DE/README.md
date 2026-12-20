@@ -158,7 +158,7 @@ Prüfe die Modulstruktur, die Abhängigkeiten und mögliche Namenskonflikte. Beg
 
 ## Arbeitsabläufe
 
-Die folgenden 35 Arbeitsabläufe verwenden die Syntax von Claude Code. Ersetze `/ecu:` in Codex durch `$ecu:`, in Antigravity durch `/ecu-` und bei portablen Skills durch `ecu-`. Fordere den Build, das Erstellen des Spielpakets und die Materialprüfung ausdrücklich an.
+Die folgenden 37 Arbeitsabläufe verwenden die Syntax von Claude Code. Ersetze `/ecu:` in Codex durch `$ecu:`, in Antigravity durch `/ecu-` und bei portablen Skills durch `ecu-`. Fordere den Build, das Erstellen des Spielpakets und die Materialprüfung ausdrücklich an.
 
 | Befehl | Funktion |
 | --- | --- |
@@ -182,6 +182,8 @@ Die folgenden 35 Arbeitsabläufe verwenden die Syntax von Claude Code. Ersetze `
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Verfolgt fehlende oder falsch geladene Assets von der ursprünglichen Referenz bis zur Verwendung zur Laufzeit, ohne das Projekt zu ändern. |
 | `/ecu:review-level-switches <question>` | Vergleicht aktuelle und gespeicherte Werte und zeigt, welche ungespeicherten Änderungen beim Wechseln, Neuladen oder Erstellen eines Levels verloren gehen könnten. Der Editor bleibt unverändert. |
 | `/ecu:trace-ability <question>` | Prüft anhand vorhandener Protokolle die Vergabe und Aktivierung von Fähigkeiten im GAS, ihre Kosten und Abklingzeiten sowie die Vorhersage auf dem Client, ohne Fähigkeiten auszulösen oder den Spielzustand zu ändern. |
+| `/ecu:trace-pcg <question>` | Untersucht nur anhand der bereitgestellten Aufzeichnungen, warum der PCG-Graph in Unreal Engine in einzelnen Zellen keine, widersprüchliche oder verspätete Ergebnisse liefert. Generiert keine Inhalte neu. |
+| `/ecu:check-generated-layout <question>` | Prüft nur anhand der bereitgestellten Aufzeichnungen getrennt, ob die Levelgenerierung reproduzierbar ist und ob alle erforderlichen Ausgänge erreichbar sind. Wiederholt die Generierung nicht. |
 | `/ecu:trace-animation <question>` | Untersucht nur anhand der bereitgestellten Graphen und Posendaten, warum sich die erwarteten Knochen beim Abspielen einer Animationsmontage nicht bewegen. Fragt den Editor nicht ab und exportiert keine Graphen. |
 | `/ecu:inspect-material-shaders <question>` | Prüft auf ausdrückliche Anfrage Materialzuweisungen, überschriebene Parameter und Verbindungen im Graphen ausschließlich anhand der bereitgestellten Daten. Unterscheidet Shader-Statistiken von der gemessenen GPU-Zeit. Lässt den Editor und nicht gespeicherte Vorschauen unverändert. |
 | `/ecu:trace-gameplay-ui <question>` | Untersucht Fokus, Eingabeweiterleitung, mehrfach ausgelöste Callbacks und falsche Anzeigewerte in UMG, Slate und CommonUI, ohne Spiel oder Editor zu verändern. |

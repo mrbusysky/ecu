@@ -142,7 +142,14 @@ test('audit counts the generated catalog and attributes shared reads once per re
   const { skills, agents, guides, current, perReader } = auditContext(files);
   assert.equal(Object.keys(skills).length, files.filter((f) => f.path.endsWith('/SKILL.md')).length);
   assert.equal(Object.keys(agents).length, 4);
-  assert.equal(Object.keys(guides).length, 28);
+  assert.equal(Object.keys(guides).length, 29);
+  const pcgReaders = Object.keys(skills).filter((name) => skills[name].guides.includes('pcg.md'));
+  assert.deepEqual(pcgReaders.sort(), [
+    'editor-script', 'fix-bug', 'plan', 'profile', 'review', 'trace-pcg', 'unreal-mcp', 'unreal-standards',
+  ]);
+  assert.deepEqual(skills['trace-pcg'].guides, ['pcg.md']);
+  assert.deepEqual(skills['check-generated-layout'].guides, ['build-and-test.md']);
+  assert.ok(Object.values(agents).every((agent) => !agent.guides.includes('pcg.md')));
   const blueprintEditReaders = Object.keys(skills).filter((name) => skills[name].guides.includes('blueprint-authoring.md'));
   assert.deepEqual(blueprintEditReaders.sort(), ['blueprint', 'unreal-standards']);
   for (const agent of Object.values(agents)) {
