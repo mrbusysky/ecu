@@ -158,7 +158,7 @@ Kiểm tra cấu trúc mô-đun, các phụ thuộc và xung đột tên. Sau kh
 
 ## Quy trình làm việc
 
-Bảng dưới đây liệt kê 36 quy trình theo cú pháp Claude Code. Thay `/ecu:` bằng `$ecu:` cho Codex, `/ecu-` cho Antigravity hoặc `ecu-` cho kỹ năng độc lập. Khi cần biên dịch, đóng gói trò chơi hoặc kiểm tra vật liệu, bạn phải gọi trực tiếp lệnh tương ứng.
+Bảng dưới đây liệt kê 38 quy trình theo cú pháp Claude Code. Thay `/ecu:` bằng `$ecu:` cho Codex, `/ecu-` cho Antigravity hoặc `ecu-` cho kỹ năng độc lập. Khi cần biên dịch, đóng gói trò chơi hoặc kiểm tra vật liệu, bạn phải gọi trực tiếp lệnh tương ứng.
 
 | Lệnh | Mục đích |
 | --- | --- |
@@ -183,6 +183,8 @@ Bảng dưới đây liệt kê 36 quy trình theo cú pháp Claude Code. Thay `
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Theo dõi tài nguyên bị thiếu hoặc tải sai từ tham chiếu ban đầu đến nơi sử dụng khi chạy mà không thay đổi dự án. |
 | `/ecu:review-level-switches <question>` | So sánh giá trị hiện tại với giá trị đã lưu và chỉ ra những thay đổi chưa lưu có thể bị mất khi chuyển màn, tải lại màn hoặc tạo màn mới. Giữ nguyên trạng thái trình biên tập. |
 | `/ecu:trace-ability <question>` | Dựa vào nhật ký có sẵn để chẩn đoán các vấn đề về cấp và kích hoạt kỹ năng, chi phí sử dụng, thời gian hồi chiêu và dự đoán phía máy khách trong GAS. Không kích hoạt kỹ năng hay thay đổi trạng thái trò chơi. |
+| `/ecu:trace-pcg <question>` | Chỉ dùng bản ghi bạn cung cấp để chẩn đoán tình trạng đồ thị PCG trong Unreal cho kết quả thiếu, không nhất quán hoặc chậm ở từng ô. Không tạo lại nội dung. |
+| `/ecu:check-generated-layout <question>` | Chỉ dùng bản ghi bạn cung cấp để kiểm tra riêng khả năng tái tạo cùng bố cục màn chơi và khả năng đi đến các lối ra bắt buộc. Không chạy lại trình tạo màn chơi. |
 | `/ecu:trace-animation <question>` | Chỉ dùng đồ thị hoặc bản ghi tư thế bạn cung cấp để tìm nguyên nhân các xương cần chuyển động vẫn đứng yên khi phát montage. Không truy vấn trình chỉnh sửa hay xuất đồ thị từ đó. |
 | `/ecu:inspect-material-shaders <question>` | Chỉ dùng các bản ghi bạn cung cấp để kiểm tra vật liệu được gán cho lưới, các giá trị tham số bị ghi đè và các kết nối trong đồ thị. Phân biệt số liệu thống kê shader với thời gian xử lý đo được trên GPU. Không thay đổi trình chỉnh sửa hay bản xem trước chưa lưu. |
 | `/ecu:trace-gameplay-ui <question>` | Theo dõi tiêu điểm, đường đi của dữ liệu đầu vào, các lần gọi hàm callback lặp lại và giá trị hiển thị sai trong UMG, Slate và CommonUI mà không thay đổi trò chơi hay trình chỉnh sửa. |

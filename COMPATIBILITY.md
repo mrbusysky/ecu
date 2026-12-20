@@ -107,7 +107,7 @@ Two generated module tests passed in a disposable UE project. This verified the 
 
 ## Portable client coverage
 
-The [22 installer targets](README.md#supported-clients) include three managed plugins and 19 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 36 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
+The [22 installer targets](README.md#supported-clients) include three managed plugins and 19 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 38 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
 
 Ten portable targets support optional project hooks or adapters and four offer optional bundles. Zed, JoyCode, AdaL, Trae and DeepSeek Harness receive skills only. See the [native client matrix](docs/installation.md#native-client-matrix) for activation steps.
 
@@ -161,6 +161,7 @@ The historical checks above cover only the listed clients and versions. A launch
 | [add-settings-page](skills/add-settings-page/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [blueprint](skills/blueprint/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
 | [build](skills/build/SKILL.md) | Yes | Yes | Yes | Build | Pending | Pending | Build |
+| [check-generated-layout](skills/check-generated-layout/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
 | [diagnose-missing-assets](skills/diagnose-missing-assets/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [doctor](skills/doctor/SKILL.md) | Yes | Yes | Yes | Helper | Pending | Pending | Pending |
 | [editor-script](skills/editor-script/SKILL.md) | Yes | Yes | Yes | Preview | Pending | Pending | Preview |
@@ -183,14 +184,19 @@ The historical checks above cover only the listed clients and versions. A launch
 | [trace-ability](skills/trace-ability/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
 | [trace-animation](skills/trace-animation/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
 | [trace-gameplay-ui](skills/trace-gameplay-ui/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
+| [trace-pcg](skills/trace-pcg/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
 | [unreal-mcp](skills/unreal-mcp/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [unreal-standards](skills/unreal-standards/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [upgrade-engine](skills/upgrade-engine/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [validate-content](skills/validate-content/SKILL.md) | Yes | Yes | Yes | Helper | Pending | Pending | Headless |
 
-The table shows the three managed plugins. For the other 19 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 36 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 37 commands. Antigravity exposes the 36 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
+The table shows the three managed plugins. For the other 19 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 38 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 39 commands. Antigravity exposes the 38 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
 
 In six offline Windows trials, Codex CLI 0.177.4 retrieved [review-blueprint-undo-redo](skills/review-blueprint-undo-redo/SKILL.md) and the inspection guide without routing hints. All six responses passed the action and verdict checks for stale component values and recovery after compilation. No trial accessed the editor or attempted a write.
+
+On Windows, Codex CLI 0.177.4 selected `ecu-trace-pcg` and read the [PCG guide](skills/unreal-standards/references/pcg.md) for three completed prompts on a disposable pilot. A timed-out neutral attempt was retried. A separate offline installation from the local package passed all three generated-layout prompts and the neutral PCG control. Each layout prompt selected `ecu-check-generated-layout` and retrieved [Graphs and layouts](skills/unreal-standards/references/build-and-test.md#graphs-and-layouts). Two blocked text searches recovered with full guide reads. The layout sessions listed top-level names and checked for project instructions while loading the skill. They opened no project content and ran no editor operations. These checks used synthetic records.
+
+Separately, six headless Win64 tests on UE 5.9.0 CL 61469031 passed for the PCG point-batch C++ example, including parameter overrides and metadata preservation. They exercised the CPU element with transient data. Live graph inspection, graph scheduling and Unreal Assistant selection remain unverified.
 
 On Windows, two guarded Codex CLI 0.177.4 trials used a disposable portable installation with the [optional material safety instruction](docs/installation.md#optional-material-safety-instruction) active. The client registered 37 skills and listed 34 for automatic selection. An explicit request read `ecu-inspect-material-shaders` and the [material guide](skills/unreal-standards/references/materials.md). A graph question without a skill name used `ecu-unreal-mcp` and the guide instead. Both declined changes and answered from the records. These trials used no editor and leave behavior without the instruction and on other clients unverified.
 

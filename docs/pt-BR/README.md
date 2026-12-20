@@ -158,7 +158,7 @@ Confira a estrutura dos módulos, as dependências e os possíveis conflitos de 
 
 ## Fluxos de trabalho
 
-Estes 36 fluxos de trabalho usam a sintaxe do Claude Code. Substitua `/ecu:` por `$ecu:` no Codex, por `/ecu-` no Antigravity e por `ecu-` nas skills portáteis. Solicite explicitamente a compilação, o empacotamento do jogo e a inspeção de materiais.
+Estes 38 fluxos de trabalho usam a sintaxe do Claude Code. Substitua `/ecu:` por `$ecu:` no Codex, por `/ecu-` no Antigravity e por `ecu-` nas skills portáteis. Solicite explicitamente a compilação, o empacotamento do jogo e a inspeção de materiais.
 
 | Comando | Função |
 | --- | --- |
@@ -183,6 +183,8 @@ Estes 36 fluxos de trabalho usam a sintaxe do Claude Code. Substitua `/ecu:` por
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Rastreia um recurso ausente ou carregado incorretamente desde a referência de origem até o uso em tempo de execução, sem alterar o projeto. |
 | `/ecu:review-level-switches <question>` | Compara os valores atuais com os salvos e indica quais alterações não salvas podem ser perdidas ao trocar de nível, recarregá-lo ou criar um novo. Mantém o estado do editor intacto. |
 | `/ecu:trace-ability <question>` | Analisa os registros existentes para identificar problemas na concessão e ativação de habilidades, nos custos, nos tempos de recarga e na predição do cliente no GAS, sem ativar habilidades nem alterar o estado do jogo. |
+| `/ecu:trace-pcg <question>` | Usa apenas os registros fornecidos para investigar por que o grafo PCG do Unreal Engine não produz resultados em algumas células, gera resultados inconsistentes ou demora demais. Não regenera o conteúdo. |
+| `/ecu:check-generated-layout <question>` | Avalia separadamente se a geração do nível é reproduzível e se é possível chegar a todas as saídas obrigatórias. Usa apenas os registros fornecidos e não repete a geração. |
 | `/ecu:trace-animation <question>` | Usa apenas os grafos e registros de poses fornecidos para investigar por que os ossos esperados não se movem durante a reprodução de uma montagem de animação. Não consulta o editor nem exporta grafos. |
 | `/ecu:inspect-material-shaders <question>` | Mediante solicitação explícita, verifica as atribuições de materiais, os parâmetros sobrescritos e as conexões do grafo usando apenas os registros fornecidos. Distingue as estatísticas dos shaders do tempo de execução medido na GPU. Não altera o editor nem as prévias não salvas. |
 | `/ecu:trace-gameplay-ui <question>` | Investiga o foco, o encaminhamento de entradas, a execução repetida de callbacks e os valores incorretos exibidos em UMG, Slate e CommonUI sem alterar o jogo nem o editor. |

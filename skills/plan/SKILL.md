@@ -9,6 +9,8 @@ Request: `$ARGUMENTS`
 
 To explain an existing gameplay Blueprint or assess a proposed change to its graph, use `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md`. Keep inspection read-only. If the guide is unavailable, use supplied evidence only and flag the gap. For inspection alone, stop after answering, without generating a plan file or scanning modules.
 
+For Unreal PCG C++ elements or PCG graph diagnosis, read `${ECU_ROOT}/skills/unreal-standards/references/pcg.md`. For diagnosis use supplied evidence only and stop before editor discovery, project scans or plan files. If the guide is unavailable, flag the gap and stop.
+
 Choose the workflow for each part of the request. Use `/ecu:add-backend-service` for durable shared state, `/ecu:editor-script` for a one-time editor batch, `/ecu:fix-crash` for crash evidence, `/ecu:profile` for measurements and `/ecu:upgrade-engine` for a version assessment. Read only the relevant instructions for the selected workflow. Keep the existing approval step.
 
 For existing data checks use `/ecu:validate-content`. For a packaged game use `/ecu:package-game`. Keep plugin packaging in `/ecu:build --package`. Planning does not run these checks.

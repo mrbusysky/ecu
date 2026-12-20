@@ -38,6 +38,7 @@ const RULE_PATHS = new Map([
   ['gameplay-tags.md', ['**/GameplayTags/**/*.{h,hpp,cpp,inl}', '**/*GameplayTags.{h,hpp,cpp,inl}', '**/Config/DefaultGameplayTags.ini', '**/Config/Tags/**/*.ini']],
   ['gameplay-ui.md', ['**/Content/**/WBP_*.uasset', '**/GameplayUI/**/*.{h,hpp,cpp,inl}']],
   ['npc-ai.md', ['**/{AI,BehaviorTree,StateTree,Navigation,EQS}/**/*.{h,hpp,cpp,inl}']],
+  ['pcg.md', ['**/PCG/**/*.{h,hpp,cpp,inl}', '**/PCG*{Settings,Element}.{h,hpp,cpp,inl}', '**/Content/**/PCG_*.uasset']],
   ['niagara.md', ['**/{Niagara,VFX}/**/*.{h,hpp,cpp,inl}', '**/*Niagara*.{h,hpp,cpp,inl}']],
   ['save-games.md', ['**/{SaveGame,SaveGames,Saves}/**/*.{h,hpp,cpp,inl}', '**/*SaveGame*.{h,hpp,cpp,inl}']],
   ['networking.md', ['**/{Net,Network,Networking,Replication}/**/*', '**/*{Server,Client}.Target.cs']],

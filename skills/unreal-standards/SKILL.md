@@ -75,6 +75,7 @@ Use only the sections needed for the current task. Reuse material already in con
 - `${ECU_ROOT}/skills/unreal-standards/references/save-games.md` — local checkpoints, migration and recovery.
 - `${ECU_ROOT}/skills/unreal-standards/references/npc-ai.md` — NPC decisions, tasks and navigation.
 - `${ECU_ROOT}/skills/unreal-standards/references/niagara.md` — effect visibility, lifetime and cost.
+- `${ECU_ROOT}/skills/unreal-standards/references/pcg.md` — only for PCG C++ elements or read-only PCG graph diagnosis from supplied evidence.
 - `${ECU_ROOT}/skills/unreal-standards/references/modularity.md` — layout, layers and cycles.
 - `${ECU_ROOT}/skills/unreal-standards/references/plugin-structure.md` — descriptors, module types and dependencies.
 - `${ECU_ROOT}/skills/unreal-standards/references/networking.md` — authority, replication and RPCs.
