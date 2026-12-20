@@ -10,7 +10,7 @@ import { makeTempDir, removeDir } from './helpers.mjs';
 const script = fileURLToPath(new URL('../scripts/ue-api.mjs', import.meta.url));
 
 function fixture(t) {
-  const dir = makeTempDir();
+  const dir = fs.realpathSync(makeTempDir());
   t.after(() => removeDir(dir));
   const write = (name, body) => {
     const file = path.join(dir, name);
