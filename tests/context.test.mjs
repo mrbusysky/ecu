@@ -152,12 +152,7 @@ test('audit counts the generated catalog and attributes shared reads once per re
   const { skills, agents, guides, current, perReader } = auditContext(files);
   assert.equal(Object.keys(skills).length, files.filter((f) => f.path.endsWith('/SKILL.md')).length);
   assert.equal(Object.keys(agents).length, 4);
-  assert.equal(Object.keys(guides).length, 31);
-  const readsRdg = (reader) => reader.guides.includes('rdg-shaders.md');
-  assert.deepEqual(Object.keys(skills).filter((name) => readsRdg(skills[name])).sort(), [
-    'plan', 'review', 'unreal-standards',
-  ]);
-  assert.ok(!Object.values(agents).some(readsRdg));
+  assert.equal(Object.keys(guides).length, 30);
   const readsFeatures = (reader) => reader.guides.includes('game-features.md');
   assert.deepEqual(Object.keys(skills).filter((name) => readsFeatures(skills[name])).sort(), [
     'new-editor-plugin', 'plan', 'review', 'review-game-features', 'unreal-standards',

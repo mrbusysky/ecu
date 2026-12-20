@@ -277,10 +277,10 @@ test('Unreal Doctor checks project files without running helpers or trusting a d
   assert.deepEqual((await local('status')).problems, []);
 });
 
-function copyCheckout(home, ...omit) {
+function copyCheckout(home, omit) {
   const source = path.join(home, 'changed checkout');
   for (const rel of payload(root)) {
-    if (omit.includes(rel)) continue;
+    if (rel === omit) continue;
     const file = path.join(source, rel);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.copyFileSync(path.join(root, rel), file);
@@ -289,37 +289,26 @@ function copyCheckout(home, ...omit) {
 }
 
 for (const target of ['zed', 'unreal']) {
-  test(`safety templates leave ${target} project instructions under user control`, async (t) => {
+  test(`material safety template leaves ${target} project instructions under user control`, async (t) => {
     const { home, project, local } = lab(t);
-    const material = 'templates/MaterialInspection.md.tmpl';
-    const rdg = 'templates/RDGInspection.md.tmpl';
-    const files = [material, rdg];
-    const source = copyCheckout(home, ...files);
-    const current = Object.fromEntries(
-      files.map((file) => [file, fs.readFileSync(path.join(root, file), 'utf8')]),
-    );
-    // Neither previous checkout shipped RDG. Only Zed had the original material paragraph.
-    const previous = {};
-    if (target === 'zed') {
-      previous[material] = current[material].trimEnd().split('\n\n', 1)[0] + '\n';
-      fs.writeFileSync(path.join(source, material), previous[material]);
-    }
+    const file = 'templates/MaterialInspection.md.tmpl';
+    const source = copyCheckout(home, file);
+    const current = fs.readFileSync(path.join(root, file), 'utf8');
+    // Cover an upgrade from the safety-only template and a project that never had one.
+    const previous = target === 'zed' ? current.trimEnd().split('\n\n', 1)[0] + '\n' : null;
+    if (previous) fs.writeFileSync(path.join(source, file), previous);
     const scope = target === 'unreal' ? ['--unreal'] : [];
     const flags = target === 'unreal' ? scope : ['--target', target];
-    const relative = (file) => 'ecu-unreal-standards/' + file;
-    const key = (file) => (target === 'unreal' ? 'Skills/ECU/' : 'zed/skills/') + relative(file);
-    const keys = files.map(key).sort();
-    const installed = (file) =>
-      path.join(project, target === 'unreal' ? 'Skills/ECU' : '.agents/skills', relative(file));
+    const relative = 'ecu-unreal-standards/' + file;
+    const key = (target === 'unreal' ? 'Skills/ECU/' : 'zed/skills/') + relative;
+    const installed = path.join(project, target === 'unreal' ? 'Skills/ECU' : '.agents/skills', relative);
     const owner = path.join(project, 'AGENTS.md');
     const rules = '# Project rules\r\nKeep my edits.\r\n';
-    let instructions = previous[material] && rules + previous[material];
+    let instructions = previous && rules + previous;
     if (instructions) fs.writeFileSync(owner, instructions);
     function check(expected) {
-      for (const file of files) {
-        if (expected[file]) assert.equal(fs.readFileSync(installed(file), 'utf8'), expected[file]);
-        else assert.ok(!fs.existsSync(installed(file)), file);
-      }
+      if (expected) assert.equal(fs.readFileSync(installed, 'utf8'), expected);
+      else assert.ok(!fs.existsSync(installed));
       if (instructions) assert.equal(fs.readFileSync(owner, 'utf8'), instructions);
       else assert.ok(!fs.existsSync(owner));
       for (const name of ['AGENTS.override.md', 'CLAUDE.md', 'GEMINI.md']) {
@@ -328,26 +317,24 @@ for (const target of ['zed', 'unreal']) {
     }
     await execute(['install', ...flags, '--project', project, '--offline'], { home, source });
     check(previous);
-    assert.deepEqual((await local('update', ...scope, '--dry-run')).changes.sort(), keys);
+    assert.deepEqual((await local('update', ...scope, '--dry-run')).changes, [key]);
     check(previous);
-    assert.deepEqual((await local('update', ...scope)).changes.sort(), keys);
+    assert.deepEqual((await local('update', ...scope)).changes, [key]);
     check(current);
-    // Only the project owner opts in, leaving the other project without an instruction file.
+    // Only the owner replaces the old paragraph in project instructions.
     if (instructions) {
-      instructions = rules + current[material] + '\n' + current[rdg];
+      instructions = rules + current;
       fs.writeFileSync(owner, instructions);
     }
-    for (const file of files) {
-      fs.unlinkSync(installed(file));
-      assert.deepEqual((await local('repair', ...scope)).changes, [key(file)]);
-      check(current);
-    }
-    assert.deepEqual((await local('rollback', ...scope)).changes.sort(), keys);
+    fs.unlinkSync(installed);
+    assert.deepEqual((await local('repair', ...scope)).changes, [key]);
+    check(current);
+    assert.deepEqual((await local('rollback', ...scope)).changes, [key]);
     check(previous);
     await local('update', ...scope);
     check(current);
     await local('uninstall', ...scope);
-    check({});
+    check(null);
     await local('install', ...flags);
     check(current);
   });

@@ -86,20 +86,6 @@ Start a fresh session and check that each paragraph appears once in the initial 
 
 After an update or rollback, compare your copy with the installed template if present. If you already use the original safety paragraph, add only the second paragraph to enable the guidance request. ECU leaves your copy in place even on uninstall. To opt out, remove only the text you added.
 
-## Optional RDG safety instruction
-
-For a Render Dependency Graph (RDG) or compute shader review using records you supply, the [RDG safety instruction](../templates/RDGInspection.md.tmpl) asks the agent to skip directory listings even while loading guidance. ECU installs the template but never activates it or edits your project instructions.
-
-| Installation | Template location |
-| --- | --- |
-| Checkout, unpacked archive or managed plugin | `templates/RDGInspection.md.tmpl` under the ECU root |
-| Portable skills, including optional bundles | `ecu-unreal-standards/templates/RDGInspection.md.tmpl` under the active skills folder |
-| Unreal project skills | `Skills/ECU/ecu-unreal-standards/templates/RDGInspection.md.tmpl` under the project root |
-
-To opt in, copy the paragraph once into an instruction file your client loads before choosing tools. Preserve existing rules and resolve conflicts first. Start a fresh session and confirm the paragraph appears once in the initial context. A link alone requires another lookup. For a single request, you can instead paste the paragraph before the records. That method remains unverified.
-
-The instruction cannot block tools or client startup checks. If the agent lacks the [RDG guide](../skills/unreal-standards/references/rdg-shaders.md) path, supply it directly. After an update or rollback, compare your copy with the installed template if present. Your copy survives uninstall. To opt out, remove only the paragraph you added.
-
 ## Unreal project skills
 
 Use this optional installation when an agent needs ECU through UE 5.9's Markdown skill registry. Check that `node cli/ecu.mjs help` lists `install --unreal` before you start. A checkout can include features that the published CLI with the same version lacks. If the option is missing, switch to a checkout or release that includes it.

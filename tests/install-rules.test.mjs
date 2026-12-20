@@ -10,7 +10,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const expectedFiles = [
   'README.md', 'SOURCE.txt', 'asset-naming.md', 'backend-services.md', 'blueprint-authoring.md', 'blueprints.md', 'build-and-test.md', 'coding-standard.md', 'editor-extensions.md', 'engine-practices.md',
   'enhanced-input.md', 'game-features.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'gameplay-ui.md', 'git-workflow.md', 'materials.md', 'modularity.md', 'networking.md', 'niagara.md', 'npc-ai.md', 'online-services.md', 'pcg.md', 'platforms.md',
-  'plugin-packaging.md', 'plugin-structure.md', 'python.md', 'rdg-shaders.md', 'save-games.md', 'security.md', 'ue6-readiness.md',
+  'plugin-packaging.md', 'plugin-structure.md', 'python.md', 'save-games.md', 'security.md', 'ue6-readiness.md',
 ];
 const install = (args) =>
   spawnSync(process.execPath, [path.join(ROOT, 'scripts/install-rules.mjs'), ...args], { encoding: 'utf8' });
@@ -82,7 +82,7 @@ test('ordinary C++ keeps core and security guidance without loading specialty gu
   const read = (name) => fs.readFileSync(path.join(dir, name + '.md'), 'utf8');
   const paths = (name) => read(name).split('---')[1];
   for (const name of ['README', 'security', 'coding-standard']) assert.match(paths(name), /"\*\*\/\*\.\{h,hpp,cpp,inl/);
-  for (const name of ['backend-services', 'blueprint-authoring', 'blueprints', 'networking', 'online-services', 'editor-extensions', 'enhanced-input', 'game-features', 'gameplay-abilities', 'gameplay-animation', 'gameplay-tags', 'gameplay-ui', 'materials', 'save-games', 'npc-ai', 'niagara', 'pcg', 'python', 'rdg-shaders']) {
+  for (const name of ['backend-services', 'blueprint-authoring', 'blueprints', 'networking', 'online-services', 'editor-extensions', 'enhanced-input', 'game-features', 'gameplay-abilities', 'gameplay-animation', 'gameplay-tags', 'gameplay-ui', 'materials', 'save-games', 'npc-ai', 'niagara', 'pcg', 'python']) {
     assert.doesNotMatch(paths(name), /"\*\*\/\*\.\{h,hpp,cpp,inl/);
     assert.ok(read('README').includes('./' + name + '.md'));
   }
@@ -179,13 +179,7 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
     ['Content/MI_Glass.umap', ['asset-naming.md']],
     ['Materials/MI_Outside.uasset', ['asset-naming.md']],
     ['Source/Materials/MaterialTest.h', ['coding-standard.md']],
-    ['Shaders/Water.usf', ['rdg-shaders.md']],
-    ['Shaders/Common.ush', ['rdg-shaders.md']],
-    ['Plugins/City/Shaders/Private/Sim.usf', ['rdg-shaders.md']],
-    ['Source/Foo/Private/RDG/Draw.cpp', ['rdg-shaders.md']],
-    ['Source/Sea/Private/WaveComputeShader.cpp', ['rdg-shaders.md']],
-    ['Source/Foo/Private/RDG/Notes.md', []],
-    ['Shaders/Notes.md', []],
+    ['Shaders/Water.usf', []],
     ['Saved/Content/Readme.txt', []],
     ['Config/DefaultGameplayTags.ini', ['gameplay-tags.md']],
     ['Plugins/P/Config/Tags/Town/Access.ini', ['gameplay-tags.md']],
@@ -206,7 +200,7 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
   ]) {
     const rules = rulesFor(file);
     for (const name of expected) assert.ok(rules.includes(name), file + ' needs ' + name);
-    for (const name of ['game-features.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'materials.md', 'pcg.md', 'rdg-shaders.md']) {
+    for (const name of ['game-features.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'materials.md', 'pcg.md']) {
       if (!expected.includes(name)) assert.ok(!rules.includes(name), file + ' should skip ' + name);
     }
   }

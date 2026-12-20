@@ -9,8 +9,6 @@ Scope: `$ARGUMENTS`.
 
 For read-only inspection of an existing gameplay Blueprint, including native callers and reflected functions, use `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md`. If the guide is unavailable, use supplied evidence only and flag the gap. Stop after reporting findings, even when given C++ code as evidence. Continue below only for a separately requested C++ or plugin change review.
 
-For C++ Render Dependency Graph (RDG) passes or global compute shaders, read `${ECU_ROOT}/skills/unreal-standards/references/rdg-shaders.md`. For diagnosis or a supplied-record review, use supplied evidence only and stop before project scans, editor discovery, execution or changes. If the guide is missing, flag the gap and stop. Continue below only for an explicitly requested source review.
-
 For Unreal PCG C++ elements or PCG graph review, read `${ECU_ROOT}/skills/unreal-standards/references/pcg.md`. For graph diagnosis use supplied evidence only and stop before editor discovery, diffs or fixes. If unavailable, flag the gap and stop. Continue below for an explicitly requested code review.
 
 For Game Features or Modular Gameplay, read `${ECU_ROOT}/skills/unreal-standards/references/game-features.md`. For diagnosis or a supplied-record review, use supplied evidence only and stop before scans, editor discovery or changes. If the guide is missing, flag the gap and stop. Continue below only for an explicitly requested source review.
