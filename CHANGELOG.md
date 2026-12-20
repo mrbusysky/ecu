@@ -9,6 +9,10 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+### Added
+
+- `ue-api.mjs` searches local Unreal C++ headers by symbol or partial name and reports candidate declarations, include paths, owning modules and deprecation notices.
+
 ### Changed
 
 - **Prepare ECU release** now runs end to end. Leave `dev_sha` empty to release the current dev tip. The sync app opens the metadata PR and the `dev` → `main` PR, so their checks start without approval, and each PR merges only after its own checks pass and a fresh verification. Dev pushes only preview the version.
