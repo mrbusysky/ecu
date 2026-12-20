@@ -158,7 +158,7 @@ Modül yapısını, bağımlılıkları ve ad çakışmalarını kontrol edin. O
 
 ## İş akışları
 
-Aşağıdaki 35 iş akışı Claude Code söz dizimini kullanır. `/ecu:` öneki yerine Codex için `$ecu:`, Antigravity için `/ecu-`, taşınabilir beceriler için `ecu-` kullanın. Derleme, oyun paketleme ve materyal inceleme komutlarını açıkça çağırın.
+Aşağıdaki 37 iş akışı Claude Code söz dizimini kullanır. `/ecu:` öneki yerine Codex için `$ecu:`, Antigravity için `/ecu-`, taşınabilir beceriler için `ecu-` kullanın. Derleme, oyun paketleme ve materyal inceleme komutlarını açıkça çağırın.
 
 | Komut | İşlev |
 | --- | --- |
@@ -182,6 +182,8 @@ Aşağıdaki 35 iş akışı Claude Code söz dizimini kullanır. `/ecu:` öneki
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Eksik veya hatalı yüklenen bir varlığı, projeyi değiştirmeden kaynak başvurusundan çalışma zamanında kullanıldığı yere kadar izler. |
 | `/ecu:review-level-switches <question>` | Mevcut değerleri kayıtlı değerlerle karşılaştırır. Başka bir seviyeye geçerken, seviyeyi yeniden yüklerken veya yeni bir seviye oluştururken hangi kaydedilmemiş değişikliklerin kaybolabileceğini belirtir. Editörün durumunu değiştirmez. |
 | `/ecu:trace-ability <question>` | Mevcut kayıtlardan GAS’ta yeteneklerin nasıl verildiğini ve etkinleştirildiğini, maliyetleri, bekleme sürelerini ve istemci tarafındaki tahminleri inceler. Yetenekleri etkinleştirmez veya oyun durumunu değiştirmez. |
+| `/ecu:trace-pcg <question>` | Yalnızca sağlanan kayıtları kullanarak Unreal PCG grafiğinin hücrelerde neden eksik, tutarsız veya geç çıktı ürettiğini inceler. İçeriği yeniden üretmez. |
+| `/ecu:check-generated-layout <question>` | Yalnızca sağlanan kayıtlardan aynı seviye düzeninin tekrar üretilebilirliğini ve gerekli çıkışlara erişilip erişilemediğini ayrı ayrı inceler. Üreticiyi yeniden çalıştırmaz. |
 | `/ecu:trace-animation <question>` | Yalnızca sağlanan grafiklere ve poz kayıtlarına dayanarak animasyon montajı oynatılırken ilgili kemiklerin neden hareket etmediğini inceler. Editöre sorgu göndermez ve grafikleri dışa aktarmaz. |
 | `/ecu:inspect-material-shaders <question>` | Yalnızca sağladığınız kayıtlardan materyal atamalarını, geçersiz kılınan parametre değerlerini ve grafikteki bağlantıları inceler. Gölgelendirici istatistiklerini ve ölçülen GPU süresini ayrı ayrı değerlendirir. Editörü ve önizlemeyi değiştirmez. |
 | `/ecu:trace-gameplay-ui <question>` | Oyunu veya editörü değiştirmeden UMG, Slate ve CommonUI arayüzlerinde odağı, girdi yönlendirmesini, yinelenen geri çağrıları ve yanlış görüntülenen değerleri inceler. |

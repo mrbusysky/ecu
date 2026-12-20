@@ -14,6 +14,8 @@ For an Animation Blueprint pose, skeletal motion, montage playback or an animati
 
 For material inspection, including material graph wiring, unsaved previews, instance overrides or shader statistics, follow `${ECU_ROOT}/skills/unreal-standards/references/materials.md`. Reuse the guide if already loaded. Use supplied evidence only and stop before editor discovery or calls, even for a loaded material. If the guide is unavailable, explain the gap and stop. For material-only questions, skip other guides and answer here. Keep asset loading, Niagara emitter visibility and Blueprint caller failures on their own routes.
 
+For PCG graph diagnosis, use `${ECU_ROOT}/skills/unreal-standards/references/pcg.md` with supplied evidence only. Stop before discovery or tool calls. If unavailable, report the gap and stop.
+
 For Fab requests, follow `${ECU_ROOT}/skills/unreal-mcp/references/fab.md` first. Keep searches, comparisons and status reports read-only. For sign-in, purchases, claims or installation, stop before discovery or action. If the guide is unavailable, use supplied evidence only and stop. Skip discovery for offline questions.
 
 For Blueprint graph requests outside skeletal diagnosis or questions about Blueprint callers of a reflected symbol, follow `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md` first. Reuse the guide if already loaded. For general Animation Blueprint inspection or if the guide is unavailable, answer from supplied evidence only and stop. Continue below only for a permitted read-only check of the first missing fact.

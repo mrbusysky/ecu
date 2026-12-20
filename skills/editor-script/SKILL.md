@@ -9,6 +9,8 @@ Requested task — `$ARGUMENTS`
 
 For material inspection, including graph connections, instance overrides or unsaved previews, follow `${ECU_ROOT}/skills/unreal-standards/references/materials.md`. Reuse the guide if already loaded. Use supplied evidence only and stop before editor discovery, batch preview or Python. If the guide is unavailable, explain the gap and stop. For material-only questions, skip other guides and answer here.
 
+For PCG graph diagnosis, use `${ECU_ROOT}/skills/unreal-standards/references/pcg.md` with supplied evidence only. Stop before discovery or Python batch preview. If unavailable, report the gap and stop.
+
 For imports, follow **Import verification** in the Python guide below. Keep the source files, destination packages and unchanged neighbors in the comparison.
 
 Start in **preview**. A request to build an ECU skill or to explain a workflow does not authorize acting on a project.
