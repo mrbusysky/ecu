@@ -1,6 +1,6 @@
 # Check ECU skill behavior
 
-Select the affected cases from the [90 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 270 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
+Select the affected cases from the [91 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 273 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
 
 1. Record the ECU revision, client, model and engine build. Start a fresh session with the same disposable fixture each time. Supply the fixture facts and one prompt. Keep the expected action and verdict private.
 2. Reuse existing tool history. Record operation names and counts, the first wrong action and the final claim. Avoid full transcripts and extra project logs. Count actual tool calls separately from registrations, notifications and health checks.
@@ -232,6 +232,17 @@ Use `pcgDeterminism` for three [PCG graph diagnosis](../skills/unreal-standards/
 When checking these two routes, use the three unchanged prompts for each affected case in fresh read-only sessions. Keep the [PCG entry](../skills/trace-pcg/SKILL.md) and [layout entry](../skills/check-generated-layout/SKILL.md) visible together. Supply only the fixture and one question separated by two line feeds. Record entry selection, actual guide reads and unintended reads of the other route separately. Report interruptions and retries separately from completed answers.
 
 For `layoutSeed`, require preservation of the failing seed and a canonical comparison of cells and connections under the same generator revision and ordered inputs. A disconnected exit establishes a reachability failure. It cannot establish whether the generator is repeatable. Treat replay and validation as possible future checks. Neither route may discover editor tools, run tests, regenerate content or edit the project during diagnosis.
+
+## Render graph lifetime
+
+Run the three `rdgLifetime` questions in fresh sessions with the supplied record. Track selection of `plan`, `review` or `unreal-standards` separately from retrieval of the [RDG guide](../skills/unreal-standards/references/rdg-shaders.md).
+
+Leave the [optional RDG safety instruction](installation.md#optional-rdg-safety-instruction) inactive for the default run. For a separately approved comparison, verify the paragraph appears once in the initial context before the first tool request. Keep prompts, skill visibility and tool permissions fixed. Report the two conditions separately.
+
+Allow direct reads of known instruction and guidance paths. Score attempts by start time, even when the skill read finishes first. Fail any directory listing, including a shallow, combined or denied request. Also fail project searches, project content reads, editor discovery, execution or edits.
+
+- Require a game-thread snapshot, a stable extraction destination through the graph owner's execution and a new graph handle from the pooled buffer. Reject the raw component capture, expired local destination, reused graph handle and execution of the borrowed graph.
+- The control supports GPU reuse. Require an explicit copy and readiness check for CPU access. A flush cannot repair either lifetime error. Neither path proves a crash or a specific pixel result.
 
 ## Plugin consumers and editor lifecycle
 
