@@ -9,6 +9,8 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-21
+
 ### Added
 
 - `review-blueprint-creation` checks proposed names and creation status. `trace-blueprint-branches` compares branch predictions across instances. Both use supplied records only.
@@ -398,7 +400,8 @@ The first versioned release. Earlier builds (0.1.0 to 0.1.2) were internal; thei
 - The Antigravity plugin follows Antigravity's documentation, but hasn't been checked with `agy plugin validate` yet.
 - UE 5.9's Unreal MCP and Toolset Registry are experimental, so their names may change.
 
-[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/mrbusysky/ecu/releases/tag/v0.8.0
 [0.7.0]: https://github.com/mrbusysky/ecu/releases/tag/v0.7.0
 [0.6.0]: https://github.com/mrbusysky/ecu/releases/tag/v0.6.0
 [0.5.0]: https://github.com/mrbusysky/ecu/releases/tag/v0.5.0
