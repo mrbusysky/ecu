@@ -62,7 +62,20 @@ test('discovery covers every layout and separates setup and explicit actions fro
     const descriptions = new Map(catalog.withDescriptions.map(({ name, description }) =>
       [name.replace(/^ecu[:-]/, ''), description]));
     assert.match(descriptions.get('fix-bug'), /material/i);
+    const mass = descriptions.get('trace-mass-smart-objects');
+    assert.ok(mass, 'Mass and Smart Object diagnosis must be eligible for discovery');
+    assert.match(mass, /Mass Entity.*Mass-to-Actor.*Smart Object.*supplied records/i);
     assert.match(descriptions.get('profile'), /material.*shader|shader.*material/i);
+  }
+});
+
+test('Blueprint Undo and Redo are discoverable by name alongside the original Blueprint command', () => {
+  const { catalogs } = auditDiscovery();
+  for (const [client, { namesOnly }] of Object.entries(catalogs)) {
+    const prefix = ['claude', 'codex'].includes(client) ? 'ecu:' : 'ecu-';
+    assert.ok(namesOnly.includes(prefix + 'blueprint'), client);
+    const history = namesOnly.filter((name) => /blueprint.*(?:undo|redo)/.test(name));
+    assert.deepEqual(history, [prefix + 'review-blueprint-undo-redo'], client);
   }
 });
 
@@ -142,7 +155,35 @@ test('audit counts the generated catalog and attributes shared reads once per re
   const { skills, agents, guides, current, perReader } = auditContext(files);
   assert.equal(Object.keys(skills).length, files.filter((f) => f.path.endsWith('/SKILL.md')).length);
   assert.equal(Object.keys(agents).length, 4);
-  assert.equal(Object.keys(guides).length, 28);
+  assert.equal(Object.keys(guides).length, 32);
+  const readsRdg = (reader) => reader.guides.includes('rdg-shaders.md');
+  assert.deepEqual(Object.keys(skills).filter((name) => readsRdg(skills[name])).sort(), [
+    'plan', 'review', 'unreal-standards',
+  ]);
+  assert.ok(!Object.values(agents).some(readsRdg));
+  const readsMass = (reader) => reader.guides.includes('mass-entity.md');
+  assert.deepEqual(Object.keys(skills).filter((name) => readsMass(skills[name])).sort(), [
+    'plan', 'review', 'trace-mass-smart-objects', 'unreal-standards',
+  ]);
+  const mass = skills['trace-mass-smart-objects'];
+  assert.deepEqual(mass.guides, ['mass-entity.md']);
+  assert.deepEqual(mass.skills, []);
+  assert.deepEqual(mass.agents, []);
+  assert.deepEqual(mass.scripts, []);
+  assert.ok(!Object.values(agents).some(readsMass));
+  const readsFeatures = (reader) => reader.guides.includes('game-features.md');
+  assert.deepEqual(Object.keys(skills).filter((name) => readsFeatures(skills[name])).sort(), [
+    'new-editor-plugin', 'plan', 'review', 'review-game-features', 'unreal-standards',
+  ]);
+  assert.deepEqual(skills['review-game-features'].guides, ['game-features.md']);
+  assert.ok(!Object.values(agents).some(readsFeatures));
+  const pcgReaders = Object.keys(skills).filter((name) => skills[name].guides.includes('pcg.md'));
+  assert.deepEqual(pcgReaders.sort(), [
+    'editor-script', 'fix-bug', 'plan', 'profile', 'review', 'trace-pcg', 'unreal-mcp', 'unreal-standards',
+  ]);
+  assert.deepEqual(skills['trace-pcg'].guides, ['pcg.md']);
+  assert.deepEqual(skills['check-generated-layout'].guides, ['build-and-test.md']);
+  assert.ok(Object.values(agents).every((agent) => !agent.guides.includes('pcg.md')));
   const blueprintEditReaders = Object.keys(skills).filter((name) => skills[name].guides.includes('blueprint-authoring.md'));
   assert.deepEqual(blueprintEditReaders.sort(), ['blueprint', 'unreal-standards']);
   for (const agent of Object.values(agents)) {
@@ -246,6 +287,22 @@ for (const [target, generate, prefix] of [
     assert.match(details, /OnCleared.*second/i);
   });
 
+  test(target + ' routes plugin skills before tool creation or editor discovery', () => {
+    const docs = new Map(generate(root).map((f) => [f.path, f.content]));
+    const path = prefix + 'unreal-standards/references/editor-extensions.md';
+    const link = target === 'portable' ? '<skills>/' + path.slice('skills/'.length) : '<ecu>/' + path;
+    for (const [name, boundary] of [['add-mcp-toolset', '1. Read'], ['unreal-mcp', 'Discover current schemas']]) {
+      const text = docs.get(prefix + name + '/SKILL.md');
+      const start = text.indexOf(boundary);
+      assert.ok(start > 0, name);
+      const route = text.slice(0, start).split('\n\n').find((p) => p.includes(link));
+      assert.match(route ?? '', /Plugin agent skills/i, name);
+      assert.match(route, /supplied.*stop/i);
+      assert.match(route, /(?:unavailable|missing).*stop/i);
+    }
+    assert.match(docs.get(path), /## Plugin agent skills/);
+  });
+
   test(target + ' distinguishes native reads from compiling, starting tests and editing assets', () => {
     const docs = new Map(generate(root).map((f) => [f.path, f.content]));
     const skill = (name) => docs.get(prefix + name + '/SKILL.md');
@@ -332,7 +389,7 @@ for (const [target, generate, prefix] of [
     assert.match(mcp, /once per connection/i);
     assert.match(mcp, /avoid.*readiness/i);
     assert.match(mcp, /temporary.*Saved/i);
-    assert.match(mcp, /ListSkills.*GetSkills/);
+    assert.match(mcp, /approved plugin skill check.*ListSkills.*once.*GetSkills.*one/i);
     const example = mcp.match(/`(\{[^\n`]*"toolset_name"[^\n`]*\})`/);
     assert.ok(example, 'show the UE search-mode call arguments');
     assert.deepEqual(JSON.parse(example[1]), {

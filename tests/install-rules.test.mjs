@@ -9,8 +9,8 @@ import { makeTempDir, makeUnrealProject, removeDir } from './helpers.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const expectedFiles = [
   'README.md', 'SOURCE.txt', 'asset-naming.md', 'backend-services.md', 'blueprint-authoring.md', 'blueprints.md', 'build-and-test.md', 'coding-standard.md', 'editor-extensions.md', 'engine-practices.md',
-  'enhanced-input.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'gameplay-ui.md', 'git-workflow.md', 'materials.md', 'modularity.md', 'networking.md', 'niagara.md', 'npc-ai.md', 'online-services.md', 'platforms.md',
-  'plugin-packaging.md', 'plugin-structure.md', 'python.md', 'save-games.md', 'security.md', 'ue6-readiness.md',
+  'enhanced-input.md', 'game-features.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'gameplay-ui.md', 'git-workflow.md', 'mass-entity.md', 'materials.md', 'modularity.md', 'networking.md', 'niagara.md', 'npc-ai.md', 'online-services.md', 'pcg.md', 'platforms.md',
+  'plugin-packaging.md', 'plugin-structure.md', 'python.md', 'rdg-shaders.md', 'save-games.md', 'security.md', 'ue6-readiness.md',
 ];
 const install = (args) =>
   spawnSync(process.execPath, [path.join(ROOT, 'scripts/install-rules.mjs'), ...args], { encoding: 'utf8' });
@@ -82,7 +82,7 @@ test('ordinary C++ keeps core and security guidance without loading specialty gu
   const read = (name) => fs.readFileSync(path.join(dir, name + '.md'), 'utf8');
   const paths = (name) => read(name).split('---')[1];
   for (const name of ['README', 'security', 'coding-standard']) assert.match(paths(name), /"\*\*\/\*\.\{h,hpp,cpp,inl/);
-  for (const name of ['backend-services', 'blueprint-authoring', 'blueprints', 'networking', 'online-services', 'editor-extensions', 'enhanced-input', 'gameplay-abilities', 'gameplay-animation', 'gameplay-tags', 'gameplay-ui', 'materials', 'save-games', 'npc-ai', 'niagara', 'python']) {
+  for (const name of ['backend-services', 'blueprint-authoring', 'blueprints', 'networking', 'online-services', 'editor-extensions', 'enhanced-input', 'game-features', 'gameplay-abilities', 'gameplay-animation', 'gameplay-tags', 'gameplay-ui', 'mass-entity', 'materials', 'save-games', 'npc-ai', 'niagara', 'pcg', 'python', 'rdg-shaders']) {
     assert.doesNotMatch(paths(name), /"\*\*\/\*\.\{h,hpp,cpp,inl/);
     assert.ok(read('README').includes('./' + name + '.md'));
   }
@@ -118,6 +118,27 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
     ['Source/Game/Networking/State.cpp', ['networking.md']],
     ['Source/Game/Private/AI/SignalTask.cpp', ['npc-ai.md']],
     ['Source/Game/StateTree/Decision.h', ['npc-ai.md']],
+    ['Source/Crowd/MassEntity/Movement.cpp', ['mass-entity.md']],
+    ['Plugins/City/Source/City/Private/MassSmartObjects/Queue.h', ['mass-entity.md']],
+    ['Source/City/Private/MassTrafficProcessor.cpp', ['mass-entity.md']],
+    ['Source/City/SmartObjects/Seat.cpp', ['mass-entity.md']],
+    ['Source/City/Private/SmartObjectSeat.cpp', ['mass-entity.md']],
+    ['Source/Physics/MassProperties.cpp', []],
+    ['Source/Assets/ImportProcessor.cpp', []],
+    ['Source/MassEntity/Notes.md', []],
+    ['Plugins/GameFeatures/Beacon/Beacon.uplugin', ['game-features.md']],
+    ['Plugins/GameFeatures/Beacon/Source/BeaconRuntime/BeaconRuntime.Build.cs', ['game-features.md']],
+    ['Demo/Plugins/GameFeatures/Beacon/Source/BeaconRuntime/Private/Beacon.cpp', ['game-features.md']],
+    ['Plugins/GameFeatures/Beacon/Content/GameFeatureData.uasset', ['game-features.md']],
+    ['Plugins/GameFeatures/Beacon/Notes.md', []],
+    ['Plugins/Tools/Source/Tools/Tools.Build.cs', []],
+    ['Source/Game/Private/PCG/Scatter.cpp', ['pcg.md']],
+    ['Plugins/Trees/Source/Trees/Public/PCGCanopySettings.h', ['pcg.md']],
+    ['Source/Game/Private/PCGCanopyElement.cpp', ['pcg.md']],
+    ['Source/Game/Private/PCGameMode.cpp', ['coding-standard.md']],
+    ['Content/Forest/PCG_Canopy.uasset', ['pcg.md']],
+    ['Content/Forest/PCG_Canopy.umap', ['asset-naming.md']],
+    ['Source/Game/Private/PCG/Notes.md', []],
     ['Source/Game/Private/VFX/Trail.cpp', ['niagara.md']],
     ['Plugins/Tools/Source/Tools/Private/Niagara/Trail.h', ['niagara.md']],
     ['Source/Game/Private/Input/Actions.cpp', ['enhanced-input.md']],
@@ -166,7 +187,13 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
     ['Content/MI_Glass.umap', ['asset-naming.md']],
     ['Materials/MI_Outside.uasset', ['asset-naming.md']],
     ['Source/Materials/MaterialTest.h', ['coding-standard.md']],
-    ['Shaders/Water.usf', []],
+    ['Shaders/Water.usf', ['rdg-shaders.md']],
+    ['Shaders/Common.ush', ['rdg-shaders.md']],
+    ['Plugins/City/Shaders/Private/Sim.usf', ['rdg-shaders.md']],
+    ['Source/Foo/Private/RDG/Draw.cpp', ['rdg-shaders.md']],
+    ['Source/Sea/Private/WaveComputeShader.cpp', ['rdg-shaders.md']],
+    ['Source/Foo/Private/RDG/Notes.md', []],
+    ['Shaders/Notes.md', []],
     ['Saved/Content/Readme.txt', []],
     ['Config/DefaultGameplayTags.ini', ['gameplay-tags.md']],
     ['Plugins/P/Config/Tags/Town/Access.ini', ['gameplay-tags.md']],
@@ -187,7 +214,7 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
   ]) {
     const rules = rulesFor(file);
     for (const name of expected) assert.ok(rules.includes(name), file + ' needs ' + name);
-    for (const name of ['gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'materials.md']) {
+    for (const name of ['game-features.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'mass-entity.md', 'materials.md', 'pcg.md', 'rdg-shaders.md']) {
       if (!expected.includes(name)) assert.ok(!rules.includes(name), file + ' should skip ' + name);
     }
   }

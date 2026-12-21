@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="ECU per Unreal Engine — Sviluppo in C++, ispezione dei Blueprint in sola lettura e modifiche approvate di singolo ambito agli Actor Blueprint" />
+  <img src="../ecu-overview.svg" width="100%" alt="ECU per Unreal Engine — Sviluppo in C++, ispezione dei Blueprint in sola lettura, creazione e modifica di Actor Blueprint dopo l’approvazione" />
 </h1>
 
-<p align="center" lang="it-IT"><strong>ECU privilegia lo sviluppo in C++ per Unreal Engine 5.9. Con il tuo agente di programmazione IA, pianifica, compila, testa e revisiona i plugin e il codice di gioco. Diagnostica i Blueprint di gioco esistenti in sola lettura per impostazione predefinita e applica modifiche approvate di singolo ambito ad Actor Blueprint esistenti previa anteprima. ECU supporta 22 client.</strong></p>
+<p align="center" lang="it-IT"><strong>ECU privilegia lo sviluppo in C++ per Unreal Engine 5.9. Con il tuo agente di programmazione IA, pianifica, compila, testa e revisiona i plugin e il codice di gioco. La diagnosi dei Blueprint avviene in sola lettura per impostazione predefinita. Su richiesta esplicita e dopo l’approvazione dell’anteprima, ECU può creare un Actor Blueprint o modificare un unico ambito di uno esistente. ECU supporta 22 client.</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -158,7 +158,7 @@ Controlla la struttura dei moduli, le dipendenze e gli eventuali conflitti tra i
 
 ## Flussi di lavoro
 
-Questi 35 flussi di lavoro usano la sintassi di Claude Code. Sostituisci `/ecu:` con `$ecu:` in Codex, con `/ecu-` in Antigravity e con `ecu-` per le skill portabili. Richiedi esplicitamente la compilazione, la creazione del pacchetto di gioco e l’ispezione dei materiali.
+Questi 42 flussi di lavoro usano la sintassi di Claude Code. Sostituisci `/ecu:` con `$ecu:` in Codex, con `/ecu-` in Antigravity e con `ecu-` per le skill portabili. Richiedi esplicitamente la compilazione, la creazione del pacchetto di gioco e l’ispezione dei materiali.
 
 | Comando | Funzione |
 | --- | --- |
@@ -178,10 +178,17 @@ Questi 35 flussi di lavoro usano la sintassi di Claude Code. Sostituisci `/ecu:`
 | `/ecu:add-dedicated-server [platform]` | Verifica il supporto per la compilazione di un server dedicato, pianifica il target Server e isola il codice per Windows e Linux. |
 | `/ecu:add-backend-service <feature> [provider]` | Individua il sistema responsabile dei dati persistenti, confronta i fornitori, isola l’integrazione e pianifica test offline. |
 | `/ecu:editor-script <task> [folder]` | Mostra in anteprima un’operazione in batch con Python riservata all’editor, rileva i conflitti e verifica le modifiche approvate. |
-| `/ecu:blueprint [object-path] <question>` | Segue il flusso di esecuzione e dei dati in un Blueprint esistente in sola lettura per impostazione predefinita e, su richiesta esplicita previa anteprima e approvazione, applica una modifica di singolo ambito a un Actor Blueprint esistente. |
+| `/ecu:blueprint [object-path] <question>` | Segue l’esecuzione e il flusso dei dati in sola lettura per impostazione predefinita. Su richiesta esplicita e separata, dopo l’approvazione dell’anteprima, modifica un unico ambito di un Actor Blueprint esistente o ne crea uno solo in una cartella verificata. Usa il nome esatto approvato con il prefisso `BP_` senza sovrascrivere risorse. |
+| `/ecu:review-blueprint-creation <question>` | Verifica nome, destinazione e condizioni di salvataggio di un Actor Blueprint in base ai dati forniti. |
+| `/ecu:trace-blueprint-branches <question>` | Segue le diramazioni di un Blueprint e confronta i valori delle istanze in base ai dati forniti. |
+| `/ecu:review-blueprint-undo-redo <question>` | Verifica gli effetti di Annulla e Ripristina in un Blueprint prima e dopo la compilazione usando solo i dati forniti, senza modificare lo stato dell’editor. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Segue un asset mancante o caricato in modo errato dal riferimento di origine fino al suo utilizzo in fase di esecuzione, senza modificare il progetto. |
+| `/ecu:review-game-features <question>` | Verifica le dipendenze dei plugin Game Feature opzionali e l’aggiunta e la rimozione dei componenti degli attori usando solo i dati forniti, senza modificare il progetto. |
 | `/ecu:review-level-switches <question>` | Confronta i valori correnti con quelli salvati e indica quali modifiche non salvate si rischia di perdere cambiando livello, ricaricandolo o creandone uno nuovo. Lascia invariato lo stato dell’editor. |
 | `/ecu:trace-ability <question>` | Esamina i log esistenti per individuare problemi di assegnazione e attivazione delle abilità, costi, tempi di recupero e predizione lato client nel GAS, senza attivare abilità né modificare lo stato del gioco. |
+| `/ecu:trace-mass-smart-objects <question>` | Esamina gli aggiornamenti eseguiti dai processori di Mass Entity, la sincronizzazione da Mass agli attori e la prenotazione degli slot degli Smart Object usando solo i dati forniti, senza modificare il progetto. |
+| `/ecu:trace-pcg <question>` | Usa solo i dati forniti per capire perché il grafo PCG di Unreal Engine non produce risultati in alcune celle, restituisce risultati incoerenti o impiega troppo tempo. Non rigenera i contenuti. |
+| `/ecu:check-generated-layout <question>` | Verifica separatamente se la generazione del livello è riproducibile e se tutte le uscite obbligatorie sono raggiungibili. Usa solo i dati forniti e non ripete la generazione. |
 | `/ecu:trace-animation <question>` | Usa solo i grafi e i dati delle pose forniti per capire perché le ossa interessate restano ferme durante la riproduzione di un montaggio di animazione. Non interroga l’editor né esporta grafi. |
 | `/ecu:inspect-material-shaders <question>` | Su richiesta esplicita, verifica le assegnazioni dei materiali, i parametri sovrascritti e le connessioni del grafo usando solo i dati forniti. Distingue le statistiche degli shader dal tempo di esecuzione misurato sulla GPU. Non modifica l’editor né le anteprime non salvate. |
 | `/ecu:trace-gameplay-ui <question>` | Analizza il focus, l’instradamento degli input, le chiamate ripetute alla stessa callback e i valori errati visualizzati in UMG, Slate e CommonUI senza modificare il gioco o l’editor. |
@@ -299,7 +306,7 @@ Se mancano delle skill, controlla se sono installate per il tuo account o per il
 
 **ECU crea Blueprint?**
 
-No. Conserva i riferimenti esistenti, implementa la nuova logica di gioco in C++ e non crea nuovi Blueprint. `/ecu:blueprint` esamina i Blueprint esistenti in sola lettura per impostazione predefinita e supporta, su richiesta esplicita previa anteprima e approvazione, modifiche di singolo ambito ad Actor Blueprint esistenti.
+Sì. `/ecu:blueprint` esamina i Blueprint in sola lettura per impostazione predefinita. Puoi chiedere espressamente, con una richiesta separata, di creare un solo Actor Blueprint o di modificare un unico ambito di uno esistente. In entrambi i casi devi esaminare e approvare l’anteprima. Prima della creazione ECU verifica che la cartella esista e sia accessibile in scrittura. Usa il nome esatto approvato con il prefisso `BP_` e, in caso di conflitto, si ferma senza sovrascrivere nulla. ECU conserva i riferimenti esistenti, usa C++ per impostazione predefinita per la logica di gioco e non espone nuove interfacce C++ ai Blueprint.
 
 **Quale destinazione devo scegliere per Grok Build?**
 

@@ -313,6 +313,20 @@ FSlateNotificationManager::Get().AddNotification(Info);
 
 For assets, query the Asset Registry (`IAssetRegistry::Get()`, or `FAssetRegistryModule`) with an `FARFilter`, and load only the assets you change. Loading every asset to inspect it is slow and uses a lot of memory.
 
+## Plugin agent skills
+
+**Fixed instructions.** In an enabled plugin, ship `Skills/<name>/SKILL.md` with YAML frontmatter (`name` and `description` on separate single lines) followed by the procedure. For example, `MyPlugin/Skills/ops/audit/SKILL.md` maps to `/Skills/MyPlugin/ops/audit`. The relative folders determine the suffix regardless of the frontmatter name. No new module, toolset, search root or permission change is needed. Keep `/Skills/Project/` (including project ECU installs), `/Skills/Engine/`, `/Skills/PCG/` and `/Skills/Platforms/Wasm/` distinct even when suffixes match.
+
+UE 5.9 `BuildPlugin` omits `Skills/` by default. Check the packaged plugin for `SKILL.md` and linked files. If missing, propose a narrow include in `Config/FilterPlugin.ini` under `[FilterPlugin]` such as `/Skills/ops/audit/...`. Preserve existing rules and review everything the include would ship. For an approved packaging check, build a disposable copy because UAT can create the filter file in the input plugin.
+
+**Dynamic instructions.** Only when the prompt needs code, use an Editor module with a `ToolsetRegistry` dependency in the module rules and plugin descriptor. Include `ToolsetRegistry/AgentSkill.h`. Give a concrete `UAgentSkill` subclass nonempty `Description` and `Instructions` on its class default object. The Asset Registry supplies derived class paths such as `/Script/MyPluginEditor.AuditSkill` for `UAuditSkill`. Keep `GeneratePrompt_Implementation` free of side effects. Retrieval can run it on the default object. The editor already registers `UAgentSkillToolset`. Leave that registration alone.
+
+**Visibility.** `UAgentSkillToolset::SetSkillPathPermissionList()` exposes a shared filter. It does not register skills. An allow list can hide unrelated entries and a deny takes precedence. Never clear restrictions to diagnose visibility. Only for explicitly authorized policy work, change the filter on the game thread with a unique owner and the narrowest path. Include `Misc/NamePermissionList.h` for `FPathPermissionList`. In `ShutdownModule` call `UnregisterOwner(Owner)` for that owner alone and verify another owner's deny survives.
+
+**Evidence.** For offline review, use supplied records only. A missing key alone cannot identify the cause. Only in an approved live check with exposed tools, compare `ListSkills` keys and request just the intended key with `GetSkills`. Listing can load classes. Match the returned key and Markdown `Skill file:` header to the intended source before trusting relative links. This confirms retrieval only. To verify selection, require a client trace identifying the selected skill key for that request. Without that trace, report selection as unverified and name the missing evidence. A later check cannot establish past use. Report file presence, listing and execution separately. Never run linked scripts as a check.
+
+`CreateSkill` and `UpdateSkill` are editor Blueprint asset writes requiring explicit approval. Neither publishes Markdown or C++. `UpdateSkill` rejects native and transient classes. A dirty package does not prove a save. Stop on an uncertain result.
+
 ## MCP toolset (exposing your tool to agents)
 
 A toolset lets agents call your tool through the Unreal MCP, in the Unreal Assistant panel or from a terminal. The Toolset Registry and Unreal MCP plugins are **experimental**. The names below are from the UE 5.9 headers (`Engine/Plugins/Experimental/ToolsetRegistry/Source/ToolsetRegistry/Public/ToolsetRegistry/`). Check them again after an engine update.

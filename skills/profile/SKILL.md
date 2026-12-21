@@ -9,6 +9,8 @@ Scenario — `$ARGUMENTS`
 
 For material shader permutations, appearance or cost, follow `${ECU_ROOT}/skills/unreal-standards/references/materials.md`. Use supplied evidence only and stop before discovery, capture or changes. If the guide is unavailable, explain the gap and stop. Keep general frame timing and Niagara visibility on their usual paths below.
 
+For PCG graph diagnosis, use `${ECU_ROOT}/skills/unreal-standards/references/pcg.md` with supplied evidence only. Stop before discovery or capture. If unavailable, report the gap and stop.
+
 For Niagara, use the matched lifecycle and camera checks in `${ECU_ROOT}/skills/unreal-standards/references/niagara.md`.
 
 Read `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md` and [Epic's Timing Insights guide](https://dev.epicgames.com/documentation/unreal-engine/timing-insights-in-unreal-engine).

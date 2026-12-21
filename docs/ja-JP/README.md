@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="Unreal Engine 向け ECU · C++ 開発、読み取り専用の Blueprint 調査、承認済みの単一スコープ Actor Blueprint 編集" />
+  <img src="../ecu-overview.svg" width="100%" alt="Unreal Engine 向け ECU · C++ 開発、読み取り専用の Blueprint 調査、承認を経た Actor Blueprint の編集と作成" />
 </h1>
 
-<p align="center" lang="ja-JP"><strong>AI コーディングエージェントと一緒に、C++ を中心とした Unreal Engine 5.9 のプラグインやゲームプレイコードの実装を計画し、ビルド、テスト、レビューまで進められます。既存のゲームプレイ用ブループリント（Blueprint）は既定で読み取り専用として診断し、明示的な依頼とプレビュー後の承認がある場合は既存 Actor Blueprint の単一スコープ編集にも対応します。ECU は 22 種類のクライアントに対応しています。</strong></p>
+<p align="center" lang="ja-JP"><strong>AI コーディングエージェントと一緒に、C++ を中心とした Unreal Engine 5.9 のプラグインやゲームプレイコードの実装を計画し、ビルド、テスト、レビューまで進められます。既存のゲームプレイ用ブループリント（Blueprint）の診断は既定で読み取り専用です。別途、明示的な依頼があり、プレビュー後に承認を得た場合に限り、既存の Actor Blueprint の指定範囲を 1 か所編集するか、Actor Blueprint を 1 つ作成します。ECU は 22 種類のクライアントに対応しています。</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -158,7 +158,7 @@ Codex 用の `.codex/config.toml` はファイルが存在しない場合にの�
 
 ## ワークフロー
 
-以下の 35 個のワークフローでは Claude Code のコマンド表記を使っています。接頭辞 `/ecu:` は、Codex では `$ecu:`、Antigravity では `/ecu-`、ポータブルスキルでは `ecu-` に置き換えます。ビルド、ゲームのパッケージ化、マテリアルの調査には、それぞれのコマンドを明示的に呼び出してください。
+以下の 42 個のワークフローでは Claude Code のコマンド表記を使っています。接頭辞 `/ecu:` は、Codex では `$ecu:`、Antigravity では `/ecu-`、ポータブルスキルでは `ecu-` に置き換えます。ビルド、ゲームのパッケージ化、マテリアルの調査には、それぞれのコマンドを明示的に呼び出してください。
 
 | コマンド | 用途 |
 | --- | --- |
@@ -178,10 +178,17 @@ Codex 用の `.codex/config.toml` はファイルが存在しない場合にの�
 | `/ecu:add-dedicated-server [platform]` | サーバーをビルドできるかを調べ、Server ターゲットを設計し、Windows と Linux のサーバー用コードを分離します。 |
 | `/ecu:add-backend-service <feature> [provider]` | 永続データの管理主体を決め、サービスを比較し、プロバイダーごとの処理を分離してオフラインテストを計画します。 |
 | `/ecu:editor-script <task> [folder]` | エディタ専用の Python バッチ処理をプレビューし、競合を調べ、承認された変更の結果を検証します。 |
-| `/ecu:blueprint [object-path] <question>` | 既存のブループリントを既定で読み取り専用として調査し、明示的な依頼とプレビュー後の承認がある場合は既存 Actor Blueprint の単一スコープ編集を実行します。 |
+| `/ecu:blueprint [object-path] <question>` | 既定では既存のブループリントを読み取り専用で診断します。別途、明示的な依頼とプレビュー後の承認があれば、既存の Actor Blueprint の指定範囲を 1 か所編集するか、確認済みのフォルダに `BP_` で始まる承認済みの名前をそのまま使って Actor Blueprint を 1 つ作成します。上書きはしません。ゲームプレイは原則 C++ で実装し、Blueprint に新たな C++ API は公開しません。 |
+| `/ecu:review-blueprint-creation <question>` | 提供された記録から Actor Blueprint の名前、作成先、保存条件を確認します。 |
+| `/ecu:trace-blueprint-branches <question>` | 提供された記録から Blueprint の分岐をたどり、インスタンスごとの値を比較します。 |
+| `/ecu:review-blueprint-undo-redo <question>` | 提供された記録だけを使い、コンパイル前後の Blueprint の取り消しとやり直しの結果を確認します。エディタの状態は変更しません。 |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | プロジェクトを変更せずに、見つからないアセットや正しく読み込まれないアセットを参照元から実行時の使用箇所まで追跡します。 |
+| `/ecu:review-game-features <question>` | プロジェクトを変更せず、提供された記録だけを使って、オプションの Game Feature プラグインの依存関係とコンポーネントの追加・削除を確認します。 |
 | `/ecu:review-level-switches <question>` | エディタ上の現在値と保存済みの値を比較し、レベルの切り替え、再読み込み、新規作成で失われるおそれのある未保存の変更を示します。エディタの状態は変更しません。 |
 | `/ecu:trace-ability <question>` | 既存の記録をもとに、GAS のアビリティの付与、発動、コスト、クールダウン、クライアント側の予測に関する問題を調べます。アビリティの発動やゲーム状態の変更は行いません。 |
+| `/ecu:trace-mass-smart-objects <question>` | 提供された記録だけを使い、Mass Entity のプロセッサによる更新、Mass からアクターへのデータ同期、Smart Object のスロット予約を調べます。プロジェクトは変更しません。 |
+| `/ecu:trace-pcg <question>` | 提供された記録だけを使い、Unreal の PCG グラフでセルごとに出力が欠ける、結果が安定しない、生成に時間がかかるといった問題を調べます。再生成は行いません。 |
+| `/ecu:check-generated-layout <question>` | 提供された記録だけを使い、生成されたレベルのレイアウトに再現性があるか、必須の出口に到達できるかを個別に調べます。生成処理は再実行しません。 |
 | `/ecu:trace-animation <question>` | モンタージュを再生しても対象のボーンが動かない原因を、提供されたグラフやポーズの記録だけで調べます。エディタへの問い合わせやグラフのエクスポートは行いません。 |
 | `/ecu:inspect-material-shaders <question>` | 提供された記録だけをもとに、メッシュへのマテリアルの割り当て、パラメータのオーバーライド、グラフの接続を調べます。シェーダーの統計と GPU 処理時間の実測値を区別し、エディタや未保存のプレビューは変更しません。 |
 | `/ecu:trace-gameplay-ui <question>` | ゲームやエディタを変更せずに、UMG、Slate、CommonUI のフォーカス、入力の経路、コールバックの重複実行、誤った表示値を調べます。 |
@@ -299,7 +306,7 @@ node scripts/build-project.mjs --project "C:/Projects/Pilot"
 
 **ECU はブループリントを作成しますか？**
 
-いいえ。既存の参照を維持して新しいゲームプレイロジックは C++ で実装し、新規ブループリントは作成しません。`/ecu:blueprint` は既定で読み取り専用調査を行い、明示的な依頼とプレビュー後の承認がある場合に限り、既存 Actor Blueprint の単一スコープ編集に対応します。
+はい。Actor Blueprint を 1 つ作成するには、診断とは別に明示的に依頼し、保存先、名前、親クラス、グラフのプレビューを確認して承認してください。ECU は書き込み可能な既存フォルダであることを確認し、`BP_` で始まる承認済みの名前をそのまま使います。同名のアセットがあれば上書きせずに停止します。`/ecu:blueprint` は既定では読み取り専用で診断します。既存の Actor Blueprint の編集も、別途依頼とプレビュー後の承認が必要で、指定範囲 1 か所に限ります。既存の参照を維持し、ゲームプレイは原則 C++ で実装します。Blueprint に新たな C++ API は公開しません。
 
 **Grok Build ではどのターゲットを選びますか？**
 

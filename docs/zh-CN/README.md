@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="适用于 Unreal Engine 的 ECU · C++ 开发、蓝图（Blueprint）只读检查与经批准的单作用域 Actor 蓝图编辑" />
+  <img src="../ecu-overview.svg" width="100%" alt="适用于 Unreal Engine 的 ECU · C++ 开发、蓝图（Blueprint）只读检查以及经批准的 Actor 蓝图创建和编辑" />
 </h1>
 
-<p align="center" lang="zh-CN"><strong>与 AI 编程智能体一起规划、构建、测试和审查 Unreal Engine 5.9 插件与游戏逻辑。ECU 以 C++ 开发为主，默认以只读方式诊断现有游戏逻辑蓝图（Blueprint），并在明确请求、预览差异并获批准后支持对现有 Actor 蓝图进行单作用域编辑。ECU 支持 22 种客户端。</strong></p>
+<p align="center" lang="zh-CN"><strong>与 AI 编程智能体一起规划、构建、测试和审查 Unreal Engine 5.9 插件与游戏逻辑。ECU 以 C++ 开发为主，默认以只读方式诊断现有游戏逻辑蓝图（Blueprint）。如需对现有 Actor 蓝图执行单作用域编辑或创建一个 Actor 蓝图，须单独明确提出请求，预览并批准相应操作。ECU 支持 22 种客户端。</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -158,7 +158,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 
 ## 工作流
 
-以下 35 个工作流使用 Claude Code 的命令格式。请将 `/ecu:` 替换为所用客户端的前缀。Codex 使用 `$ecu:`，Antigravity 使用 `/ecu-`，可移植技能使用 `ecu-`。构建、游戏打包和材质检查命令需要显式调用。
+以下 42 个工作流使用 Claude Code 的命令格式。请将 `/ecu:` 替换为所用客户端的前缀。Codex 使用 `$ecu:`，Antigravity 使用 `/ecu-`，可移植技能使用 `ecu-`。构建、游戏打包和材质检查命令需要显式调用。
 
 | 命令 | 用途 |
 | --- | --- |
@@ -178,10 +178,17 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 | `/ecu:add-dedicated-server [platform]` | 检查是否支持服务器构建，规划 Server 目标，并隔离 Windows 和 Linux 的服务器代码。 |
 | `/ecu:add-backend-service <feature> [provider]` | 明确持久化数据的归属，比较服务方案，隔离供应商接口并规划离线测试。 |
 | `/ecu:editor-script <task> [folder]` | 预览仅在编辑器中运行的 Python 批处理脚本，检查冲突，并验证获批的更改。 |
-| `/ecu:blueprint [object-path] <question>` | 默认以只读方式跟踪现有蓝图的执行路径与数据流；在明确请求、预览差异并获批准后，可对现有 Actor 蓝图执行单作用域编辑。 |
+| `/ecu:blueprint [object-path] <question>` | 默认以只读方式跟踪现有蓝图的执行路径与数据流。经单独明确请求、预览和批准后，可对现有 Actor 蓝图执行单作用域编辑，或在已检查的文件夹中创建一个 Actor 蓝图。创建时原样使用已批准且以 `BP_` 开头的名称，不会覆盖现有资产。 |
+| `/ecu:review-blueprint-creation <question>` | 根据提供的记录检查 Actor 蓝图的名称、目标位置和保存条件。 |
+| `/ecu:trace-blueprint-branches <question>` | 根据提供的记录追踪蓝图分支并比较各实例的值。 |
+| `/ecu:review-blueprint-undo-redo <question>` | 仅根据提供的记录检查编译前后蓝图的撤销和重做结果，不更改编辑器状态。 |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | 从源引用追踪到运行时的使用位置，诊断资源缺失或加载错误的原因，不修改项目。 |
+| `/ecu:review-game-features <question>` | 仅根据提供的记录检查可选 Game Feature 插件的依赖关系以及组件的添加与清理情况，不更改项目。 |
 | `/ecu:review-level-switches <question>` | 比较编辑器中的当前值与已保存的值，指出切换、重新加载或新建关卡时可能丢失的未保存更改。不会改变编辑器状态。 |
 | `/ecu:trace-ability <question>` | 根据现有记录排查 GAS 中的技能授予、激活、资源消耗、冷却和客户端预测问题，不激活技能或更改游戏状态。 |
+| `/ecu:trace-mass-smart-objects <question>` | 仅根据提供的记录检查 Mass Entity 处理器执行的数据更新、从 Mass 到 Actor 的数据同步以及 Smart Object 槽位的预留情况，不更改项目。 |
+| `/ecu:trace-pcg <question>` | 仅根据你提供的记录，排查 Unreal PCG 图在各个单元格中输出缺失、结果不一致或生成缓慢的问题。不重新生成内容。 |
+| `/ecu:check-generated-layout <question>` | 仅根据你提供的记录，分别检查生成的关卡布局能否复现，以及能否到达所有必需的出口。不重新运行生成器。 |
 | `/ecu:trace-animation <question>` | 仅根据你提供的图表或姿势记录，排查动画蒙太奇播放时目标骨骼仍不动的原因。不查询编辑器，也不从中导出图表。 |
 | `/ecu:inspect-material-shaders <question>` | 仅根据你提供的记录，追踪网格体绑定的材质、参数覆盖值和材质图中的连接。区分着色器统计数据与实测的 GPU 耗时。不更改编辑器状态或未保存的预览。 |
 | `/ecu:trace-gameplay-ui <question>` | 排查 UMG、Slate 和 CommonUI 中的焦点、输入路由、回调重复执行和数值显示错误等问题，不更改游戏或编辑器的状态。 |
@@ -299,7 +306,7 @@ node scripts/build-project.mjs --project "C:/Projects/Pilot"
 
 **ECU 会创建蓝图吗？**
 
-不会。ECU 会保留已有蓝图引用，使用 C++ 编写新的游戏逻辑，且不创建新蓝图。`/ecu:blueprint` 默认以只读方式检查现有蓝图，并可在明确请求、预览差异并获批准后对现有 Actor 蓝图执行单作用域编辑。
+可以。`/ecu:blueprint` 默认以只读方式检查现有蓝图。如需创建一个 Actor 蓝图或对现有 Actor 蓝图执行单作用域编辑，须单独明确提出请求，预览并批准相应操作。创建前，ECU 会确认项目内容目录下的目标子文件夹已存在、可写，且名称未被占用。ECU 会原样使用已批准且以 `BP_` 开头的名称，不会覆盖现有资产。ECU 默认使用 C++ 编写游戏逻辑，保留已有蓝图引用，不向蓝图开放新的 C++ 接口。
 
 **Grok Build 应该选择哪个目标？**
 

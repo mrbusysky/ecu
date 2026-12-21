@@ -1,8 +1,8 @@
 <h1 align="center">
-  <img src="../ecu-overview.svg" width="100%" alt="適用於 Unreal Engine 的 ECU · C++ 開發、藍圖（Blueprint）唯讀檢查與經核准的單一範圍 Actor 藍圖編輯" />
+  <img src="../ecu-overview.svg" width="100%" alt="適用於 Unreal Engine 的 ECU · C++ 開發、藍圖（Blueprint）唯讀檢查，以及經核准的 Actor 藍圖建立與編輯" />
 </h1>
 
-<p align="center" lang="zh-TW"><strong>與 AI 程式設計代理程式一起規劃、建置、測試及審查 Unreal Engine 5.9 的外掛程式與遊戲邏輯。ECU 以 C++ 開發為主，預設以唯讀方式診斷現有遊戲邏輯藍圖（Blueprint），並可在明確請求、預覽差異並獲核准後，支援對現有 Actor 藍圖進行單一範圍編輯。ECU 支援 22 種用戶端。</strong></p>
+<p align="center" lang="zh-TW"><strong>與 AI 程式設計代理程式一起規劃、建置、測試及審查 Unreal Engine 5.9 的外掛程式與遊戲邏輯。ECU 以 C++ 開發為主，預設以唯讀方式診斷現有遊戲邏輯藍圖（Blueprint）。若要編輯現有 Actor 藍圖中的單一範圍或建立一個 Actor 藍圖，須個別明確提出要求，預覽並核准該項操作。ECU 支援 22 種用戶端。</strong></p>
 
 <p align="center">
   <a href="../../README.md" lang="en">English</a> ·
@@ -158,7 +158,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 
 ## 工作流程
 
-以下 35 個工作流程採用 Claude Code 的指令格式。請依照使用的用戶端替換 `/ecu:` 前綴。Codex 使用 `$ecu:`，Antigravity 使用 `/ecu-`，可攜式技能使用 `ecu-`。建置、遊戲封裝與材質檢查指令都需要明確呼叫。
+以下 42 個工作流程採用 Claude Code 的指令格式。請依照使用的用戶端替換 `/ecu:` 前綴。Codex 使用 `$ecu:`，Antigravity 使用 `/ecu-`，可攜式技能使用 `ecu-`。建置、遊戲封裝與材質檢查指令都需要明確呼叫。
 
 | 指令 | 用途 |
 | --- | --- |
@@ -178,10 +178,17 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 | `/ecu:add-dedicated-server [platform]` | 確認能否建置伺服器，規劃 Server 目標，並分離 Windows 和 Linux 的伺服器程式碼。 |
 | `/ecu:add-backend-service <feature> [provider]` | 釐清持久性資料的管理權責，比較服務方案，隔離供應商介面，並規劃離線測試。 |
 | `/ecu:editor-script <task> [folder]` | 預覽僅在編輯器中執行的 Python 批次作業，檢查衝突，並驗證已核准的變更。 |
-| `/ecu:blueprint [object-path] <question>` | 預設以唯讀方式追蹤現有藍圖的執行路徑與資料流；在明確請求、預覽差異並獲核准後，可對現有 Actor 藍圖執行單一範圍編輯。 |
+| `/ecu:blueprint [object-path] <question>` | 預設以唯讀方式追蹤現有藍圖的執行路徑與資料流。經個別明確要求、預覽及核准後，可對現有 Actor 藍圖執行單一範圍編輯，或在已檢查的資料夾中建立一個 Actor 藍圖。建立時原樣使用已核准且以 `BP_` 開頭的名稱，不會覆寫現有資產。 |
+| `/ecu:review-blueprint-creation <question>` | 根據提供的紀錄檢查 Actor 藍圖的名稱、目標位置與儲存條件。 |
+| `/ecu:trace-blueprint-branches <question>` | 根據提供的紀錄追蹤藍圖分支並比較各實例的值。 |
+| `/ecu:review-blueprint-undo-redo <question>` | 僅依據提供的紀錄檢查編譯前後藍圖的復原與重做結果，不變更編輯器狀態。 |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | 從來源參照追蹤到執行時的使用位置，診斷資產遺失或載入錯誤的原因，不修改專案。 |
+| `/ecu:review-game-features <question>` | 僅依據提供的紀錄檢查選用的 Game Feature 外掛程式的相依關係，以及元件的新增與清理情形，不變更專案。 |
 | `/ecu:review-level-switches <question>` | 比較編輯器中的目前值與已儲存的值，指出切換、重新載入或建立關卡時可能遺失的未儲存變更。不會改變編輯器狀態。 |
 | `/ecu:trace-ability <question>` | 根據現有紀錄排查 GAS 中的技能授予、啟用、資源消耗、冷卻與用戶端預測問題，不會啟用技能或變更遊戲狀態。 |
+| `/ecu:trace-mass-smart-objects <question>` | 僅依據提供的紀錄檢查 Mass Entity 處理器執行的資料更新、從 Mass 到 Actor 的資料同步，以及 Smart Object 槽位的預約情形，不變更專案。 |
+| `/ecu:trace-pcg <question>` | 僅根據你提供的紀錄，排查 Unreal PCG 圖表在各個網格單元中輸出缺漏、結果不一致或生成緩慢的問題。不重新生成內容。 |
+| `/ecu:check-generated-layout <question>` | 僅根據你提供的紀錄，分別檢查生成的關卡配置能否重現，以及能否抵達所有必要的出口。不重新執行產生器。 |
 | `/ecu:trace-animation <question>` | 僅根據你提供的圖表或姿勢紀錄，釐清播放動畫蒙太奇時目標骨骼仍未移動的原因。不查詢編輯器，也不從中匯出圖表。 |
 | `/ecu:inspect-material-shaders <question>` | 僅根據你提供的紀錄，追查網格綁定的材質、參數覆寫值及材質圖中的連線。區分著色器統計資料與實測的 GPU 處理時間。不變更編輯器狀態或尚未儲存的預覽。 |
 | `/ecu:trace-gameplay-ui <question>` | 追查 UMG、Slate 和 CommonUI 中的焦點、輸入傳遞路徑、回呼重複執行及數值顯示錯誤等問題，不變更遊戲或編輯器的狀態。 |
@@ -299,7 +306,7 @@ node scripts/build-project.mjs --project "C:/Projects/Pilot"
 
 **ECU 會建立藍圖嗎？**
 
-不會。ECU 會保留現有的藍圖參照，以 C++ 撰寫新的遊戲邏輯，且不建立新藍圖。`/ecu:blueprint` 預設以唯讀方式檢查現有藍圖，並可在明確請求、預覽差異並獲核准後對現有 Actor 藍圖執行單一範圍編輯。
+可以。`/ecu:blueprint` 預設以唯讀方式檢查現有藍圖。若要建立一個 Actor 藍圖或對現有 Actor 藍圖執行單一範圍編輯，須個別明確提出要求，預覽並核准該項操作。建立前，ECU 會確認專案內容目錄下的目標子資料夾已存在、可寫入，且名稱尚未使用。ECU 會原樣使用已核准且以 `BP_` 開頭的名稱，不會覆寫現有資產。ECU 預設以 C++ 撰寫遊戲邏輯，保留既有的藍圖參照，且不向藍圖開放新的 C++ 介面。
 
 **Grok Build 應該選擇哪個目標？**
 

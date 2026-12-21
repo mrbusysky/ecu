@@ -28,7 +28,7 @@ Work from the **first** error in the log. Later errors usually follow from it.
 | `Plugin 'X' failed to load because module 'Y' could not be found` (at editor start) | Not built, or the module name doesn't match | Check that the `IMPLEMENT_MODULE` name, folder, `Build.cs` and `.uplugin` all match, then rebuild |
 | A missing include that only appears with `-DisableUnity` or `BuildPlugin` | Unity builds hid it | Add the include to the file that uses the symbol |
 
-When the cause is an engine API and `engineDir` has source, grep the engine headers for the real declaration before changing code.
+For engine API errors, locate candidates with `node "${ECU_ROOT}/scripts/ue-api.mjs" --symbol "<symbol>" --path "<moduleDir>"`. Use `engineDir` if the module is unknown. Before editing, confirm the overload, visibility, platform guards and any deprecation in the header. A match alone does not prove the target builds.
 
 ## Output
 

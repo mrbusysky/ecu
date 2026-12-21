@@ -64,7 +64,7 @@ If `status` reports a missing helper, preview `repair --unreal --project "path/t
 ## Blueprint inspection is unavailable
 
 - **Command missing.** Check the active client copy. For a [project installation](installation.md#unreal-project-skills), compare the returned file for `/Skills/Project/ECU/ecu-blueprint` with the project you intended. An older bundle may contain the guide alone.
-- **Guide missing.** Check the sibling `ecu-unreal-standards/references/blueprints.md` (and `ecu-unreal-standards/references/blueprint-authoring.md` for explicitly requested single-scope Actor Blueprint edits) in the project bundle. Use the Doctor results above to distinguish a missing file from a changed bundle.
+- **Guide missing.** Check the sibling `ecu-unreal-standards/references/blueprints.md` (and `ecu-unreal-standards/references/blueprint-authoring.md` for explicitly requested Actor Blueprint creation or single-scope edits) in the project bundle. Use the Doctor results above to distinguish a missing file from a changed bundle.
 - **No live reads.** Verify the responding editor and the tools visible to that client. A disabled external agent in Unreal Assistant leaves that route unavailable even when a terminal works. Preserve the setting and respect filtered tools. Supply a screenshot, graph excerpt or diagnostic for a limited answer.
 
 ## A missing asset diagnosis stops early

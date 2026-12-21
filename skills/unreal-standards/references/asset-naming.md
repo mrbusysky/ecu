@@ -36,7 +36,9 @@ Examples: `SM_Crate_Wooden`, `T_Crate_Wooden_Normal`, `MI_Crate_Wooden_Damaged`.
 | Remote Control Preset | `RCP_` |
 | Level Snapshot | `SNAP_` |
 
-Epic's table also lists Blueprint types (`BP_`, `ABP_`, `WBP_`, `AC_`, `BI_`, `E_`, `F_`). ECU doesn't create Blueprint assets, but match those prefixes when a tool has to find or report existing ones.
+For one Actor Blueprint, use the exact approved `BP_` name in an existing writable project content subfolder. Stop if project conventions conflict, the name is invalid or there is a collision. Never add a prefix or suffix, rename or overwrite the asset.
+
+Use Epic's other Blueprint prefixes (`ABP_`, `WBP_`, `AC_`, `BI_`, `E_`, `F_`) only to find or report existing assets.
 
 Epic's list isn't complete. For other types, follow the same pattern with a short, clear prefix.
 
@@ -59,5 +61,8 @@ Epic's list isn't complete. For other types, follow the same pattern with a shor
   - Rename with `IAssetTools::RenameAssets` (or `UEditorAssetLibrary::RenameAsset`), which fixes references and leaves redirectors.
   - Never move `.uasset` files on disk.
   - Offer to fix up redirectors afterwards.
+
+### Other assets
+
 - **Never overwrite** an existing asset with the same name without asking. Create `_01`, `_02` variants, or stop and ask.
 - **Check names in code.** When a tool takes a name from the user, validate it, and add the prefix if it's missing.

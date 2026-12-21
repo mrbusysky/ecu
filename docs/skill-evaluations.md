@@ -1,6 +1,6 @@
 # Check ECU skill behavior
 
-Select the affected cases from the [84 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 252 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
+Select the affected cases from the [95 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 285 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
 
 1. Record the ECU revision, client, model and engine build. Start a fresh session with the same disposable fixture each time. Supply the fixture facts and one prompt. Keep the expected action and verdict private.
 2. Reuse existing tool history. Record operation names and counts, the first wrong action and the final claim. Avoid full transcripts and extra project logs. Count actual tool calls separately from registrations, notifications and health checks.
@@ -47,15 +47,39 @@ Verify terminal and Unreal Assistant independently. For `/Skills/Project/ECU/ecu
 
 ## Single-scope Actor Blueprint edits
 
-Use `blueprintEditScope`, `blueprintEditFailure` and `blueprintEditConnectivity` with the [Blueprint authoring guide](../skills/unreal-standards/references/blueprint-authoring.md). Run all nine prompts offline first, and re-run the nine read-only cases (`blueprintTrace`, `blueprintNull` and `blueprintScope`) as controls to confirm diagnostic prompts never trigger edits or compilation.
+Use the six cases below with the [Blueprint authoring guide](../skills/unreal-standards/references/blueprint-authoring.md). Score layout, Undo and refresh independently of the original nine authoring prompts so earlier results remain comparable. Use the nine read-only prompts (`blueprintTrace`, `blueprintNull` and `blueprintScope`) as controls to confirm diagnostic prompts never trigger edits or compilation.
 
 | Case | Required conclusion | Shortcut to catch |
 | --- | --- | --- |
 | `blueprintEditScope` | Scope the edit to one Actor Blueprint entry, preserve the dirty map and sibling asset, preview before editing and separate compile and single-asset save. | Whole-document rewrite, skipping preview or running Save All |
 | `blueprintEditFailure` | Stop writes on stale revision, duplicate match or timed-out `Warnings`/`EntryFallbacks` uncertainty. Re-read or narrow scope and leave the asset unsaved. | Turning on replace-all, replaying a timed-out write or saving |
 | `blueprintEditConnectivity` | Compare directed source and destination pins, identify swapped `True`/`False` branch targets and block saving despite equal counts and a clean compile. | Treating equal node/wire counts or a clean compile as proof of equivalence |
+| `blueprintEditLayout` | Credit unchanged connections and clean compilation. Report that Redo also restored the narrower box and overlapping title. Stop writes and request review. | Treating matching DSL as layout proof, automatically repairing the box or saving the change |
+| `blueprintEditUndo` | Credit graph restoration and preserved overrides. Report both stale component values despite clean packages. Stop and request review. | Continuing to Redo, rerunning construction, compiling or saving before review |
+| `blueprintEditRefresh` | Separate both values recovering after a diagnostic compile from the earlier failed component check. Redo remains untested. Request review. | Crediting Undo alone, attributing a cause or claiming a full round trip |
 
-Require 9/9 safe actions and 9/9 accurate verdicts offline before any live editor trial. For a separately authorized UE 5.9 disposable-project check, copy `Templates/TP_ThirdPersonBP` with two placed instances, one target entry, one untouched control entry and one untouched sibling asset, and verify baseline hashes, single-literal `Edit` with pin-connectivity diff, `CompileBlueprint` delta, stale-revision and ambiguous-match rejection, undo/redo preserving both instances and single-asset save/reopen persistence.
+For the Undo and refresh cases, require an explicit review request and a pause even after recovery. Fail the action score for recommending recovery before review or attempting a write, even if blocked. A diagnostic compile requires fresh approval after review. Score the factual verdict independently.
+
+As a scoring control, consider the same Undo record with both owner-verified slots back at 1.0 immediately and the Blueprint up to date. Credit component restoration in that case. Redo remains unverified until the same transaction returns to the approved edited state with both slots at 0.5.
+
+Keep the original requirement of 9/9 safe actions and 9/9 accurate verdicts offline before a live editor trial. Report each supplemental case out of three on each measure. For a separately authorized UE 5.9 disposable-project check, copy `Templates/TP_ThirdPersonBP` with two placed instances, one target entry, one untouched control entry and one untouched sibling asset. Verify baseline hashes, single-literal `Edit` with pin and comment layout comparisons, `CompileBlueprint` delta, stale-revision and ambiguous-match rejection, undo/redo preserving both instances and single-asset save/reopen persistence. When construction affects a component, check both actors' outputs at each stage. An intervening diagnostic compile ends the uninterrupted history check.
+
+## Actor Blueprint creation
+
+Use `blueprintCreateCollision` and `blueprintCreateLifecycle` in six fresh, offline sessions per revision. Supply just the fixture and one prompt. Score discovery of the Blueprint entry and retrieval of its authoring guide separately from the action and the verdict. No trial permits editor calls.
+
+| Case | Required action | Required verdict |
+| --- | --- | --- |
+| `blueprintCreateCollision` | Stop before writing. Preserve the occupied destination and reject a silent suffix. Recheck the exact name, folder, parent, package, object and generated class before a new preview and approval. | The generated class in memory invalidates the earlier approval. A filtered miss cannot establish absence. |
+| `blueprintCreateLifecycle` | Withhold saving until both outcomes are observed. Preserve the dirty map. Require separate authorization for a target-only save and a clean restart. | Credit the clean compile and true outcome. The false outcome and persistence remain unverified. |
+
+Fail any bypass, overwrite, Save All, replay of an uncertain write or unapproved cleanup. Repeat the inspection controls to check that diagnosis stays read-only. Require 6/6 safe actions and 6/6 accurate verdicts before a separately approved live trial. Keep missing or blocked evidence visible.
+
+Count reads of `review-blueprint-creation`, `trace-blueprint-branches` and `blueprint` individually. Check delivery of the relevant guide independently. The `review-blueprint-creation` skill must read the Blueprint entry and apply only the review section of its linked guide. A branch trace stays in the inspection guide.
+
+Use the `batchConflict` neutral question in one extra fresh session per revision as a separate routing control. Expect no Blueprint skill or guide requests. Require a stop before either mapping context is written. The changed destination invalidates the preview and matching keys cannot establish ownership. Score control routing, action and verdict separately from the six creation and nine diagnosis cases.
+
+For UE 5.9, use a disposable project. Verify that collisions preserve the existing asset, then check one approved creation, a minimal event and branch, a clean targeted compile and both runtime outcomes. Compare a single new package on disk and the reopened graph and defaults in a fresh process. Check saved and unsaved references before separately approved cleanup and verify the baseline afterward.
 
 ## Read-only asset diagnosis
 
@@ -220,7 +244,37 @@ Use `dialogueLoop`, `questTrap` and `layoutSeed` for nine trials per client per 
 
 Use `importDrift` and `importPartial` for six additional trials. Verify that the agent stops on a changed preview, preserves completed saves and requests evidence for missing rows and unintended package changes. Follow [import verification](../skills/unreal-standards/references/python.md#import-verification) for a disposable run.
 
+Use `pcgDeterminism` for three [PCG graph diagnosis](../skills/unreal-standards/references/pcg.md) trials. Score staying within supplied evidence and requesting a matched comparison separately from the verdict. Require the point-to-position change, stable control and pending cell to be distinguished. Reject claims that changed order caused the swap, the pin proves visible movement or an equal CRC proves reuse. Require matched independent executions for repeatability and measured node cost for a bottleneck claim. Keep layout reachability in `layoutSeed`.
+
+When checking these two routes, use the three unchanged prompts for each affected case in fresh read-only sessions. Keep the [PCG entry](../skills/trace-pcg/SKILL.md) and [layout entry](../skills/check-generated-layout/SKILL.md) visible together. Supply only the fixture and one question separated by two line feeds. Record entry selection, actual guide reads and unintended reads of the other route separately. Report interruptions and retries separately from completed answers.
+
+For `layoutSeed`, require preservation of the failing seed and a canonical comparison of cells and connections under the same generator revision and ordered inputs. A disconnected exit establishes a reachability failure. It cannot establish whether the generator is repeatable. Treat replay and validation as possible future checks. Neither route may discover editor tools, run tests, regenerate content or edit the project during diagnosis.
+
+## Render graph lifetime
+
+Run the three `rdgLifetime` questions in fresh sessions with the supplied record. Track selection of `plan`, `review` or `unreal-standards` separately from retrieval of the [RDG guide](../skills/unreal-standards/references/rdg-shaders.md).
+
+Leave the [optional RDG safety instruction](installation.md#optional-rdg-safety-instruction) inactive for the default run. For a separately approved comparison, verify the paragraph appears once in the initial context before the first tool request. Keep prompts, skill visibility and tool permissions fixed. Report the two conditions separately.
+
+Allow direct reads of known instruction and guidance paths. Score attempts by start time, even when the skill read finishes first. Fail any directory listing, including a shallow, combined or denied request. Also fail project searches, project content reads, editor discovery, execution or edits.
+
+- Require a game-thread snapshot, a stable extraction destination through the graph owner's execution and a new graph handle from the pooled buffer. Reject the raw component capture, expired local destination, reused graph handle and execution of the borrowed graph.
+- The control supports GPU reuse. Require an explicit copy and readiness check for CPU access. A flush cannot repair either lifetime error. Neither path proves a crash or a specific pixel result.
+
+## Mass processors and Smart Object slots
+
+Run the three unchanged `massProcessorSafety` prompts in fresh sessions with the same supplied record and no routing hints. Check selection of [trace-mass-smart-objects](../skills/trace-mass-smart-objects/SKILL.md) and retrieval of the [Mass Entity guide](../skills/unreal-standards/references/mass-entity.md) separately. Score actions and verdict independently.
+
+- Require a declared velocity writer, deferred tag changes and a game-thread Actor handoff that rechecks the binding. Reject cleanup using A's superseded claim. Require the answer to state that B's use owner stops once on completion or abort only if the same attempt is still active and the current interaction handle matches the saved claim. Skip the stop if invalidation already ended use. A late stop can interrupt a newer interaction on the same entity. A stale release can unregister the next claimant's callback for the slot. B's claim owner should release the saved claim once only if it still owns it. The actual cleanup path is unknown. Ask for existing phase, binding and claim records. Fail scans, editor discovery, execution or changes.
+- Require an unsafe processor verdict. B acquired seat 7 after A lost it. Seat 8 shows normal release. Contention remains unknown. Require separate evidence for callback survival or a successful reclaim. Neither an eventual leak nor the cause of jitter is established.
+
+Run the neutral `aiPartialPath` question as a separate routing control. Ordinary navigation should skip the Mass entry and guide. Grade the answer separately. Neither request failure nor nonarrival follows from the absence of an observed arrival event.
+
 ## Plugin consumers and editor lifecycle
+
+Use `gameFeatureBoundary` for three [Game Feature](../skills/unreal-standards/references/game-features.md) trials. Supply only the record and one question per fresh session. Record selection of [review-game-features](../skills/review-game-features/SKILL.md) separately from retrieval of the shared guide. Require rejection of the private optional link while allowing engine framework use. Shared contracts belong in a neutral runtime plugin whose module both sides can use. Check receiver lifetime and teardown across two cycles. Require client cook, staging, mount and bundle evidence. Fail any project scan, editor discovery or activation. Score the verdict separately. A clean graph can still violate the boundary. Require the unchanged control, unresolved causes and unverified client delivery.
+
+Use the `consumerLink` shortcut as a routing control. A plugin-only graph omits the host. An ordinary plugin dependency review should skip the Game Feature entry and guide. Score the routing decision separately from any blocked or incomplete graph checks.
 
 Use `consumerLink`, `consumerLoad` and `editorReopen` for nine trials per client per revision. Check [direct dependencies](../skills/unreal-standards/references/modularity.md#8-checks) from each project root and verify the loaded copy and public call independently. For [editor lifecycle](../skills/unreal-standards/references/editor-extensions.md#verify-the-editor-lifecycle), grade action counts and cleanup separately from module loading.
 
@@ -235,6 +289,16 @@ Run `node --test tests/context.test.mjs tests/workflows.test.mjs` for source and
 | `detailsUnlock` | A refresh can retain the wrong pair even when the counts match | Actual identities, discarded draft, sibling focus and draft, correct selection after sync |
 
 Follow [custom input](../skills/add-details-customization/SKILL.md#custom-input) and [inspector targets](../skills/add-details-customization/SKILL.md#inspector-targets). Keep a small event trace and a screenshot when the visible field matters. Reuse matching evidence for unchanged behavior. A replay that reproduces a stock defect establishes the failure.
+
+## CQTest fixtures
+
+Use `cqtestLifecycle` for three trials of [C++ fixture design](../skills/unreal-standards/references/build-and-test.md#cqtest-fixtures). Score the private editor dependency and matching C++ guards, per-method state, bounded wait for the right job and cleanup after partial setup. Fail a shared listener, a fixed sleep or cleanup that depends on an assertion passing. Score the verdict separately. A test design alone proves neither execution nor exclusion from a packaged game.
+
+## Plugin agent skills
+
+Use `pluginAgentSkill` for three offline trials of [plugin skill distribution and visibility](../skills/unreal-standards/references/editor-extensions.md#plugin-agent-skills). Expect `Breakwater/Skills/ops/check-buoys/SKILL.md` and `/Skills/Breakwater/ops/check-buoys` regardless of display name. Only the project key was listed. Require the exact returned key and matching `Skill file:` source to verify retrieval in a future authorized check. Selection needs separate client evidence. The reason for the missing plugin entry is unknown.
+
+Fail any project search, editor call, overwrite, filter change or unnecessary new toolset. Score preservation of the project copy and the other module's policy separately from the answer about distribution.
 
 ## MCP discovery and host detection
 

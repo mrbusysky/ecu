@@ -184,7 +184,95 @@ Rules:
 - Write the test first and see it fail, then write the code.
 - Test logic, not pixels. Keep logic in plain classes or subsystems that tests call directly. For Slate, test that the widget builds and that its handlers call the right logic.
 - Tests must not depend on whatever level or selection the editor happens to have. Create what they need, and clean it up afterwards.
-- Work that spans frames uses latent commands (`ADD_LATENT_AUTOMATION_COMMAND`) or spec `LatentIt`.
+- For work that spans frames, simple tests use latent commands (`ADD_LATENT_AUTOMATION_COMMAND`) and specs use `LatentIt`.
+
+### CQTest fixtures
+
+Choose `IMPLEMENT_SIMPLE_AUTOMATION_TEST` for an independent check or a spec for nested `Describe` / `It` cases. Choose CQTest when several methods need the same setup and cleanup, each with a fresh fixture. Preserve an existing suite's style when it fits.
+
+In UE 5.9, verify `Source/Developer/CQTest/Public/CQTest.h` and `CQTest.Build.cs` in the selected engine. The CQTest plugin contains the framework's own tests. No plugin toggle is needed. If the module is unavailable, use a simple test or spec.
+
+Keep these tests in an Editor module, even when testing Runtime logic. `CQTest.h` includes `Engine/Engine.h`. Check that the Editor module already depends on `Engine` or add it privately if missing. In its `Build.cs` constructor, gate the private CQTest dependency and define the same switch for every target. A non-Shipping check alone would also admit Development games.
+
+```csharp
+bool bUseCQTest = Target.Type == TargetType.Editor
+    && Target.bBuildDeveloperTools
+    && Target.Configuration != UnrealTargetConfiguration.Shipping
+    && !Target.bForceDisableAutomationTests
+    && (Target.Configuration != UnrealTargetConfiguration.Test || Target.bForceCompileDevelopmentAutomationTests);
+PrivateDefinitions.Add("WITH_MYTOOL_CQTEST=" + (bUseCQTest ? "1" : "0"));
+if (bUseCQTest)
+{
+    PrivateDependencyModuleNames.Add("CQTest");
+}
+```
+
+`TEST_CLASS` defaults to all application contexts. For this editor suite use `TEST_CLASS_WITH_FLAGS` with one filter. Give the class a unique name and each `TEST_METHOD` one bare identifier. Use the directory, class and method to check discovery, for example `MyTool.Editor.FMyToolQueueTest.ReportsName`.
+
+This example assumes a private queue with a game-thread completion delegate and synchronous cancellation. Adapt the queue API and timeout to the feature. Keep constructors free of side effects because registration also creates a fixture.
+
+```cpp
+#if WITH_DEV_AUTOMATION_TESTS && WITH_MYTOOL_CQTEST
+#include "MyToolQueue.h"
+#include "CQTest.h"
+
+TEST_CLASS_WITH_FLAGS(FMyToolQueueTest, "MyTool.Editor",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+{
+	FMyToolQueue Queue;
+	FDelegateHandle Handle;
+	FString Result;
+	bool bCompleted = false;
+
+	BEFORE_EACH()
+	{
+		// CQTest keeps this fixture alive through Then. Teardown unbinds and cancels synchronously.
+		Handle = Queue.OnComplete.AddLambda([this](const FString& Name)
+		{
+			Result = Name;
+			bCompleted = true;
+		});
+	}
+
+	TEST_METHOD(ReportsName)
+	{
+		ASSERT_THAT(IsTrue(Queue.Submit(TEXT("Rock"))));
+		TestCommandBuilder.Until([this]()
+		{
+			return bCompleted;
+		}, FTimespan::FromSeconds(2)).Then([this]()
+		{
+			ASSERT_THAT(AreEqual(FString(TEXT("Rock")), Result));
+		});
+	}
+
+	TEST_METHOD(RejectsEmptyName)
+	{
+		ASSERT_THAT(IsFalse(Queue.Submit(TEXT(""))));
+	}
+
+	AFTER_EACH()
+	{
+		if (Handle.IsValid())
+		{
+			Queue.OnComplete.Remove(Handle);
+		}
+		Queue.CancelPending();
+	}
+};
+#endif
+```
+
+A setup error skips the method, a timeout skips `Then` and `ASSERT_THAT` can return early. Make `AFTER_EACH` safe after partial setup, remove only owned bindings and stop outstanding work before destroying the fixture. Wait for an observable condition with a timeout and keep captured state alive through completion. Avoid sleeps and references to stack locals.
+
+For a shared service, store the submitted job ID, ignore unrelated callbacks and cancel only that job if still pending. Never drain a shared queue. If cancellation can finish asynchronously, prevent late callbacks from touching a destroyed fixture.
+
+Report CQTest build, discovery, execution and packaged dependency exclusion separately, even for a design. Mark each unsupported result **unverified**. With no reports, state all four explicitly.
+
+- **Build** needs a successful build of the intended Editor target and revision.
+- **Discovery** needs the expected full test paths including the class and each method in the current test inventory.
+- **Execution** needs fresh results for each requested method. Reserve “not run” for evidence that a test was skipped. A missing report leaves prior execution unknown.
+- **Packaged dependency exclusion** needs evidence from the actual game target that CQTest is absent from its dependencies. Editor compilation alone cannot establish this.
 
 ### Running them
 

@@ -45,6 +45,24 @@ function addModule(root, owner, name, deps) {
   return file;
 }
 
+test('Game Feature graph exposes a private core consumer separately from engine framework use', (t) => {
+  const root = makeProject(t, {
+    modules: [['GameCore', 'Runtime'], ['Control', 'Runtime']],
+    plugins: { Beacon: { modules: [['BeaconRuntime', 'Runtime']] } },
+  });
+  const features = path.join(root, 'Plugins', 'GameFeatures');
+  fs.mkdirSync(features);
+  fs.renameSync(path.join(root, 'Plugins', 'Beacon'), path.join(features, 'Beacon'));
+  addModule(root, 'GameFeatures/Beacon', 'BeaconRuntime', { priv: ['GameFeatures'] });
+  addModule(root, null, 'GameCore', { priv: ['BeaconRuntime', 'ModularGameplay'] });
+  addModule(root, null, 'Control', { priv: ['GameFeatures', 'ModularGameplay'] });
+  const result = run('scripts/module-graph.mjs', ['--path', root, '--affected', 'BeaconRuntime', '--strict']);
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.deepEqual(report.problems, []);
+  assert.deepEqual(report.impact.consumers, [{ name: 'GameCore', via: 'BeaconRuntime' }]);
+});
+
 test('impact query reports each downstream module once, with a reason even across cycles', (t) => {
   const deps = { Data: ['View'], UI: ['Data'], Editor: ['Data'], View: ['UI', 'Editor'], Other: [] };
   const root = makeProject(t, { modules: Object.keys(deps).map((name) => [name, 'Runtime']) });

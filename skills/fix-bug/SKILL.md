@@ -15,6 +15,8 @@ For an Animation Blueprint pose, skeletal motion, montage playback or an animati
 
 For the appearance of a loaded material, trace its mesh slot, material instance or graph with `${ECU_ROOT}/skills/unreal-standards/references/materials.md`. Use supplied evidence only and stop before editor discovery, tests or fixes. If the guide is unavailable, explain the gap and stop. Keep asset loading, Niagara emitter visibility and Blueprint caller failures on their own routes.
 
+For empty, inconsistent or costly PCG graph output, follow `${ECU_ROOT}/skills/unreal-standards/references/pcg.md`. Use supplied evidence only and stop before editor discovery, regeneration, tests or fixes. If unavailable, flag the gap and stop.
+
 To diagnose an existing gameplay Blueprint, including a Blueprint compiler message, follow `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md`. Keep diagnosis read-only. If the guide is unavailable, use supplied evidence only and flag the gap. Stop after diagnosis without generating tests, compiling or editing. Continue below only for a requested C++ fix.
 
 For missing or incorrectly loaded assets, follow **Trace a missing asset** in `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md`. Keep diagnosis read-only and stop before tests or fixes. If unavailable, use supplied evidence only and state the gap.

@@ -111,7 +111,7 @@ This checklist is the one place that sets severities. The reference files point 
 
 Review only what changed and its direct context. Don't report style issues in untouched code.
 
-When unsure whether an engine API exists or has a given signature, grep the engine headers under the `engineDir` given in your task, if it has source. Otherwise mark the finding as "unverified".
+Use supplied `ue-api.mjs` results only as leads. Do not run scripts. Read or grep the headers under the supplied `engineDir` to verify the overload, visibility and platform guards. Mark unsupported findings as "unverified".
 
 ## Output
 

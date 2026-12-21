@@ -19,7 +19,7 @@ Apply Epic’s C++20 conventions and the ECU rules below. For an explanation, an
 9. **Naming**: `U` for UObjects, `A` for Actors, `S` for Slate widgets, `F` for structs and plain classes, `E` for enums, `I` for interfaces, `T` for templates, `b` for bools. PascalCase everywhere.
 10. **Small and focused**: functions of 50 code lines or fewer, files under 800 (aim for 200–400), nesting of 4 or fewer, about 4–5 parameters at most, one main type per header. Blank and comment-only lines don't count. A hook warns when Claude goes over.
 11. **Tests first**: write an automation test for each new behavior before the code, under `Private/Tests/`, inside `#if WITH_DEV_AUTOMATION_TESTS`.
-12. **C++ gameplay and shipped modules.** No new Blueprint exposure or new Blueprint assets. Keep logic in plain C++ and engine adapters thin; allow explicitly requested single-scope edits to an existing Actor Blueprint only via `blueprint-authoring.md`. Python is limited to editor automation. See `ue6-readiness.md`.
+12. **C++ gameplay and shipped modules.** No new Blueprint exposure. Keep logic in plain C++ with thin adapters. Creating one Actor Blueprint or making a single-scope edit requires an explicit request, preview and approval. Use Python only for editor automation. See `ue6-readiness.md`.
 13. **Use current APIs**: `FAppStyle` (not the deprecated `FEditorStyle`) and `UAssetDefinitionDefault` (not the deprecated `FAssetTypeActions_Base`). Prefer `UToolMenus` over `FExtender`, `TObjectPtr` over raw pointer members, and `std::atomic` over `TAtomic`.
 14. **Epic's style details**:
     - public section first;
@@ -39,7 +39,7 @@ Apply Epic’s C++20 conventions and the ECU rules below. For an explanation, an
     - no cycles between modules or plugins;
     - a new module or plugin only for a real reason (load rules, reuse, heavy dependencies, build time).
 
-    See `modularity.md`. Reuse the graph for the same path until descriptors, build rules or module layout change. Otherwise check dependencies with `node "${ECU_ROOT}/scripts/module-graph.mjs"`.
+    See `modularity.md`. Reuse the same path’s graph until descriptors, build rules or module layout change. Otherwise run `node "${ECU_ROOT}/scripts/module-graph.mjs"`.
 17. **Inside the editor, never close it.** When the session runs in the Unreal Assistant panel (`inEditor: true` from `ue-env`, or the session-start message says so), closing or restarting the editor ends the session. Compile body changes with Live Coding through the MCP, and hand full builds to the user, as the build skill says.
 18. **Windows, macOS and Linux**:
     - check `platform` from `ue-env` before giving commands, and say which shell a command is for (PowerShell, Command Prompt, or bash/zsh);
@@ -60,12 +60,12 @@ Apply Epic’s C++20 conventions and the ECU rules below. For an explanation, an
 
 ## Reference files
 
-Use only the sections needed for the current task. Reuse material already in context, including installed project rules. Use this index for work outside conventional folders. Group related reads and expand when scope is uncertain.
+Read relevant sections together. Reuse loaded rules. Use this index outside standard folders and expand if scope is unclear.
 
 - `${ECU_ROOT}/skills/unreal-standards/references/coding-standard.md` — C++ conventions and UObject rules.
 - `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md` — threads, performance, loading, read-only diagnosis of missing assets, saved data.
 - `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md` — read-only diagnosis of existing gameplay Blueprints and calls into C++.
-- `${ECU_ROOT}/skills/unreal-standards/references/blueprint-authoring.md` — explicitly requested, previewed single-scope edits to an existing Actor Blueprint only.
+- `${ECU_ROOT}/skills/unreal-standards/references/blueprint-authoring.md` — create one Actor Blueprint or make a single-scope edit to an existing one after preview and approval.
 - `${ECU_ROOT}/skills/unreal-standards/references/enhanced-input.md` — local bindings, respawn and menu focus.
 - `${ECU_ROOT}/skills/unreal-standards/references/gameplay-ui.md` — read-only gameplay widget diagnosis, focus, input routing, duplicate callbacks and stale displays.
 - `${ECU_ROOT}/skills/unreal-standards/references/gameplay-abilities.md` — read-only Gameplay Ability System diagnosis, grants, avatar changes, activation, costs and prediction.
@@ -75,6 +75,10 @@ Use only the sections needed for the current task. Reuse material already in con
 - `${ECU_ROOT}/skills/unreal-standards/references/save-games.md` — local checkpoints, migration and recovery.
 - `${ECU_ROOT}/skills/unreal-standards/references/npc-ai.md` — NPC decisions, tasks and navigation.
 - `${ECU_ROOT}/skills/unreal-standards/references/niagara.md` — effect visibility, lifetime and cost.
+- `${ECU_ROOT}/skills/unreal-standards/references/rdg-shaders.md` — C++ render graph passes, compute shader bindings, buffer extraction and GPU readback.
+- `${ECU_ROOT}/skills/unreal-standards/references/pcg.md` — only for PCG C++ elements or read-only PCG graph diagnosis from supplied evidence.
+- `${ECU_ROOT}/skills/unreal-standards/references/mass-entity.md` — Mass Entity processors, Mass–Actor synchronization and Smart Object slots.
+- `${ECU_ROOT}/skills/unreal-standards/references/game-features.md` — Game Features and Modular Gameplay.
 - `${ECU_ROOT}/skills/unreal-standards/references/modularity.md` — layout, layers and cycles.
 - `${ECU_ROOT}/skills/unreal-standards/references/plugin-structure.md` — descriptors, module types and dependencies.
 - `${ECU_ROOT}/skills/unreal-standards/references/networking.md` — authority, replication and RPCs.
@@ -85,7 +89,7 @@ Use only the sections needed for the current task. Reuse material already in con
 - `${ECU_ROOT}/skills/unreal-standards/references/asset-naming.md` — asset prefixes and renames.
 - `${ECU_ROOT}/skills/unreal-standards/references/git-workflow.md` — commits and exclusions.
 - `${ECU_ROOT}/skills/unreal-standards/references/editor-extensions.md` — entry points, UI, undo, commandlets and toolsets.
-- `${ECU_ROOT}/skills/unreal-standards/references/build-and-test.md` — compilation, packaging and automation.
+- `${ECU_ROOT}/skills/unreal-standards/references/build-and-test.md` — compilation, packaging, automation and CQTest fixtures.
 - `${ECU_ROOT}/skills/unreal-standards/references/plugin-packaging.md` — isolated BuildPlugin checks and consumer verification.
 - `${ECU_ROOT}/skills/unreal-standards/references/security.md` — files, processes, network, secrets and MCP.
 - `${ECU_ROOT}/skills/unreal-standards/references/ue6-readiness.md` — migration and API boundaries.

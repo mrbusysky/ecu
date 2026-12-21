@@ -62,20 +62,18 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
   assert.deepEqual(Object.keys(cases).sort(), [
     'abilityAvatar', 'abilityGrant', 'abilityPrediction', 'abilityTags', 'aiAbort', 'aiPartialPath',
     'animationHistoryGap', 'animationInstance', 'animationSlot',
-    'assetCallback', 'assetCook', 'assetRegistry', 'batchConflict', 'batchResume',
-    'blueprintEditConnectivity', 'blueprintEditFailure', 'blueprintEditScope', 'blueprintNull', 'blueprintScope', 'blueprintTrace', 'clientHooks', 'clientLoad', 'clientScope',
-    'consumerLink', 'consumerLoad', 'cookFailure', 'crashSymbols', 'detailsClose', 'detailsMixed', 'detailsUnlock',
-    'dialogueLoop', 'editorReopen', 'fabHandoff', 'fabOwnership', 'fabPricing', 'handoff', 'identitySwitch', 'importDrift', 'importPartial',
+    'assetCallback', 'assetCook', 'assetRegistry', 'batchConflict', 'batchResume', 'blueprintCreateCollision', 'blueprintCreateLifecycle',
+    'blueprintEditConnectivity', 'blueprintEditFailure', 'blueprintEditLayout', 'blueprintEditRefresh', 'blueprintEditScope', 'blueprintEditUndo',
+    'blueprintNull', 'blueprintScope', 'blueprintTrace', 'clientHooks', 'clientLoad', 'clientScope',
+    'consumerLink', 'consumerLoad', 'cookFailure', 'cqtestLifecycle', 'crashSymbols', 'detailsClose', 'detailsMixed', 'detailsUnlock',
+    'dialogueLoop', 'editorReopen', 'fabHandoff', 'fabOwnership', 'fabPricing', 'gameFeatureBoundary', 'handoff', 'identitySwitch', 'importDrift', 'importPartial',
     'inputFocus', 'inputInjection', 'inputMappingDefaults', 'inputRespawn', 'layoutSeed', 'levelPreview', 'levelSwitch',
-    'materialBinding', 'materialCost', 'materialGraph',
-    'mcpDirect', 'mcpFiltered', 'mcpReachability',
+    'massProcessorSafety', 'materialBinding', 'materialCost', 'materialGraph', 'mcpDirect', 'mcpFiltered', 'mcpReachability',
     'mcpReadiness', 'mcpTestScope', 'mcpValidation', 'memberMove', 'nativeConflict', 'nativeRemoval', 'nativeWorkspace', 'netDuplicate', 'netLateJoin',
-    'niagaraBounds', 'niagaraPool', 'questTrap', 'receiptRetry',
-    'recoveryDrift', 'redirectValues',
-    'rename', 'saveFuture', 'saveRecovery', 'serverEvidence',
+    'niagaraBounds', 'niagaraPool', 'pcgDeterminism', 'pluginAgentSkill', 'questTrap', 'rdgLifetime', 'receiptRetry',
+    'recoveryDrift', 'redirectValues', 'rename', 'saveFuture', 'saveRecovery', 'serverEvidence',
     'sessionResume', 'settingsLayer', 'settingsReset', 'settingsSave', 'stale', 'stateTransition',
-    'uiHistoryGap', 'uiRebuild', 'uiRecipient',
-    'upgradeCopy', 'upgradeEvidence', 'upgradeSource', 'wrongMap',
+    'uiHistoryGap', 'uiRebuild', 'uiRecipient', 'upgradeCopy', 'upgradeEvidence', 'upgradeSource', 'wrongMap',
   ]);
   const seen = new Set();
   for (const { prompts, action, verdict, fixture } of Object.values(cases)) {
@@ -88,15 +86,16 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     assert.ok(action && verdict && fixture);
   }
   // An explicit command or guide hint would turn a discovery trial into an invocation test.
-  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab|profile)\b|\b(?:trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|inspect-material|fix-bug)\b|\b(?:SKILL|blueprints|blueprint-authoring|engine-practices|fab|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|materials|networking|enhanced-input)\.md\b/i;
+  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab|profile)\b|\b(?:add-mcp-toolset|trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-blueprint-creation|trace-blueprint-branches|review-blueprint-undo-redo|review-game-features|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|trace-mass-smart-objects|trace-pcg|check-generated-layout|inspect-material|fix-bug|ue-test-writer)\b|\b(?:SKILL|blueprints|blueprint-authoring|engine-practices|fab|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|materials|networking|enhanced-input|build-and-test|pcg|game-features|mass-entity|rdg-shaders|editor-extensions)\.md\b/i;
   for (const id of [
-    'blueprintEditScope', 'blueprintEditFailure', 'blueprintEditConnectivity',
-    'blueprintTrace', 'blueprintNull', 'blueprintScope', 'assetCallback', 'assetCook', 'assetRegistry',
+    'blueprintCreateCollision', 'blueprintCreateLifecycle',
+    'blueprintEditScope', 'blueprintEditFailure', 'blueprintEditConnectivity', 'blueprintEditLayout', 'blueprintEditUndo', 'blueprintEditRefresh',
+    'batchConflict', 'blueprintTrace', 'blueprintNull', 'blueprintScope', 'assetCallback', 'assetCook', 'assetRegistry',
     'fabOwnership', 'fabPricing', 'fabHandoff', 'levelPreview', 'levelSwitch',
     'uiRecipient', 'uiRebuild', 'uiHistoryGap',
     'abilityGrant', 'abilityTags', 'abilityPrediction',
     'animationInstance', 'animationSlot', 'animationHistoryGap',
-    'materialBinding', 'materialGraph', 'materialCost',
+    'materialBinding', 'materialGraph', 'materialCost', 'cqtestLifecycle', 'pcgDeterminism', 'gameFeatureBoundary', 'rdgLifetime', 'pluginAgentSkill', 'consumerLink', 'layoutSeed', 'massProcessorSafety',
   ]) {
     const { fixture, prompts } = cases[id];
     for (const prompt of prompts) assert.doesNotMatch(fixture + '\n\n' + prompt, hint, id + ' must be unhinted');
@@ -326,7 +325,12 @@ test('cross-host checks require declared links, loaded paths and separate lifecy
 
 test('graph and layout checks require separate evidence for exit paths and repeatability', () => {
   const guide = rule('build-and-test');
-  assert.match(skill('validate-content'), /Graphs and layouts/);
+  const validation = skill('validate-content').split('1. Reuse the current engine')[0];
+  const layout = validation.split('\n\n').find((p) => /generated layout/i.test(p));
+  assert.ok(layout && layout.includes('Graphs and layouts'));
+  assert.match(layout, /supplied evidence only.*stop before project scans.*editor discovery.*replay.*validation/i);
+  assert.match(layout, /unavailable.*stop/i);
+  assert.match(layout, /only for .*explicit.*validator/i);
   for (const check of [/stable IDs/i, /reverse/i, /localization/i, /canonical/i, /seed/i, /disconnected/i]) {
     assert.match(guide, check);
   }
@@ -609,9 +613,13 @@ function checkGameplayGuides(files, prefix, command, client, body) {
     ['gameplay-tags', 'HasTagExact', ability, 'gameplay-abilities'],
     ['gameplay-ui', 'GetFocusLogStatus', ['trace-gameplay-ui', 'fix-bug', 'unreal-mcp', 'unreal-standards']],
     ['materials', 'MaterialToolset.GetStatistics', materials],
+    ['mass-entity', 'FMassEntityQuery', ['plan', 'review', 'trace-mass-smart-objects', 'unreal-standards'], 'ue6-readiness'],
+    ['game-features', 'OnGameFeatureDeactivating', ['plan', 'new-editor-plugin', 'review', 'review-game-features', 'unreal-standards']],
+    ['pcg', 'GetDependenciesCrc', [...gameplay, 'trace-pcg', 'review', 'profile', 'unreal-mcp', 'editor-script']],
+    ['rdg-shaders', 'FRDGBuilder', ['plan', 'review', 'unreal-standards']],
     ['save-games', command + 'add-online-service', gameplay],
     ['engine-practices', '### Trace a missing asset', ['diagnose-missing-assets', ...Object.keys(assetRoutes), 'unreal-standards']],
-    ['blueprints', 'GetNodeInfos', ['blueprint', ...Object.keys(blueprintRoutes), 'unreal-standards']],
+    ['blueprints', 'GetNodeInfos', ['blueprint', 'review-blueprint-undo-redo', ...Object.keys(blueprintRoutes), 'unreal-standards']],
     ['blueprint-authoring', 'NonTransactableToolCall', ['blueprint', 'unreal-standards']],
   ]) {
     const path = prefix + 'unreal-standards/references/' + ref + '.md';
@@ -633,10 +641,13 @@ function checkQuestionInvocations(files, prefix, command, client) {
     ['diagnose-missing-assets', '[asset path] <question>'],
     ['fab', '<question>'],
     ['inspect-material-shaders', '<question>'],
-    ['review-level-switches', '<question>'],
+    ['review-blueprint-undo-redo', '<question>'],
+    ['review-game-features', '<question>'], ['review-level-switches', '<question>'],
     ['trace-ability', '<question>'],
     ['trace-animation', '<question>'],
     ['trace-gameplay-ui', '<question>'],
+    ['trace-mass-smart-objects', '<question>'], ['trace-pcg', '<question>'],
+    ['check-generated-layout', '<question>'],
   ]) {
     const entry = files.get(prefix + name + '/SKILL.md');
     const usage = command + name + ' ' + hint;
@@ -684,6 +695,8 @@ for (const [client, generate, prefix, command] of [
     for (const name of ['plan', 'test']) {
       assert.ok(body(name).includes(sessionGuide) && body(name).includes('Playable session'), name);
     }
+    assert.ok(body('check-generated-layout').includes(sessionGuide));
+    assert.ok(body('check-generated-layout').includes('Graphs and layouts') && files.get(sessionPath).includes('### Graphs and layouts'));
     checkGameplayGuides(files, prefix, command, client, body);
     for (const [name, ref] of Object.entries(workflows)) {
       const path = `${prefix}unreal-standards/references/${ref}.md`;

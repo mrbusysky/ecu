@@ -6,6 +6,8 @@ description: Use Unreal MCP safely for any task inside the open Unreal Editor (U
 
 Skip MCP for source work and explanations.
 
+For a missing plugin skill or the wrong copy, follow **Plugin agent skills** in `${ECU_ROOT}/skills/unreal-standards/references/editor-extensions.md`. For offline review, use supplied evidence only and stop before discovery or changes. If the guide is unavailable, stop and explain the gap.
+
 For gameplay UI symptoms in UMG, Slate or CommonUI, use `${ECU_ROOT}/skills/unreal-standards/references/gameplay-ui.md` for read-only diagnosis. Reuse it if already loaded. If unavailable, use supplied evidence only and stop. Skip discovery for Widget Blueprint graph or designer questions and whenever existing records suffice. Otherwise consider only a permitted read for the first missing fact.
 
 For an explicit GAS question or an unresolved ability step in a confirmed GAS call or record (spec, actor info or prediction), use `${ECU_ROOT}/skills/unreal-standards/references/gameplay-abilities.md` for read-only diagnosis. Only for Gameplay Tag comparisons, including outside GAS, use `${ECU_ROOT}/skills/unreal-standards/references/gameplay-tags.md`. Reuse loaded guidance. If a required guide is unavailable, use supplied evidence only and stop. Skip discovery for offline or sufficient records. Otherwise consider only an authorized read for the first missing fact.
@@ -14,9 +16,13 @@ For an Animation Blueprint pose, skeletal motion, montage playback or an animati
 
 For material inspection, including material graph wiring, unsaved previews, instance overrides or shader statistics, follow `${ECU_ROOT}/skills/unreal-standards/references/materials.md`. Reuse the guide if already loaded. Use supplied evidence only and stop before editor discovery or calls, even for a loaded material. If the guide is unavailable, explain the gap and stop. For material-only questions, skip other guides and answer here. Keep asset loading, Niagara emitter visibility and Blueprint caller failures on their own routes.
 
+For PCG graph diagnosis, use `${ECU_ROOT}/skills/unreal-standards/references/pcg.md` with supplied evidence only. Stop before discovery or tool calls. If unavailable, report the gap and stop.
+
 For Fab requests, follow `${ECU_ROOT}/skills/unreal-mcp/references/fab.md` first. Keep searches, comparisons and status reports read-only. For sign-in, purchases, claims or installation, stop before discovery or action. If the guide is unavailable, use supplied evidence only and stop. Skip discovery for offline questions.
 
-For Blueprint graph requests outside skeletal diagnosis or questions about Blueprint callers of a reflected symbol, follow `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md` first. Reuse the guide if already loaded. For general Animation Blueprint inspection or if the guide is unavailable, answer from supplied evidence only and stop. Continue below only for a permitted read-only check of the first missing fact.
+For Blueprint graph diagnosis outside skeletal animation or questions about Blueprint callers of a reflected symbol, follow `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md` first. Reuse the guide if already loaded. For general Animation Blueprint inspection or if the guide is unavailable, answer from supplied evidence only and stop. Continue below only for a permitted read-only check of the first missing fact.
+
+For an explicit request to create one Actor Blueprint or make a single-scope edit to an existing Actor Blueprint, follow `/ecu:blueprint` before editor discovery. If the skill is unavailable, stop. If already following it, reuse the MCP access checks below and keep each approval separate. MCP access alone never authorizes a write. For creation, require an existing writable project content subfolder and stop if project conventions conflict with the approved `BP_` name. Stop all other Blueprint authoring requests before editor discovery.
 
 For missing asset or load diagnosis, reuse **Trace a missing asset** in `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md`. If unavailable, use supplied evidence only and stop. Continue only for a missing fact that a read-only call can resolve without loading content.
 
@@ -71,7 +77,7 @@ Confirm the intended project and editor instance before dispatch. Reuse current 
 
 ## Discovery and logs
 
-Only for missing engine guidance, use available `ListSkills` once and `GetSkills` for one relevant path. Verify the returned key. When present, check the `Skill file:` header against the intended source before using relative links. Respect filtered results. Fall back to ECU. Never preload or copy the catalog.
+Only for missing engine guidance or an approved plugin skill check, use available `ListSkills` once and `GetSkills` for one path. Verify the key and any `Skill file:` source before using relative links. Respect filtered results. Fall back to ECU. Never preload or copy the catalog.
 
 Prefer notifications. Avoid repeated readiness checks and discovery on unchanged connections. If polling is necessary, back off, bound the wait and stop on completion or failure. Reuse the test ID and fetch results once.
 
