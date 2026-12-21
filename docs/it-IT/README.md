@@ -158,7 +158,7 @@ Controlla la struttura dei moduli, le dipendenze e gli eventuali conflitti tra i
 
 ## Flussi di lavoro
 
-Questi 40 flussi di lavoro usano la sintassi di Claude Code. Sostituisci `/ecu:` con `$ecu:` in Codex, con `/ecu-` in Antigravity e con `ecu-` per le skill portabili. Richiedi esplicitamente la compilazione, la creazione del pacchetto di gioco e l’ispezione dei materiali.
+Questi 42 flussi di lavoro usano la sintassi di Claude Code. Sostituisci `/ecu:` con `$ecu:` in Codex, con `/ecu-` in Antigravity e con `ecu-` per le skill portabili. Richiedi esplicitamente la compilazione, la creazione del pacchetto di gioco e l’ispezione dei materiali.
 
 | Comando | Funzione |
 | --- | --- |
@@ -179,6 +179,8 @@ Questi 40 flussi di lavoro usano la sintassi di Claude Code. Sostituisci `/ecu:`
 | `/ecu:add-backend-service <feature> [provider]` | Individua il sistema responsabile dei dati persistenti, confronta i fornitori, isola l’integrazione e pianifica test offline. |
 | `/ecu:editor-script <task> [folder]` | Mostra in anteprima un’operazione in batch con Python riservata all’editor, rileva i conflitti e verifica le modifiche approvate. |
 | `/ecu:blueprint [object-path] <question>` | Segue l’esecuzione e il flusso dei dati in sola lettura per impostazione predefinita. Su richiesta esplicita e separata, dopo l’approvazione dell’anteprima, modifica un unico ambito di un Actor Blueprint esistente o ne crea uno solo in una cartella verificata. Usa il nome esatto approvato con il prefisso `BP_` senza sovrascrivere risorse. |
+| `/ecu:review-blueprint-creation <question>` | Verifica nome, destinazione e condizioni di salvataggio di un Actor Blueprint in base ai dati forniti. |
+| `/ecu:trace-blueprint-branches <question>` | Segue le diramazioni di un Blueprint e confronta i valori delle istanze in base ai dati forniti. |
 | `/ecu:review-blueprint-undo-redo <question>` | Verifica gli effetti di Annulla e Ripristina in un Blueprint prima e dopo la compilazione usando solo i dati forniti, senza modificare lo stato dell’editor. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Segue un asset mancante o caricato in modo errato dal riferimento di origine fino al suo utilizzo in fase di esecuzione, senza modificare il progetto. |
 | `/ecu:review-game-features <question>` | Verifica le dipendenze dei plugin Game Feature opzionali e l’aggiunta e la rimozione dei componenti degli attori usando solo i dati forniti, senza modificare il progetto. |

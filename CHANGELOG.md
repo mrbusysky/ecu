@@ -11,6 +11,7 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ### Added
 
+- `review-blueprint-creation` checks proposed names and creation status. `trace-blueprint-branches` compares branch predictions across instances. Both use supplied records only.
 - The `blueprint` skill can now guide creation of one approved Actor Blueprint. It checks the parent, exact `BP_` name and destination before creation and requires separate verification of compilation, branch behavior, saving and reopening.
 - ECU now explains how UE 5.9 plugins can ship Markdown skills or generate instructions in C++, and how to check which copy a client retrieved while preserving project files and access restrictions.
 - Planning and review now check C++ Render Dependency Graph passes and compute shaders for unsafe thread access, short-lived extraction destinations and missing GPU readback evidence. The optional `RDGInspection.md.tmpl` asks the agent to skip directory listings from the first request. ECU leaves project instructions unchanged.

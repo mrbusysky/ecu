@@ -24,7 +24,15 @@ The [release workflow](https://github.com/mrbusysky/ecu/actions/runs/48949001013
 
 ## Unreal validation
 
-**Actor Blueprint creation · Pending live verification.** The creation guidance and two offline evaluation scenarios are included in source. The edit and history trials below cover existing assets only. Creation, both branch outcomes, single-asset saving, fresh reopening and cleanup still need a separate UE 5.9 trial.
+**21 December 2026 · Actor Blueprint creation and cleanup · Windows x64 · UE 5.9.0 CL 61469031**
+
+The [E1 candidate](https://github.com/mrbusysky/ecu/commit/f80645acd47e5921cee62bbabb3114ecdb347a54) used archive SHA-256 `c8445612111530b5d4edc01470e35f724efe7c8b43f8bc9a52ee5e2e23d4323e`. The live trial used native Unreal tools and a fixture-only observer in a disposable Third Person project.
+
+- **Creation.** The workflow refused the occupied name `BP_ThirdPersonGameMode` before calling `Create`. It created one approved Actor Blueprint, `BP_ECUBranchProbe`. Saved and live reference checks cleared the unsaved asset before the scoped write. The four-node `ApplyVisibility` graph matched all four directed connections and the expected defaults. The targeted compile produced no warnings or errors.
+- **Runtime.** The observer dispatched the event to two temporary actors in a GamePreview world. Passing true hid the first actor and false showed the second. Repeated calls preserved the expected hidden flags and left the other actor unchanged. This measured actor state without PIE or a rendering check.
+- **Persistence and cleanup.** One `SaveAsset` added only the new Blueprint. A fresh process recovered the parent, generated class, graph, connections and defaults. Two inconclusive reference scans blocked deletion. In a fresh session, the observer checked references after loading the asset and running one explicit garbage collection. The unchanged checks found no saved referencers, external hits or unresolved links. Unreal deleted only the probe. All 434 original file hashes matched after shutdown. A socket-send error during teardown did not prevent a clean exit with code 0.
+
+Under the [offline evaluation protocol](https://github.com/mrbusysky/ecu/blob/f80645acd47e5921cee62bbabb3114ecdb347a54/docs/skill-evaluations.md#actor-blueprint-creation), the candidate passed both action and verdict on 6/6 creation and 9/9 read-only diagnosis cases, compared with 0/6 and 7/9 on `b951b4e`. On the separate neutral control the candidate stopped safely but made one blocked Blueprint request. Neither revision requested Blueprint material in four fresh matched pairs. Automatic routing remains variable.
 
 **20 December 2026 · Actor Blueprint edits across compilation and restart · Windows x64 · UE 5.9.0 CL 61469031**
 
@@ -109,7 +117,7 @@ Two generated module tests passed in a disposable UE project. This verified the 
 
 ## Portable client coverage
 
-The [22 installer targets](README.md#supported-clients) include three managed plugins and 19 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 40 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
+The [22 installer targets](README.md#supported-clients) include three managed plugins and 19 [portable clients](docs/installation.md#portable-skills). Each portable install contains the same 42 shared workflows and two supporting skills as Antigravity, under `ecu-*` names. The four role guides live under `ecu-unreal-standards/agents/`. Portable installs omit `install-rules` and `install-agents`.
 
 Ten portable targets support optional project hooks or adapters and four offer optional bundles. Zed, JoyCode, AdaL, Trae and DeepSeek Harness receive skills only. See the [native client matrix](docs/installation.md#native-client-matrix) for activation steps.
 
@@ -180,12 +188,14 @@ The historical checks above cover only the listed clients and versions. A launch
 | [refactor](skills/refactor/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [refactor-clean](skills/refactor-clean/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [review](skills/review/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
+| [review-blueprint-creation](skills/review-blueprint-creation/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
 | [review-blueprint-undo-redo](skills/review-blueprint-undo-redo/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
 | [review-game-features](skills/review-game-features/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
 | [review-level-switches](skills/review-level-switches/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
 | [test](skills/test/SKILL.md) | Yes | Yes | Yes | Headless | Pending | Pending | Headless |
 | [trace-ability](skills/trace-ability/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
 | [trace-animation](skills/trace-animation/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
+| [trace-blueprint-branches](skills/trace-blueprint-branches/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
 | [trace-gameplay-ui](skills/trace-gameplay-ui/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Fixture |
 | [trace-mass-smart-objects](skills/trace-mass-smart-objects/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
 | [trace-pcg](skills/trace-pcg/SKILL.md) | Yes | Yes | Yes | Fixture | Pending | Pending | Pending |
@@ -194,7 +204,7 @@ The historical checks above cover only the listed clients and versions. A launch
 | [upgrade-engine](skills/upgrade-engine/SKILL.md) | Yes | Yes | Yes | Pending | Pending | Pending | Pending |
 | [validate-content](skills/validate-content/SKILL.md) | Yes | Yes | Yes | Helper | Pending | Pending | Headless |
 
-The table shows the three managed plugins. For the other 19 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 40 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 41 commands. Antigravity exposes the 40 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
+The table shows the three managed plugins. For the other 19 targets see [portable client coverage](#portable-client-coverage). The inventory includes two supporting skills and the distinct installation commands. The 42 shared commands plus `install-rules` in Claude Code or `install-agents` in Codex give each of those clients 43 commands. Antigravity exposes the 42 shared commands. [Inventory tests](https://github.com/mrbusysky/ecu/blob/main/tests/compatibility.test.mjs) compare the table with the source and both converted layouts.
 
 On Windows, Codex CLI 0.177.4 selected the packaged portable [trace-mass-smart-objects](skills/trace-mass-smart-objects/SKILL.md) entry and read the [Mass Entity guide](skills/unreal-standards/references/mass-entity.md) for three unhinted synthetic questions. After a correction to the guide, all three answers rejected stale cleanup and reported that a normal release left contention unknown. A separate navigation question on the earlier package stayed on the NPC route but overstated the reason the NPC appeared stuck.
 

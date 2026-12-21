@@ -158,7 +158,7 @@ Kiểm tra cấu trúc mô-đun, các phụ thuộc và xung đột tên. Sau kh
 
 ## Quy trình làm việc
 
-Bảng dưới đây liệt kê 40 quy trình theo cú pháp Claude Code. Thay `/ecu:` bằng `$ecu:` cho Codex, `/ecu-` cho Antigravity hoặc `ecu-` cho kỹ năng độc lập. Khi cần biên dịch, đóng gói trò chơi hoặc kiểm tra vật liệu, bạn phải gọi trực tiếp lệnh tương ứng.
+Bảng dưới đây liệt kê 42 quy trình theo cú pháp Claude Code. Thay `/ecu:` bằng `$ecu:` cho Codex, `/ecu-` cho Antigravity hoặc `ecu-` cho kỹ năng độc lập. Khi cần biên dịch, đóng gói trò chơi hoặc kiểm tra vật liệu, bạn phải gọi trực tiếp lệnh tương ứng.
 
 | Lệnh | Mục đích |
 | --- | --- |
@@ -179,6 +179,8 @@ Bảng dưới đây liệt kê 40 quy trình theo cú pháp Claude Code. Thay `
 | `/ecu:add-backend-service <feature> [provider]` | Chọn nhà cung cấp và lập kế hoạch kiểm thử ngoại tuyến |
 | `/ecu:editor-script <task> [folder]` | Xem trước tác vụ Python hàng loạt chỉ chạy trong trình biên tập |
 | `/ecu:blueprint [object-path] <question>` | Mặc định theo dõi luồng thực thi và dữ liệu của Blueprint hiện có ở chế độ chỉ đọc. Mỗi thao tác cần có yêu cầu riêng, rõ ràng và phải được xem trước và phê duyệt. ECU có thể chỉnh sửa trong một phạm vi của Actor Blueprint hiện có hoặc tạo một Actor Blueprint duy nhất trong thư mục đã kiểm tra, dùng đúng tên có tiền tố `BP_` đã được duyệt. Không ghi đè tài sản hiện có. |
+| `/ecu:review-blueprint-creation <question>` | Dựa vào dữ liệu được cung cấp để kiểm tra tên, vị trí đích và điều kiện lưu Actor Blueprint. |
+| `/ecu:trace-blueprint-branches <question>` | Dựa vào dữ liệu được cung cấp để lần theo các nhánh Blueprint và so sánh giá trị giữa các thể hiện. |
 | `/ecu:review-blueprint-undo-redo <question>` | Kiểm tra kết quả hoàn tác và làm lại trong Blueprint trước và sau khi biên dịch, chỉ dựa trên dữ liệu được cung cấp và không thay đổi trạng thái trình biên tập. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Theo dõi tài nguyên bị thiếu hoặc tải sai từ tham chiếu ban đầu đến nơi sử dụng khi chạy mà không thay đổi dự án. |
 | `/ecu:review-game-features <question>` | Chỉ dựa trên dữ liệu được cung cấp để kiểm tra các quan hệ phụ thuộc của plugin Game Feature tùy chọn và quá trình thêm, gỡ thành phần mà không thay đổi dự án. |

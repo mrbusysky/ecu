@@ -28,14 +28,14 @@ Even a Read operation can load content. In UE 5.9, Blueprint DSL `Read` and `Get
 
 | Symptom | Evidence to compare |
 | --- | --- |
-| `Accessed None` | Locate the first invalid read, even if a validity check follows it. Compare initialization, replacement and teardown with the failing read on that object. Keep missing assignment and lost lifetime open until the order is known. |
+| `Accessed None` | Identify the first invalid read and explain why a later validity check cannot protect it. In your answer, request one timeline for the same instance including initialization, assignment, replacement, teardown and the failing read itself. A read before assignment suggests missing or late initialization. Assignment followed by invalidation before the read suggests a lifetime issue. Leave the cause open until the order is known. Report compile status as unknown without matching compiler output. |
 | Failed cast or interface message | Separate a null source from the wrong runtime class. Check the failure pin, the receiving object, implemented interface and actual override or parent call. |
 | Missing or repeated callback | Match the dispatcher or delegate, publisher, listener, binding, removal and broadcast time. Check whether a previous instance is still bound. |
 | Unexpected inherited behavior | Check the parent and declaring class. `ListVariables` and `ListInterfaces` can omit inherited members by default. `ListFunctions` and `ListEvents` include inheritable entries. Verify the implementation and receiver. |
 | Compiler message | Match the diagnostic to the asset, revision, graph or pin. Separate the first error from warnings, follow-on errors and runtime symptoms. Without matching output, compile status is unknown. |
 | Suspected cost | State the repeated work as a hypothesis. Require existing timings for the same instance, workload and frame interval before attributing cost. |
 
-For C++ interoperability, match the reflected declaration to the call target. `FindNodeReferences` lists palette options and cannot establish actual callers. Registry dependencies indicate package relationships. A scoped graph can miss disconnected nodes, children and bindings by name. State the exact coverage. If any relevant consumers remain unverified, keep the symbol. Never infer removal safety from an empty C++ search.
+For C++ interoperability, match the reflected declaration to the call target. `FindNodeReferences` lists palette options and cannot establish actual callers. Registry dependencies indicate package relationships. A scoped graph can miss disconnected nodes, children and bindings by name. Report the result for each inspected graph, including a finding of no calls, and give the C++ search result separately. Name the gaps in coverage. If any relevant consumers remain unverified, keep the symbol. Never infer removal safety from an empty C++ search.
 
 ## Check construction results after Undo
 

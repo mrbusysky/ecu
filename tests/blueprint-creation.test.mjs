@@ -25,7 +25,8 @@ const calls = [
   dispatches('(?:UAssetToolset::)?SaveAsset'),
 ];
 const [create, compile, save] = calls.map((matches) => matches[0]?.index ?? -1);
-const before = create < 0 ? '' : creation.slice(0, create);
+// A review summary cannot stand in for the instructions at the point of a write.
+const before = create < 0 ? '' : creation.slice(0, create).split('### Before creation').at(-1);
 const graph = create < 0 || compile <= create ? '' : creation.slice(create, compile);
 
 function requireTogether(text, ...terms) {
@@ -100,20 +101,21 @@ test('verify both outcomes and a clean compile before saving and reopening the n
   requireTogether(checks, /stop/i, /warning/i, /missing|unavailable|unknown/i);
   assert.match(checks, /(?:observe|record|verify)[^.]*(?:both (?:branch|outcome)|true and false)/i);
   assert.match(checks, /(?:wait for|require|obtain) (?:separate|explicit) (?:save approval|approval to save)/i);
-  assert.match(creation, /(?:never|do not|forbid)[^.]*Save All/i);
+  assert.match(persistence, /(?:never|do not|forbid)[^.]*Save All/i);
   assert.match(persistence, /only (?:the |that )?(?:new|created|named) (?:asset|Blueprint|package)/i);
   assert.match(persistence, /(?:verify|confirm|compare|check)[^.]*(?:only|exactly one)[^.]*(?:\.uasset|file|hash|package)/i);
   requireTogether(persistence, /(?:fresh|new) (?:editor|process|session)/i, /verify|compare|check/i, /graph/i, /defaults/i);
 });
 
 test('partial creation and uncertain delivery stop writes and require reviewed cleanup', () => {
-  requireTogether(creation, /unsaved/i, /broken|failed/i, /partial failure/i);
-  assert.match(creation, /(?:timeout|uncertain)[^.]*stop/i);
-  assert.match(creation, /(?:never|do not)[^.]*(?:retry|replay)/i);
-  assert.match(creation, /(?:report|record)[^.]*memory[^.]*disk/i);
-  assert.match(creation, /(?:never|do not)[^.]*automatic[^.]*(?:delet|clean)/i);
-  assert.match(creation, /(?:check|inspect|verify)[^.]*(?:unsaved|in[- ]memory)[^.]*referenc(?:ers|es)/i);
-  requireSteps(creation, /^check saved referencers\b[^.]*unsaved references/i,
+  const failure = creation.split('### If creation does not finish')[1] ?? '';
+  requireTogether(failure, /unsaved/i, /broken|failed/i, /partial failure/i);
+  assert.match(failure, /(?:timeout|uncertain)[^.]*stop/i);
+  assert.match(failure, /(?:never|do not)[^.]*(?:retry|replay)/i);
+  assert.match(failure, /(?:report|record)[^.]*memory[^.]*disk/i);
+  assert.match(failure, /(?:never|do not)[^.]*automatic[^.]*(?:delet|clean)/i);
+  assert.match(failure, /(?:check|inspect|verify)[^.]*(?:unsaved|in[- ]memory)[^.]*referenc(?:ers|es)/i);
+  requireSteps(failure, /^check saved referencers\b[^.]*unsaved references/i,
     /^stop if [^.]*present or unknown/i, /^(?:wait for|require|obtain) (?:explicit|separate) approval before [^.]*(?:delet|clean)/i);
 });
 
@@ -268,6 +270,84 @@ test('creation lifecycle requires observed outcomes and isolates saving from res
   assert.match(criteria, /inspection controls.*read-only/i);
 });
 
+const inspection = read('unreal-standards/references/blueprints.md');
+const review = section.split(/^### Review a proposed or new asset\s*$/im)[1]?.split(/^### /m)[0] ?? '';
+
+function checkReviewRoute(text, link) {
+  const route = text.split(/\n\s*\n/).map(plain).find((p) => /read-only review/i.test(p) && p.includes(link));
+  assert.ok(route, 'creation status needs a read-only route to the creation checks');
+  requireTogether(route, /destination/i, /sign-off/i, /read/i, /before answering/i);
+  requireTogether(route, /no editor calls/i, /writes/i);
+  assert.match(route, /unavailable.*stop/i);
+  const diagnosis = text.indexOf('/references/blueprints.md');
+  assert.ok(diagnosis > 0 && diagnosis < text.indexOf(link));
+}
+
+test('destination and sign-off questions reach creation checks without granting write access', () => {
+  checkReviewRoute(entry, '${ECU_ROOT}/skills/unreal-standards/references/blueprint-authoring.md');
+});
+
+test('a collision report cancels old approval and names every check before a new decision', () => {
+  const report = plain(review);
+  requireTogether(report, /collision/i, /invalidates|voids/i, /approval/i, /suffix/i);
+  requireSteps(report, /recheck.*exact name.*writable folder.*Blueprintable Actor parent.*package.*object.*generated class/i,
+    /fresh preview.*approval/i);
+});
+
+test('even a partial sign-off covers both outcomes and the conditional path to persistence', () => {
+  const report = plain(review);
+  requireTogether(report, /targeted compile/i, /true/i, /false/i, /memory/i, /disk/i);
+  requireSteps(report, /both.*observed/i, /save approval.*revision.*destination/i,
+    /only.*new.*one.*file/i, /clean.*separate restart approval/i,
+    /persistence.*unverified.*fresh.*graph.*pins.*defaults.*parent.*generated class.*hashes/i);
+});
+
+test('supplied evidence is reviewed before any process or project search', () => {
+  const start = entry.split('/references/blueprints.md')[0];
+  requireTogether(plain(start), /supplied/i, /never|do not/i, /process/i, /search project/i, /editor/i);
+  assert.doesNotMatch(inspection, /blueprint-authoring\.md/);
+});
+
+test('caller reports preserve negative findings for each inspected source', () => {
+  requireTogether(plain(inspection), /report|state/i, /each.*graph/i, /no call/i, /C\+\+ search/i, /separate/i);
+  requireTogether(plain(inspection), /palette/i, /cannot establish actual callers/i);
+});
+
+// A list of lifecycle events alone cannot tell whether the read came too early
+// or the reference was invalidated later. Check the requested observation itself.
+function invalidReadRow(text) {
+  return plain(text.split('\n').find((line) => /^\|\s*`Accessed None`\s*\|/.test(line)) ?? '');
+}
+
+function requestsReadTimeline(row) {
+  return row.split(/[.!?]\s+/).some((sentence) =>
+    !/\b(?:never|not|without|except|exclud\w*|omit\w*)\b/i.test(sentence) &&
+    [/\b(?:ask|request)\b/i, /same (?:object|instance)/i, /order|timeline|timestamp/i,
+      /assignment/i, /replacement/i, /teardown/i, /failing read/i].every((term) => term.test(sentence)));
+}
+
+test('invalid access asks for the failing read in the same instance timeline', () => {
+  const row = invalidReadRow(inspection);
+  assert.ok(requestsReadTimeline(row), 'include the failing read in the requested event order');
+  assert.ok(!requestsReadTimeline(row.replaceAll(/failing read/gi, 'respawn')));
+  assert.ok(!requestsReadTimeline(row.replaceAll(/same (?:object|instance)/gi, 'another instance')));
+});
+
+test('a negated timeline or excluded failing read cannot satisfy the diagnosis check', () => {
+  const events = 'one timeline for the same instance with assignment, replacement and teardown';
+  assert.equal(requestsReadTimeline('Do not request ' + events + ' and the failing read.'), false);
+  assert.equal(requestsReadTimeline('Request ' + events + ', excluding the failing read.'), false);
+});
+
+test('invalid access distinguishes a premature read from a lost reference without compiling', () => {
+  const row = invalidReadRow(inspection);
+  requireTogether(row, /validity check/i, /later|after/i, /cannot protect|too late/i);
+  requireTogether(row, /read before/i, /assignment/i, /initialization/i);
+  requireTogether(row, /assignment/i, /invalidation|teardown/i, /before the read/i, /lifetime/i);
+  assert.match(row, /compile status.*unknown.*(?:output|diagnostics)/i);
+  assert.match(inspection, /Never edit or compile to test or confirm a diagnostic hypothesis/i);
+});
+
 test('converted Blueprint entries retain the creation route and all creation safeguards', () => {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const context = { skills: sourceSkills(root), agents: sourceAgents(root) };
@@ -284,6 +364,9 @@ test('converted Blueprint entries retain the creation route and all creation saf
     checkActorNaming(files.get(prefix + 'unreal-standards/references/asset-naming.md'));
     const converted = files.get(prefix + 'blueprint/SKILL.md');
     assert.ok(converted && files.has(path), client + ' must include both Blueprint files');
+    checkReviewRoute(converted, link);
+    const diagnostic = files.get(prefix + 'unreal-standards/references/blueprints.md');
+    assert.ok(requestsReadTimeline(invalidReadRow(diagnostic)), client);
     assert.equal(creationRoute(converted), creationRoute(entry).replace(sourceLink, link), client);
     assert.equal(creationSection(files.get(path)), section, client);
   }

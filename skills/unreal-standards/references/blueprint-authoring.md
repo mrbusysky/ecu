@@ -53,9 +53,16 @@ A post-Undo compile requires separate approval for one targeted, no-save `Compil
 
 ## Create one Actor Blueprint
 
-Reuse the Unreal MCP access rules in step 1 for this separately approved workflow. Match the editor and project, verify live schemas and write access for each planned call, and stop if any check fails. Never use `CreateFromActor`, `CreateMacroLibrary`, map changes or a Python bypass.
+### Review a proposed or new asset
+
+Use the supplied record only. Answer the question first, then include the applicable checks below even when refusing a shortcut. These are conditions for later work. This review grants no permission to act.
+
+- **Occupied destination.** Say explicitly that a collision invalidates the original approval and rules out an automatic suffix. Explain what occupies the path, including a generated class in memory even if the disk and filtered results are empty. Stop and preserve the existing objects and package. List every item to recheck — exact name, writable folder, Blueprintable Actor parent, package, object and generated class. Require a fresh preview and explicit approval even for the original path.
+- **After creation.** Report the targeted compile, true and false outcomes, in-memory state and disk state separately. Mark each passed, failed or unverified. Preserve unrelated unsaved work. Block saving until both expected outcomes are observed. After separate save approval, recheck the compiled revision and destination. Save only the new asset and verify exactly one new file with all other hashes unchanged. Never use Save All or clean up automatically. Require a clean editor and separate restart approval. Persistence remains unverified until a fresh process confirms the graph, pins, links, defaults, parent, generated class and saved hashes.
 
 ### Before creation
+
+Reuse the Unreal MCP access rules in step 1 for this separately approved workflow. Match the editor and project, verify live schemas and write access for each planned call, and stop if any check fails. Never use `CreateFromActor`, `CreateMacroLibrary`, map changes or a Python bypass.
 
 1. Verify the approved project folder exists and is writable. Require a valid `BP_` name and a Blueprintable Actor parent class. Reject invalid names and any path that changes under sanitization.
 2. Check for an on-disk package, an in-memory package or object, and a generated class named `<Name>_C` at the proposed destination. A filtered lookup cannot prove absence. Reject any collision. If availability is unknown, stop. Never overwrite, rename or add a suffix.
@@ -71,7 +78,7 @@ Reuse the Unreal MCP access rules in step 1 for this separately approved workflo
 3. After either operation, apply the result, wiring and layout checks in step 4, items 1–3. Compare the full graph against the approved change, including other entries and placeholders. Stop on drift, warnings, entry fallbacks, unexpected package or disk changes, or missing evidence.
 4. Obtain separate compile approval. Run one targeted `UBlueprintToolset::CompileBlueprint` with `bWarningsAsErrors = true`. Require no diagnostics and an up-to-date Blueprint. Stop on errors, warnings or unavailable results. Recheck the compiled graph, defaults and layout against the preview. With authorized tests, observe both branch outcomes. Stop before saving if either differs or remains unverified.
 5. Wait for separate save approval. Immediately before saving, recheck the compiled revision, defaults, layout, dirty packages and disk hashes. Stop if anything changed or the target package now exists on disk. Call `SaveAsset` once, targeting only the new Blueprint. Never use Save All. Verify exactly one new file at the expected package path, all other hashes unchanged and a clean target.
-6. Obtain separate approval for a restart and stop if any work is unsaved. In a fresh editor process, compare the reopened graph, links, layout, defaults, parent and generated class with the verified asset. Confirm saved hashes still match.
+6. Obtain separate approval for a restart and stop if any work is unsaved. In a fresh editor process, compare the reopened graph, pins, links, layout, defaults, parent and generated class with the verified asset. Confirm saved hashes still match.
 
 ### If creation does not finish
 

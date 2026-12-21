@@ -158,7 +158,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 
 ## مسارات العمل
 
-يعرض الجدول مسارات العمل البالغ عددها 40 بصيغة Claude Code. استبدل البادئة `/ecu:` بالبادئة `$ecu:` في Codex أو `/ecu-` في Antigravity أو `ecu-` للمهارات المحمولة. اطلب البناء وتحزيم اللعبة وفحص المواد صراحةً.
+يعرض الجدول مسارات العمل البالغ عددها 42 بصيغة Claude Code. استبدل البادئة `/ecu:` بالبادئة `$ecu:` في Codex أو `/ecu-` في Antigravity أو `ecu-` للمهارات المحمولة. اطلب البناء وتحزيم اللعبة وفحص المواد صراحةً.
 
 | الأمر | الوظيفة |
 | --- | --- |
@@ -179,6 +179,8 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 | `/ecu:add-backend-service <feature> [provider]` | اختيار مزوّد خدمة وتخطيط اختبارات دون اتصال |
 | `/ecu:editor-script <task> [folder]` | معاينة معالجة دفعة من المهام بلغة Python داخل المحرر فقط |
 | `/ecu:blueprint [object-path] <question>` | يتتبّع التنفيذ وتدفّق البيانات في وضع القراءة فقط افتراضيًا. بطلب صريح منفصل وبعد المعاينة والموافقة، يعدّل نطاقًا واحدًا من مخطط Actor Blueprint موجود أو ينشئ مخططًا واحدًا في مجلد تم التحقق منه، بالاسم المعتمد حرفيًا مع البادئة `BP_` ومن دون الكتابة فوق أي أصل موجود. |
+| `/ecu:review-blueprint-creation <question>` | يراجع اسم Actor Blueprint ووجهته وشروط الحفظ من السجلات المقدمة فقط. |
+| `/ecu:trace-blueprint-branches <question>` | يتتبع فروع Blueprint ويقارن قيم النسخ من السجلات المقدمة فقط. |
 | `/ecu:review-blueprint-undo-redo <question>` | يراجع نتائج التراجع والإعادة في Blueprint قبل التجميع وبعده استنادًا إلى السجلات المقدمة فقط، من دون تغيير حالة المحرر. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | يتتبّع الأصل المفقود أو المحمّل بشكل غير صحيح من مرجعه في المصدر إلى موضع استخدامه وقت التشغيل دون تعديل المشروع. |
 | `/ecu:review-game-features <question>` | يراجع تبعيات إضافات Game Feature الاختيارية وكيفية إضافة المكوّنات وإزالتها استنادًا إلى السجلات المقدمة فقط، من دون تغيير المشروع. |

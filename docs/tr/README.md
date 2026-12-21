@@ -158,7 +158,7 @@ Modül yapısını, bağımlılıkları ve ad çakışmalarını kontrol edin. O
 
 ## İş akışları
 
-Aşağıdaki 40 iş akışı Claude Code söz dizimini kullanır. `/ecu:` öneki yerine Codex için `$ecu:`, Antigravity için `/ecu-`, taşınabilir beceriler için `ecu-` kullanın. Derleme, oyun paketleme ve materyal inceleme komutlarını açıkça çağırın.
+Aşağıdaki 42 iş akışı Claude Code söz dizimini kullanır. `/ecu:` öneki yerine Codex için `$ecu:`, Antigravity için `/ecu-`, taşınabilir beceriler için `ecu-` kullanın. Derleme, oyun paketleme ve materyal inceleme komutlarını açıkça çağırın.
 
 | Komut | İşlev |
 | --- | --- |
@@ -179,6 +179,8 @@ Aşağıdaki 40 iş akışı Claude Code söz dizimini kullanır. `/ecu:` öneki
 | `/ecu:add-backend-service <feature> [provider]` | Hizmet sağlayıcıyı seçer ve çevrimdışı testleri planlar |
 | `/ecu:editor-script <task> [folder]` | Yalnızca editörde çalışacak bir Python toplu işlemini önizler |
 | `/ecu:blueprint [object-path] <question>` | Varsayılan olarak mevcut Blueprint’i salt okunur inceler. Her işlem için ayrı bir açık istek, önizleme ve onay gerekir. Mevcut bir Actor Blueprint’te tek kapsamlı düzenleme yapar veya doğrulanmış bir klasörde, `BP_` ile başlayan onaylı adı aynen kullanarak tek bir Actor Blueprint oluşturur. Mevcut varlıkların üzerine yazmaz. |
+| `/ecu:review-blueprint-creation <question>` | Verilen kayıtlardan Actor Blueprint adını, hedefini ve kaydetme koşullarını inceler. |
+| `/ecu:trace-blueprint-branches <question>` | Verilen kayıtlardan Blueprint dallarını izler ve örneklerin değerlerini karşılaştırır. |
 | `/ecu:review-blueprint-undo-redo <question>` | Yalnızca sağlanan kayıtları kullanarak derleme öncesinde ve sonrasında Blueprint üzerindeki Geri Al ve Yinele işlemlerinin sonuçlarını inceler. Düzenleyicinin durumunu değiştirmez. |
 | `/ecu:diagnose-missing-assets [asset path] <question>` | Eksik veya hatalı yüklenen bir varlığı, projeyi değiştirmeden kaynak başvurusundan çalışma zamanında kullanıldığı yere kadar izler. |
 | `/ecu:review-game-features <question>` | Projeyi değiştirmeden yalnızca sağlanan kayıtlara dayanarak isteğe bağlı Game Feature eklentilerinin bağımlılıklarını ve bileşenlerin aktörlere eklenip aktörlerden kaldırılmasını inceler. |
