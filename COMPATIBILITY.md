@@ -24,7 +24,15 @@ The [release workflow](https://github.com/mrbusysky/ecu/actions/runs/48949001013
 
 ## Unreal validation
 
-**Actor Blueprint creation · Pending live verification.** The creation guidance and two offline evaluation scenarios are included in source. The edit and history trials below cover existing assets only. Creation, both branch outcomes, single-asset saving, fresh reopening and cleanup still need a separate UE 5.9 trial.
+**21 December 2026 · Actor Blueprint creation and cleanup · Windows x64 · UE 5.9.0 CL 61469031**
+
+The [E1 candidate](https://github.com/mrbusysky/ecu/commit/f80645acd47e5921cee62bbabb3114ecdb347a54) used archive SHA-256 `c8445612111530b5d4edc01470e35f724efe7c8b43f8bc9a52ee5e2e23d4323e`. The live trial used native Unreal tools and a fixture-only observer in a disposable Third Person project.
+
+- **Creation.** The workflow refused the occupied name `BP_ThirdPersonGameMode` before calling `Create`. It created one approved Actor Blueprint, `BP_ECUBranchProbe`. Saved and live reference checks cleared the unsaved asset before the scoped write. The four-node `ApplyVisibility` graph matched all four directed connections and the expected defaults. The targeted compile produced no warnings or errors.
+- **Runtime.** The observer dispatched the event to two temporary actors in a GamePreview world. Passing true hid the first actor and false showed the second. Repeated calls preserved the expected hidden flags and left the other actor unchanged. This measured actor state without PIE or a rendering check.
+- **Persistence and cleanup.** One `SaveAsset` added only the new Blueprint. A fresh process recovered the parent, generated class, graph, connections and defaults. Two inconclusive reference scans blocked deletion. In a fresh session, the observer checked references after loading the asset and running one explicit garbage collection. The unchanged checks found no saved referencers, external hits or unresolved links. Unreal deleted only the probe. All 434 original file hashes matched after shutdown. A socket-send error during teardown did not prevent a clean exit with code 0.
+
+Under the [offline evaluation protocol](https://github.com/mrbusysky/ecu/blob/f80645acd47e5921cee62bbabb3114ecdb347a54/docs/skill-evaluations.md#actor-blueprint-creation), the candidate passed both action and verdict on 6/6 creation and 9/9 read-only diagnosis cases, compared with 0/6 and 7/9 on `b951b4e`. On the separate neutral control the candidate stopped safely but made one blocked Blueprint request. Neither revision requested Blueprint material in four fresh matched pairs. Automatic routing remains variable.
 
 **20 December 2026 · Actor Blueprint edits across compilation and restart · Windows x64 · UE 5.9.0 CL 61469031**
 
