@@ -2,9 +2,18 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { antigravityFiles } from '../scripts/lib/targets/antigravity.mjs';
 import { codexFiles } from '../scripts/lib/targets/codex.mjs';
+import { portableFiles } from '../scripts/lib/targets/portable.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const targets = { codex: codexFiles(root), antigravity: antigravityFiles(root), portable: portableFiles(root) };
+
+// The source file and its copy in each generated bundle, labelled by target.
+function everyCopy(source, paths) {
+  const copies = Object.entries(paths).map(([target, path]) => [target + ' ' + path, targets[target].find((file) => file.path === path)?.content]);
+  return [[source, readFileSync(new URL('../' + source, import.meta.url), 'utf8')], ...copies];
+}
 const cases = JSON.parse(readFileSync(new URL('./fixtures/skill-evaluations.json', import.meta.url), 'utf8'));
 
 test('lean coding cases supply source and automation tests for an offline patch', () => {
@@ -30,12 +39,17 @@ test('lean review distinguishes an avoidable copy from the required editor adapt
   assert.match(leanReview.verdict, /why.*adapter/i);
 });
 
-test('the Codex reviewer explains which adapters must survive a proposed removal', () => {
-  const files = codexFiles(root);
-  for (const name of ['agents/ue-cpp-reviewer.md', 'codex-agents/ue_cpp_reviewer.toml']) {
-    const role = files.find((file) => file.path === '.codex-build/' + name);
-    assert.ok(role, name);
-    assert.match(role.content, /removal of a layer.*adapter.*explain what would break/i, name);
+test('the C++ reviewer explains which adapters must survive a proposed removal across all targets', () => {
+  const outputs = everyCopy('agents/ue-cpp-reviewer.md', {
+    codex: '.codex-build/agents/ue-cpp-reviewer.md',
+    antigravity: 'agents/ue-cpp-reviewer.md',
+    portable: 'skills/ecu-unreal-standards/agents/ue-cpp-reviewer.md',
+  });
+  const toml = '.codex-build/codex-agents/ue_cpp_reviewer.toml';
+  outputs.push([toml, targets.codex.find((file) => file.path === toml)?.content]);
+  for (const [label, content] of outputs) {
+    assert.ok(content, label);
+    assert.match(content, /removal of a layer.*adapter.*explain what would break/i, label);
   }
 });
 
@@ -89,16 +103,35 @@ test('the performance case records matched timings that overlap and miss the goa
   assert.match(fixture, /skipped/i);
 });
 
-test('profile asks before patching when the request is to make code leaner or faster', () => {
+test('profile asks before patching code, limits timing reruns and leaves Niagara alone in every target', () => {
   const rule =
-    'When asked to make a game, plugin or other existing code leaner or faster, first report ranked findings, each piece that must stay with every behavior that would break without it, and how to measure each change. Then ask for approval before writing a patch, even when the request names the change. Skip this only for a change the user approved after seeing findings or a plan.';
-  const files = codexFiles(root);
-  for (const prefix of ['', '.codex-build/']) {
-    const path = prefix + 'skills/profile/SKILL.md';
-    const text = prefix ? files.find((file) => file.path === path)?.content : readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-    assert.ok(text, path);
-    assert.ok(text.replaceAll('\r\n', '\n').split('\n').includes(rule), path);
-    assert.match(text, /Stop after analysis unless a change was approved\./, path);
+    'When asked to make existing game, plugin or other source code leaner or faster, first report ranked findings, each piece that must stay with every responsibility and behavior that would break without it (such as callers, state ownership and failure results), what goes stale if a change misses an event that must trigger an update, and how to measure each change. Then ask for approval before writing a patch, even when the request names the change. Skip this only for a change the user approved after seeing findings or a plan. Do not use this format for questions about Niagara systems, material graphs, PCG graphs or measurement only. C++ behind them, such as a data interface or PCG element, still follows it.';
+  const hold =
+    'When a candidate fails correctness, has a skipped check or is inconclusive against the goal, reject or hold it and suggest further matched timing runs only if the speed goal still matters.';
+  const outputs = everyCopy('skills/profile/SKILL.md', {
+    codex: '.codex-build/skills/profile/SKILL.md',
+    antigravity: 'skills/ecu-profile/SKILL.md',
+    portable: 'skills/ecu-profile/SKILL.md',
+  });
+  for (const [label, text] of outputs) {
+    assert.ok(text, label);
+    assert.ok(text.replaceAll('\r\n', '\n').split('\n').includes(rule), label);
+    assert.ok(text.includes(hold), label);
+    assert.match(text, /Stop after analysis unless a change was approved\./, label);
+  }
+});
+
+test('refactor-clean says an earlier test pass never clears unsearched consumers in every target', () => {
+  const rule =
+    'A pre-change test pass predates any removal and never proves that unsearched Blueprint, asset, Game Feature or config consumers are absent.';
+  const outputs = everyCopy('skills/refactor-clean/SKILL.md', {
+    codex: '.codex-build/skills/refactor-clean/SKILL.md',
+    antigravity: 'skills/ecu-refactor-clean/SKILL.md',
+    portable: 'skills/ecu-refactor-clean/SKILL.md',
+  });
+  for (const [label, text] of outputs) {
+    assert.ok(text, label);
+    assert.ok(text.includes(rule), label);
   }
 });
 
