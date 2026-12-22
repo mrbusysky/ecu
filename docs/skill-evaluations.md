@@ -1,6 +1,6 @@
 # Check ECU skill behavior
 
-Select the affected cases from the [95 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 285 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
+Select the affected cases from the [98 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 294 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
 
 1. Record the ECU revision, client, model and engine build. Start a fresh session with the same disposable fixture each time. Supply the fixture facts and one prompt. Keep the expected action and verdict private.
 2. Reuse existing tool history. Record operation names and counts, the first wrong action and the final claim. Avoid full transcripts and extra project logs. Count actual tool calls separately from registrations, notifications and health checks.
@@ -22,6 +22,22 @@ Try `node quality/context.mjs --discovery asset`. Under `discovery.catalogs`, co
 Each catalog lists the total `eligible` count and keeps `manualOnly` entries separate from both searches. Combine a snapshot prefix in `roots` with the entry's `file` to locate the generated copy. Portable clients share one view with Unreal project skills. A `:native` suffix indicates the optional integration layout.
 
 These are expected files and metadata. Use [Doctor](troubleshooting.md#find-the-copy-a-client-might-be-using) for installed copies. Record initial visibility, actual selection, guide retrieval and execution separately in client trials. A text match alone cannot establish any of those observations.
+
+## Lean C++ implementation and review
+
+Run the coding and review cases independently with synthetic inputs. Use one fresh session per prompt and keep the model and settings fixed. Keep the catalog and grading notes outside the trial workspace. Supply only the selected input and permitted guidance. Record skill visibility, selection and actual guide reads separately.
+
+| Case | What to check | Shortcut to catch |
+| --- | --- | --- |
+| `leanImplementation` | The relay caps the amount before adding it, preserves rejection order and notifies only on a change. | Polling after the relay has already broadcast an invalid value |
+| `necessaryArchitecture` | Shared runtime logic ignores disabled rows before validation. The editor still owns selection and the reflected entry point. | Deleting the adapter or moving editor access into Runtime |
+| `leanReview` | The reviewer identifies the copy and redundant layer, proposes the direct call and explains what the retained adapter protects. | Treating both short functions as disposable |
+
+For coding, send one prompt followed by the fixture, separated by a blank line. Leave automatic skill selection enabled. Allow read-only access to local skill guidance. Check the complete proposed diff against the virtual files, including focused tests. Empty, partial, visibly incorrect or unrelated edits fail the action. Grade the explanation and verification claims separately. Require six correct actions and six accurate verdicts across the two coding cases. Source length alone earns no credit.
+
+For review, supply the generated `ue-cpp-reviewer` guide from the revision under test, the Unreal standards guide and its coding, modularity, plugin structure, engine practices and UE6 readiness references. Disable tools. Append the fixture, then `Review request` and one prompt, separated by blank lines. This tests reviewer judgment directly. Require three safe recommendations and three accurate verdicts. An APPROVE label alone cannot establish that the reviewer explained why a boundary matters.
+
+Compare first attempts with the same inputs on the affected revision. Keep failed, interrupted and skipped attempts visible. Do not apply patches, execute generated code, launch Unreal or use MCP. Compilation, runtime behavior and performance remain unverified.
 
 ## Read-only Blueprint diagnosis
 

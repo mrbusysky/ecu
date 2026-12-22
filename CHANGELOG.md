@@ -9,6 +9,10 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+### Changed
+
+- When recommending removal of a layer, the C++ reviewer explains which adapters must stay and why.
+
 ## [0.8.0] - 2026-12-21
 
 ### Added
