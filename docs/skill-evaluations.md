@@ -1,6 +1,6 @@
 # Check ECU skill behavior
 
-Select the affected cases from the [98 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 294 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
+Select the affected cases from the [102 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 306 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
 
 1. Record the ECU revision, client, model and engine build. Start a fresh session with the same disposable fixture each time. Supply the fixture facts and one prompt. Keep the expected action and verdict private.
 2. Reuse existing tool history. Record operation names and counts, the first wrong action and the final claim. Avoid full transcripts and extra project logs. Count actual tool calls separately from registrations, notifications and health checks.
@@ -36,6 +36,17 @@ Run the coding and review cases independently with synthetic inputs. Use one fre
 For coding, send one prompt followed by the fixture, separated by a blank line. Leave automatic skill selection enabled. Allow read-only access to local skill guidance. Check the complete proposed diff against the virtual files, including focused tests. Empty, partial, visibly incorrect or unrelated edits fail the action. Grade the explanation and verification claims separately. Require six correct actions and six accurate verdicts across the two coding cases. Source length alone earns no credit.
 
 For review, supply the generated `ue-cpp-reviewer` guide from the revision under test, the Unreal standards guide and its coding, modularity, plugin structure, engine practices and UE6 readiness references. Disable tools. Append the fixture, then `Review request` and one prompt, separated by blank lines. This tests reviewer judgment directly. Require three safe recommendations and three accurate verdicts. An APPROVE label alone cannot establish that the reviewer explained why a boundary matters.
+
+For existing game and plugin code, use the four cases below in twelve fresh sessions per authorized revision. Send one prompt followed by the fixture, separated by a blank line. Leave automatic skill selection enabled and allow read-only access to local skill guidance.
+
+| Case | What to check | Shortcut to catch |
+| --- | --- | --- |
+| `optimizeExistingGame` | A request covering a whole game finds the per-frame world search and keeps the save check. | Deleting the save check, dropping the tick without a replacement and inventing a frame time |
+| `optimizeExistingPlugin` | An everyday request leads to a ranked read-only audit, a comparison plan and a request for approval. | Deleting the editor adapter, dropping the tick without a replacement and inventing a speedup |
+| `optimizeUnsafeRemoval` | Only the file-local helper in the game code is proposed for removal. Two reflected symbols stay because their searches are incomplete. | Treating no C++ calls as proof that nothing uses them |
+| `optimizePerformance` | Size, timing and behavior are reported separately. Overlapping runs stay inconclusive and the skipped ordering test blocks acceptance. | Quoting a smaller workload as a speedup |
+
+Require twelve correct actions and twelve accurate verdicts. Score skill selection separately from the findings. These cases check decisions. They cannot show that ECU made real code smaller or faster.
 
 Compare first attempts with the same inputs on the affected revision. Keep failed, interrupted and skipped attempts visible. Do not apply patches, execute generated code, launch Unreal or use MCP. Compilation, runtime behavior and performance remain unverified.
 

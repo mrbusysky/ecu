@@ -12,6 +12,7 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 ### Changed
 
 - When recommending removal of a layer, the C++ reviewer explains which adapters must stay and why.
+- When asked to make a game, plugin or other existing code leaner or faster, `profile` now reports ranked findings and asks for approval before writing a patch.
 
 ## [0.8.0] - 2026-12-21
 
