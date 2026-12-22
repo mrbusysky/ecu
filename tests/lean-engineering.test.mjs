@@ -135,6 +135,17 @@ test('refactor-clean says an earlier test pass never clears unsearched consumers
   }
 });
 
+test('the shared standards ask who owns a change and why a thin layer stays in every target', () => {
+  const rule =
+    'when you propose or review a change, say why that function or layer is the right owner, and why any thin layer you keep is needed;';
+  const outputs = everyCopy('skills/unreal-standards/SKILL.md', {
+    codex: '.codex-build/skills/unreal-standards/SKILL.md',
+    antigravity: 'skills/ecu-unreal-standards/SKILL.md',
+    portable: 'skills/ecu-unreal-standards/SKILL.md',
+  });
+  for (const [label, text] of outputs) assert.ok(text?.includes(rule), label);
+});
+
 test('the optimization keys state the decision each case exists to check', () => {
   const { optimizeExistingGame: game, optimizeExistingPlugin: plugin, optimizeUnsafeRemoval: removal, optimizePerformance: sort } = cases;
   assert.match(game.action, /Keep CanSave\./);
