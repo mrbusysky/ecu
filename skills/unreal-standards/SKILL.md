@@ -37,6 +37,7 @@ Apply Epic’s C++20 conventions and the ECU rules below. For an explanation, an
     - folders by feature, not by kind of file, and no `Utils`/`Helpers` grab-bags;
     - dependencies point one way: adapters → logic → core types;
     - no cycles between modules or plugins;
+    - when you propose or review a change, say why that function or layer is the right owner, and why any thin layer you keep is needed;
     - a new module or plugin only for a real reason (load rules, reuse, heavy dependencies, build time).
 
     See `modularity.md`. Reuse the same path’s graph until descriptors, build rules or module layout change. Otherwise run `node "${ECU_ROOT}/scripts/module-graph.mjs"`.

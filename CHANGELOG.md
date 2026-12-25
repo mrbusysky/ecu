@@ -9,6 +9,16 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-25
+
+### Changed
+
+- When recommending removal of a layer, the C++ reviewer explains which adapters must stay and why.
+- When asked to make existing source code leaner or faster, `profile` now reports ranked findings and what must stay, then asks for approval before writing a patch. Questions about Niagara systems, material graphs, PCG graphs or measurement keep their usual format.
+- `profile` rejects or holds a change with inconclusive timing or skipped checks, and suggests more timing runs only if the speed goal still matters.
+- `refactor-clean` now states that an earlier test pass does not prove that Blueprints, assets, Game Features or config don't use the code.
+- The shared Unreal standards now ask for a reason when a change is placed in a function or layer, and when a thin layer is kept.
+
 ## [0.8.0] - 2026-12-21
 
 ### Added
@@ -400,7 +410,8 @@ The first versioned release. Earlier builds (0.1.0 to 0.1.2) were internal; thei
 - The Antigravity plugin follows Antigravity's documentation, but hasn't been checked with `agy plugin validate` yet.
 - UE 5.9's Unreal MCP and Toolset Registry are experimental, so their names may change.
 
-[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/mrbusysky/ecu/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/mrbusysky/ecu/releases/tag/v0.8.1
 [0.8.0]: https://github.com/mrbusysky/ecu/releases/tag/v0.8.0
 [0.7.0]: https://github.com/mrbusysky/ecu/releases/tag/v0.7.0
 [0.6.0]: https://github.com/mrbusysky/ecu/releases/tag/v0.6.0
