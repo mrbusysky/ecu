@@ -1,6 +1,6 @@
 {
   "name": "ecu",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "private": true,
   "packageManager": "pnpm@12.23.0",
   "description": "Source, installer and tests for ECU Unreal Engine workflows across managed plugins and portable Agent Skills.",
