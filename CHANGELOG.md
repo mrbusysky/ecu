@@ -9,6 +9,14 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+### Changed
+
+- When recommending removal of a layer, the C++ reviewer explains which adapters must stay and why.
+- When asked to make existing source code leaner or faster, `profile` now reports ranked findings and what must stay, then asks for approval before writing a patch. Questions about Niagara systems, material graphs, PCG graphs or measurement keep their usual format.
+- `profile` rejects or holds a change with inconclusive timing or skipped checks, and suggests more timing runs only if the speed goal still matters.
+- `refactor-clean` now states that an earlier test pass does not prove that Blueprints, assets, Game Features or config don't use the code.
+- The shared Unreal standards now ask for a reason when a change is placed in a function or layer, and when a thin layer is kept.
+
 ## [0.8.0] - 2026-12-21
 
 ### Added

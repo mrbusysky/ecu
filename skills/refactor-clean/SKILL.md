@@ -13,7 +13,7 @@ For a question about Blueprint use of a reflected symbol, start with a read-only
 
 ## 1. Safety net
 
-Build, and run the scope's tests. They must pass before you start. If they don't, stop and report.
+Build, and run the scope's tests. They must pass before you start. If they don't, stop and report. A pre-change test pass predates any removal and never proves that unsearched Blueprint, asset, Game Feature or config consumers are absent.
 
 ## 2. Find candidates (read-only)
 
