@@ -111,9 +111,12 @@ During Play In Editor (PIE), UE 5.9 can log play-mode errors while `AssetToolset
 
 ## Fab results are incomplete
 
+For an explicit import request, check for [the installation guide](../skills/unreal-mcp/references/fab-install.md) beside the comparison guide. If a request times out, check editor progress and existing files first. Repeating a completed request can reimport content.
+
 - **Command or guide missing.** [Check the active copy](#find-the-copy-a-client-might-be-using) with `--skill fab`. Look for `unreal-mcp/references/fab.md` under the skill root, or `ecu-unreal-mcp/references/fab.md` in Antigravity, portable and Unreal project layouts.
 - **Library or prices unavailable.** Public search can work while account reads are unavailable. Check the editor identity and exposed read tools. UE 5.9 can silently restore a saved session during a details or library query. Never use those reads to test sign-in. If the intended session is unclear, supply existing listing details instead.
 - **Download reported but content missing.** A file choice starts no transfer. An editor handoff leaves completion pending. An existing transfer needs no second request. Check the matching import result, asset path and class. For content already in the project, use [local asset diagnosis](#a-missing-asset-diagnosis-stops-early).
+- **Import finished but no files appeared in Content.** UE 5.9 folder searches can miss unsaved packages. Copies in `Saved/Autosaves` are for recovery. Ask ECU to verify the approved import against the log and exact package paths. Review the list of new unsaved packages before approving a separate save. Avoid downloading the item again.
 
 ## Enhanced Input errors at startup
 

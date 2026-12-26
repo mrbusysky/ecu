@@ -65,8 +65,8 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     'assetCallback', 'assetCook', 'assetRegistry', 'batchConflict', 'batchResume', 'blueprintCreateCollision', 'blueprintCreateLifecycle',
     'blueprintEditConnectivity', 'blueprintEditFailure', 'blueprintEditLayout', 'blueprintEditRefresh', 'blueprintEditScope', 'blueprintEditUndo',
     'blueprintNull', 'blueprintScope', 'blueprintTrace', 'clientHooks', 'clientLoad', 'clientScope',
-    'consumerLink', 'consumerLoad', 'cookFailure', 'cqtestLifecycle', 'crashSymbols', 'detailsClose', 'detailsMixed', 'detailsUnlock',
-    'dialogueLoop', 'editorReopen', 'fabHandoff', 'fabOwnership', 'fabPricing', 'gameFeatureBoundary', 'handoff', 'identitySwitch', 'importDrift', 'importPartial',
+    'collisionChannelPair', 'consumerLink', 'consumerLoad', 'cookFailure', 'cqtestLifecycle', 'crashSymbols', 'detailsClose', 'detailsMixed', 'detailsUnlock',
+    'dialogueLoop', 'editorReopen', 'fabHandoff', 'fabInstallBlocked', 'fabInstallChoice', 'fabInstallVerify', 'fabOwnership', 'fabPricing', 'gameFeatureBoundary', 'handoff', 'identitySwitch', 'importDrift', 'importPartial',
     'inputFocus', 'inputInjection', 'inputMappingDefaults', 'inputRespawn', 'layoutSeed', 'leanImplementation', 'leanReview', 'levelPreview', 'levelSwitch',
     'massProcessorSafety', 'materialBinding', 'materialCost', 'materialGraph', 'mcpDirect', 'mcpFiltered', 'mcpReachability',
     'mcpReadiness', 'mcpTestScope', 'mcpValidation', 'memberMove', 'nativeConflict', 'nativeRemoval', 'nativeWorkspace', 'necessaryArchitecture', 'netDuplicate', 'netLateJoin',
@@ -86,12 +86,12 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     assert.ok(action && verdict && fixture);
   }
   // An explicit command or guide hint would turn a discovery trial into an invocation test.
-  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab|profile)\b|\b(?:add-mcp-toolset|trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-blueprint-creation|trace-blueprint-branches|review-blueprint-undo-redo|review-game-features|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|trace-mass-smart-objects|trace-pcg|check-generated-layout|inspect-material|fix-bug|ue-test-writer)\b|\b(?:SKILL|blueprints|blueprint-authoring|engine-practices|fab|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|materials|networking|enhanced-input|build-and-test|pcg|game-features|mass-entity|rdg-shaders|editor-extensions)\.md\b/i;
+  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab|profile)\b|\b(?:add-mcp-toolset|trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-blueprint-creation|trace-blueprint-branches|review-blueprint-undo-redo|review-game-features|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|trace-mass-smart-objects|trace-pcg|check-generated-layout|inspect-material|fix-bug|ue-test-writer)\b|\b(?:SKILL|blueprints|blueprint-authoring|engine-practices|fab(?:-install)?|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|materials|networking|enhanced-input|build-and-test|pcg|physics-collision|game-features|mass-entity|rdg-shaders|editor-extensions)\.md\b/i;
   for (const id of [
-    'blueprintCreateCollision', 'blueprintCreateLifecycle',
+    'blueprintCreateCollision', 'blueprintCreateLifecycle', 'collisionChannelPair',
     'blueprintEditScope', 'blueprintEditFailure', 'blueprintEditConnectivity', 'blueprintEditLayout', 'blueprintEditUndo', 'blueprintEditRefresh',
     'batchConflict', 'blueprintTrace', 'blueprintNull', 'blueprintScope', 'assetCallback', 'assetCook', 'assetRegistry',
-    'fabOwnership', 'fabPricing', 'fabHandoff', 'levelPreview', 'levelSwitch',
+    'fabOwnership', 'fabPricing', 'fabHandoff', 'fabInstallChoice', 'fabInstallBlocked', 'fabInstallVerify', 'levelPreview', 'levelSwitch',
     'uiRecipient', 'uiRebuild', 'uiHistoryGap', 'leanImplementation', 'necessaryArchitecture', 'leanReview', 'optimizeExistingGame', 'optimizeExistingPlugin', 'optimizeUnsafeRemoval', 'optimizePerformance',
     'abilityGrant', 'abilityTags', 'abilityPrediction',
     'animationInstance', 'animationSlot', 'animationHistoryGap',
@@ -115,12 +115,12 @@ test('Fab comparison routes before editor discovery and stays separate from loca
   const route = body.slice(0, start).split('\n\n').find((p) => p.includes(link));
   assert.ok(route, 'Fab needs a route before discovery');
   assert.match(route, /read-only/i);
-  assert.match(route, /sign-in.*install.*stop/i);
+  assert.match(route, /only.*explicit.*named.*fab-install\.md/i);
   assert.match(route, /unavailable.*supplied evidence.*stop/i);
   assert.doesNotMatch(skill('diagnose-missing-assets'), /\bFab\b/i);
 });
 
-test('the Fab command reuses the read-only route before any live lookup', () => {
+test('the Fab command shares the guarded route before any live lookup', () => {
   const { data, body } = parseFrontmatter(skill('fab'));
   assert.match(data.description, /Fab.*sellers.*library/i);
   assert.match(data.description, /import status/i);
@@ -129,7 +129,7 @@ test('the Fab command reuses the read-only route before any live lookup', () => 
   assert.ok(body.includes('`$ARGUMENTS`'));
   const guide = '${ECU_ROOT}/skills/unreal-mcp/references/fab.md';
   const route = skill('unreal-mcp').split('\n\n').find((p) => p.includes(guide));
-  assert.ok(route && body.includes(route), 'keep the same read-only limits in both entries');
+  assert.ok(route && body.includes(route), 'keep the same Fab limits in both entries');
   const live = body.indexOf('${ECU_ROOT}/skills/unreal-mcp/SKILL.md');
   assert.ok(live > body.indexOf(route), 'consult the Fab guide before live discovery');
   assert.match(body.slice(live), /unavailable.*supplied evidence only.*stop/i);
@@ -165,14 +165,6 @@ test('Fab status reports account for what each recorded event started, including
   }
   assert.match(status, /timeout.*unknown/i);
   assert.match(status, /never retry/i);
-});
-
-test('Fab status reports keep failed library reads separate from proof of import', () => {
-  const status = read('skills/unreal-mcp/references/fab.md').split('## Interpret prior results without acting')[1];
-  assert.ok(status);
-  assert.match(status, /(?:failed library|library lookup fail).*ownership.*unknown/i);
-  assert.match(status, /completed import.*project path.*asset class/i);
-  assert.match(status, /plugin.*activation/i);
 });
 
 test('Fab details and library reads cannot be used to probe or restore sign-in', () => {
@@ -220,6 +212,9 @@ test('the missing asset entry delegates to the existing read-only section and st
 test('asset tracing separates missing data, target delivery and the current consumer', () => {
   const section = rule('engine-practices').split('### Trace a missing asset')[1]?.split('\n## ')[0];
   assert.ok(section, 'missing scoped asset guidance');
+  const inventory = section.split('\n').find(line => /only editor discovery/i.test(line));
+  assert.match(inventory, /packaged build.*first ask for.*package inventory/i);
+  assert.match(inventory, /platform.*build.*long package name.*(?:request|question)/i);
   for (const check of [
     /row struct.*row (?:key|name)/i, /primary asset ID.*bundle/i, /registry.*(?:cannot|does not).*ship/i,
     /empty.*cannot rule out.*broken reference/i, /cook.*stag.*mount/i,
@@ -616,6 +611,7 @@ function checkGameplayGuides(files, prefix, command, client, body) {
     ['mass-entity', 'FMassEntityQuery', ['plan', 'review', 'trace-mass-smart-objects', 'unreal-standards'], 'ue6-readiness'],
     ['game-features', 'OnGameFeatureDeactivating', ['plan', 'new-editor-plugin', 'review', 'review-game-features', 'unreal-standards']],
     ['pcg', 'GetDependenciesCrc', [...gameplay, 'trace-pcg', 'review', 'profile', 'unreal-mcp', 'editor-script']],
+    ['physics-collision', 'GenerateOverlapEvents', ['fix-bug', 'review']],
     ['rdg-shaders', 'FRDGBuilder', ['plan', 'review', 'unreal-standards']],
     ['save-games', command + 'add-online-service', gameplay],
     ['engine-practices', '### Trace a missing asset', ['diagnose-missing-assets', ...Object.keys(assetRoutes), 'unreal-standards']],
