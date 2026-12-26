@@ -7,6 +7,8 @@ argument-hint: "<scenario and metric> [target or capture]"
 
 Scenario — `$ARGUMENTS`
 
+For rendering and lighting diagnosis involving Nanite, Lumen, Virtual Shadow Maps (VSM), MegaLights or MetaHuman groom cost, read `${ECU_ROOT}/skills/unreal-standards/references/rendering-lighting.md` first. Use supplied records only and stop before discovery, capture or changes. If unavailable, report the gap and stop.
+
 For material shader permutations, appearance or cost, follow `${ECU_ROOT}/skills/unreal-standards/references/materials.md`. Use supplied evidence only and stop before discovery, capture or changes. If the guide is unavailable, explain the gap and stop. Keep general frame timing and Niagara visibility on their usual paths below.
 
 For PCG graph diagnosis, use `${ECU_ROOT}/skills/unreal-standards/references/pcg.md` with supplied evidence only. Stop before discovery or capture. If unavailable, report the gap and stop.

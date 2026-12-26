@@ -10,7 +10,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const expectedFiles = [
   'README.md', 'SOURCE.txt', 'animation-rigging.md', 'asset-naming.md', 'backend-services.md', 'blueprint-authoring.md', 'blueprints.md', 'build-and-test.md', 'coding-standard.md', 'editor-extensions.md', 'engine-practices.md',
   'enhanced-input.md', 'game-features.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'gameplay-ui.md', 'git-workflow.md', 'mass-entity.md', 'materials.md', 'modularity.md', 'networking.md', 'niagara.md', 'npc-ai.md', 'online-services.md', 'pcg.md', 'physics-collision.md', 'platforms.md',
-  'plugin-packaging.md', 'plugin-structure.md', 'python.md', 'rdg-shaders.md', 'save-games.md', 'security.md', 'sequencer.md', 'ue6-readiness.md', 'world-partition.md',
+  'plugin-packaging.md', 'plugin-structure.md', 'python.md', 'rdg-shaders.md', 'rendering-lighting.md', 'save-games.md', 'security.md', 'sequencer.md', 'ue6-readiness.md', 'world-partition.md',
 ];
 const install = (args) =>
   spawnSync(process.execPath, [path.join(ROOT, 'scripts/install-rules.mjs'), ...args], { encoding: 'utf8' });
@@ -218,6 +218,8 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
     ['Content/MI_Glass.umap', ['asset-naming.md']],
     ['Materials/MI_Outside.uasset', ['asset-naming.md']],
     ['Source/Materials/MaterialTest.h', ['coding-standard.md']],
+    ['Source/Game/Lighting/Bounce.cpp', ['rendering-lighting.md']],
+    ['Plugins/Town/Source/Town/Rendering/Shadow.h', ['rendering-lighting.md']],
     ['Shaders/Water.usf', ['rdg-shaders.md']],
     ['Source/Game/Physics/ProjectileCollision.cpp', ['physics-collision.md']],
     ['Source/Game/Collision/Filter.h', ['physics-collision.md']],
@@ -254,7 +256,7 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
   ]) {
     const rules = rulesFor(file);
     for (const name of expected) assert.ok(rules.includes(name), file + ' needs ' + name);
-    for (const name of ['animation-rigging.md', 'game-features.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'mass-entity.md', 'materials.md', 'pcg.md', 'physics-collision.md', 'rdg-shaders.md', 'sequencer.md', 'world-partition.md']) {
+    for (const name of ['animation-rigging.md', 'game-features.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'mass-entity.md', 'materials.md', 'pcg.md', 'physics-collision.md', 'rdg-shaders.md', 'rendering-lighting.md', 'sequencer.md', 'world-partition.md']) {
       if (!expected.includes(name)) assert.ok(!rules.includes(name), file + ' should skip ' + name);
     }
   }
