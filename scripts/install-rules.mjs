@@ -48,6 +48,7 @@ const RULE_PATHS = new Map([
   ['gameplay-tags.md', ['**/GameplayTags/**/*.{h,hpp,cpp,inl}', '**/*GameplayTags.{h,hpp,cpp,inl}', '**/Config/DefaultGameplayTags.ini', '**/Config/Tags/**/*.ini']],
   ['gameplay-ui.md', ['**/Content/**/WBP_*.uasset', '**/GameplayUI/**/*.{h,hpp,cpp,inl}']],
   ['npc-ai.md', ['**/{AI,BehaviorTree,StateTree,Navigation,EQS}/**/*.{h,hpp,cpp,inl}']],
+  ['rendering-lighting.md', ['**/{Rendering,Lighting}/**/*.{h,hpp,cpp,inl}']],
   ['rdg-shaders.md', ['**/Shaders/**/*.{usf,ush}', '**/RDG/**/*.{h,hpp,cpp,inl}', '**/*ComputeShader.{h,hpp,cpp,inl}']],
   ['pcg.md', ['**/PCG/**/*.{h,hpp,cpp,inl}', '**/PCG*{Settings,Element}.{h,hpp,cpp,inl}', '**/Content/**/PCG_*.uasset']],
   ['world-partition.md', [

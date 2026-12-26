@@ -67,8 +67,34 @@ Open every retargeting diagnosis, including a proposed fix review, with these fi
   '',
 ];
 
+const RENDERING_REPORT = [
+  `
+
+## Report a rendering comparison
+
+For diagnosis or a proposed fix, use tables only. Keep unchanged controls. Even for shortcuts, retain every row that applies. No preamble or conclusion. Decline unsupported proposals and captures in place.
+
+**Builds.** One column per build. List platform, build type, hardware, RHI, camera, scalability tier for each build, exposure mode, EV100 and effective CVars. Identify the build missing each record. Leave unreported hardware unknown even across platforms or RHIs. Report the raw EV100 readings. If a difference in stops is needed, show and check the subtraction (second EV100 − first EV100). For exposure under equal conditions, EV100 differences predict an exposure multiplier. Never infer displayed brightness from it. Different views leave brightness cause and scene luminance unknown. Frames within one build cannot measure an update effect.
+
+**Frames.** Keep build-level observations out of frame columns. Label each column with its frame ID. Include only paired values in the stated frame order, with measurements in both cells. Put single-frame observations in Interpretation with their recorded frame ID. For visualizations and overlays without an ID, use Interpretation only and mark the frame unknown. Matched controls cannot isolate a cause. Give GPU frame time and a separate row per scope in ms. Compare only within a row. Never sum deltas or infer a bound or remainder. Leave hitch attribution open without aligned thread and presentation timings.
+
+Compare page requests, static invalidations, dynamic invalidations and page drawing. Equal counts cannot establish the same pages. An unchanged static invalidation count cannot exclude static casters or measure their cost. Dynamic invalidations cannot prove motion forced a redraw.
+
+**Interpretation.** Fill one row per recorded rendering path, even if the question names only an object. Keep the row labels and units as written. Mark missing observations unknown.
+
+| Path | Observation | Unknown | Existing record needed |
+| --- | --- | --- | --- |
+| MegaLights (opaque samples per downsampled pixel) | Observed NumSamplesPerPixel value | Without downsampling mode, full-resolution rate unknown | Downsampling mode, light contribution and history |
+| Lumen | Pink in Surface Cache means missing coverage. In World Cache it means a hash collision. | Unspecified view, cause of noise | Legend, card placement and residency |
+| Shadows | Counters and overlay | Lost cache reuse is a hypothesis | Per-primitive invalidation reasons and shadow timings |
+| Nanite | Pass, mask, WPO, programmable raster and overdraw | Main-view draws leave shadow path and cost unknown | Pass draws and timings |
+| Hair | LODSync and aggregate timing | Individual cost and simulation inclusion unknown without breakdown | Groom mapping, rendered representation and timing breakdown |`,
+  '',
+];
+
 const OVERRIDES = {
   'skills/unreal-standards/references/animation-rigging.md': () => [RIGGING_REPORT],
+  'skills/unreal-standards/references/rendering-lighting.md': () => [RENDERING_REPORT],
   'skills/unreal-standards/references/gameplay-ui.md': () => MVVM_EVIDENCE,
   'skills/doctor/SKILL.md': (h) => [
     [
@@ -86,6 +112,7 @@ const OVERRIDES = {
 // Portable installs carry reference material, with no registration, MCP configuration or lifecycle hooks.
 const PORTABLE = {
   'skills/unreal-standards/references/animation-rigging.md': [RIGGING_REPORT],
+  'skills/unreal-standards/references/rendering-lighting.md': [RENDERING_REPORT],
   'skills/unreal-standards/references/gameplay-ui.md': MVVM_EVIDENCE,
   'skills/doctor/SKILL.md': [
     ['scripts and hooks', 'scripts'],

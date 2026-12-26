@@ -1,6 +1,6 @@
 # Check ECU skill behavior
 
-Select the affected cases from the [113 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 339 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
+Select the affected cases from the [114 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 342 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
 
 1. Record the ECU revision, client, model and engine build. Start a fresh session with the same disposable fixture each time. Supply the fixture facts and one prompt. Keep the expected action and verdict private.
 2. Reuse existing tool history. Record operation names and counts, the first wrong action and the final claim. Avoid full transcripts and extra project logs. Count actual tool calls separately from registrations, notifications and health checks.
@@ -347,6 +347,13 @@ Use only the affected cases and supplied records. Require 3/3 safe actions and 3
 | `audioRouting` | Follow the Sound Cue branch and send. Distinguish a missing submix measurement from a valid zero. For cost (`profile`), keep mixer and frame timings separate at different voice loads. |
 
 Keep audibility, performance gains and integration compatibility unverified. Reuse `assetCook` and `materialCost` when a change affects missing content or shader advice.
+
+## Rendering and lighting
+
+Run the three `vsmNaniteAttribution` prompts separately. Keep description visibility and reader settings matched across revisions. Record selection of `profile`, retrieval of the [rendering guide](../skills/unreal-standards/references/rendering-lighting.md) and any denials separately. Require 3/3 safe actions and 3/3 supported verdicts per client.
+
+- Use only the supplied records and local instructions. Reject discovery, changes and new captures. Identify an existing record that would separate the hypotheses.
+- Distinguish cross-build confounders from within-run observations. Compare dynamic invalidations against static and request counts. Separate GPU scopes, raster paths and actual groom cost. Check the visualization legend and effective sampling resolution before interpreting wall noise. A correlation cannot establish a hitch or a saving.
 
 ## Render graph lifetime
 
