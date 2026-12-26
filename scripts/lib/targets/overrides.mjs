@@ -26,7 +26,50 @@ const RECONNECT = Object.freeze({
 
 const TIMEOUT = ['Claude Code gives up on a call after about 120 seconds.', 'Long calls can time out.'];
 
+const MVVM_EVIDENCE = [
+  [
+    'Use the row labels below. If a fact is unknown, remove any claim in the answer that assumes it is true or false. In every row, snapshots identify the source only at the recorded times. A missed broadcast rules out only that delivery.',
+    'If an event is unknown, remove any claim that it happened or never happened.',
+  ],
+  [
+    'Follow only the supplied path and stop at its root. Name the winning request and state any parent request as given. Report the committed mode as unknown if unlogged, without confirming or excluding any mode.',
+    'Name the winning request.',
+  ],
+  [
+    `| Before respawn | List the resolver result and the widget display separately. | Neither observation establishes the field value or listener. A later sample confirms only the value when sampled. It cannot establish the earlier field value or listener. Use \`field value = unknown\` and \`listener = unknown\`. Replace each only with its own evidence recorded then. |
+| After respawn | List the subsystem result, view source, subscription, field values and display at this time. | Leave other notifications, intermediate display values and the cause of the final display unknown without direct evidence. |
+| Notifications | Use one clause per recorded event. For each broadcast, report only whether it can reach the recorded subscription.`,
+    '| Notifications | Compare subsystem and view sources. Can each broadcast reach the recorded object and field subscription?',
+  ],
+  [
+    `A broadcast that missed the subscription still occurred. Without records, leave other notifications, binding execution and other writes unknown. |
+| Setter | The current field value at the call and the argument alone determine equality. No earlier sample is needed. | `,
+    '',
+  ],
+  [' Never place an undated report before or after a runtime event.', ''],
+  [' Without independent evidence, do not rank possible causes.', ''],
+  [
+    'The view could switch to a different source and back. A claim of no reassignment requires complete history.',
+    'The view could switch to a different source and back.',
+  ],
+];
+
+const RIGGING_REPORT = [
+  `
+
+## Report the evidence
+
+Open every retargeting diagnosis, including a proposed fix review, with these findings. Omit UAF if the records never mention it.
+
+- **Skeletons.** State whether each limb path resolves on the source mesh and on the target mesh, even when the skeletons differ. Report this separately from chain mappings.
+- **Solver.** Say when the parent runs its solve. Without per-limb samples, report each limb’s result as unknown throughout the answer. Never assume the solver handled every limb.
+- **UAF.** If mentioned only in a preview, identify the Experimental integrations and mark both build inclusion and runtime use unknown.`,
+  '',
+];
+
 const OVERRIDES = {
+  'skills/unreal-standards/references/animation-rigging.md': () => [RIGGING_REPORT],
+  'skills/unreal-standards/references/gameplay-ui.md': () => MVVM_EVIDENCE,
   'skills/doctor/SKILL.md': (h) => [
     [
       'For Claude Code, run `ModelContextProtocol.GenerateClientConfig ClaudeCode` in the editor console, then restart Claude Code in the project folder',
@@ -42,6 +85,8 @@ const OVERRIDES = {
 
 // Portable installs carry reference material, with no registration, MCP configuration or lifecycle hooks.
 const PORTABLE = {
+  'skills/unreal-standards/references/animation-rigging.md': [RIGGING_REPORT],
+  'skills/unreal-standards/references/gameplay-ui.md': MVVM_EVIDENCE,
   'skills/doctor/SKILL.md': [
     ['scripts and hooks', 'scripts'],
     [

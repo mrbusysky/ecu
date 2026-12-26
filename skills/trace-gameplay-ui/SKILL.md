@@ -7,6 +7,6 @@ argument-hint: "<question>"
 
 Question — `$ARGUMENTS`
 
-For a gameplay widget or in-game menu, read `${ECU_ROOT}/skills/unreal-standards/references/gameplay-ui.md` before answering, even when records are supplied. Follow its read-only diagnostic steps. If the guide is unavailable, state the gap, use supplied evidence only and stop.
+For a gameplay widget or in-game menu, read `${ECU_ROOT}/skills/unreal-standards/references/gameplay-ui.md` before answering, even when records are supplied. When Codex lists skills without paths, use `skills.read` with package `unreal-standards` and resource `references/gameplay-ui.md`. Follow the read-only diagnostic steps. If the guide is unavailable, state the gap, use supplied evidence only and stop.
 
 Leave editor Details panels, tabs and tools to their editor workflows.

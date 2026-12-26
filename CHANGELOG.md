@@ -11,6 +11,9 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ### Added
 
+- Trace CommonUI input configuration and MVVM subscriptions across respawn with `trace-gameplay-ui`. Review existing widget binding reports alongside live source records.
+- Compare native Unreal occlusion with optional Vercidium Audio for material transmission and indirect sound paths in `plan`. Native-only projects keep a native approach.
+- Trace IK Retargeter chains, root motion and Control Rig output from supplied records with `trace-animation` or `fix-bug`. Check whether Experimental UAF integrations ran before attributing a pose change to them.
 - Diagnose Sequencer timing, camera bindings and Movie Render Graph teardown from supplied records with `fix-bug` or `editor-script` before changing a sequence.
 - Diagnose missing World Partition actors from supplied streaming, Data Layer and HLOD records. Check external packages for unsaved work and incomplete submissions before a map switch or reload.
 - Diagnose Unreal collision responses, missing overlap events and trace misses from supplied records with `fix-bug` or `review`. Check what the evidence supports before recommending changes to Chaos physics.
