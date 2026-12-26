@@ -9,7 +9,7 @@ import { makeTempDir, makeUnrealProject, removeDir } from './helpers.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const expectedFiles = [
   'README.md', 'SOURCE.txt', 'animation-rigging.md', 'asset-naming.md', 'backend-services.md', 'blueprint-authoring.md', 'blueprints.md', 'build-and-test.md', 'coding-standard.md', 'editor-extensions.md', 'engine-practices.md',
-  'enhanced-input.md', 'game-features.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'gameplay-ui.md', 'git-workflow.md', 'mass-entity.md', 'materials.md', 'modularity.md', 'networking.md', 'niagara.md', 'npc-ai.md', 'online-services.md', 'pcg.md', 'physics-collision.md', 'platforms.md',
+  'enhanced-input.md', 'game-features.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'gameplay-ui.md', 'geometry-script.md', 'git-workflow.md', 'mass-entity.md', 'materials.md', 'modularity.md', 'networking.md', 'niagara.md', 'npc-ai.md', 'online-services.md', 'pcg.md', 'physics-collision.md', 'platforms.md',
   'plugin-packaging.md', 'plugin-structure.md', 'python.md', 'rdg-shaders.md', 'rendering-lighting.md', 'save-games.md', 'security.md', 'sequencer.md', 'ue6-readiness.md', 'world-partition.md',
 ];
 const install = (args) =>
@@ -223,6 +223,8 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
     ['Shaders/Water.usf', ['rdg-shaders.md']],
     ['Source/Game/Physics/ProjectileCollision.cpp', ['physics-collision.md']],
     ['Source/Game/Collision/Filter.h', ['physics-collision.md']],
+    ['Source/Game/GeometryScripting/Cut.cpp', ['geometry-script.md']],
+    ['Plugins/Tools/Source/Tools/DynamicMesh/Cut.h', ['geometry-script.md']],
     ['Plugins/Lab/Source/Lab/Chaos/Contact.cpp', ['physics-collision.md']],
     ['Source/Game/WorldPartition/Streaming.cpp', ['world-partition.md']],
     ['Plugins/Lab/Source/Lab/DataLayers/State.h', ['world-partition.md']],
@@ -256,7 +258,7 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
   ]) {
     const rules = rulesFor(file);
     for (const name of expected) assert.ok(rules.includes(name), file + ' needs ' + name);
-    for (const name of ['animation-rigging.md', 'game-features.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'mass-entity.md', 'materials.md', 'pcg.md', 'physics-collision.md', 'rdg-shaders.md', 'rendering-lighting.md', 'sequencer.md', 'world-partition.md']) {
+    for (const name of ['animation-rigging.md', 'game-features.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'geometry-script.md', 'mass-entity.md', 'materials.md', 'pcg.md', 'physics-collision.md', 'rdg-shaders.md', 'rendering-lighting.md', 'sequencer.md', 'world-partition.md']) {
       if (!expected.includes(name)) assert.ok(!rules.includes(name), file + ' should skip ' + name);
     }
   }

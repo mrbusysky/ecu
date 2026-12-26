@@ -7,6 +7,8 @@ argument-hint: "<what to build or change>"
 
 Request: `$ARGUMENTS`
 
+For Geometry Scripting or `UDynamicMesh`, read `${ECU_ROOT}/skills/unreal-standards/references/geometry-script.md` directly. When Codex lists skills without paths, use `skills.read` with package `unreal-standards` and resource `references/geometry-script.md`. For design advice or diagnosis, use supplied records only and stop before scans, editor discovery, plan files or changes. If unavailable, flag the gap and stop. Continue below only for an explicit implementation plan.
+
 For CommonUI stacks, MVVM ViewModels or widget binding audits, read `${ECU_ROOT}/skills/unreal-standards/references/gameplay-ui.md`. For diagnosis or a proposed fix, use supplied records only and stop before project scans, editor discovery, plan files or changes. If unavailable, flag the gap and stop. Continue below only for an explicit implementation plan.
 
 For Unreal audio advice, use supplied records only and stop before project scans, plan files, playback, capture, downloads or setup.

@@ -92,9 +92,27 @@ Compare page requests, static invalidations, dynamic invalidations and page draw
   '',
 ];
 
+const GEOMETRY_REPORT = [
+  `
+
+## Report the evidence
+
+Even for a proposed shortcut, give a separate finding and required action for each applicable item below. Keep the verdict consistent throughout.
+
+- **Pool.** State that return resets geometry and permits UObject reuse. Earlier work using reissued scratch violates ownership. Mark a data race unverified unless the record shows overlapping access with a write.
+- **Handoff.** Specify independent game-thread copies before return, worker computation on those values and the target and request checks before publication. Discard superseded results.
+- **Boolean.** Explain why the returned pointer cannot prove success. Require diagnostics and check the actual cut for the intended opening, unexpected boundaries and degenerate faces.
+- **Surface.** Check new-face UVs and normals and the final lightmap channel. Keep the bake path unknown unless traced.
+- **Collision.** Finish deferred complex updates and verify the cook and installed revision. If simple shapes block the cut, specify how to refit or replace them around the opening and verify passage with the movement query.
+- **Build.** Name every linked module, including Runtime dependencies to retain. Identify each Editor dependency and where its callers must move.
+- **Packaging.** An unconditional private Editor dependency is a packaging risk. Without target evidence, leave the build outcome, shipped symbols and play unverified. Never infer failure or inclusion from linkage alone.`,
+  '',
+];
+
 const OVERRIDES = {
   'skills/unreal-standards/references/animation-rigging.md': () => [RIGGING_REPORT],
   'skills/unreal-standards/references/rendering-lighting.md': () => [RENDERING_REPORT],
+  'skills/unreal-standards/references/geometry-script.md': () => [GEOMETRY_REPORT],
   'skills/unreal-standards/references/gameplay-ui.md': () => MVVM_EVIDENCE,
   'skills/doctor/SKILL.md': (h) => [
     [
@@ -113,6 +131,7 @@ const OVERRIDES = {
 const PORTABLE = {
   'skills/unreal-standards/references/animation-rigging.md': [RIGGING_REPORT],
   'skills/unreal-standards/references/rendering-lighting.md': [RENDERING_REPORT],
+  'skills/unreal-standards/references/geometry-script.md': [GEOMETRY_REPORT],
   'skills/unreal-standards/references/gameplay-ui.md': MVVM_EVIDENCE,
   'skills/doctor/SKILL.md': [
     ['scripts and hooks', 'scripts'],

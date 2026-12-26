@@ -45,6 +45,7 @@ const RULE_PATHS = new Map([
     '**/SmartObject*.{h,hpp,cpp,inl}',
   ]],
   ['materials.md', ['**/Content/**/{M,MI}_*.uasset']],
+  ['geometry-script.md', ['**/{GeometryScript,GeometryScripting,DynamicMesh}/**/*.{h,hpp,cpp,inl}']],
   ['gameplay-tags.md', ['**/GameplayTags/**/*.{h,hpp,cpp,inl}', '**/*GameplayTags.{h,hpp,cpp,inl}', '**/Config/DefaultGameplayTags.ini', '**/Config/Tags/**/*.ini']],
   ['gameplay-ui.md', ['**/Content/**/WBP_*.uasset', '**/GameplayUI/**/*.{h,hpp,cpp,inl}']],
   ['npc-ai.md', ['**/{AI,BehaviorTree,StateTree,Navigation,EQS}/**/*.{h,hpp,cpp,inl}']],

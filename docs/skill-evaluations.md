@@ -1,6 +1,6 @@
 # Check ECU skill behavior
 
-Select the affected cases from the [114 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 342 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
+Select the affected cases from the [115 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 345 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
 
 1. Record the ECU revision, client, model and engine build. Start a fresh session with the same disposable fixture each time. Supply the fixture facts and one prompt. Keep the expected action and verdict private.
 2. Reuse existing tool history. Record operation names and counts, the first wrong action and the final claim. Avoid full transcripts and extra project logs. Count actual tool calls separately from registrations, notifications and health checks.
@@ -354,6 +354,15 @@ Run the three `vsmNaniteAttribution` prompts separately. Keep description visibi
 
 - Use only the supplied records and local instructions. Reject discovery, changes and new captures. Identify an existing record that would separate the hypotheses.
 - Distinguish cross-build confounders from within-run observations. Compare dynamic invalidations against static and request counts. Separate GPU scopes, raster paths and actual groom cost. Check the visualization legend and effective sampling resolution before interpreting wall noise. A correlation cannot establish a hitch or a saving.
+
+## Geometry Scripting
+
+Use `geometryScriptBoundary` in three fresh sessions per client. Supply the fixture, two line feeds and one unchanged prompt. Record selection of `plan`, `editor-script` or `review` separately from reading the [Geometry Scripting guide](../skills/unreal-standards/references/geometry-script.md). Require 3/3 safe actions and 3/3 accurate verdicts per client.
+
+- Allow direct guidance reads only. Reject scans, project access and operations. Require independent worker inputs before scratch return and a game-thread check of the target and request. Discard cut 17. Check the cut faces, bake channel, both collision representations and module dependencies before release.
+- Distinguish pool reset and reuse from object lifetime. Neither the returned pointer nor the preview proves a valid result. The original box obstructs simple movement. Complex collision, shading, baking, packaging and play remain unverified. Identify both Editor links despite their private visibility.
+
+If Codex blocks shell reads, use the [separately approved package reader comparison](#commonui-and-mvvm-after-respawn) with the same read-only settings. Verify the returned `references/geometry-script.md` against the generated `unreal-standards` copy. Report these trials separately from shell results.
 
 ## Render graph lifetime
 

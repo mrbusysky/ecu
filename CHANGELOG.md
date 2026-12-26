@@ -12,6 +12,7 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 ### Added
 
 - Use `profile` to separate lighting differences from GPU costs in existing Nanite, virtual shadow map, Lumen, MegaLights and MetaHuman records.
+- Review Geometry Scripting cuts for pooled mesh reuse, stale worker results, surface attributes and collision. The module checker now flags Runtime links to `GeometryScriptingEditor` and `ModelingComponentsEditorOnly`.
 - Trace CommonUI input configuration and MVVM subscriptions across respawn with `trace-gameplay-ui`. Review existing widget binding reports alongside live source records.
 - Compare native Unreal occlusion with optional Vercidium Audio for material transmission and indirect sound paths in `plan`. Native-only projects keep a native approach.
 - Trace IK Retargeter chains, root motion and Control Rig output from supplied records with `trace-animation` or `fix-bug`. Check whether Experimental UAF integrations ran before attributing a pose change to them.

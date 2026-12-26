@@ -191,6 +191,19 @@ test('a Runtime module depending on an Editor module is CRITICAL, unless the dep
   assert.deepEqual(modules.find((m) => m.name === 'MyToolEditor').engineDependencies, ['Core', 'UnrealEd']);
 });
 
+test('Geometry Scripting permits runtime core and isolates editor dependencies', (t) => {
+  const root = makeProject(t, { modules: [['Cuts', 'Runtime'], ['CutsEditor', 'Editor'], ['Guarded', 'Runtime']] });
+  const editor = ['GeometryScriptingEditor', 'ModelingComponentsEditorOnly'];
+  addModule(root, null, 'Cuts', { priv: ['GeometryScriptingCore', ...editor] });
+  addModule(root, null, 'CutsEditor', { priv: editor });
+  addModule(root, null, 'Guarded', {
+    extra: 'if (Target.bBuildEditor) { PrivateDependencyModuleNames.Add("GeometryScriptingEditor"); }\n',
+  });
+  const { problems } = checkModules(root);
+  assert.deepEqual(problems.map((p) => [p.severity, p.kind, ...p.modules]),
+    editor.map((name) => ['CRITICAL', 'runtime-depends-on-editor', 'Cuts', name]));
+});
+
 test('module cycles are HIGH and show the loop', (t) => {
   const root = makeProject(t, { modules: [['GameA', 'Runtime'], ['GameB', 'Runtime'], ['GameC', 'Runtime'], ['GameD', 'Runtime']] });
   addModule(root, null, 'GameA', { priv: ['Core', 'GameB'] });
