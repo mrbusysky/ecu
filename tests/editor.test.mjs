@@ -154,13 +154,20 @@ test('open-editor starts the editor in the background and returns at once', asyn
   const marker = path.join(engine, 'opened.txt');
   const project = makeTempDir('ecu game ');
   t.after(() => removeDir(project));
-  makeUnrealProject(project);
+  const expected = makeUnrealProject(project);
+  // On Windows the marker can be visible before the editor writes the project path.
+  fs.writeFileSync(marker, '');
   const env = fakeProgram(engine, 'editor', "fs.writeFileSync(path.join(__dirname, 'opened.txt'), process.argv[1]);");
   const result = runScript('scripts/open-editor.mjs', ['--project', project], env);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(JSON.parse(result.stdout).started, true);
-  for (let i = 0; i < 150 && !fs.existsSync(marker); i += 1) await new Promise((r) => setTimeout(r, 20));
-  assert.equal(fs.readFileSync(marker, 'utf8').trim(), path.join(project, 'Demo.uproject'));
+  const readMarker = () => fs.readFileSync(marker, 'utf8').trim();
+  let opened = readMarker();
+  for (let i = 0; i < 150 && opened !== expected; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    opened = readMarker();
+  }
+  assert.equal(opened, expected);
 });
 
 test('open-editor refuses when the editor program is missing', (t) => {
