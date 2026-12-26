@@ -6,6 +6,28 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { makeTempDir, removeDir } from './helpers.mjs';
 import { packageResult, smokeResult } from '../scripts/lib/game-package.mjs';
+import { parseFrontmatter } from '../scripts/lib/targets/text.mjs';
+
+const read = (file) => fs.readFileSync(new URL('../skills/' + file, import.meta.url), 'utf8');
+const packaging = read('unreal-standards/references/build-and-test.md').split('## Game packaging')[1].split('\n## ')[0];
+
+test('Win64 Shipping is explicit and keeps the Development example and Game receipt checks', () => {
+  const { data, body } = parseFrontmatter(read('package-game/SKILL.md'));
+  assert.equal(data['disable-model-invocation'], true);
+  assert.match(data['argument-hint'], /Win64.*Development.*Shipping.*--smoke/);
+  assert.match(body, /Shipping.*explicit/i);
+  assert.match(packaging, /-platform=Win64 -clientconfig=Development/);
+  assert.match(packaging, /-clientconfig=Shipping/);
+  assert.match(packaging, /Game.*receipt.*Launch.*stag.*inner/i);
+  assert.match(packaging, /BootstrapPackagedGame-Win64-Shipping\.exe.*Development/);
+});
+
+test('a quiet Shipping exit cannot verify the map or justify replacing the archived game', () => {
+  assert.equal(smokeResult('', 0, '/Game/Maps/Port').verdict, 'incomplete');
+  assert.match(packaging, /Shipping.*logging.*compiled out/i);
+  assert.match(packaging, /same (?:process|archived executable).*unverified/i);
+  assert.match(packaging, /do not.*rebuild.*logging/i);
+});
 
 const markers = ['BUILD', 'COOK', 'STAGE', 'PACKAGE', 'ARCHIVE']
   .flatMap((name) => ['STARTED', 'COMPLETED'].map((state) => '********** ' + name + ' COMMAND ' + state + ' **********'));

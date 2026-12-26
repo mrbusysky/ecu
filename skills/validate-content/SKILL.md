@@ -7,6 +7,8 @@ argument-hint: "<asset, folder or class>"
 
 Scope — `$ARGUMENTS`
 
+For a review of DataTable, dialogue, quest or StateTree links, including a proposed C++ rule, read **Cross-asset references** in `${ECU_ROOT}/skills/unreal-standards/references/build-and-test.md`. Use supplied records only and stop before project or editor discovery, validation or edits. If the guide is unavailable, flag the gap and stop. A validation run needs a separate request.
+
 For a missing asset, failed load or incorrectly loaded asset, follow **Trace a missing asset** in `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md`. Keep diagnosis read-only and stop before validation. If unavailable, use supplied evidence only. Continue below only for a separately requested validator check.
 
 For a generated layout question, use **Graphs and layouts** in `${ECU_ROOT}/skills/unreal-standards/references/build-and-test.md` with supplied evidence only. Stop before project scans, editor discovery, replay or validation. If the guide is unavailable, report the gap and stop. Continue below only for an explicitly requested validator check.

@@ -449,7 +449,7 @@ The table uses Claude Code syntax. Invoke `build`, `package-game` and `inspect-m
 | **Build** | |
 | `/ecu:build [--project <path>] [--target <name>] [--plugin <name>] [--mode <operation>] [--package] [--no-reopen]` | Select a project and target, build or hand off a launcher, and optionally package a plugin from a staged copy |
 | `/ecu:validate-content <scope>` | Check existing C++ validators against the requested assets and identify missing coverage |
-| `/ecu:package-game Win64 Development [--smoke <map>]` | Package a game in a fresh archive and optionally check the startup map |
+| `/ecu:package-game Win64 Development [--smoke <map>]` | Package a fresh game archive and optionally check the startup map. Use `Shipping` in place of `Development` to request it explicitly. |
 | **Test, review and improve** | |
 | `/ecu:test [filter]` | Run automation in the editor or headless and report each result. The headless helper can check the exact set of expected tests. |
 | `/ecu:review [base or files]` | An independent review with CRITICAL/HIGH/MEDIUM/LOW findings, and fix rounds until no CRITICAL or HIGH remain |
@@ -740,7 +740,7 @@ ECU compares exact listing IDs, prices by license, advertised platform support a
 
 **How do I import a Fab asset?** Ask to install a named owned or free content item in the open project. Review the project, listing, format and possible overwrites before approving the [import](skills/unreal-mcp/references/fab-install.md). You handle any licenses or claims. Code plugins and complete projects are outside this workflow. After the editor finishes, confirm completion so ECU can check the actual files and asset classes. If Unreal leaves new packages unsaved, ECU lists them and asks for separate approval before saving only those packages.
 
-**Can I build a game or a runtime plugin?** Yes. The [plugin scaffolder](#build-a-project-or-plugin) supports Editor, Runtime and mixed layouts. Use `build-project.mjs --kind Game` to preview a native Game target. Use `package-game` for a Win64 Development archive.
+**Can I build a game or a runtime plugin?** Yes. The [plugin scaffolder](#build-a-project-or-plugin) supports Editor, Runtime and mixed layouts. Use `build-project.mjs --kind Game` to preview a native Game target. Use `package-game` for Win64 Development or explicitly request [Win64 Shipping](skills/unreal-standards/references/build-and-test.md#verify-win64-shipping).
 
 **Which systems does it support?** CI is configured for Windows, macOS and Linux. See the [compatibility matrix](COMPATIBILITY.md) for actual checks. Verify Live Coding availability in the target editor.
 

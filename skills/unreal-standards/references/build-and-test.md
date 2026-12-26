@@ -60,6 +60,8 @@ UnrealBuildTool may leave a `Module.<Module>.cpp.old` unity backup. Recovery acc
 
 ## Content validation
 
+For `CompileAllBlueprints` scope or log review, follow **Review a headless compile** in `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md`. Skip Data Validation and stop after the read-only review. If the guide is unavailable, leave the switch unverified.
+
 Use existing C++ validation rules. For an approved class selection in a closed editor with current binaries, use the engine's discovered commandlet executable. For example, in PowerShell with a new absolute log path outside the project and a verified class path:
 
 ```powershell
@@ -71,6 +73,22 @@ $code = $LASTEXITCODE
 Check the Data Validation plugin and project rules first. Include subclasses when determining scope. Never drop a filter on failure. Provide comma-separated object paths such as `/Game/Items/Apple.Apple,/Game/Items/Pear.Pear` from an independent inventory. UE 5.9 may emit only per-asset outcomes. Compare those identities and the commandlet completion with the process exit, errors and warning counts. Record unresolved validation separately from a known failure.
 
 An internal commandlet completion line can say `result 0` even when an asset is invalid and the process exits with an error. Preserve the actual exit, the final error summary and the failing object paths together.
+
+### Cross-asset references
+
+An internal path to an ending proves nothing about links to another asset. Report each rule actually observed. Keep known failures separate from missing evidence. During review, outline the checks without loading, compiling or repairing assets.
+
+For stock `UDataTable` assets, a native rule belongs in an Editor module with a private `DataValidation` dependency. When outlining a `UEditorValidatorBase` rule, identify both UE 5.9 overloads by their parameters.
+
+```cpp
+bool CanValidateAsset_Implementation(const FAssetData& Data, UObject* Asset, FDataValidationContext& Context) const override;
+EDataValidationResult ValidateLoadedAsset_Implementation(const FAssetData& Data, UObject* Asset, FDataValidationContext& Context) override;
+```
+
+Select the intended source assets by identity and schema in the first hook. In the second, report the source table, row, field, expected and actual target with `AssetFails` and return `Invalid` for a broken link. Only call `AssetPasses` and return `Valid` after all required checks succeed. A skipped rule cannot establish coverage.
+
+- **Dialogue and quest rows.** `FDataTableRowHandle::IsNull()` is true only when both the table and row name are empty. Allow that only for an optional link. Reject partial handles even though `IsNull()` is false. Check full table identity before checking the required row type with `GetRowStruct()` and looking up the key with `FindRow<ExpectedRow>(RowName, ContextString, false)`. A same-named row in another table can pass a typed lookup. Claim a missing row only with complete evidence for the right table.
+- **Explicit StateTree destinations.** Avoid `IsReadyToRun()` during review. It can synchronously compile a pending tree in the editor. Pending or missing compiled data leaves the target unverified. With current data from the owning tree, resolve the stored GUID with `GetStateHandleFromId` and confirm the state with `GetStateFromHandle`. Cached indices can refer to different states across trees or revisions. A resolved target alone cannot prove a transition will fire.
 
 ### Graphs and layouts
 
@@ -89,6 +107,14 @@ Separate ID checks, graph reachability, generator repeatability, navigation and 
 Use the matching UAT log, cook log and process exit code. Follow the first actionable error back to its stage, source line or package path. Quote only the relevant sanitized line. Use the engine's log triage guide when available. A final `Unknown Cook Failure` or `BUILD FAILED` alone leaves the cause unknown. If markers stop partway, distinguish the last completed stage from the interrupted one. Never rerun a build just to explain a log.
 
 For a missing map, compare the expected long package name, configured default map, cook selection and staged content or container manifest from this run. Check the project's actual pak and IoStore settings. A file extension alone cannot prove a particular map shipped. A successful archive can still open the wrong map. Compare the final completed load without a command-line map override. Report a missing load marker as unverified. Keep packaging, startup and gameplay results separate.
+
+### Verify Win64 Shipping
+
+Only for an explicit Shipping request, replace `-clientconfig=Development` in the example with `-clientconfig=Shipping`. Keep `-platform=Win64` and select one configuration. UE 5.9 also accepts `-config` and `-configuration` as fallbacks for `-clientconfig`. A requested configuration or a passing `--artifact` check alone cannot prove what shipped.
+
+Check the same-run Game target receipt for the requested target, Win64 and Shipping. Trace its `Launch` executable through the staging manifest to the inner archived game and verify the file identity, for example with matching hashes. Windows can use `BootstrapPackagedGame-Win64-Shipping.exe` for the root launcher even in Development. Reject a mismatch. Missing links leave the configuration unverified and block launch.
+
+Shipping logging can be compiled out. Silence alone cannot establish the cause. For an authorized smoke check use an external timeout and record the inner game's process ID and exit code. Without a completed default map load or equivalent observation from that same process, report startup as unverified even on exit 0. Do not rebuild or change logging to prove startup of an existing archive. A different binary needs its own evidence.
 
 ### Create a fresh archive
 

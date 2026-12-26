@@ -123,12 +123,16 @@ Steam and EOS can carry the game's network connection themselves, which lets pla
 
 ## Multiplayer evidence
 
-Use a disposable map and a local test profile. Prefer an existing project harness. Record the build, map, net mode and run ID. For a local process test, bind to loopback, confirm the actual game port and wait for server readiness before joining. Give each role its own log and each phase a timeout. On failure preserve the first error and clean up only processes started for that run.
+Use a disposable map and a local test profile. Prefer an existing project harness. Record the build, map, net mode and run ID. For a multi-process check, verify one dedicated server and two remote clients with distinct process IDs and per-role logs from the same run. With PIE `RunUnderOneProcess`, several windows can share one editor process.
+
+Bind local tests to loopback. Before joining, require both application readiness and confirmation of the same server's `GameNetDriver` listener on the bound game port. A `BeaconNetDriver` listener or a generic listening message is insufficient. In UE 5.9 both drivers can use `IpNetDriver`. Its `MaxPortCountToTry` allows attempts on successive higher ports if the requested port is unavailable. A port difference alone proves neither the cause nor the configured retry count. Use the observed game endpoint if permitted by the test. Otherwise stop and report the mismatch.
+
+Give each phase a timeout. On failure preserve the first error and role logs, then clean up only processes started for that run. Verify ownership before stopping a process. Never terminate a shared editor or every process with the same executable name.
 
 1. Connect two remote clients. Record the initial revision and send one interaction from an owned actor. Check the server mutation and both clients' observations independently.
 2. Replay the same request ID, then send a new ID with a stale revision. Check exactly one authoritative change. Scope IDs to the authenticated player and operation lifetime. A retry after reconnect may require a durable receipt. Reliable delivery alone cannot deduplicate two calls.
-3. Join a third client only after both original clients confirm the change. Compare the current replicated value on all three clients without replaying the action. For a mismatch check relevance, dormancy, replication conditions and whether the value existed only in a multicast.
-4. Check disconnects, server shutdown, log errors and process exits. A missing role, mismatched run or timeout cannot pass. Report editor, packaged server, listen host and impaired network results separately. A loopback run cannot establish packaged server support.
+3. For late-join coverage, join a third client only after both original clients confirm the change. Compare the current replicated value on all three clients without replaying the action. For a mismatch check relevance, dormancy, replication conditions and whether the value existed only in a multicast.
+4. Check disconnects, server shutdown, log errors and process exits. A missing role, mismatched run or timeout cannot pass. Report editor, packaged server, listen host and impaired network results separately. Editor runs cannot establish packaged Server support or launch. Require a non-loopback test only when the acceptance criteria call for one.
 
 ### Gameplay Ability System
 

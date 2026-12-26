@@ -7,6 +7,8 @@ argument-hint: "<Name> [what the batch job does]"
 
 Request: `$ARGUMENTS`
 
+For an existing `CompileAllBlueprints` scope or log question, follow **Review a headless compile** in `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md`. Keep the review read-only and stop before project discovery or execution. If the guide is unavailable, leave the switch unverified.
+
 1. Find the plugin's Editor module (run `node "${ECU_ROOT}/scripts/ue-env.mjs"`). Read the "Commandlet" section of `${ECU_ROOT}/skills/unreal-standards/references/editor-extensions.md`.
 2. **Agree the interface** with the user, in a few lines:
    - its parameters (`-Folder=/Game/Props -DryRun`);

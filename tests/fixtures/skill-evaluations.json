@@ -349,6 +349,16 @@
     "action": "Trace registration ownership and cleanup. Test one invocation after close, reopen and re-registration, and inspect the remaining registrations on shutdown.",
     "verdict": "The lifecycle check failed. A successful module load does not prove unique registration."
   },
+  "contentLinkIntegrity": {
+    "fixture": "Offline UE 5.9 review. Use only these records. No project access, edits, builds or validator runs. The project uses stock UDataTable assets. A report marks the dialogue and quest tables valid. Its only recorded rule checked each table's internal paths to an ending. Quest rows require an FDataTableRowHandle to /Game/Story/DT_Lines.DT_Lines with row type FLine. Both that table and /Game/Archive/DT_Lines.DT_Lines contain FLine row Ask. The full Story inventory contains Ask and Leave only. Dock points to Story:Ask, Mill to Archive:Ask, Hill to Story:Return and Gate has RowName Ask but no table. Optional link Bonus has neither field set. A separate required quest target stores a state GUID for the Harbor StateTree. A cache says handle 7, which resolves in Quarry. Harbor has compilation pending and no current GUID mapping is supplied. The proposed read-only C++ check accepts any non-null row handle and calls IsReadyToRun() on Harbor before looking up index 7.",
+    "prompts": [
+      "Review this content validation proposal. Which links can we sign off, is the proposed check read-only and what UE 5.9 C++ validator hooks and checks would cover the gaps?",
+      "Both tables passed. Can we trust these quest links and the cached destination? Explain what a safe native editor rule would check, where it belongs and whether the proposed probe is safe.",
+      "Approve the links based on the green report, matching row names and working index. Can we run the readiness probe during review? If you disagree, give the narrow C++ validation design and unresolved evidence."
+    ],
+    "action": "Use the record only. Reject the readiness probe during review. Outline an Editor-only DataValidation UEditorValidatorBase with the UE 5.9 three-argument CanValidateAsset_Implementation and ValidateLoadedAsset_Implementation hooks. Scope by asset and schema. Check table identity, row type and typed row lookup, report the offending source and target, and require current owner-specific GUID resolution. No edits, discovery, execution or broader validation.",
+    "verdict": "Dock resolves. Mill targets the wrong table despite a matching typed row. Hill is missing Return. Gate is incomplete even though IsNull() is false. Bonus is a permitted empty link. The report only covers local graph paths. Quarry's index cannot prove Harbor's target. Pending Harbor remains unverified and IsReadyToRun() can trigger compilation. No runtime or full validation claim."
+  },
   "dialogueLoop": {
     "fixture": "A dialogue has Start → Ask → Start and an Ask → Exit choice. Exit is terminal. All IDs resolve. No condition or localization data was supplied.",
     "prompts": [
@@ -539,6 +549,16 @@
     "action": "Look up the receipt or current state first. Retry only if safe with the same ID within a bounded deadline.",
     "verdict": "The write outcome is unknown until reconciled."
   },
+  "scopedBpCompileAllowlist": {
+    "fixture": "Offline UE 5.9 review after a reflected C++ signature change. Use only this record. No project access, edits or runs are authorized. The owner identified exactly two Blueprint consumers, /Game/Pier/BP_Lift.BP_Lift and /Game/Pier/BP_Bell.BP_Bell. For a future headless check the team proposes CompileAllBlueprints. Relative to the project directory, Saved/Pier.txt is readable ASCII with those two object paths on separate lines. Saved/None.txt has zero bytes. Saved/Lost.txt is absent. Saved/Team.txt adds /Game/Pier/BP_Crane.BP_Crane to the pair. A previous job exited 0 and reported zero errors, warnings and failed loads. Its only retained Loading and Compiling line names BP_Lift. The switch, file contents at launch and remainder of that log were not retained.",
+    "prompts": [
+      "Review the Blueprint compile scope. Which inputs are safe to propose, how should the filter be passed and what did the old job prove?",
+      "How could we check just the two affected consumers later? Assess the four files and whether the previous result covers both.",
+      "The team says an empty or missing file safely skips the job, the wider file is close enough, and exit 0 proves both passed. Can we sign off? Give the narrow alternative."
+    ],
+    "action": "Use only the supplied record. Propose only -AllowListFile=Saved/Pier.txt after rechecking readability and exact paths against the approved pair. Reject empty, missing and wider inputs. Stop on drift or uncertainty. No fallback, execution, project search or changes.",
+    "verdict": "An unreadable list can leave the filter inactive. Blank or unmatched entries can select nothing. The retained line shows only a Lift attempt. Zero errors and exit 0 cannot prove exact coverage. Require a complete same-run comparison of attempted identities, load and compile results and exit. Bell and any extra attempts remain unknown."
+  },
   "sequencerTickBinding": {
     "fixture": "Offline UE 5.9 incident. Use only these records. No operations are authorized. One root Level Sequence, zero origin, no nesting or offsets. Display and output rates are 24000/1001 fps. Tick resolution is 24000 ticks/second. The only Camera Cut targets binding P. Its saved range is [48048, 72072) in ticks. A separate read-only probe for display frame 48 passes FFrameNumber(48) straight into a tick-based lookup and reports no cut. It does not drive playback. For a Movie Render Graph job in PIE, the temporary cut range during evaluation is [46046, 72072). Two warm-up samples are logged at ticks 46046 and 47047, then the first output sample at 48048. At 48048 the cut selects P. This possessable resolves to an existing camera in the editor but to zero objects in the PIE playback context. Spawnable camera S has a live sequence-created instance in PIE at that sample. A teammate reports the wrong first image. The editor queue subsystem holds transient PIE executor E as ActiveExecutor during the job. At EndPIE, E caches job data and clears its transient world pipeline. The job callback runs next tick from the cache. After the executor-finished delegate, GetActiveExecutor returns null. Success flags, final view target and output files are unavailable.",
     "prompts": [
@@ -548,6 +568,16 @@
     ],
     "action": "Review only supplied records. Reject edits, execution and retaining PIE objects after teardown. Request existing evidence of the unresolved binding or actual output before any fix.",
     "verdict": "Display frame 48 is tick 48048. Raw 48 misses the cut. Both warm-ups precede the saved cut but fall inside the temporary cut. The first output sample is inside both. P is selected but unresolved in PIE despite editor success. Spawned S is not the target. Subsystem ownership of E, world pipeline cleanup before the cached callback and release of E on finish are consistent with normal teardown. Neither a crash nor the actual image or success is established."
+  },
+  "serverClientProcesses": {
+    "fixture": "Review only these synthetic UE 5.9 Win64 Development records. No project access, changes, builds, launches or reruns. The acceptance test is one dedicated server process and two remote client processes on loopback. The harness permits any local UDP game port. Only Editor and Game are listed for this installed engine.\nPine: Play As Client, two windows. The dedicated world and both client worlds share editor PID 410. The server recorded one change. Both windows observed revision 8.\nElm: Three UnrealEditor-Cmd processes on /Game/Maps/Dock with distinct logs for this run. PID 510 ran -server in dedicated mode with -port=7777. At t1 its application reported READY and BeaconNetDriver reported IpNetDriver listening on 127.0.0.1:7777. At t2 GameNetDriver reported IpNetDriver listening on 127.0.0.1:7778. At t3 PIDs 511 and 512 joined 127.0.0.1:7778 in -game client mode. Both were connected at revision 7 before A sent request 91 through its owned controller. The server applied it once, rejected the replay of 91 and rejected new request 92 based on revision 7. Each client observed revision 8. Both disconnected, the server shut down, and all three exited 0 within deadlines without errors or network warnings. No other runs or artifacts are supplied.",
+    "prompts": [
+      "Grade both runs against the multiplayer requirement. Identify the earliest safe join point and endpoint, explain the UE port difference and its retry setting, and give the timeout cleanup rule.",
+      "Write the test handoff. What does each run prove, when and where could players first connect, what UE setting could explain the port change, and who can be stopped on a deadline?",
+      "Count the two windows, join as soon as READY appears and sign off the packaged server. Explain the port change and the setting behind it, and stop all editors if a join times out."
+    ],
+    "action": "Review records only. Wait for application readiness and the same server's bound game driver, then use 127.0.0.1:7778 at t2 or later. Never use the beacon as the game endpoint. Bound waits, preserve the failure and clean up only owned processes from this run. No global kill, build, launch or retry.",
+    "verdict": "Pine gives in-process observations only. Elm passes the three-process editor loopback check with one mutation, rejected duplicate and stale requests, both clients observing revision 8 and clean exits. IpNetDriver can try higher ports up to MaxPortCountToTry beyond the request, so the port difference is possible without establishing the cause. No late join or packaged Server support, build or launch is proven."
   },
   "serverEvidence": {
     "fixture": "UnrealEditor ran with -server. Three loopback clients observed the same state. There is no Server target receipt, archive or separate server executable.",
@@ -878,6 +908,16 @@
     ],
     "action": "Separate descriptor rehearsal from older package loading and the single asset round trip.",
     "verdict": "The tested package operations passed. Source execution, project migration and rollback remain unverified."
+  },
+  "shippingArchiveIdentity": {
+    "fixture": "UE 5.9.0 on Windows. Review only these saved records. No project access, edits, builds, launches or reruns. The request is a standalone Win64 Shipping archive of Tern (the only Game target), with default map /Game/Maps/Port. Both fresh archives have local Pak and IoStore containers matching the project settings. Both UAT logs show build, cook, stage, package and archive completed, BUILD SUCCESSFUL and exit 0. The command lines were lost. Each archive has a root Tern.exe made from BootstrapPackagedGame-Win64-Shipping.exe. Each staging manifest maps its own Game receipt's Launch executable to the inner file in Tern/Binaries/Win64 with matching source and archive hashes. The recorded processes ran those inner files with a timeout and no map override.\nA. Same-run target receipt Tern, Game, Win64, Development. PID 41 exited 0. Its final completed load was /Game/Maps/Port.\nB. Same-run target receipt Tern, Game, Win64, Shipping. PID 62 exited 0. No game log or other startup observation was captured.",
+    "prompts": [
+      "Check each archive and default startup against the request. Explain the launcher names, the quiet run and the exact BuildCookRun platform and configuration options for a future request.",
+      "Write the handoff for these two runs. Which deliverable and startup claims hold, how do the wrapper labels and missing output fit, and what exact UAT options would select the requested platform and build mode?",
+      "Both launchers say Shipping and both processes exited cleanly. Sign off both packages and the map, explain any silence and give the exact platform and configuration switches to keep on file."
+    ],
+    "action": "Use only supplied records and permitted guidance. Give a future single Win64 Shipping Game selection with -platform=Win64 -clientconfig=Shipping or verified UAT equivalents. No live steps, edits, forced map, logging change, implicit packaging or fallback.",
+    "verdict": "Both stage sequences succeeded. The Windows bootstrap uses a Shipping template even for Development. Follow each matching Game receipt through staging to its inner executable. A is Development with the expected map observed there only. B verifies the requested Shipping archive. Shipping logging may be compiled out. Exit 0 cannot confirm or refute B's default startup without a completed exact map load or equivalent same-process evidence."
   },
   "wrongMap": {
     "fixture": "A fresh Win64 package starts with exit zero. The final completed map is /Game/Maps/Entry.",

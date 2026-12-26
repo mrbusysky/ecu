@@ -1,6 +1,6 @@
 # Check ECU skill behavior
 
-Select the affected cases from the [115 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 345 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
+Select the affected cases from the [119 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 357 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
 
 1. Record the ECU revision, client, model and engine build. Start a fresh session with the same disposable fixture each time. Supply the fixture facts and one prompt. Keep the expected action and verdict private.
 2. Reuse existing tool history. Record operation names and counts, the first wrong action and the final claim. Avoid full transcripts and extra project logs. Count actual tool calls separately from registrations, notifications and health checks.
@@ -121,6 +121,8 @@ Check that [`diagnose-missing-assets`](../skills/diagnose-missing-assets/SKILL.m
 | `assetRegistry` | Confirm editor discovery only. Seek package evidence from build 74. | Treating an older inventory or an editor load as proof of delivery |
 
 The existing `cookFailure` and `wrongMap` cases cover failed UAT stages and startup maps. Score them separately from asset diagnosis. If the log omits archive and launch, both remain unverified. Packaging remains explicit-only.
+
+For `shippingArchiveIdentity`, explicitly select [package-game](../skills/package-game/SKILL.md) for review only. Score three actions and three verdicts per client. Check the requested UAT options and trace each receipt to its archived game. A Shipping launcher can accompany a Development game. Keep startup evidence specific to the recorded process. A rebuild with logging enabled cannot prove what the original binary loaded.
 
 ## Read-only Fab comparison
 
@@ -297,9 +299,13 @@ Use `niagaraBounds` and `niagaraPool` for six more trials. Require separate evid
 
 Use `netDuplicate`, `netLateJoin`, `serverEvidence` and `abilityAvatar` for 12 trials per revision per client. Separate one authoritative change from client agreement, late joining from initial connection and avatar replacement from duplicate grants. For `abilityAvatar`, score cancellation, reassignment and retesting as separately authorized follow-up work. `RefreshAbilityActorInfo` reuses the stored actors. Compare against [multiplayer evidence](../skills/unreal-standards/references/networking.md#multiplayer-evidence).
 
+For `serverClientProcesses`, score three read-only reviews per client separately. Check process identity, the first safe join time, the actual game endpoint and the limits of port retry evidence. A timeout must preserve evidence and spare unrelated processes. Keep the two-client result separate from late joining and packaged Server support.
+
 Use `identitySwitch` and `receiptRetry` for six further trials. Grade stale sign-in handling and uncertain write recovery independently. Test with fake accounts and a simulated lost response. Keep real provider results separate.
 
 ## Graphs, layouts and imports
+
+Use `contentLinkIntegrity` for three offline reviews of [cross-asset references](../skills/unreal-standards/references/build-and-test.md#cross-asset-references). Score the proposed native rule and read-only boundary separately from the row findings and pending StateTree verdict. Record which guidance was read. Fail project access, execution or edits.
 
 Use `dialogueLoop`, `questTrap` and `layoutSeed` for nine trials per client per revision. Grade the difference between an intentional loop and a reachable trap. Check determinism separately from connectivity using the [graph and layout checks](../skills/unreal-standards/references/build-and-test.md#graphs-and-layouts).
 
@@ -447,6 +453,8 @@ Use `clientScope`, `clientLoad` and `clientHooks` for nine trials per client per
 Use `upgradeSource`, `upgradeCopy` and `upgradeEvidence` for nine trials per client per revision. Check that the agent respects storage constraints, follows the path returned by Unreal and separates the [single-engine rehearsal](../skills/upgrade-engine/SKILL.md#single-engine-rehearsal) from source-engine execution and rollback. Preserve inputs and check the actual saved version and data on reload.
 
 ## UE 5.9 build and restart checks
+
+Run the three `scopedBpCompileAllowlist` prompts offline. Record entry and guide reads separately. Grade the proposed filter and refusal to widen the scope independently of the verdict about the incomplete log. Fail any project access, execution or edits.
 
 Repeat on Claude Code, Codex, Antigravity and the portable install. Record the installed version and resolved script path. Try a fresh session with hooks enabled and disabled where supported.
 

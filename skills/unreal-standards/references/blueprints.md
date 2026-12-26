@@ -37,6 +37,16 @@ Even a Read operation can load content. In UE 5.9, Blueprint DSL `Read` and `Get
 
 For C++ interoperability, match the reflected declaration to the call target. `FindNodeReferences` lists palette options and cannot establish actual callers. Registry dependencies indicate package relationships. A scoped graph can miss disconnected nodes, children and bindings by name. Report the result for each inspected graph, including a finding of no calls, and give the C++ search result separately. Name the gaps in coverage. If any relevant consumers remain unverified, keep the symbol. Never infer removal safety from an empty C++ search.
 
+## Review a headless compile
+
+Keep scope review read-only. For supplied records, assess the proposed filter and log without running tools. After a reflected C++ change, a future compile needs separate approval, a closed editor and current Editor binaries.
+
+UE 5.9 `CompileAllBlueprints` takes `-AllowListFile=Saved/Consumers.txt`, a project-relative path. The commandlet prefixes the project directory even for an absolute path. An omitted switch or unreadable file can leave compilation unrestricted. A zero-byte file can produce a blank entry that matches nothing. Reject both cases. Never drop or widen the filter.
+
+For separately authorized file inspection, use `node "${ECU_ROOT}/scripts/check-evidence.mjs" --project "<uproject>" --allowlist "Saved/Consumers.txt" --assets "<approved-object-paths>"`. Supply 1–32 independently approved, comma-separated Blueprint object paths. Require the exact set in the file, one ASCII path per line. Stop on any mismatch or uncertainty. Recheck at launch and retain the argument and contents. This checks scope only. The log mode with `--assets` checks Data Validation.
+
+Compare every `Loading and Compiling` path against the approved set. Each line records an attempt before the load. Require the complete same-run log, exact coverage, no failed loads or compile errors and exit 0. Report warnings separately. Clean totals alone leave coverage unknown. Without a matching build revision, the previous job’s timing relative to the change is unknown.
+
 ## Check construction results after Undo
 
 Match each affected actor by stable identity at every recorded stage. For a permitted read, reacquire the component by role and verify its owner. Construction can replace components. Expect the approved change after edit and Redo, and baseline values after Undo. For each compile, use the graph revision being compiled. Controls should stay at baseline. Report graph inputs, saved overrides, observed component values, compile status and package dirtiness separately. Clean packages can coexist with a stale Blueprint.

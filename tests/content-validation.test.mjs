@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { validationResult } from '../scripts/lib/content-validation.mjs';
 
 const assets = ['/Game/Control.Control', '/Game/Subject.Subject'];
@@ -53,4 +54,33 @@ test('a completed commandlet can still report one broken table alongside valid a
   const extra = validationResult(good, 0, [...assets, broken]);
   assert.equal(extra.verdict, 'incomplete');
   assert.deepEqual(extra.missing, [broken]);
+});
+
+const readSkill = file => readFileSync(new URL('../skills/' + file, import.meta.url), 'utf8');
+const content = readSkill('unreal-standards/references/build-and-test.md').split('## Content validation')[1].split('\n## ')[0];
+
+test('content link review stops before discovery and keeps native rules editor-only', () => {
+  const entry = readSkill('validate-content/SKILL.md').split('1. Reuse the current engine')[0];
+  const route = entry.split('\n\n').find(p => p.includes('StateTree'));
+  assert.ok(route?.includes('DataTable') && route.includes('references/build-and-test.md'));
+  assert.match(route, /supplied.*stop before.*discovery/i);
+  assert.match(content, /Editor module.*DataValidation.*UEditorValidatorBase/i);
+  for (const hook of ['CanValidateAsset_Implementation', 'ValidateLoadedAsset_Implementation']) {
+    assert.ok(content.includes(hook));
+  }
+  assert.match(content, /const FAssetData&.*UObject\*.*FDataValidationContext&/);
+  assert.match(content, /AssetFails.*Invalid/);
+});
+
+test('content link review distinguishes a partial handle, a wrong table and a missing typed row', () => {
+  assert.match(content, /FDataTableRowHandle/);
+  assert.match(content, /IsNull\(\).*both.*empty/i);
+  assert.match(content, /optional.*partial/i);
+  assert.match(content, /table identity.*GetRowStruct.*FindRow</i);
+});
+
+test('content link review avoids compiling a pending StateTree or trusting another tree’s index', () => {
+  assert.match(content, /IsReadyToRun\(\).*compil/i);
+  assert.match(content, /pending.*unverified/i);
+  assert.match(content, /owning tree.*GetStateHandleFromId.*GetStateFromHandle/i);
 });
