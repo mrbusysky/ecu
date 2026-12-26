@@ -24,6 +24,12 @@ The [release workflow](https://github.com/mrbusysky/ecu/actions/runs/48949001013
 
 ## Unreal validation
 
+**26 December 2026 (UTC) · IK Rig read preservation (R6) · Windows x64 · UE 5.9.0 CL 61469031**
+
+In a disposable project, the editor's in-process Toolset Registry listed `GetRetargetChainStartBone` as a read. The loaded rig had no controller. One call returned the expected bone, `ProbeStart`, and attached a transient IK Rig controller.
+
+The asset on disk, package dirty state and undo history were unchanged. The preservation check failed because the loaded rig changed. [Rigging diagnosis](skills/unreal-standards/references/animation-rigging.md) uses supplied records only, even for a loaded rig.
+
 **26 December 2026 (UTC) · Fab content import (F3) · Windows x64 · UE 5.9.0 CL 61469031**
 
 In a disposable project, Unreal MCP confirmed write access for `InstallFabListing`. After the user approved browser sign-in and confirmed the account, the library and listing detail queries succeeded. The user chose the original FBX for [The better Cube](https://www.fab.com/listings/d6a30b7c-a8d7-4fb5-9e82-e550b27e87d9) by DerSky and approved the [import preview](skills/unreal-mcp/references/fab-install.md). One request returned `handed-to-editor`. The editor log and user confirmed completion. No second download started.
