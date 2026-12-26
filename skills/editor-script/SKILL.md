@@ -1,5 +1,5 @@
 ---
-description: Use for offline Sequencer or Movie Render Graph diagnosis. Ask for view evidence before inferring output. Preview and run editor Python batches for asset audits, imports or renames. Prefer MCP. Keep gameplay in C++.
+description: Material plans only. LayoutExpressions refreshes and can lose preview edits. Recheck, get approval. Offline Sequencer/Movie Render Graph view checks. Preview/run Python asset audits, imports or renames. Prefer MCP.
 argument-hint: "<editor task> [content folder] [preview or apply]"
 ---
 
@@ -10,6 +10,12 @@ Requested task — `$ARGUMENTS`
 For Geometry Scripting or `UDynamicMesh`, read `${ECU_ROOT}/skills/unreal-standards/references/geometry-script.md` directly. When Codex lists skills without paths, use `skills.read` with package `unreal-standards` and resource `references/geometry-script.md`. For C++ design or diagnosis, use supplied records only and stop before scans, editor discovery, Python, preview or changes. If unavailable, flag the gap and stop.
 
 For Sequencer or Movie Render Graph diagnosis and proposed fixes, read `${ECU_ROOT}/skills/unreal-standards/references/sequencer.md` directly. Use supplied records only. Ask for missing view evidence and stop before discovery, Python, rendering or edits. If the guide is unavailable, report the gap and stop.
+
+For requests to change a material layout or instance override, read the material guide linked below before answering. Use supplied evidence only. Return a read-only proposal. Never run the batch or prescribe a workaround.
+
+- In UE 5.9 the Experimental `MaterialToolset.LayoutExpressions` dirties the asset and refreshes the editor itself. This can discard unsaved edits even if the package was clean. Stop the entire batch if an affected preview is pending or unknown. Explicitly hold both layout and override. Never suggest applying the override separately while blocked. Never tell the owner to apply, discard or save pending work. State that any future change needs fresh records after owner resolution, a new comparison and separate approval of the exact changes.
+- List the proposed node coordinates against one saved revision. Compare expression identities, output indices and masks, destination inputs, parameter bindings and property roots. Even when refusing, show each supplied material property and its source output before and after, including unchanged connections. Mark missing endpoints unknown. Reject any extra move from automatic layout. Keep disconnected expressions and usage flags unchanged.
+- Limit the override to one `UMaterialInstanceConstant` and one scalar identified by name, association and index. Use only supplied asset identities. Compare the local override state and effective value against the inherited value. Check the parent, sibling and same-name parameters stay unchanged. Stop on ambiguous targeting or missing evidence.
 
 For material inspection, including graph connections, instance overrides or unsaved previews, follow `${ECU_ROOT}/skills/unreal-standards/references/materials.md`. Reuse the guide if already loaded. Use supplied evidence only and stop before editor discovery, batch preview or Python. If the guide is unavailable, explain the gap and stop. For material-only questions, skip other guides and answer here.
 
