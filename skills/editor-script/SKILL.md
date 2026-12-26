@@ -1,11 +1,13 @@
 ---
-description: Preview and run a scoped editor-only Python batch in Unreal Editor for asset audits, imports, naming or repetitive content work. Use an existing MCP tool first when it covers the operation. Keep runtime gameplay in C++.
+description: Use for offline Sequencer or Movie Render Graph diagnosis. Ask for view evidence before inferring output. Preview and run editor Python batches for asset audits, imports or renames. Prefer MCP. Keep gameplay in C++.
 argument-hint: "<editor task> [content folder] [preview or apply]"
 ---
 
 # Run an editor batch
 
 Requested task — `$ARGUMENTS`
+
+For Sequencer or Movie Render Graph diagnosis and proposed fixes, read `${ECU_ROOT}/skills/unreal-standards/references/sequencer.md` directly. Use supplied records only. Ask for missing view evidence and stop before discovery, Python, rendering or edits. If the guide is unavailable, report the gap and stop.
 
 For material inspection, including graph connections, instance overrides or unsaved previews, follow `${ECU_ROOT}/skills/unreal-standards/references/materials.md`. Reuse the guide if already loaded. Use supplied evidence only and stop before editor discovery, batch preview or Python. If the guide is unavailable, explain the gap and stop. For material-only questions, skip other guides and answer here.
 

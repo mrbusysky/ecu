@@ -7,6 +7,8 @@ argument-hint: "<what goes wrong, and how to make it happen>"
 
 Bug: `$ARGUMENTS`
 
+For Sequencer or Movie Render Graph diagnosis and proposed fixes, read `${ECU_ROOT}/skills/unreal-standards/references/sequencer.md` directly. Use supplied records only. Ask for missing view evidence and stop before discovery, Python, rendering or edits. If the guide is unavailable, report the gap and stop.
+
 For component collisions, overlap events, missed traces or Chaos physics, read `${ECU_ROOT}/skills/unreal-standards/references/physics-collision.md` directly. Diagnose from supplied evidence only and stop before workspace scans, editor discovery, tests or fixes. If unavailable, flag the gap and stop. Continue below only for a requested C++ fix.
 
 For gameplay UI symptoms in UMG, Slate or CommonUI, follow `${ECU_ROOT}/skills/unreal-standards/references/gameplay-ui.md` for read-only diagnosis. If unavailable, use supplied evidence only and stop. Trace the affected widget instance and stop before tests or fixes. Keep Widget Blueprint graph and designer questions limited to supplied evidence.

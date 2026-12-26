@@ -10,7 +10,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const expectedFiles = [
   'README.md', 'SOURCE.txt', 'asset-naming.md', 'backend-services.md', 'blueprint-authoring.md', 'blueprints.md', 'build-and-test.md', 'coding-standard.md', 'editor-extensions.md', 'engine-practices.md',
   'enhanced-input.md', 'game-features.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'gameplay-ui.md', 'git-workflow.md', 'mass-entity.md', 'materials.md', 'modularity.md', 'networking.md', 'niagara.md', 'npc-ai.md', 'online-services.md', 'pcg.md', 'physics-collision.md', 'platforms.md',
-  'plugin-packaging.md', 'plugin-structure.md', 'python.md', 'rdg-shaders.md', 'save-games.md', 'security.md', 'ue6-readiness.md', 'world-partition.md',
+  'plugin-packaging.md', 'plugin-structure.md', 'python.md', 'rdg-shaders.md', 'save-games.md', 'security.md', 'sequencer.md', 'ue6-readiness.md', 'world-partition.md',
 ];
 const install = (args) =>
   spawnSync(process.execPath, [path.join(ROOT, 'scripts/install-rules.mjs'), ...args], { encoding: 'utf8' });
@@ -42,6 +42,19 @@ test('installs path-scoped rules with working links and no plugin variables', (t
   assert.doesNotMatch(fs.readFileSync(path.join(dir, 'networking.md'), 'utf8'), /Content\/Python\/\*\*\/\*\.py/);
   assert.doesNotMatch(fs.readFileSync(path.join(dir, 'README.md'), 'utf8'), /^description:/m);
   assert.match(fs.readFileSync(path.join(dir, 'SOURCE.txt'), 'utf8'), /ECU \d+\.\d+\.\d+/);
+});
+
+test('installed Sequencer restrictions apply only to diagnosis and proposed fix reviews', (t) => {
+  const root = project(t);
+  const result = install(['--project', root]);
+  assert.equal(result.status, 0, result.stderr);
+  const rule = fs.readFileSync(path.join(root, '.claude', 'rules', 'ecu', 'sequencer.md'), 'utf8');
+  const start = rule.indexOf('Use supplied records only.');
+  assert.ok(start > 0);
+  const scope = rule.slice(0, start);
+  assert.match(scope, /only for Sequencer or Movie Render Graph diagnosis.*review.*proposed fix/i);
+  assert.match(scope, /implementation.*(?:skip|ignore).*entire guide.*read-only.*table/i);
+  assert.match(rule.slice(start), /no discovery.*edits.*exactly one Markdown table/is);
 });
 
 test('a second install with the same rules reports up to date', (t) => {
@@ -86,6 +99,9 @@ test('ordinary C++ keeps core and security guidance without loading specialty gu
     assert.doesNotMatch(paths(name), /"\*\*\/\*\.\{h,hpp,cpp,inl/);
     assert.ok(read('README').includes('./' + name + '.md'));
   }
+  // The two diagnosis workflows link to Sequencer directly, outside the general standards index.
+  assert.doesNotMatch(paths('sequencer'), /"\*\*\/\*\.\{h,hpp,cpp,inl/);
+  assert.doesNotMatch(read('README'), /\.\/sequencer\.md/);
   assert.match(read('networking'), /`\.\/gameplay-abilities\.md`/);
   assert.match(read('gameplay-abilities'), /`\.\/gameplay-tags\.md`/);
   assert.match(read('gameplay-animation'), /supplied evidence only.*no editor calls/i);
@@ -173,7 +189,16 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
     ['Content/BS_Move.uasset', ['asset-naming.md']],
     ['Content/SK_Body.uasset', ['asset-naming.md']],
     ['Content/SKEL_Body.uasset', ['asset-naming.md']],
-    ['Content/LS_Idle.uasset', ['asset-naming.md']],
+    ['Content/LS_Idle.uasset', ['asset-naming.md', 'sequencer.md']],
+    ['Plugins/Demo/Content/Cinematics/LS_Shot.uasset', ['sequencer.md']],
+    ['Content/Cinematics/LS_Shot.umap', []],
+    ['Cinematics/LS_Outside.uasset', []],
+    ['Source/Game/Sequencer/Cut.cpp', ['sequencer.md']],
+    ['Source/Game/LevelSequence/Binding.h', ['sequencer.md']],
+    ['Source/Game/MovieScene/Track.cpp', ['sequencer.md']],
+    ['Plugins/Demo/Source/MovieRenderPipeline/Job.h', ['sequencer.md']],
+    ['Source/Game/MovieRenderGraph/Output.cpp', ['sequencer.md']],
+    ['Source/Game/Sequencer/Notes.md', []],
     ['Content/M_Glass.uasset', ['materials.md', 'asset-naming.md']],
     ['Content/Displays/MI_Sign.uasset', ['materials.md']],
     ['Plugins/Arc/Content/M_Ribbon.uasset', ['materials.md']],
@@ -223,7 +248,7 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
   ]) {
     const rules = rulesFor(file);
     for (const name of expected) assert.ok(rules.includes(name), file + ' needs ' + name);
-    for (const name of ['game-features.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'mass-entity.md', 'materials.md', 'pcg.md', 'physics-collision.md', 'rdg-shaders.md', 'world-partition.md']) {
+    for (const name of ['game-features.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'mass-entity.md', 'materials.md', 'pcg.md', 'physics-collision.md', 'rdg-shaders.md', 'sequencer.md', 'world-partition.md']) {
       if (!expected.includes(name)) assert.ok(!rules.includes(name), file + ' should skip ' + name);
     }
   }
