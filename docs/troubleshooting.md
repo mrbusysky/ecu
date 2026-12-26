@@ -52,7 +52,7 @@ This check runs locally without registration, repair, client launches or editor 
 
 ## Codex lists a skill but cannot read it on Windows
 
-Check the active copy with [Doctor](#find-the-copy-a-client-might-be-using). If PowerShell was blocked before it started, stop after the first denial. Retrying the same file under another spelling wastes context. For ordinary CLI use keep the configured Windows sandbox. A launcher using `--ignore-user-config` can drop that setting even when the session reports read-only access. For isolated trials, [check access before model use](skill-evaluations.md#check-windows-codex-reads-before-a-shell-trial). Keep managed restrictions intact.
+Check the active copy with [Doctor](#find-the-copy-a-client-might-be-using). If PowerShell was blocked before it started, stop after the first denial. Retrying the same file under another spelling wastes context. For ordinary CLI use keep the configured Windows sandbox. A launcher using `--ignore-user-config` can drop that setting even when the session reports read-only access. Before an isolated trial, use the same approved Windows sandbox and PowerShell executable to read the skill and guide once. Stop if a read fails or the contents differ from the expected copy. Keep managed restrictions intact.
 
 ## Unreal project skills differ
 
