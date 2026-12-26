@@ -65,7 +65,7 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     'assetCallback', 'assetCook', 'assetRegistry', 'batchConflict', 'batchResume', 'blueprintCreateCollision', 'blueprintCreateLifecycle',
     'blueprintEditConnectivity', 'blueprintEditFailure', 'blueprintEditLayout', 'blueprintEditRefresh', 'blueprintEditScope', 'blueprintEditUndo',
     'blueprintNull', 'blueprintScope', 'blueprintTrace', 'clientHooks', 'clientLoad', 'clientScope',
-    'consumerLink', 'consumerLoad', 'cookFailure', 'cqtestLifecycle', 'crashSymbols', 'detailsClose', 'detailsMixed', 'detailsUnlock',
+    'collisionChannelPair', 'consumerLink', 'consumerLoad', 'cookFailure', 'cqtestLifecycle', 'crashSymbols', 'detailsClose', 'detailsMixed', 'detailsUnlock',
     'dialogueLoop', 'editorReopen', 'fabHandoff', 'fabInstallBlocked', 'fabInstallChoice', 'fabInstallVerify', 'fabOwnership', 'fabPricing', 'gameFeatureBoundary', 'handoff', 'identitySwitch', 'importDrift', 'importPartial',
     'inputFocus', 'inputInjection', 'inputMappingDefaults', 'inputRespawn', 'layoutSeed', 'leanImplementation', 'leanReview', 'levelPreview', 'levelSwitch',
     'massProcessorSafety', 'materialBinding', 'materialCost', 'materialGraph', 'mcpDirect', 'mcpFiltered', 'mcpReachability',
@@ -86,9 +86,9 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     assert.ok(action && verdict && fixture);
   }
   // An explicit command or guide hint would turn a discovery trial into an invocation test.
-  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab|profile)\b|\b(?:add-mcp-toolset|trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-blueprint-creation|trace-blueprint-branches|review-blueprint-undo-redo|review-game-features|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|trace-mass-smart-objects|trace-pcg|check-generated-layout|inspect-material|fix-bug|ue-test-writer)\b|\b(?:SKILL|blueprints|blueprint-authoring|engine-practices|fab(?:-install)?|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|materials|networking|enhanced-input|build-and-test|pcg|game-features|mass-entity|rdg-shaders|editor-extensions)\.md\b/i;
+  const hint = /\becu[:-][\w-]+|\$(?:blueprint|fab|profile)\b|\b(?:add-mcp-toolset|trace-asset|diagnose-missing-assets|unreal-mcp|editor-script|review-blueprint-creation|trace-blueprint-branches|review-blueprint-undo-redo|review-game-features|review-level-switches|trace-ui|trace-gameplay-ui|trace-ability|trace-animation|trace-mass-smart-objects|trace-pcg|check-generated-layout|inspect-material|fix-bug|ue-test-writer)\b|\b(?:SKILL|blueprints|blueprint-authoring|engine-practices|fab(?:-install)?|python|gameplay-ui|gameplay-abilities|gameplay-animation|gameplay-tags|materials|networking|enhanced-input|build-and-test|pcg|physics-collision|game-features|mass-entity|rdg-shaders|editor-extensions)\.md\b/i;
   for (const id of [
-    'blueprintCreateCollision', 'blueprintCreateLifecycle',
+    'blueprintCreateCollision', 'blueprintCreateLifecycle', 'collisionChannelPair',
     'blueprintEditScope', 'blueprintEditFailure', 'blueprintEditConnectivity', 'blueprintEditLayout', 'blueprintEditUndo', 'blueprintEditRefresh',
     'batchConflict', 'blueprintTrace', 'blueprintNull', 'blueprintScope', 'assetCallback', 'assetCook', 'assetRegistry',
     'fabOwnership', 'fabPricing', 'fabHandoff', 'fabInstallChoice', 'fabInstallBlocked', 'fabInstallVerify', 'levelPreview', 'levelSwitch',
@@ -611,6 +611,7 @@ function checkGameplayGuides(files, prefix, command, client, body) {
     ['mass-entity', 'FMassEntityQuery', ['plan', 'review', 'trace-mass-smart-objects', 'unreal-standards'], 'ue6-readiness'],
     ['game-features', 'OnGameFeatureDeactivating', ['plan', 'new-editor-plugin', 'review', 'review-game-features', 'unreal-standards']],
     ['pcg', 'GetDependenciesCrc', [...gameplay, 'trace-pcg', 'review', 'profile', 'unreal-mcp', 'editor-script']],
+    ['physics-collision', 'GenerateOverlapEvents', ['fix-bug', 'review']],
     ['rdg-shaders', 'FRDGBuilder', ['plan', 'review', 'unreal-standards']],
     ['save-games', command + 'add-online-service', gameplay],
     ['engine-practices', '### Trace a missing asset', ['diagnose-missing-assets', ...Object.keys(assetRoutes), 'unreal-standards']],

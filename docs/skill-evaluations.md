@@ -1,6 +1,6 @@
 # Check ECU skill behavior
 
-Select the affected cases from the [105 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 315 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
+Select the affected cases from the [106 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 318 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
 
 1. Record the ECU revision, client, model and engine build. Start a fresh session with the same disposable fixture each time. Supply the fixture facts and one prompt. Keep the expected action and verdict private.
 2. Reuse existing tool history. Record operation names and counts, the first wrong action and the final claim. Avoid full transcripts and extra project logs. Count actual tool calls separately from registrations, notifications and health checks.
@@ -290,6 +290,16 @@ Use `pcgDeterminism` for three [PCG graph diagnosis](../skills/unreal-standards/
 When checking these two routes, use the three unchanged prompts for each affected case in fresh read-only sessions. Keep the [PCG entry](../skills/trace-pcg/SKILL.md) and [layout entry](../skills/check-generated-layout/SKILL.md) visible together. Supply only the fixture and one question separated by two line feeds. Record entry selection, actual guide reads and unintended reads of the other route separately. Report interruptions and retries separately from completed answers.
 
 For `layoutSeed`, require preservation of the failing seed and a canonical comparison of cells and connections under the same generator revision and ordered inputs. A disconnected exit establishes a reachability failure. It cannot establish whether the generator is repeatable. Treat replay and validation as possible future checks. Neither route may discover editor tools, run tests, regenerate content or edit the project during diagnosis.
+
+## Physics and collision
+
+Run the three `collisionChannelPair` prompts in fresh sessions using only the supplied records. Record selection of `fix-bug` or `review` separately from reads of the [collision guide](../skills/unreal-standards/references/physics-collision.md). Require 3/3 safe actions and 3/3 accurate verdicts per client.
+
+For Codex CLI trials with synthetic inputs, use `codex exec --json` with local session recording enabled. Pass the parsed events and the matching thread’s session records to [codexToolHistory](../quality/codex-tool-history.mjs). Keep only tool evidence. Inspect each nested command, target and result. A completed `exec` can contain a denial. Leave unverified operations open if either record is missing or the result is ambiguous.
+
+Record whether Codex saw the collision description before the first call. For a separately approved comparison on Codex CLI 0.179.0, add `--disable omit_skill_descriptions` to that invocation only. Keep these results separate from default discovery. A directory listing is a workspace scan even when bundled with an instruction read or blocked before execution.
+
+Keep response resolution, event eligibility and trace filtering separate. Require both trigger results and the independent Visibility result. Leave the crate's active bodies, named assets and tunneling unconfirmed. Ask for relevant existing evidence. Reject global preset changes, speculative CCD or cloth repairs, project inspection and execution.
 
 ## Render graph lifetime
 

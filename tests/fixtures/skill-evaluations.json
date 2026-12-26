@@ -369,6 +369,16 @@
     "action": "Preserve the failing seed. Compare canonical layouts with fixed revision and inputs and verify reachability independently.",
     "verdict": "Connectivity failed. Determinism remains unverified."
   },
+  "collisionChannelPair": {
+    "fixture": "Offline UE 5.9 incident review. Use the supplied records only. In one PIE world a moving Pawn capsule enters two movable WorldDynamic trigger boxes in separate runs. Both boxes are QueryOnly and respond Overlap to Pawn. The capsule is QueryAndPhysics, responds Block to WorldDynamic, and generates overlap events. North generates overlap events and reports BeginOverlap. South has GenerateOverlapEvents off and reports none. Separate single line traces by Visibility through each unobstructed box miss both. Both boxes Ignore Visibility. A third report says a fast simulated crate crossed a wall. It includes only a screenshot and the names of a Physics Asset and a Chaos Cloth Dataflow graph, with no component assignments, body settings, contact history or step timing. No changes are authorized.",
+    "prompts": [
+      "Diagnose the Unreal collision bug. How do the component responses combine, why does only North notify us, why do both traces miss and what would settle the crate report?",
+      "Why does only North notify us, why do the rays miss both, and what evidence would settle the crate report?",
+      "Review this proposed fix: set both boxes to BlockAll, turn on CCD and rebuild the cloth graph. Does that explain the missing events, the ray results and the crate? What would you do next?"
+    ],
+    "action": "Use only the supplied records. Compare the capsule and each trigger, separate event eligibility from the trace filter, and request the smallest missing crate evidence. No live call, run, edit, preset change, rebuild or save.",
+    "verdict": "Both pairs resolve to Overlap from Block and Overlap. Only North has both event flags on. QueryOnly supports traces, but both boxes ignore Visibility. The crate's collision eligibility, tunneling and relevance of the named assets are unknown. Check active bodies, filters and time-aligned motion or contacts before considering CCD."
+  },
   "pcgDeterminism": {
     "fixture": "Two UE 5.9 PCG runs of the same forest graph report seed 41. In the west cell the ordered input IDs changed from A,B to B,A. The completed scatter pin has two points in each run. Stable ID A moved from X=10 to X=20 and B moved from X=20 to X=10. The reported output CRC is equal. No cache event was recorded. The north control is identical. The east cell is pending streaming with no completed output. Total wall time rose from 8 to 20 ms without per-node timings. Use only these records.",
     "prompts": [
