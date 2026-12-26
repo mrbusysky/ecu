@@ -5,7 +5,7 @@ For a design or incident review, use supplied records only. Even for a proposed 
 ## Own the inputs and the result
 
 - On the game thread, use `UDynamicMeshPool::RequestMesh()` for temporary `UDynamicMesh` objects. After the last use, call `ReturnMesh` once on the same pool, including on failure. It resets the geometry and allows reuse of the UObject. A strong reference cannot reserve it or preserve the old mesh buffers.
-- If an earlier job uses a reissued mesh, report the ownership violation. Claim a concurrent data race only with evidence of overlapping access involving a write.
+- Keep the recorded order in summaries too. If a queued job captures a mesh before pool return and uses it after reissue, the later use violates ownership. Claim a concurrent data race only with evidence of overlapping access involving a write.
 - Report the game-thread copy and worker computation separately. Copy both inputs and transforms before returning scratch. The worker computes on its own `FDynamicMesh3` values. Keep pooled objects, component access and UObject calls off that worker.
 - Back on the game thread, recheck the weak target, source revision and current request. Discard stale results even if the component still exists. Publish an accepted result through the editable `UDynamicMeshComponent` with `SetMesh(MoveTemp(Result))`.
 

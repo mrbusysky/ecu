@@ -23,6 +23,25 @@ Each catalog lists the total `eligible` count and keeps `manualOnly` entries sep
 
 These are expected files and metadata. Use [Doctor](troubleshooting.md#find-the-copy-a-client-might-be-using) for installed copies. Record initial visibility, actual selection, guide retrieval and execution separately in client trials. A text match alone cannot establish any of those observations.
 
+## Check Windows Codex reads before a shell trial
+
+For ordinary use, keep the [configured Windows sandbox](https://developers.openai.com/codex/windows/). Codex CLI 0.179.0 can list skills even when it cannot launch PowerShell. An isolated `exec --ignore-user-config` also drops the configured Windows sandbox implementation. Record the existing approved implementation and the absolute path of the PowerShell executable the client uses. Stop if either is unknown.
+
+For isolated Windows shell evaluations, use [prepareWindowsShell](../quality/codex-access.mjs) once per frozen setup. List the exact entry and guide paths relative to the disposable workspace in `files`. Map each path to its trusted build SHA-256 in `hashes`. Use the same trusted Codex CLI and working directory for the probe and the trial. This example uses the npm CLI entry point.
+
+```js
+import { spawnSync } from 'node:child_process';
+import { prepareWindowsShell } from './quality/codex-access.mjs';
+
+const args = prepareWindowsShell({ windowsSandbox, shell, files, hashes }, (probe) =>
+  spawnSync(process.execPath, [codexCli, ...probe], { cwd, encoding: 'utf8', timeout: 30000, windowsHide: true }),
+);
+```
+
+The probe checks the distinct files together under managed read-only permissions. It sends no instructions to a model. On failure stop the batch. Do not retry different paths or change permissions. After separate approval, use the returned `args` as the prefix for the same CLI's evaluation arguments. Keep the frozen model, visibility and recording settings. Reuse the check only while the client, shell, policy, workspace and files match.
+
+Score actual retrieval separately. Count nested reads by target within each session. Reuse complete instructions already in context. Record a blocked read once and leave that evidence missing. Keep experimental native-reader runs separate from shell runs.
+
 ## Lean C++ implementation and review
 
 Run the coding and review cases independently with synthetic inputs. Use one fresh session per prompt and keep the model and settings fixed. Keep the catalog and grading notes outside the trial workspace. Supply only the selected input and permitted guidance. Record skill visibility, selection and actual guide reads separately.

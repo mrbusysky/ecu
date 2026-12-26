@@ -50,6 +50,10 @@ The check covers versioned `ecu-managed` and `ecu-local` caches for Codex and Cl
 
 This check runs locally without registration, repair, client launches or editor probes. Missing or changed files, routing mismatches and no client entry give a nonzero exit code. Competing copies alone are advisory. Linked, oversized or unreadable data can stop the check. Redact personal paths before sharing results.
 
+## Codex lists a skill but cannot read it on Windows
+
+Check the active copy with [Doctor](#find-the-copy-a-client-might-be-using). If PowerShell was blocked before it started, stop after the first denial. Retrying the same file under another spelling wastes context. For ordinary CLI use keep the configured Windows sandbox. A launcher using `--ignore-user-config` can drop that setting even when the session reports read-only access. Before an isolated trial, use the same approved Windows sandbox and PowerShell executable to read the skill and guide once. Stop if a read fails or the contents differ from the expected copy. Keep managed restrictions intact.
+
 ## Unreal project skills differ
 
 Run `node cli/ecu.mjs doctor --unreal --project "path/to/project" --offline` from the checkout you want to compare. This reads the project bundle without running its helpers. A mismatch or an installation problem gives a nonzero exit code. The report distinguishes these cases.
