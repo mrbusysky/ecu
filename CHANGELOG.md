@@ -9,6 +9,10 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ## [Unreleased]
 
+### Added
+
+- Ask `fab` to preview an owned or free content import into a specific Unreal project. After you approve the exact selection, ECU can request the download and help verify what arrived. Saving new unsaved packages requires separate approval of the exact list. Searches, comparisons and status reports stay read-only.
+
 ## [0.8.1] - 2026-12-25
 
 ### Changed

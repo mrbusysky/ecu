@@ -192,7 +192,7 @@ Bảng dưới đây liệt kê 42 quy trình theo cú pháp Claude Code. Thay `
 | `/ecu:trace-animation <question>` | Chỉ dùng đồ thị hoặc bản ghi tư thế bạn cung cấp để tìm nguyên nhân các xương cần chuyển động vẫn đứng yên khi phát montage. Không truy vấn trình chỉnh sửa hay xuất đồ thị từ đó. |
 | `/ecu:inspect-material-shaders <question>` | Chỉ dùng các bản ghi bạn cung cấp để kiểm tra vật liệu được gán cho lưới, các giá trị tham số bị ghi đè và các kết nối trong đồ thị. Phân biệt số liệu thống kê shader với thời gian xử lý đo được trên GPU. Không thay đổi trình chỉnh sửa hay bản xem trước chưa lưu. |
 | `/ecu:trace-gameplay-ui <question>` | Theo dõi tiêu điểm, đường đi của dữ liệu đầu vào, các lần gọi hàm callback lặp lại và giá trị hiển thị sai trong UMG, Slate và CommonUI mà không thay đổi trò chơi hay trình chỉnh sửa. |
-| `/ecu:fab <question>` | Tìm sản phẩm và người bán trên Fab cùng các tài nguyên trong thư viện của bạn. So sánh giá theo giấy phép và khả năng tương thích, giải thích trạng thái nhập dựa trên nhật ký mà không tải tệp xuống. |
+| `/ecu:fab <question>` | Tìm sản phẩm và người bán trên Fab cùng các tài nguyên trong thư viện của bạn. So sánh giá theo giấy phép và khả năng tương thích, giải thích trạng thái nhập dựa trên nhật ký mà không tải tệp xuống. Khi bạn yêu cầu nhập một nội dung cụ thể, ECU hiển thị thông tin chi tiết và chờ bạn phê duyệt trước khi tải xuống. |
 | `/ecu:fix-crash <symptom or report>` | Đối chiếu dữ liệu sự cố với bản biên dịch và tái hiện lỗi |
 | `/ecu:profile <scenario and metric>` | So sánh các phép đo hiệu năng có thể lặp lại |
 | `/ecu:upgrade-engine <current> to <target>` | Kiểm tra khả năng tương thích và lập kế hoạch nâng cấp Unreal an toàn |

@@ -441,7 +441,7 @@ The table uses Claude Code syntax. Invoke `build`, `package-game` and `inspect-m
 | `/ecu:trace-animation <question>` | Traces missing motion through animation instances, montage slots, transitions, layers and notifies using supplied records only. Skips editor calls and live graph exports. |
 | `/ecu:inspect-material-shaders <question>` | On explicit request, traces material bindings, overrides and graph connections using only the records you supply. Distinguishes shader statistics from measured GPU time. Leaves the editor and unsaved previews untouched. |
 | `/ecu:trace-gameplay-ui <question>` | Traces focus, input, repeated callbacks and incorrect values in UMG, Slate and CommonUI without changing the game or editor. |
-| `/ecu:fab <question>` | Searches Fab listings, sellers and your library, compares licenses and compatibility, and explains recorded import status without downloading anything |
+| `/ecu:fab <question>` | Searches Fab listings, sellers and your library, compares licenses and compatibility, and explains import status. On explicit request, previews a named content import and asks for approval before downloading |
 | `/ecu:fix-crash <symptom or report>` | Match crash evidence to the build, reproduce the cause and check a focused fix |
 | `/ecu:profile <scenario and metric>` | Compare repeatable measurements and flag inconclusive results |
 | `/ecu:upgrade-engine <current> to <target>` | Assess compatibility, target builds and recovery in a read-only first pass |
@@ -728,6 +728,8 @@ The [review](skills/unreal-standards/references/python.md#level-transitions) exp
 **Can ECU check a Fab asset before I download it?** Use [`/ecu:fab`](skills/fab/SKILL.md) in Claude Code, `$ecu:fab` in Codex, `/ecu-fab` in Antigravity or `ecu-fab` in a portable client. Supply a listing or an existing download record for an offline answer. For live searches, the connected editor must expose the relevant Fab tools. Library and listing detail reads require a confirmed active session for the intended account.
 
 ECU compares exact listing IDs, prices by license, advertised platform support and the formats offered by the editor. A catalog match leaves ownership open. A handoff to the editor leaves import completion open. The [read-only workflow](skills/unreal-mcp/references/fab.md) stops before sign-in, purchases, claims, agreements, downloads and installation.
+
+**How do I import a Fab asset?** Ask to install a named owned or free content item in the open project. Review the project, listing, format and possible overwrites before approving the [import](skills/unreal-mcp/references/fab-install.md). You handle any licenses or claims. Code plugins and complete projects are outside this workflow. After the editor finishes, confirm completion so ECU can check the actual files and asset classes. If Unreal leaves new packages unsaved, ECU lists them and asks for separate approval before saving only those packages.
 
 **Can I build a game or a runtime plugin?** Yes. The [plugin scaffolder](#build-a-project-or-plugin) supports Editor, Runtime and mixed layouts. Use `build-project.mjs --kind Game` to preview a native Game target. Use `package-game` for a Win64 Development archive.
 
