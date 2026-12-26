@@ -17,7 +17,7 @@ export const ENGINE_EDITOR_MODULES = new Set([
   'UnrealEd', 'EditorFramework', 'EditorSubsystem', 'EditorStyle', 'LevelEditor', 'PropertyEditor',
   'ContentBrowser', 'AssetDefinition', 'Kismet', 'KismetCompiler', 'BlueprintGraph', 'GraphEditor',
   'MainFrame', 'Blutility', 'EditorWidgets', 'UMGEditor', 'DetailCustomizations', 'MaterialEditor',
-  'EditorScriptingUtilities',
+  'EditorScriptingUtilities', 'GeometryScriptingEditor', 'ModelingComponentsEditorOnly',
 ]);
 
 const SEVERITY_ORDER = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];

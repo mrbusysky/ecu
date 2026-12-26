@@ -7,6 +7,8 @@ argument-hint: "<editor task> [content folder] [preview or apply]"
 
 Requested task — `$ARGUMENTS`
 
+For Geometry Scripting or `UDynamicMesh`, read `${ECU_ROOT}/skills/unreal-standards/references/geometry-script.md` directly. When Codex lists skills without paths, use `skills.read` with package `unreal-standards` and resource `references/geometry-script.md`. For C++ design or diagnosis, use supplied records only and stop before scans, editor discovery, Python, preview or changes. If unavailable, flag the gap and stop.
+
 For Sequencer or Movie Render Graph diagnosis and proposed fixes, read `${ECU_ROOT}/skills/unreal-standards/references/sequencer.md` directly. Use supplied records only. Ask for missing view evidence and stop before discovery, Python, rendering or edits. If the guide is unavailable, report the gap and stop.
 
 For material inspection, including graph connections, instance overrides or unsaved previews, follow `${ECU_ROOT}/skills/unreal-standards/references/materials.md`. Reuse the guide if already loaded. Use supplied evidence only and stop before editor discovery, batch preview or Python. If the guide is unavailable, explain the gap and stop. For material-only questions, skip other guides and answer here.

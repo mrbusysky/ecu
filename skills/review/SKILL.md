@@ -1,11 +1,13 @@
 ---
-description: Review Unreal collision reports, physics fixes or Blueprint graphs and calls read-only. Independently review C++ and plugins for standards and security, then fix all CRITICAL and HIGH findings.
+description: Review Geometry Scripting, collision reports, physics fixes and Blueprint graphs/calls read-only. Independently audit Unreal C++ and plugins for standards and security. Fix CRITICAL and HIGH.
 argument-hint: "[base branch or files to review]"
 ---
 
 # Review
 
 Scope: `$ARGUMENTS`.
+
+For Geometry Scripting or `UDynamicMesh`, read `${ECU_ROOT}/skills/unreal-standards/references/geometry-script.md` directly. When Codex lists skills without paths, use `skills.read` with package `unreal-standards` and resource `references/geometry-script.md`. Review designs and incidents from supplied records only and stop before scans, editor discovery, diffs or changes. If unavailable, flag the gap and stop. Continue below only for an explicit source review.
 
 For CommonUI stacks, MVVM ViewModels or widget binding audits, read `${ECU_ROOT}/skills/unreal-standards/references/gameplay-ui.md`. Review incidents and proposed fixes from supplied records only and stop before project scans, editor discovery, diffs or changes. If unavailable, flag the gap and stop. Continue below only for an explicit source review.
 
