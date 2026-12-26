@@ -46,6 +46,10 @@ const RULE_PATHS = new Map([
   ['npc-ai.md', ['**/{AI,BehaviorTree,StateTree,Navigation,EQS}/**/*.{h,hpp,cpp,inl}']],
   ['rdg-shaders.md', ['**/Shaders/**/*.{usf,ush}', '**/RDG/**/*.{h,hpp,cpp,inl}', '**/*ComputeShader.{h,hpp,cpp,inl}']],
   ['pcg.md', ['**/PCG/**/*.{h,hpp,cpp,inl}', '**/PCG*{Settings,Element}.{h,hpp,cpp,inl}', '**/Content/**/PCG_*.uasset']],
+  ['physics-collision.md', [
+    '**/{Collision,Chaos}/**/*.{h,hpp,cpp,inl}',
+    '**/Physics/**/*{Collision,Overlap,Trace,Contact}*.{h,hpp,cpp,inl}',
+  ]],
   ['niagara.md', ['**/{Niagara,VFX}/**/*.{h,hpp,cpp,inl}', '**/*Niagara*.{h,hpp,cpp,inl}']],
   ['save-games.md', ['**/{SaveGame,SaveGames,Saves}/**/*.{h,hpp,cpp,inl}', '**/*SaveGame*.{h,hpp,cpp,inl}']],
   ['networking.md', ['**/{Net,Network,Networking,Replication}/**/*', '**/*{Server,Client}.Target.cs']],

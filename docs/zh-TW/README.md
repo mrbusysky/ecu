@@ -192,7 +192,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 | `/ecu:trace-animation <question>` | 僅根據你提供的圖表或姿勢紀錄，釐清播放動畫蒙太奇時目標骨骼仍未移動的原因。不查詢編輯器，也不從中匯出圖表。 |
 | `/ecu:inspect-material-shaders <question>` | 僅根據你提供的紀錄，追查網格綁定的材質、參數覆寫值及材質圖中的連線。區分著色器統計資料與實測的 GPU 處理時間。不變更編輯器狀態或尚未儲存的預覽。 |
 | `/ecu:trace-gameplay-ui <question>` | 追查 UMG、Slate 和 CommonUI 中的焦點、輸入傳遞路徑、回呼重複執行及數值顯示錯誤等問題，不變更遊戲或編輯器的狀態。 |
-| `/ecu:fab <question>` | 搜尋 Fab 商品、賣家與個人資源庫中的資產，比較各授權方案的價格與資產相容性，並根據現有紀錄說明匯入狀態，無須下載檔案。 |
+| `/ecu:fab <question>` | 搜尋 Fab 商品、賣家與個人資源庫中的資產，比較各授權方案的價格與資產相容性，並根據現有紀錄說明匯入狀態，無須下載檔案。明確要求匯入指定內容時，ECU 會先顯示匯入選項，經你確認後才開始下載。 |
 | `/ecu:fix-crash <symptom or report>` | 核對當機報告與建置版本，重現問題，並驗證修正結果。 |
 | `/ecu:profile <scenario and metric>` | 在相同條件下重複量測並比較結果，標明哪些項目還無法下結論。 |
 | `/ecu:upgrade-engine <current> to <target>` | 先以唯讀方式評估相容性、目標建置與復原方案。 |

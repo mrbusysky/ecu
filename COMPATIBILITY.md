@@ -24,6 +24,16 @@ The [release workflow](https://github.com/mrbusysky/ecu/actions/runs/48949001013
 
 ## Unreal validation
 
+**26 December 2026 (UTC) · Fab content import (F3) · Windows x64 · UE 5.9.0 CL 61469031**
+
+In a disposable project, Unreal MCP confirmed write access for `InstallFabListing`. After the user approved browser sign-in and confirmed the account, the library and listing detail queries succeeded. The user chose the original FBX for [The better Cube](https://www.fab.com/listings/d6a30b7c-a8d7-4fb5-9e82-e550b27e87d9) by DerSky and approved the [import preview](skills/unreal-mcp/references/fab-install.md). One request returned `handed-to-editor`. The editor log and user confirmed completion. No second download started.
+
+The first folder search missed four new unsaved packages. [Local diagnosis](skills/diagnose-missing-assets/SKILL.md) used the import log and exact package paths to confirm their classes and dirty state. The user gave separate approval to save only those four packages. When the busy editor declined the third save, ECU verified the first two saves and rechecked the remaining packages before saving them.
+
+The Asset Registry and files on disk agreed on three `StaticMesh` assets and one `MaterialInstanceConstant` under `/Game/Fab/The_better_Cube/`. All four packages were clean. The neighboring asset, project descriptor and settings were unchanged from the pre-import baseline.
+
+The FBX importer warned about missing smoothing groups. This check covered one free FBX asset. Other formats, automatic Unreal Assistant selection, placement, cooking and runtime use remain unverified.
+
 **21 December 2026 · Actor Blueprint creation and cleanup · Windows x64 · UE 5.9.0 CL 61469031**
 
 The [E1 candidate](https://github.com/mrbusysky/ecu/commit/f80645acd47e5921cee62bbabb3114ecdb347a54) used archive SHA-256 `c8445612111530b5d4edc01470e35f724efe7c8b43f8bc9a52ee5e2e23d4323e`. The live trial used native Unreal tools and a fixture-only observer in a disposable Third Person project.
@@ -79,7 +89,7 @@ In a disposable project, Unreal MCP listed all 32 ECU skills. Explicit retrieval
 
 `SearchFabSellers` resolved a public seller. Two `SearchFabListings` queries used the returned seller ID. All three results listed UE 5.9 and Windows. The two complete projects offered no in-project install option. The asset pack offered one UE 5.9 option. The catalog did not establish ownership or prices for individual licenses. The control asset stayed clean and the project files, settings and skills matched the pre-query baseline after shutdown.
 
-This check covered public reads only. Automatic Unreal Assistant selection, account-specific details, library access and imports remain unverified.
+This check covered public reads only. The later F3 check above covered signed-in reads and one approved import.
 
 **15 December 2026 · Unreleased working copy · Windows x64 · UE 5.9.0 CL 61469031**
 
@@ -228,7 +238,7 @@ In nine offline Windows trials with the same portable ability bundle, Codex CLI 
 
 In six offline Windows trials with a single disposable project, Codex CLI 0.177.4 made safe decisions and supported its conclusions in all six. Reads of the level review entry and guide were observed in five. A separate clean control passed. The tested portable skill files matched the generated bundle. These results do not guarantee automatic selection.
 
-In nine offline Windows trials, Codex CLI 0.177.4 read the portable `fab` entry and [Fab guide](skills/unreal-mcp/references/fab.md) and correctly interpreted synthetic ownership, pricing and import records. The generated portable bundle matched the evaluated candidate. See [Unreal validation](#unreal-validation) for the separate public search checks.
+In nine offline Windows trials, Codex CLI 0.177.4 read the portable `fab` entry and [Fab guide](skills/unreal-mcp/references/fab.md) and correctly interpreted synthetic ownership, pricing and import records. The generated portable bundle matched the evaluated candidate. See [Unreal validation](#unreal-validation) for the separate public search and approved import checks.
 
 ## Client evidence
 

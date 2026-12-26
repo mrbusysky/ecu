@@ -1,11 +1,13 @@
 ---
-description: Diagnose gameplay UI (UMG, Slate, CommonUI), focus, repeated callbacks and stale displays. Trace material appearance, skeletal animation, montages, Gameplay Ability System (GAS) activation, Gameplay Tags, missing or incorrectly loaded assets and gameplay Blueprints (Accessed None, failed casts, unexpected events). For C++ bugs, start with a failing automation test, make the smallest fix, verify and review.
+description: For Unreal collision, overlaps, traces or Chaos, use supplied records only and never list files or tools. Trace gameplay UI (UMG, Slate, CommonUI), focus, duplicate callbacks, stale UI, materials, skeletal animation, montages, Gameplay Ability System (GAS), Gameplay Tags, missing or misloaded assets and Blueprints (Accessed None, failed casts, unexpected events). For C++ bugs, test first, fix, verify and review.
 argument-hint: "<what goes wrong, and how to make it happen>"
 ---
 
 # Fix a bug
 
 Bug: `$ARGUMENTS`
+
+For component collisions, overlap events, missed traces or Chaos physics, read `${ECU_ROOT}/skills/unreal-standards/references/physics-collision.md` directly. Diagnose from supplied evidence only and stop before workspace scans, editor discovery, tests or fixes. If unavailable, flag the gap and stop. Continue below only for a requested C++ fix.
 
 For gameplay UI symptoms in UMG, Slate or CommonUI, follow `${ECU_ROOT}/skills/unreal-standards/references/gameplay-ui.md` for read-only diagnosis. If unavailable, use supplied evidence only and stop. Trace the affected widget instance and stop before tests or fixes. Keep Widget Blueprint graph and designer questions limited to supplied evidence.
 

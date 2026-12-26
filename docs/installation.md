@@ -138,6 +138,8 @@ For [gameplay UI diagnosis](../skills/trace-gameplay-ui/SKILL.md), verify that `
 
 For [Fab comparisons](../skills/fab/SKILL.md), check that `/Skills/Project/ECU/ecu-fab` resolves to `Skills/ECU/ecu-fab/SKILL.md` and that the agent can read `Skills/ECU/ecu-unreal-mcp/references/fab.md`. Run `node cli/ecu.mjs doctor --unreal --project "path/to/project" --skill fab --offline` to check the installed files. Verify live Fab tool access separately.
 
+For [approved Fab content imports](../skills/unreal-mcp/references/fab-install.md), also check for `fab-install.md` beside `fab.md`. The editor must expose the native installation tool with write access. A successful offline check establishes file availability only.
+
 ```sh
 node cli/ecu.mjs doctor --unreal --project "path/to/project" --offline
 node cli/ecu.mjs status --unreal --project "path/to/project" --offline

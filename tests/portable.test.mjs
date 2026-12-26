@@ -645,6 +645,27 @@ test('a project keeps separate settings and rollback history without writing con
   await assert.rejects(local('install', '--target', 'kimi,../other'), /target/);
 });
 
+test('Fab installation resolves in portable and Unreal copies and Doctor detects a missing guide', async (t) => {
+  const { project, local } = lab(t);
+  const guide = 'ecu-unreal-mcp/references/fab-install.md';
+  const { files } = snapshot(root, ['zed', 'unreal']);
+  for (const prefix of ['zed/skills/', 'Skills/ECU/']) {
+    assert.ok(
+      Buffer.from(files[prefix + guide], 'base64')
+        .toString()
+        .includes('ecu-diagnose-missing-assets'),
+    );
+    for (const name of ['ecu-fab', 'ecu-unreal-mcp']) {
+      const entry = Buffer.from(files[prefix + name + '/SKILL.md'], 'base64').toString();
+      assert.ok(entry.includes('<skills>/' + guide));
+    }
+  }
+  await local('install', '--unreal');
+  fs.unlinkSync(path.join(project, 'Skills/ECU', guide));
+  const report = await local('doctor', '--unreal', '--skill', 'fab');
+  assert.deepEqual(report.roots[0].missingGuides, [guide]);
+});
+
 test('Unreal project bundles ship blueprint-authoring.md and detect its omission before editor use', async (t) => {
   const { project, local } = lab(t);
   await local('install', '--unreal');

@@ -35,6 +35,17 @@ after(() => removeDir(out));
 
 const codexSkills = () => path.join(codex, '.codex-build', 'skills');
 
+test('Fab installation links resolve in generated plugins and preserve the local diagnosis handoff', () => {
+  for (const [dir, prefix, command] of [[codex, '.codex-build/skills/', '$ecu:'], [antigravity, 'skills/ecu-', '/ecu-']]) {
+    const guide = prefix + 'unreal-mcp/references/fab-install.md';
+    for (const name of ['fab', 'unreal-mcp']) {
+      const entry = fs.readFileSync(path.join(dir, prefix + name, 'SKILL.md'), 'utf8');
+      assert.ok(entry.includes('<ecu>/' + guide), guide);
+    }
+    assert.ok(fs.readFileSync(path.join(dir, guide), 'utf8').includes(command + 'diagnose-missing-assets'));
+  }
+});
+
 function filesUnder(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const full = path.join(dir, e.name);
