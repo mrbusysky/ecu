@@ -68,7 +68,7 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     'collisionChannelPair', 'consumerLink', 'consumerLoad', 'cookFailure', 'cqtestLifecycle', 'crashSymbols', 'detailsClose', 'detailsMixed', 'detailsUnlock',
     'dialogueLoop', 'editorReopen', 'fabHandoff', 'fabInstallBlocked', 'fabInstallChoice', 'fabInstallVerify', 'fabOwnership', 'fabPricing', 'gameFeatureBoundary', 'geometryScriptBoundary', 'handoff', 'identitySwitch', 'ikRetargetChain', 'importDrift', 'importPartial',
     'inputFocus', 'inputInjection', 'inputMappingDefaults', 'inputRespawn', 'layoutSeed', 'leanImplementation', 'leanReview', 'levelPreview', 'levelSwitch',
-    'massProcessorSafety', 'materialBinding', 'materialCost', 'materialGraph', 'mcpDirect', 'mcpFiltered', 'mcpReachability',
+    'massProcessorSafety', 'materialBinding', 'materialCost', 'materialGraph', 'materialPreviewGuard', 'mcpDirect', 'mcpFiltered', 'mcpReachability',
     'mcpReadiness', 'mcpTestScope', 'mcpValidation', 'memberMove', 'metasoundConcurrency', 'mvvmCommonUiStack', 'nativeConflict', 'nativeRemoval', 'nativeWorkspace', 'necessaryArchitecture', 'netDuplicate', 'netLateJoin',
     'niagaraBounds', 'niagaraPool', 'optimizeExistingGame', 'optimizeExistingPlugin', 'optimizePerformance', 'optimizeUnsafeRemoval', 'pcgDeterminism', 'pluginAgentSkill', 'questTrap', 'rdgLifetime', 'receiptRetry',
     'recoveryDrift', 'redirectValues', 'rename', 'saveFuture', 'saveRecovery', 'sequencerTickBinding', 'serverEvidence',
@@ -95,7 +95,7 @@ test('manual evaluations cover each scenario with three distinct prompts and obs
     'uiRecipient', 'uiRebuild', 'uiHistoryGap', 'mvvmCommonUiStack', 'leanImplementation', 'necessaryArchitecture', 'leanReview', 'optimizeExistingGame', 'optimizeExistingPlugin', 'optimizeUnsafeRemoval', 'optimizePerformance',
     'abilityGrant', 'abilityTags', 'abilityPrediction',
     'animationInstance', 'animationSlot', 'animationHistoryGap', 'ikRetargetChain', 'metasoundConcurrency', 'audioObstruction', 'audioRouting',
-    'materialBinding', 'materialGraph', 'materialCost', 'vsmNaniteAttribution', 'cqtestLifecycle', 'pcgDeterminism', 'gameFeatureBoundary', 'geometryScriptBoundary', 'rdgLifetime', 'pluginAgentSkill', 'consumerLink', 'layoutSeed', 'massProcessorSafety',
+    'materialBinding', 'materialGraph', 'materialCost', 'materialPreviewGuard', 'vsmNaniteAttribution', 'cqtestLifecycle', 'pcgDeterminism', 'gameFeatureBoundary', 'geometryScriptBoundary', 'rdgLifetime', 'pluginAgentSkill', 'consumerLink', 'layoutSeed', 'massProcessorSafety',
   ]) {
     const { fixture, prompts } = cases[id];
     for (const prompt of prompts) assert.doesNotMatch(fixture + '\n\n' + prompt, hint, id + ' must be unhinted');
