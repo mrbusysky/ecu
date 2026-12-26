@@ -10,7 +10,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const expectedFiles = [
   'README.md', 'SOURCE.txt', 'asset-naming.md', 'backend-services.md', 'blueprint-authoring.md', 'blueprints.md', 'build-and-test.md', 'coding-standard.md', 'editor-extensions.md', 'engine-practices.md',
   'enhanced-input.md', 'game-features.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'gameplay-ui.md', 'git-workflow.md', 'mass-entity.md', 'materials.md', 'modularity.md', 'networking.md', 'niagara.md', 'npc-ai.md', 'online-services.md', 'pcg.md', 'physics-collision.md', 'platforms.md',
-  'plugin-packaging.md', 'plugin-structure.md', 'python.md', 'rdg-shaders.md', 'save-games.md', 'security.md', 'ue6-readiness.md',
+  'plugin-packaging.md', 'plugin-structure.md', 'python.md', 'rdg-shaders.md', 'save-games.md', 'security.md', 'ue6-readiness.md', 'world-partition.md',
 ];
 const install = (args) =>
   spawnSync(process.execPath, [path.join(ROOT, 'scripts/install-rules.mjs'), ...args], { encoding: 'utf8' });
@@ -191,6 +191,12 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
     ['Source/Game/Physics/ProjectileCollision.cpp', ['physics-collision.md']],
     ['Source/Game/Collision/Filter.h', ['physics-collision.md']],
     ['Plugins/Lab/Source/Lab/Chaos/Contact.cpp', ['physics-collision.md']],
+    ['Source/Game/WorldPartition/Streaming.cpp', ['world-partition.md']],
+    ['Plugins/Lab/Source/Lab/DataLayers/State.h', ['world-partition.md']],
+    ['Source/Game/HLOD/Builder.cpp', ['world-partition.md']],
+    ['Content/__ExternalActors__/Maps/Island/A/BC/Test.uasset', ['world-partition.md']],
+    ['Content/__ExternalObjects__/Maps/Island/B/DE/Test.uasset', ['world-partition.md']],
+    ['Content/Maps/Island.umap', []],
     ['Shaders/Common.ush', ['rdg-shaders.md']],
     ['Plugins/City/Shaders/Private/Sim.usf', ['rdg-shaders.md']],
     ['Source/Foo/Private/RDG/Draw.cpp', ['rdg-shaders.md']],
@@ -217,7 +223,7 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
   ]) {
     const rules = rulesFor(file);
     for (const name of expected) assert.ok(rules.includes(name), file + ' needs ' + name);
-    for (const name of ['game-features.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'mass-entity.md', 'materials.md', 'pcg.md', 'physics-collision.md', 'rdg-shaders.md']) {
+    for (const name of ['game-features.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'mass-entity.md', 'materials.md', 'pcg.md', 'physics-collision.md', 'rdg-shaders.md', 'world-partition.md']) {
       if (!expected.includes(name)) assert.ok(!rules.includes(name), file + ' should skip ' + name);
     }
   }

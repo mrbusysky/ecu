@@ -21,6 +21,8 @@ For empty, inconsistent or costly PCG graph output, follow `${ECU_ROOT}/skills/u
 
 To diagnose an existing gameplay Blueprint, including a Blueprint compiler message, follow `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md`. Keep diagnosis read-only. If the guide is unavailable, use supplied evidence only and flag the gap. Stop after diagnosis without generating tests, compiling or editing. Continue below only for a requested C++ fix.
 
+For World Partition, Data Layer, HLOD or One File Per Actor (OFPA) reports, read `${ECU_ROOT}/skills/unreal-standards/references/world-partition.md` directly. Use supplied records only. If unavailable, state the gap and stop. Stop before discovery, tests or fixes.
+
 For missing or incorrectly loaded assets, follow **Trace a missing asset** in `${ECU_ROOT}/skills/unreal-standards/references/engine-practices.md`. Keep diagnosis read-only and stop before tests or fixes. If unavailable, use supplied evidence only and state the gap.
 
 For Enhanced Input errors at startup or after respawn, remapping or menu changes, trace the failing layer with `${ECU_ROOT}/skills/unreal-standards/references/enhanced-input.md`.
