@@ -8,7 +8,7 @@ import { makeTempDir, makeUnrealProject, removeDir } from './helpers.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const expectedFiles = [
-  'README.md', 'SOURCE.txt', 'asset-naming.md', 'backend-services.md', 'blueprint-authoring.md', 'blueprints.md', 'build-and-test.md', 'coding-standard.md', 'editor-extensions.md', 'engine-practices.md',
+  'README.md', 'SOURCE.txt', 'animation-rigging.md', 'asset-naming.md', 'backend-services.md', 'blueprint-authoring.md', 'blueprints.md', 'build-and-test.md', 'coding-standard.md', 'editor-extensions.md', 'engine-practices.md',
   'enhanced-input.md', 'game-features.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'gameplay-ui.md', 'git-workflow.md', 'mass-entity.md', 'materials.md', 'modularity.md', 'networking.md', 'niagara.md', 'npc-ai.md', 'online-services.md', 'pcg.md', 'physics-collision.md', 'platforms.md',
   'plugin-packaging.md', 'plugin-structure.md', 'python.md', 'rdg-shaders.md', 'save-games.md', 'security.md', 'sequencer.md', 'ue6-readiness.md', 'world-partition.md',
 ];
@@ -176,6 +176,12 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
     ['Source/GAS/Internal/Stats.inl', ['gameplay-abilities.md']],
     ['Content/GA_Use.uasset', ['gameplay-abilities.md']],
     ['Plugins/R/Content/Effects/GE_Cost.uasset', ['gameplay-abilities.md']],
+    ['Content/Rigs/CR_Rider.uasset', ['animation-rigging.md']],
+    ['Plugins/Town/Content/RTG_Rider.uasset', ['animation-rigging.md']],
+    ['Content/IK_Rider.uasset', ['animation-rigging.md']],
+    ['Source/Game/ControlRig/Foot.cpp', ['animation-rigging.md']],
+    ['Source/Game/IKRig/Chain.h', ['animation-rigging.md']],
+    ['Source/Game/UAF/Layer.cpp', ['animation-rigging.md']],
     ['Content/ABP_Rider.uasset', ['gameplay-animation.md']],
     ['Plugins/Town/Content/Gestures/AM_Wave.uasset', ['gameplay-animation.md']],
     ['Source/Town/Private/RiderAnimInstance.cpp', ['gameplay-animation.md']],
@@ -248,7 +254,7 @@ test('specialty paths match common project layouts', { skip: !path.matchesGlob }
   ]) {
     const rules = rulesFor(file);
     for (const name of expected) assert.ok(rules.includes(name), file + ' needs ' + name);
-    for (const name of ['game-features.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'mass-entity.md', 'materials.md', 'pcg.md', 'physics-collision.md', 'rdg-shaders.md', 'sequencer.md', 'world-partition.md']) {
+    for (const name of ['animation-rigging.md', 'game-features.md', 'gameplay-abilities.md', 'gameplay-animation.md', 'gameplay-tags.md', 'mass-entity.md', 'materials.md', 'pcg.md', 'physics-collision.md', 'rdg-shaders.md', 'sequencer.md', 'world-partition.md']) {
       if (!expected.includes(name)) assert.ok(!rules.includes(name), file + ' should skip ' + name);
     }
   }

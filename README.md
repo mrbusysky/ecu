@@ -126,7 +126,7 @@ The name is a pun. A car’s ECU runs the engine, and this one helps you work in
 | --- | --- |
 | **42 shared workflows** across all clients. Claude Code and Codex each include a setup command for **43 commands** total. | Plan, inspect gameplay Blueprints, create or edit Actor Blueprints, review Blueprint Undo and Redo, diagnose missing assets, compare Fab listings, review Game Features and level switches, diagnose gameplay abilities, trace skeletal animation, gameplay UI, Mass Entity updates, Smart Object claims and PCG graphs, check generated level layouts, inspect materials and shaders, scaffold plugins and modules, add menus, tabs, Details panels, settings pages, asset types, commandlets and MCP toolsets, add multiplayer features, online services and dedicated servers, build, validate content, package games, test, review, fix bugs, refactor, clean up, plan backends, automate editor batches, investigate crashes, profile and assess upgrades |
 | **4 specialist roles** | Planner, test writer, build-error fixer and independent C++ reviewer. The plugins support agents and portable clients receive role guides. |
-| **34 rule files** | Epic's coding standard, engine practices, Blueprint diagnosis, Actor Blueprint creation and single-scope edits, Enhanced Input, gameplay abilities, skeletal animation, Sequencer and Movie Render Graph, materials, RDG and compute shaders, Gameplay Tags, gameplay UI, local saves, NPC AI, Niagara, PCG, collision and Chaos physics, World Partition, Data Layers and One File Per Actor, Game Features and Modular Gameplay, Mass Entity and Smart Objects, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, plugin packaging, security, UE6 readiness |
+| **35 rule files** | Epic's coding standard, engine practices, Blueprint diagnosis, Actor Blueprint creation and single-scope edits, Enhanced Input, gameplay abilities, skeletal animation, rigging, Sequencer and Movie Render Graph, materials, RDG and compute shaders, Gameplay Tags, gameplay UI, local saves, NPC AI, Niagara, PCG, collision and Chaos physics, World Partition, Data Layers and One File Per Actor, Game Features and Modular Gameplay, Mass Entity and Smart Objects, modularity, multiplayer, online services, backend services, editor Python, Windows/macOS/Linux, plugin structure, editor extensions, asset naming, git, build and test, plugin packaging, security, UE6 readiness |
 | **Hooks** | The three managed plugins include session, edit and review checks. Optional portable integrations vary by client. |
 | **16 helper scripts** | Engine discovery, scaffolding, version checks, native builds, plugin packaging, headless tests, evidence checks, module analysis, CoreRedirects and installers |
 
@@ -372,6 +372,7 @@ The panel starts the agent as a child process of the editor, and ends it when th
 | A Game Feature misses newly spawned pawns | `/ecu:review-game-features "Why does the beacon reach existing pawns but miss new ones?"` Supply the feature state, receiver events and component counts before and after reactivation. |
 | Checking a proposed map reload | `/ecu:review-level-switches "The floor moved in the editor. What would I lose by reloading this map?"` with the live and saved transforms for the same actor |
 | Comparing Fab assets | `/ecu:fab "Which of these packs offers a UE 5.9 format and what does the Professional license cost?"` with the two listing details |
+| Choosing how sound travels through walls or around corners | `/ecu:plan "Is native occlusion enough for our doors?"` Share the obstruction records and delivery constraints. ECU can compare optional Vercidium Audio for indirect paths without installing it. |
 | Anything bigger than a few lines | `/ecu:plan "what you want"`. It waits for your OK |
 | A new editor tool | `/ecu:new-editor-plugin MyTool "what it should do"` |
 | Fixing a bug | `/ecu:fix-bug "what goes wrong and how to make it happen"` |
@@ -505,9 +506,10 @@ General C++ advice (`std::` containers, RAII everywhere, GoogleTest, CMake) is o
 | `blueprints.md` | Read-only inspection of existing gameplay Blueprints, execution and data paths, instance overrides, runtime errors and C++ calls |
 | `blueprint-authoring.md` | Approved Actor Blueprint creation and single-scope edits, collision checks, pin connectivity, compilation, Undo and single-asset persistence |
 | `enhanced-input.md` | Local player controls, context ownership, respawn, menu focus and device checks |
-| `gameplay-ui.md` | UMG, Slate and CommonUI widget lifetime, per-player focus, input routing, duplicate callbacks and stale displays |
+| `gameplay-ui.md` | UMG and Slate widget lifetime, per-player focus, CommonUI stacks and input routing, duplicate callbacks, MVVM ViewModels across respawn and static binding reports |
 | `gameplay-abilities.md` | Read-only Gameplay Ability System diagnosis across grants, respawn, activation, cost, cooldown and prediction |
 | `gameplay-animation.md` | Diagnose skeletal animation from supplied graphs, screenshots, logs and pose records only. Live UE 5.9 graph reads can create temporary nodes and change package state. |
+| `animation-rigging.md` | Use `/ecu:trace-animation` or `/ecu:fix-bug` to check IK Retargeter chains, root motion, Control Rig output and Experimental UAF from supplied records only. |
 | `materials.md` | Trace mesh slots, material overrides and connected pins from supplied evidence only. Keep unsaved previews separate from saved graphs and shader statistics separate from measured GPU time. |
 | `gameplay-tags.md` | Owner, source and target tags, exact and hierarchical matches, and evidence that a check ran |
 | `save-games.md` | Local checkpoints, slot ownership, version migration, failed writes and recovery |
@@ -723,6 +725,8 @@ A montage can play on a hidden mesh. Even on the visible mesh, a disconnected sl
 **Why does a menu act twice or show the wrong value?** Use [`/ecu:trace-gameplay-ui`](skills/trace-gameplay-ui/SKILL.md) in Claude Code, `$ecu:trace-gameplay-ui` in Codex, `/ecu-trace-gameplay-ui` in Antigravity or `ecu-trace-gameplay-ui` in a portable client. Supply the player, the affected widget and any existing input, callback or value records.
 
 The [read-only trace](skills/unreal-standards/references/gameplay-ui.md) checks which instance received an event or wrote the displayed value. Focus alone cannot prove delivery. ECU leaves play sessions, input, bindings and recording unchanged. For an editor Details panel, use `/ecu:add-details-customization`.
+
+For a HUD that still shows the old health after respawn, supply the view's current ViewModel and field subscriptions alongside the subsystem result. A static widget report can show the binding path. It cannot tell you which object the HUD is listening to.
 
 **Can I reload the current map without losing work?** Ask [`/ecu:review-level-switches`](skills/review-level-switches/SKILL.md) in Claude Code, `$ecu:review-level-switches` in Codex, `/ecu-review-level-switches` in Antigravity or `ecu-review-level-switches` in a portable client. Supply the current map, the proposed operation and the available package and actor records. A clean map can still have unsaved changes in a separate actor package.
 

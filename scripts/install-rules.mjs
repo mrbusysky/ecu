@@ -34,6 +34,10 @@ const RULE_PATHS = new Map([
   ['enhanced-input.md', ['**/{Input,EnhancedInput}/**/*.{h,hpp,cpp,inl}']],
   ['game-features.md', ['**/Plugins/GameFeatures/**/*.{uplugin,Build.cs,h,hpp,cpp,inl,uasset}']],
   ['gameplay-abilities.md', ['**/{GameplayAbilities,AbilitySystem,GAS}/**/*.{h,hpp,cpp,inl}', '**/Content/**/{GA,GE}_*.uasset']],
+  ['animation-rigging.md', [
+    '**/Content/**/{CR,IK,RTG}_*.uasset',
+    '**/{ControlRig,IKRig,UAF}/**/*.{h,hpp,cpp,inl}',
+  ]],
   ['gameplay-animation.md', ['**/Content/**/{ABP,AM}_*.uasset', '**/*AnimInstance.{h,hpp,cpp,inl}', '**/*AnimNotify*.{h,hpp,cpp,inl}']],
   ['mass-entity.md', [
     '**/{MassEntity,MassGameplay,MassActors,MassSmartObjects,SmartObjects,SmartObjectsModule}/**/*.{h,hpp,cpp,inl}',
