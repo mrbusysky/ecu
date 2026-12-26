@@ -11,6 +11,7 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 
 ### Added
 
+- Diagnose Sequencer timing, camera bindings and Movie Render Graph teardown from supplied records with `fix-bug` or `editor-script` before changing a sequence.
 - Diagnose missing World Partition actors from supplied streaming, Data Layer and HLOD records. Check external packages for unsaved work and incomplete submissions before a map switch or reload.
 - Diagnose Unreal collision responses, missing overlap events and trace misses from supplied records with `fix-bug` or `review`. Check what the evidence supports before recommending changes to Chaos physics.
 - Ask `fab` to preview an owned or free content import into a specific Unreal project. After you approve the exact selection, ECU can request the download and help verify what arrived. Saving new unsaved packages requires separate approval of the exact list. Searches, comparisons and status reports stay read-only.

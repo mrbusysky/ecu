@@ -50,6 +50,10 @@ const RULE_PATHS = new Map([
     '**/{WorldPartition,DataLayer,DataLayers,HLOD}/**/*.{h,hpp,cpp,inl}',
     '**/{__ExternalActors__,__ExternalObjects__}/**/*.uasset',
   ]],
+  ['sequencer.md', [
+    '**/{Sequencer,LevelSequence,MovieScene,MovieRenderPipeline,MovieRenderGraph}/**/*.{h,hpp,cpp,inl}',
+    '**/Content/**/LS_*.uasset',
+  ]],
   ['physics-collision.md', [
     '**/{Collision,Chaos}/**/*.{h,hpp,cpp,inl}',
     '**/Physics/**/*{Collision,Overlap,Trace,Contact}*.{h,hpp,cpp,inl}',
