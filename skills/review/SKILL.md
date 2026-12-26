@@ -1,5 +1,5 @@
 ---
-description: Review Geometry Scripting, collision reports, physics fixes and Blueprint graphs/calls read-only. Independently audit Unreal C++ and plugins for standards and security. Fix CRITICAL and HIGH.
+description: Use for Geometry Scripting reviews and offline questions on mesh reuse, baking or shipping. Read the guide without project access. Review collision reports, physics fixes and Blueprint graphs/calls read-only. Independently audit Unreal C++ and plugins for standards and security. Fix CRITICAL and HIGH.
 argument-hint: "[base branch or files to review]"
 ---
 

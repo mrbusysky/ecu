@@ -21,6 +21,10 @@ All notable changes to ECU are listed here, newest first. The format follows [Ke
 - Diagnose Unreal collision responses, missing overlap events and trace misses from supplied records with `fix-bug` or `review`. Check what the evidence supports before recommending changes to Chaos physics.
 - Ask `fab` to preview an owned or free content import into a specific Unreal project. After you approve the exact selection, ECU can request the download and help verify what arrived. Saving new unsaved packages requires separate approval of the exact list. Searches, comparisons and status reports stay read-only.
 
+### Fixed
+
+- Isolated Windows Codex evaluations can retain the configured sandbox and check each required instruction file once before spending model quota.
+
 ## [0.8.1] - 2026-12-25
 
 ### Changed

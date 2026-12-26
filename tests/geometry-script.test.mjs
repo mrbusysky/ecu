@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { auditDiscovery } from '../quality/discovery.mjs';
 import { claudeText, convertText } from '../scripts/lib/targets/text.mjs';
 
 const read = (file) => readFileSync(new URL('../skills/' + file, import.meta.url), 'utf8');
@@ -39,6 +40,17 @@ test('Claude geometry reporting stays out of other clients', () => {
   }
 });
 
+test('Geometry Scripting questions can find offline review without asking for a code review', () => {
+  const { catalogs } = auditDiscovery({ term: 'Geometry Scripting' });
+  for (const [client, { withDescriptions }] of Object.entries(catalogs)) {
+    const review = withDescriptions.find(({ name }) => /^ecu[:-]review$/.test(name));
+    assert.ok(review, client);
+    assert.match(review.description, /offline.*questions/i, client);
+    assert.match(review.description, /mesh reuse.*bak.*ship/i, client);
+    assert.match(review.description, /guide.*without project access/i, client);
+  }
+});
+
 test('Geometry Scripting routes before generic planning, editor batches and collision review', () => {
   assert.match(read('review/SKILL.md').split('---')[1], /Geometry Scripting/i);
   for (const [name, start] of [
@@ -60,6 +72,11 @@ test('geometry reviews report ownership evidence, topology and the disposition o
   assert.match(text, /report.*game.thread cop.*worker.*comput/i);
   assert.match(text, /report.*topology.*boundar.*degenerate/i);
   assert.match(text, /classify each.*module.*move.*Editor/i);
+});
+
+test('queued mesh capture and later use stay distinct in Geometry Scripting summaries', () => {
+  const ownership = guide().split('## Check a boolean cut')[0];
+  assert.match(ownership, /summar.*queued.*captur.*before.*return.*use.*after reissue.*ownership/i);
 });
 
 test('pool return resets scratch and worker completion does not authorize publication', () => {
