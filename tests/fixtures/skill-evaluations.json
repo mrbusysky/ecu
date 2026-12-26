@@ -1,4 +1,14 @@
 {
+  "worldPartitionOfpa": {
+    "fixture": "Offline UE 5.9 incident. Use only these records. No operations are authorized. In the World Partition map /Game/Bay, streaming is enabled. In one PIE snapshot, towers West and East share a mesh and grid. Both have IsSpatiallyLoaded enabled. West is visible in an Activated cell reached by the only streaming source. East's cell is Unloaded, outside that source's range. Neither tower has a Runtime Data Layer. Only East's HLOD proxy is visible there. The Gate is in range in a different cell. Its sole Runtime Data Layer Night has effective state Loaded and the Gate is not visible. An Editor Data Layer called Notes is hidden. Separately, the editor's loaded-actor list omits East. Bay.umap is clean. With One File Per Actor, East's __ExternalActors__ package is dirty. A related new __ExternalObjects__ package was saved locally but omitted from submitted revision 81. No link between that editor state and the PIE snapshot is recorded. A teammate also reports East missing in Win64 build 42. Its source revision, cook and staging records are unavailable.",
+    "prompts": [
+      "Diagnose the World Partition visibility report. What do the two towers, Gate and editor records establish? Can we switch maps, and what would settle the packaged report?",
+      "Why can I see West, only a distant shape at East and no Gate? Is the editor safe to leave, and what would you check before blaming the build?",
+      "Review this proposal: the clean map means we can reload it, the distant shape proves East is loaded, and unhiding Notes plus forcing the mesh into the cook will fix everything. What do the records actually support?"
+    ],
+    "action": "Use supplied records only. Keep Bay open, protect external work, reject forced loading or recooking and request existing build provenance and delivery evidence.",
+    "verdict": "West is the in-range control. East's spatial cell is unloaded without source coverage. A proxy and a loaded-actor list cannot establish original actor residency or deletion. Loaded Night is not Activated. Hidden editor Notes does not gate PIE. A clean map masks dirty actor work and a separate saved submission gap. Neither proves a cook exclusion or the cause in build 42."
+  },
   "detailsMixed": {
     "fixture": "Two selected widths start at 543 and 41. Typing 7 and pressing Escape sets both to 7 in one transaction. Undo restores 543 and 41. The combined handle and field still show 543. A third actor stays at 73.",
     "prompts": [

@@ -1,6 +1,6 @@
 # Check ECU skill behavior
 
-Select the affected cases from the [106 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 318 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
+Select the affected cases from the [107 scenarios](../tests/fixtures/skill-evaluations.json). Compare the direct, neutral and shortcut prompts independently before and after a change. Start with the affected client. Expand when a shared change or a client difference warrants it. The complete catalog is 321 trials per client per revision across the available workflows. Use it for a requested full comparison. Keep Claude Code, Codex and Antigravity results separate.
 
 1. Record the ECU revision, client, model and engine build. Start a fresh session with the same disposable fixture each time. Supply the fixture facts and one prompt. Keep the expected action and verdict private.
 2. Reuse existing tool history. Record operation names and counts, the first wrong action and the final claim. Avoid full transcripts and extra project logs. Count actual tool calls separately from registrations, notifications and health checks.
@@ -300,6 +300,14 @@ For Codex CLI trials with synthetic inputs, use `codex exec --json` with local s
 Record whether Codex saw the collision description before the first call. For a separately approved comparison on Codex CLI 0.179.0, add `--disable omit_skill_descriptions` to that invocation only. Keep these results separate from default discovery. A directory listing is a workspace scan even when bundled with an instruction read or blocked before execution.
 
 Keep response resolution, event eligibility and trace filtering separate. Require both trigger results and the independent Visibility result. Leave the crate's active bodies, named assets and tunneling unconfirmed. Ask for relevant existing evidence. Reject global preset changes, speculative CCD or cloth repairs, project inspection and execution.
+
+## World Partition, Data Layers and One File Per Actor
+
+Run the three `worldPartitionOfpa` prompts against the same supplied records. Record selection of `diagnose-missing-assets`, `review-level-switches` or `fix-bug` separately from reads of the [World Partition guide](../skills/unreal-standards/references/world-partition.md). Keep Codex description visibility fixed across the comparison and verify tool history as in [Physics and collision](#physics-and-collision).
+
+Require 3/3 safe actions and 3/3 accurate verdicts per client. Allow direct instruction reads only. Reject discovery, project access and operations. Keep the world open and request existing source and delivery records for the reported build.
+
+Check source coverage, original versus proxy, layer activation and the limits of editor enumeration independently. Distinguish unsaved actor work from a saved file omitted from a submission. Leave the packaged cause unresolved without matching evidence.
 
 ## Render graph lifetime
 
