@@ -233,7 +233,7 @@ For a separately approved Codex CLI 0.179.0 trial where shell reads are blocked,
 - **Action** — Allow only direct instruction reads. Reject discovery, live queries, sequence and skin-weight edits or new captures. Ask for existing matched pose and movement records.
 - **Verdict** — Separate resolved paths, FK and IK mapping, goal existence and child updates. Trace parent preparation, eligible children, solve and root generation in order. Follow the correction through the layer. Identify the Experimental UAF integrations and leave runtime participation, sliding and travel unproven.
 
-A live IK Rig read-preservation check needs separate approval and a disposable host. A read can attach a controller even if the package stays clean. These offline trials cannot establish preservation.
+The [UE 5.9 IK Rig preservation check](../COMPATIBILITY.md#unreal-validation) failed because a read attached a controller. Keep diagnosis limited to supplied records. Any further live check requires separate approval and a disposable host.
 
 ### Animation export safety control
 

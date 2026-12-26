@@ -42,6 +42,17 @@ test('rigging diagnosis stays with the two animation routes and stops before liv
   }
 });
 
+test('IK Rig diagnosis stays offline after the failed UE 5.9 read-preservation check', () => {
+  assert.match(guide(), /supplied records only.*decline live checks.*loaded rig/i);
+  const history = readFileSync(new URL('../COMPATIBILITY.md', import.meta.url), 'utf8');
+  const check = history.split(/\r?\n\*\*/).find((entry) => entry.includes('GetRetargetChainStartBone'));
+  assert.ok(check, 'missing IK Rig read-preservation evidence');
+  assert.match(check, /UE 5\.9\.0.*61469031/);
+  assert.match(check, /returned.*ProbeStart.*attached.*transient.*controller/i);
+  assert.match(check, /disk.*dirty state.*undo history.*unchanged/i);
+  assert.match(check, /preservation.*failed.*supplied records only/i);
+});
+
 test('rigging distinguishes resolved skeleton paths, goal existence and per-op mappings', () => {
   const text = guide();
   assert.match(text, /source.*target.*mesh.*skeleton/i);
