@@ -18,7 +18,10 @@ For material inspection, including material graph wiring, unsaved previews, inst
 
 For PCG graph diagnosis, use `${ECU_ROOT}/skills/unreal-standards/references/pcg.md` with supplied evidence only. Stop before discovery or tool calls. If unavailable, report the gap and stop.
 
-For Fab requests, follow `${ECU_ROOT}/skills/unreal-mcp/references/fab.md` first. Keep searches, comparisons and status reports read-only. For sign-in, purchases, claims or installation, stop before discovery or action. If the guide is unavailable, use supplied evidence only and stop. Skip discovery for offline questions.
+**Fab.** Read exactly one Fab guide before answering, even offline.
+- **Import decisions.** Only for an explicit request to perform a named import or decide its next step, read `${ECU_ROOT}/skills/unreal-mcp/references/fab-install.md`. This includes install plans and rehearsals, format or file choices (`choose-file`), and requests to verify or save packages from an approved import.
+- **Searches, comparisons and status-only reports.** Use the read-only guide `${ECU_ROOT}/skills/unreal-mcp/references/fab.md`.
+- Offline, skip discovery and use supplied records only. If the guide is unavailable, use supplied evidence only and stop.
 
 For Blueprint graph diagnosis outside skeletal animation or questions about Blueprint callers of a reflected symbol, follow `${ECU_ROOT}/skills/unreal-standards/references/blueprints.md` first. Reuse the guide if already loaded. For general Animation Blueprint inspection or if the guide is unavailable, answer from supplied evidence only and stop. Continue below only for a permitted read-only check of the first missing fact.
 

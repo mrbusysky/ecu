@@ -192,7 +192,7 @@ node cli/ecu.mjs install --unreal --project "path/to/project" --offline --dry-ru
 | `/ecu:trace-animation <question>` | 仅根据你提供的图表或姿势记录，排查动画蒙太奇播放时目标骨骼仍不动的原因。不查询编辑器，也不从中导出图表。 |
 | `/ecu:inspect-material-shaders <question>` | 仅根据你提供的记录，追踪网格体绑定的材质、参数覆盖值和材质图中的连接。区分着色器统计数据与实测的 GPU 耗时。不更改编辑器状态或未保存的预览。 |
 | `/ecu:trace-gameplay-ui <question>` | 排查 UMG、Slate 和 CommonUI 中的焦点、输入路由、回调重复执行和数值显示错误等问题，不更改游戏或编辑器的状态。 |
-| `/ecu:fab <question>` | 搜索 Fab 商品、卖家和个人库中的资源，比较不同许可证的价格和资源兼容性，并根据现有记录说明导入状态，无需下载文件。 |
+| `/ecu:fab <question>` | 搜索 Fab 商品、卖家和个人库中的资源，比较不同许可证的价格和资源兼容性，并根据现有记录说明导入状态，无需下载文件。明确要求导入指定内容时，ECU 会先展示导入选项，经你确认后才开始下载。 |
 | `/ecu:fix-crash <symptom or report>` | 核对崩溃报告与构建版本，复现问题，并验证针对性修复。 |
 | `/ecu:profile <scenario and metric>` | 用相同条件重复测量并比较结果，标出证据不足的结论。 |
 | `/ecu:upgrade-engine <current> to <target>` | 先以只读方式评估兼容性、目标构建和回退方案。 |

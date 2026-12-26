@@ -24,12 +24,27 @@ These are UE 5.9 method names. Use the live names and arguments.
 
 If a read fails, leave the missing facts unknown. A recent acquisition may still be syncing. For more results pass `nextCursor` unchanged with the same filters only as needed. Report page coverage, never a global total or a definitive absence from a partial search.
 
-## Compare like for like
+## Compare listings
 
-- Identify each result by seller and full ID. Include its exact returned `fabUrl` when available. Omit missing links. Never construct a URL from an ID.
-- A catalog `free` flag can apply to one tier. A license explicitly marked `free` costs nothing even without a numeric price. Otherwise a missing price is unknown. Report the requested tier, price and `priceCurrency`, including a current `discountedPrice` when present. Distinguish `limitedTimeFree` and its `freeUntil` cutoff from a normally free license. Keep an owned license distinct from a new purchase.
-- Compare the requested engine and platform with `engineVersions` and `targetPlatforms`. Missing fields are unknown. Check the same listing's catalog result if details omit support. Flag conflicting evidence. A listed target alone cannot prove project compatibility.
-- Distinguish advertised `assetFormats` from this editor's `installOptions`. Report the offered format, engine build and distribution method together. An older asset pack may be offered. A code plugin needs a matching build and may require a restart. A complete project cannot be added by this tool. For empty options or `installable` false report the tool limit and any `notInstallableReason`. Leave other uses open.
+Identify each listing by seller and full ID. Copy its exact `fabUrl` if supplied. Never construct a URL from an ID.
+
+- **Ownership.** Use one row per listing with **Owned** and **Editor offer**. A partial page with no match leaves ownership unknown. Ownership checks need no install request.
+- **Already installed.** Without project inventory, omit the installed column and say once “Installation is unknown for every listing.” Otherwise report only what the inventory confirms. Keep “unknown” in any summary.
+- **Editor offer.** Report a supplied asset pack option as offered, even if ownership or `installable` is unknown. An option proves neither ownership nor installation.
+- **Compatibility.** `assetFormats` lists advertised formats. `installOptions` gives this editor's options. Report each option's format, build and distribution together. An older pack can be offered. Check `engineVersions` and `targetPlatforms` across details and catalog. Missing support is unknown. Flag conflicts. A listed version alone cannot prove compatibility.
+- **Limits.** Empty options, `installable: false` and `notInstallableReason` belong in **Editor offer** only. This tool cannot add a complete project. A code plugin needs a matching build and prompts the user to restart. Leave other uses open.
+
+## Compare prices
+
+Date the table once. Use one row per listing with these price, editor option, version and platform columns. Outside the table, omit price commentary.
+
+| Listing | Regular price by tier | Effective price by tier | UTC cutoff | After the cutoff | Editor option | Listed versions | Platforms |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+
+- **Offline.** Use the supplied comparison date. Ignore the system clock. Check `limitedTimeFree` against `freeUntil` in UTC. Call an offer cheaper only for the same tier on the same date.
+- **Prices.** Report every price, including the regular price, for the comparison date only, even without a promotion. Include `priceCurrency` and any active `discountedPrice`. Catalog `free` may cover one tier. A license marked `free` costs zero even without a price. Other missing prices are unknown.
+- **After the cutoff.** Without fresh evidence the current price is “unknown”. Never carry the regular price forward or assume it resumes. With no expiry date, duration is unknown.
+- **Editor option.** Copy `installOptions`, including older builds. Use “none” only for an empty list and “unknown” for missing data.
 
 ## Interpret prior results without acting
 
@@ -42,7 +57,7 @@ For a status report, give one short line for **each recorded event in order**, e
 | `already-in-progress` | An existing transfer was underway. This request started no second download. |
 | Timeout | The outcome is unknown. Never retry an install from this workflow. |
 
-End with separate findings for the project and, when a library result is present, the account.
+End the status report with these findings. Omit follow-up offers.
 
-- **Project.** Give the last confirmed state and the smallest missing check. For content, require a matching completed import, actual project path and asset class before claiming it arrived. Placement and runtime use need separate evidence. For a plugin, verify activation separately.
-- **Account.** If the library lookup failed, explicitly report that ownership is unknown unless independently confirmed for the same account and listing. That failure says nothing about import success. Stop without signing in or retrying.
+- **Project.** State the last confirmed result and what evidence is missing. Content arrival requires a matching completed import, project path on disk and asset class. Distinguish unsaved packages from recovery copies. Never save or reimport. Placement, runtime use and plugin activation need separate evidence.
+- **Account** (if checked). A failed library lookup leaves ownership unknown unless independently confirmed for the same account and listing. It says nothing about import success. Never suggest or initiate sign-in or a retry.
